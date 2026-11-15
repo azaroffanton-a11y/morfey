@@ -30,4 +30,21 @@ describe("Personal story rules", () => {
   it("rejects invented canonical links", () => {
     expect(() => validateContinuity(createSeed(), { returningCharacterIds: ["unknown"], usedArtifactIds: [], location: {}, newCharacters: [] }, "Сказка")).toThrow();
   });
+  it("passes optional confirmed habits, dreams, comfort and difficulties without inventing photo facts", () => {
+    const child = { name: "Антон", age: 6, character: "любопытный", hobbies: "космос", favorites: "сейф", dream: "увидеть кита", habits: "строит штабы из подушек", comfort: "плюшевый заяц", growth: "стесняется знакомиться", photo: "data:image/jpeg;base64,example" };
+    const profile = personalization(child);
+    expect(profile.dream).toBe("увидеть кита");
+    expect(profile.habits).toBe("строит штабы из подушек");
+    expect(profile.comfort).toBe("плюшевый заяц");
+    expect(profile.growth).toBe("стесняется знакомиться");
+    expect(profile).not.toHaveProperty("photo");
+  });
+  it("rejects location links not supported by the story text", () => {
+    const world = createSeed();
+    const location = world.locations[0];
+    if (!location) throw new Error("Missing test location");
+    const metadata = { returningCharacterIds: [], usedArtifactIds: [], location: {}, newCharacters: [], linkedLocationIds: [location.id] };
+    expect(() => validateContinuity(world, metadata, "Новое независимое приключение")).toThrow("Не подтверждена связь между мирами");
+    expect(() => validateContinuity(world, metadata, `Путь из ${location.name} привёл в новую землю.`)).not.toThrow();
+  });
 });
