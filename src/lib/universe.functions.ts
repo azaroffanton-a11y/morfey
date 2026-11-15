@@ -6,6 +6,14 @@ import type { Json } from "@/integrations/supabase/types";
 
 export const toJson = (value: unknown): Json => JSON.parse(JSON.stringify(value));
 
+export const resetCloudUniverse = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { error } = await context.supabase.rpc("reset_universe");
+    if (error) throw new Error(error.message.includes("ALREADY_RUNNING") ? "Дождитесь завершения сказки перед новым стартом" : "Не удалось очистить вселенную");
+    return { ok: true };
+  });
+
 export const loadUniverse = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

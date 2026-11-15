@@ -8,4 +8,10 @@
 - [x] Account sign-in, registration, password recovery and sign-out implemented; providers enabled, email confirmation preserved.
 - [x] Private world storage and one-time import of the existing browser universe implemented.
 - [x] Authenticated generation with atomic saves and server-enforced 18-hour limit implemented.
-- [ ] Authenticated end-to-end verification of account isolation, import, settings persistence and creation flow — waiting for the first real account sign-in; no account exists and test placeholder email was rejected by email delivery policy.
+- [x] Authenticated reset and profile persistence verified after reload.
+
+# Personalized storyteller
+- [x] Atomic owner-only fresh start, preserving child and voice profiles; reset this account.
+- [x] Claude Sonnet 5 prose-first generation, personalized plots, organic continuity, strict length and metadata validation.
+- [x] Rule tests pass; rejected drafts do not consume cooldown.
+- [x] First new story passed strict word-count validation, saved and opened through the authenticated UI; no browser errors. Subjective delight requires the family's reading feedback.

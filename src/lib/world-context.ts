@@ -8,7 +8,7 @@ export function buildWorldContext(s: UniverseState) {
   const ago = (id: string) => Math.max(0, order.indexOf(id));
   return {
     stories: s.stories.map((x) => ({ id: x.id, title: x.title, genre: x.genre, summary: x.summary, date: x.createdAt.slice(0, 10) })),
-    characters: s.characters.map((c) => ({ id: c.id, name: c.name, kind: c.kind, speechStyle: c.speechStyle, lastSeenStoriesAgo: ago(c.lastStoryId) })),
+    characters: s.characters.map((c) => ({ id: c.id, name: c.name, kind: c.kind, description: c.description, speechStyle: c.speechStyle, lastSeenStoriesAgo: ago(c.lastStoryId) })),
     locations: s.locations.map((l) => ({ id: l.id, name: l.name, description: l.description, lastVisitedStoriesAgo: Math.min(...l.storyIds.map(ago), 99) })),
     artifacts: s.artifacts.map((a) => ({ id: a.id, name: a.name, description: a.description, timesUsed: a.usedInStoryIds.length })),
     openThreads: s.memory.map((m) => m.note),
@@ -58,7 +58,7 @@ export function mergeStory(s: UniverseState, g: GeneratedStory): { next: Univers
     next: {
       ...s, characters, locations, artifacts,
       stories: [story, ...s.stories],
-      memory: g.openThread ? [...s.memory.slice(-11), { storyId: id, note: g.openThread }] : s.memory,
+      memory: [...s.memory.filter((m) => !g.resolvedThreadStoryIds?.includes(m.storyId)), ...(g.openThread ? [{ storyId: id, note: g.openThread }] : [])],
       lastGeneratedAt: now,
       job: { id: uid(), status: "done", startedAt: now },
     },

@@ -39,3 +39,5 @@ use the editor.
 - Universe map uses react-zoom-pan-pinch and deterministic unbounded spiral positions, never recycled anchors; new locations extend the world without moving old ones.
 - Entity illustration and audio controls are shared presentation components; artifact art uses an icon-keyed atlas and narration uses the existing browser audio engine, keeping world data and generation unchanged.
 - All illustrations follow `ART_STYLE_PROMPT` in `src/lib/art.ts`; any future image generation must reuse it. Why: one consistent storybook look.
+- Storycraft writes prose before extracting metadata; validated original scene text is immutable during extraction, and all canonical memory is retained until explicitly resolved. Why: formatting must not distort prose or erase continuity.
+- World reset uses an authenticated owner-derived SQL transaction with the generation advisory lock and refuses running jobs. Why: reset cannot affect other accounts or race a story save.

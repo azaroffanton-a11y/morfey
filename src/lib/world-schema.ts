@@ -7,7 +7,7 @@ export const generatedSchema = z.object({
   scenes: z.array(z.object({ title: z.string(), text: z.string(), sfx: z.string() })).min(6).max(8),
   returningCharacterIds: z.array(z.string()), newCharacters: z.array(z.object({ name: z.string(), kind: z.string(), description: z.string(), speechStyle: z.string() })),
   location: z.object({ existingId: z.string().optional(), name: z.string(), description: z.string() }), usedArtifactIds: z.array(z.string()),
-  newArtifact: z.object({ name: z.string(), description: z.string(), icon: z.string() }).nullable(), openThread: z.string(),
+  newArtifact: z.object({ name: z.string(), description: z.string(), icon: z.string() }).nullable(), openThread: z.string(), resolvedThreadStoryIds: z.array(z.string()).optional(),
 });
 export const worldSchema = z.object({
   child: childSchema, voice: voiceSchema,
