@@ -1,7 +1,7 @@
-import { generateStory, type GeneratedStory } from "./story.functions";
+import { generateStory } from "./story.functions";
 import { getState, setState } from "./store";
 import { canCreateStory } from "./cooldown";
-import type { Character, Story, UniverseState } from "./types";
+import { loadUniverse } from "./universe.functions";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
