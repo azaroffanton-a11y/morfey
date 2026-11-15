@@ -5,7 +5,7 @@ export function countWords(text: string): number {
   return text.match(/[\p{L}\p{N}]+(?:[-’'][\p{L}\p{N}]+)*/gu)?.length ?? 0;
 }
 
-export function parseProse(text: string) {
+export function parseProse(text: string, validateLength = true) {
   const parts = text.trim().split(/^##\s+/m);
   const title = parts.shift()?.replace(/^#\s*/, "").trim();
   const scenes = parts.map((part) => {
@@ -14,7 +14,7 @@ export function parseProse(text: string) {
     return { title: part.slice(0, newline).trim(), text: part.slice(newline + 1).trim(), sfx: "wind" };
   });
   const words = countWords(scenes.map((s) => s.text).join("\n"));
-  if (!title || scenes.length < 6 || scenes.length > 8 || scenes.some((s) => !s.text) || words < 1000 || words > 1200) {
+  if (!title || scenes.length < 6 || scenes.length > 8 || scenes.some((s) => !s.text) || (validateLength && (words < 1000 || words > 1200))) {
     throw new Error(`Текст не прошёл проверку объёма: ${words} слов, ${scenes.length} сцен`);
   }
   return { title, scenes };
@@ -38,7 +38,7 @@ export const STORYCRAFT_SYSTEM = `Ты русский детский писат�
 
 export const metadataSchema = generatedSchema.omit({ scenes: true, title: true }).extend({ resolvedThreadStoryIds: generatedSchema.shape.returningCharacterIds.optional() });
 
-export function validateContinuity(world: UniverseState, g: { returningCharacterIds: string[]; usedArtifactIds: string[]; location: { existingId?: string }; newCharacters: { name: string }[]; resolvedThreadStoryIds?: string[] }, text: string) {
+export function validateContinuity(world: UniverseState, g: { returningCharacterIds: string[]; usedArtifactIds: string[]; location: { existingId?: string | undefined }; newCharacters: { name: string }[]; resolvedThreadStoryIds?: string[] | undefined }, text: string) {
   for (const id of g.returningCharacterIds) {
     const c = world.characters.find((c) => c.id === id);
     if (!c || !text.toLocaleLowerCase("ru").includes(c.name.toLocaleLowerCase("ru"))) throw new Error("Не подтверждён вернувшийся герой");
