@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Universe state (profile, stories, characters, locations, artifacts, memory) lives in a browser store (`src/lib/store.ts`) whose shape mirrors the planned database tables; pages render client-only (`defaultSsr: false`) to avoid hydration mismatch. Why: no backend yet; swap the store for Cloud tables later without changing UI.
+- Story generation runs in `src/lib/story.functions.ts` and always receives the full world context built by `buildWorldContext`. Why: cross-story memory is the core product promise.
+- The 18-hour creation limit lives only in `src/lib/cooldown.ts` (tested). Why: single source of truth for the rule.

@@ -1,0 +1,174 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { Camera, Check, Mic, Square, Trash2, Wand2 } from "lucide-react";
+import { toast } from "sonner";
+import { AppShell, TopBar } from "@/components/AppShell";
+import { CharacterAvatar } from "@/components/Avatars";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { resetUniverse, setState, useUniverse } from "@/lib/store";
+import type { ChildProfile } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/settings")({
+  head: () => ({
+    meta: [
+      { title: "Настройки — профиль ребёнка и голос родителя" },
+      { name: "description", content: "Расскажите о ребёнке и запишите свой голос для озвучки сказок." },
+      { property: "og:title", content: "Настройки — профиль ребёнка и голос родителя" },
+      { property: "og:description", content: "Расскажите о ребёнке и запишите свой голос для озвучки сказок." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: SettingsPage,
+});
+
+function SettingsPage() {
+  return (
+    <AppShell>
+      <TopBar title="Настройки" />
+      <div className="space-y-6 px-5">
+        <ProfileCard />
+        <VoiceStudio />
+        <button onClick={() => { if (confirm("Начать вселенную заново? Все сказки будут удалены.")) { resetUniverse(); toast("Вселенная перезапущена"); } }} className="w-full py-3 text-sm text-muted-foreground hover:text-destructive">Начать вселенную заново</button>
+      </div>
+    </AppShell>
+  );
+}
+
+function ProfileCard() {
+  const u = useUniverse();
+  const [form, setForm] = useState<ChildProfile>(u.child);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const set = (k: keyof ChildProfile) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: k === "age" ? Number(e.target.value) : e.target.value }));
+  function onPhoto(f?: File) {
+    if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      const s = 256; c.width = s; c.height = s;
+      const r = Math.min(img.width, img.height);
+      c.getContext("2d")!.drawImage(img, (img.width - r) / 2, (img.height - r) / 2, r, r, 0, 0, s, s);
+      setForm((x) => ({ ...x, photo: c.toDataURL("image/jpeg", 0.85) }));
+    };
+    img.src = URL.createObjectURL(f);
+  }
+  function save() {
+    if (!form.name.trim()) { toast.error("Укажите имя"); return; }
+    setState((s) => ({ ...s, child: { ...form, name: form.name.trim() } }));
+    toast.success("Профиль сохранён");
+  }
+  return (
+    <section className="glass rounded-3xl p-5">
+      <h2 className="text-lg font-extrabold">Профиль ребёнка</h2>
+      <div className="mt-4 flex items-center gap-4">
+        <button onClick={() => fileRef.current?.click()} className="relative" aria-label="Загрузить фото">
+          {form.photo ? <img src={form.photo} alt="Фото ребёнка" className="h-20 w-20 rounded-full object-cover ring-2 ring-primary" /> : <CharacterAvatar size={80} />}
+          <span className="bg-gold absolute -right-1 -bottom-1 grid h-8 w-8 place-items-center rounded-full text-primary-foreground"><Camera className="h-4 w-4" /></span>
+        </button>
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
+        <p className="text-sm text-muted-foreground">Фото — референс, чтобы герой на иллюстрациях был узнаваем</p>
+      </div>
+      <div className="mt-4 grid grid-cols-[1fr_90px] gap-3">
+        <Field label="Имя в сказках"><Input value={form.name} onChange={set("name")} maxLength={30} /></Field>
+        <Field label="Возраст"><Input type="number" min={2} max={12} value={form.age} onChange={set("age")} /></Field>
+      </div>
+      <Field label="Характер"><Textarea rows={2} value={form.character} onChange={set("character")} maxLength={300} /></Field>
+      <Field label="Увлечения"><Textarea rows={2} value={form.hobbies} onChange={set("hobbies")} maxLength={300} /></Field>
+      <Field label="Любимые игрушки, вещи, события"><Textarea rows={2} value={form.favorites} onChange={set("favorites")} maxLength={300} /></Field>
+      <button onClick={save} className="bg-gold shadow-gold mt-4 w-full rounded-full py-3 font-extrabold text-primary-foreground">Сохранить</button>
+    </section>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return <label className="mt-3 block"><span className="mb-1.5 block text-xs font-semibold text-muted-foreground">{label}</span>{children}</label>;
+}
+
+const SCRIPT = "Жил-был маленький фонарик, который боялся темноты. Каждый вечер он зажмуривался и светил изо всех сил — и тогда темнота становилась уютной, как одеяло. Спокойной ночи, мой хороший. Пусть тебе приснятся звёзды, драконы и тёплое молоко с мёдом.";
+
+function VoiceStudio() {
+  const u = useUniverse();
+  const v = u.voice;
+  const [rec, setRec] = useState(false);
+  const [secs, setSecs] = useState(0);
+  const [levels, setLevels] = useState<number[]>(Array(32).fill(4));
+  const mr = useRef<MediaRecorder | null>(null);
+  const stopFx = useRef<() => void>(() => {});
+
+  useEffect(() => () => stopFx.current(), []);
+
+  async function start() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      const ctx = new AudioContext();
+      const an = ctx.createAnalyser(); an.fftSize = 64;
+      ctx.createMediaStreamSource(stream).connect(an);
+      const buf = new Uint8Array(an.frequencyBinCount);
+      const t0 = Date.now();
+      const iv = setInterval(() => {
+        an.getByteFrequencyData(buf);
+        setLevels(Array.from(buf).map((x) => 4 + (x / 255) * 40));
+        setSecs(Math.floor((Date.now() - t0) / 1000));
+      }, 80);
+      const chunks: Blob[] = [];
+      const m = new MediaRecorder(stream);
+      m.ondataavailable = (e) => chunks.push(e.data);
+      m.onstop = () => {
+        const blob = new Blob(chunks, { type: m.mimeType });
+        const dur = Math.floor((Date.now() - t0) / 1000);
+        const r = new FileReader();
+        r.onload = () => setState((s) => ({ ...s, voice: { status: "recorded", recordingUrl: String(r.result), durationSec: dur, recordedAt: new Date().toISOString() } }));
+        r.readAsDataURL(blob);
+      };
+      stopFx.current = () => { clearInterval(iv); stream.getTracks().forEach((t) => t.stop()); ctx.close(); };
+      m.start(); mr.current = m; setRec(true); setSecs(0);
+    } catch {
+      toast.error("Нет доступа к микрофону", { description: "Разрешите микрофон в настройках браузера" });
+    }
+  }
+  function stop() { mr.current?.stop(); stopFx.current(); setRec(false); setLevels(Array(32).fill(4)); }
+  function clone() {
+    if ((v.durationSec ?? 0) < 20) { toast.error("Нужно хотя бы 20 секунд записи", { description: "Прочитайте текст целиком, спокойно и не спеша" }); return; }
+    toast("Голос подготовлен к клонированию", { description: "Озвучка вашим голосом включится, когда будет подключён сервис клонирования голоса." });
+  }
+
+  return (
+    <section className="glass rounded-3xl p-5">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-extrabold">Студия голоса</h2>
+        <span className={cn("rounded-full px-2.5 py-1 text-xs font-bold", v.status === "none" ? "bg-muted text-muted-foreground" : "bg-primary/15 text-primary")}>
+          {v.status === "none" ? "нет записи" : v.status === "cloned" ? "голос готов" : "записано"}
+        </span>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">Прочитайте отрывок вслух в тихой комнате (30–60 секунд). По записи мы создадим ваш голос-рассказчик.</p>
+      <blockquote className="mt-4 rounded-2xl border-l-4 border-primary bg-night/40 p-4 text-[15px] leading-relaxed">{SCRIPT}</blockquote>
+
+      <div className="mt-5 flex h-14 items-center justify-center gap-[3px]">
+        {levels.map((h, i) => <span key={i} className={cn("w-1.5 rounded-full transition-all", rec ? "bg-primary" : "bg-muted-foreground/40")} style={{ height: h }} />)}
+      </div>
+      <div className="mt-2 text-center font-mono text-sm tabular-nums text-muted-foreground">{rec ? `● ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : v.durationSec ? `Запись: ${v.durationSec} сек` : "Готово к записи"}</div>
+
+      <div className="mt-4 flex justify-center">
+        <button onClick={rec ? stop : start} aria-label={rec ? "Остановить запись" : "Начать запись"} className={cn("grid h-20 w-20 place-items-center rounded-full transition active:scale-95", rec ? "bg-destructive text-destructive-foreground animate-pulse-ring" : "bg-gold text-primary-foreground shadow-gold")}>
+          {rec ? <Square className="h-7 w-7 fill-current" /> : <Mic className="h-8 w-8" />}
+        </button>
+      </div>
+
+      {v.recordingUrl && !rec && (
+        <div className="mt-5 space-y-3">
+          <audio controls src={v.recordingUrl} className="w-full" />
+          <div className="flex gap-2">
+            <button onClick={clone} className="bg-gold flex flex-1 items-center justify-center gap-2 rounded-full py-3 font-extrabold text-primary-foreground"><Wand2 className="h-4 w-4" />Создать мой голос</button>
+            <button onClick={() => setState((s) => ({ ...s, voice: { status: "none" } }))} aria-label="Удалить запись" className="glass grid h-12 w-12 place-items-center rounded-full"><Trash2 className="h-4 w-4" /></button>
+          </div>
+          <ul className="space-y-1 text-xs text-muted-foreground">
+            <li className="flex items-center gap-1.5"><Check className="h-3 w-3 text-primary" />Голос героев остаётся постоянным в каждой сказке</li>
+            <li className="flex items-center gap-1.5"><Check className="h-3 w-3 text-primary" />Музыка приглушается, пока звучит речь</li>
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
