@@ -266,6 +266,7 @@ export type Database = {
         Returns: undefined
       }
       read_universe: { Args: never; Returns: Json }
+      reset_universe: { Args: never; Returns: undefined }
       write_universe: {
         Args: { p_import?: boolean; p_user: string; p_world: Json }
         Returns: undefined

@@ -15,6 +15,13 @@
       "when": 1794765086765,
       "tag": "0001_owner_preferences_updates",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794767912511,
+      "tag": "0002_reset_private_universe",
+      "breakpoints": true
     }
   ]
 }
