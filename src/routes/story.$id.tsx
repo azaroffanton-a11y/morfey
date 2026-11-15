@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, CalendarDays, ChevronRight, Clock, Heart, MapPin, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, RoundButton } from "@/components/AppShell";
@@ -36,6 +36,13 @@ function StoryPage() {
   const [cur, setCur] = useState(0);
   const [showText, setShowText] = useState(false);
 
+  useEffect(() => {
+    if (!api) return;
+    const h = () => setCur(api.selectedScrollSnap());
+    api.on("select", h);
+    return () => { api.off("select", h); };
+  }, [api]);
+
   if (!story) {
     return (
       <AppShell><div className="p-10 text-center"><p>Сказка не найдена</p><Link to="/archive" className="mt-4 inline-block text-primary">В архив</Link></div></AppShell>
@@ -45,7 +52,6 @@ function StoryPage() {
   const loc = u.locations.find((l) => l.id === story.locationId);
   const arts = story.artifactIds.map((a) => u.artifacts.find((x) => x.id === a)).filter(Boolean);
   const mins = Math.round(buildTimeline(story).total / 60);
-  api?.on("select", () => setCur(api.selectedScrollSnap()));
 
   return (
     <AppShell>
