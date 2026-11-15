@@ -7,12 +7,13 @@ import { CharacterAvatar } from "@/components/Avatars";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { setState, useUniverse } from "@/lib/store";
+import { setState, useUniverse, replaceUniverse } from "@/lib/store";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/components/AccountSession";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { savePreferences } from "@/lib/universe.functions";
+import { savePreferences, resetCloudUniverse, loadUniverse } from "@/lib/universe.functions";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import type { ChildProfile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -45,6 +46,7 @@ function SettingsPage() {
       <div className="space-y-6 px-5">
         <ProfileCard />
         <VoiceStudio />
+        <FreshStart />
         <section className="border-b border-border pb-6"><h2 className="text-lg">Аккаунт</h2><p className="mt-2 break-all text-sm text-muted-foreground">{user?.email}</p><Button variant="ghost" onClick={signOut} className="mt-3">Выйти из аккаунта</Button></section>
       </div>
     </AppShell>
@@ -101,6 +103,41 @@ function ProfileCard() {
       <Button disabled={saving} variant="ghost" onClick={save} className="bg-gold shadow-gold mt-4 h-12 w-full rounded-full py-3 font-semibold text-primary-foreground">{saving ? "Сохраняем…" : "Сохранить"}</Button>
     </section>
   );
+}
+
+function FreshStart() {
+  const reset = useServerFn(resetCloudUniverse);
+  const refresh = useServerFn(loadUniverse);
+  const queryClient = useQueryClient();
+  const { user } = useAccount();
+  const world = useUniverse();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function confirm() {
+    setBusy(true);
+    try {
+      await reset();
+      const next = await refresh();
+      if (next) {
+        replaceUniverse(next);
+        queryClient.setQueryData(["universe", user?.id], next);
+      }
+      await queryClient.invalidateQueries({ queryKey: ["universe"] });
+      setOpen(false);
+      toast.success("Вселенная начинается с чистого листа");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Не удалось начать заново"); }
+    finally { setBusy(false); }
+  }
+  return <section className="border-b border-border pb-6">
+    <h2 className="text-lg">Новая глава</h2>
+    <Button variant="ghost" disabled={world.job?.status === "running"} onClick={() => setOpen(true)} className="mt-3 text-muted-foreground">Начать Вселенную с чистого листа</Button>
+    <AlertDialog open={open} onOpenChange={(value) => { if (!busy) setOpen(value); }}>
+      <AlertDialogContent className="max-w-[calc(100%-2rem)] sm:max-w-lg">
+        <AlertDialogHeader><AlertDialogTitle>Начать заново?</AlertDialogTitle><AlertDialogDescription>Все сказки, друзья, места и находки будут удалены без возможности восстановления. Профиль ребёнка и запись голоса сохранятся. Новую сказку можно будет создать сразу.</AlertDialogDescription></AlertDialogHeader>
+        <AlertDialogFooter><AlertDialogCancel disabled={busy}>Отмена</AlertDialogCancel><Button variant="destructive" disabled={busy} onClick={confirm}>{busy ? "Начинаем заново…" : "Удалить мир и начать заново"}</Button></AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  </section>;
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
