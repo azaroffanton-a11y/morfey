@@ -5,6 +5,7 @@ import type { UniverseState } from "./types";
 const KEY = "story-universe-v1";
 let state: UniverseState | null = null;
 const listeners = new Set<() => void>();
+let cloudOwner: string | null = null;
 
 function load(): UniverseState {
   if (state) return state;
@@ -18,7 +19,26 @@ function load(): UniverseState {
   return state;
 }
 
-const serverSnapshot = createSeed();
+export function replaceUniverse(next: UniverseState) {
+  state = next;
+  listeners.forEach((l) => l());
+}
+
+export function setCloudOwner(owner: string | null) {
+  cloudOwner = owner;
+  replaceUniverse(createSeed());
+}
+
+export function legacyUniverse(owner: string): UniverseState | null {
+  const claimed = localStorage.getItem(`${KEY}-owner`);
+  if (claimed && claimed !== owner) return null;
+  const raw = localStorage.getItem(KEY);
+  return raw ? JSON.parse(raw) : null;
+}
+
+export function markLegacyImported(owner: string) {
+  localStorage.setItem(`${KEY}-owner`, owner);
+}
 
 export function getState() {
   return load();
@@ -27,7 +47,7 @@ export function getState() {
 export function setState(updater: (s: UniverseState) => UniverseState) {
   state = updater(load());
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    if (!cloudOwner) localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
     /* storage full */
   }
@@ -45,6 +65,6 @@ export function useUniverse(): UniverseState {
       return () => listeners.delete(l);
     },
     () => load(),
-    () => serverSnapshot,
+    () => load(),
   );
 }
