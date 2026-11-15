@@ -3,7 +3,6 @@ import { Pause, Play, RotateCcw, RotateCw } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { AudioDirector, buildTimeline, speak } from "@/lib/audio-engine";
 import type { Story } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
