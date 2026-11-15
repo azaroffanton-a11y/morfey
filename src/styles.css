@@ -5,8 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Lora", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -104,18 +104,21 @@
 
 @layer base {
   body { margin: 0; }
-  h1, h2 { font-family: var(--font-display); font-weight: 500; letter-spacing: 0; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.005em; }
   button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
 }
 .app-frame { max-width: 560px; }
 .app-dock { background: color-mix(in oklab, var(--background) 88%, transparent); backdrop-filter: blur(24px); border: 1px solid var(--border); }
 .home-art { height: 58svh; min-height: 340px; max-height: 580px; object-position: center 64%; }
 .home-shade { background: linear-gradient(to bottom, color-mix(in oklab, var(--night) 25%, transparent), transparent 50%, var(--night)); }
-.home-title { font-size: 34px; line-height: 1.25; }
+.home-title { font-size: 40px; line-height: 1.1; }
 .entity-art { background-color: var(--night); background-image: var(--entity-image); background-repeat: no-repeat; background-size: 300% 300%; aspect-ratio: 1; }
-.map-world { background: var(--night); background-image: radial-gradient(var(--border) 1px, transparent 1px); background-size: 40px 40px; }
-.map-island { border: 1px solid var(--border); box-shadow: var(--shadow-card); }
-.map-island[aria-pressed=true] { border-color: var(--primary); }
+.map-world { background-color: var(--night); background-image: radial-gradient(ellipse at center, transparent 30%, var(--night) 95%), var(--map-texture); background-size: 100% 100%, 900px 900px; }
+.map-island { border-radius: 9999px; border: 1.5px solid color-mix(in oklab, var(--primary) 55%, transparent); box-shadow: 0 0 0 6px color-mix(in oklab, var(--primary) 8%, transparent), 0 0 60px -6px color-mix(in oklab, var(--primary) 45%, transparent), 0 24px 40px -12px oklch(0 0 0 / 0.7), inset 0 -18px 30px -8px oklch(0 0 0 / 0.55), inset 0 10px 20px -8px oklch(1 0 0 / 0.25); animation: floaty 6s ease-in-out infinite; }
+.map-island[aria-pressed=true] { border-color: var(--primary); box-shadow: 0 0 0 8px color-mix(in oklab, var(--primary) 18%, transparent), 0 0 90px 0 color-mix(in oklab, var(--primary) 60%, transparent), inset 0 -18px 30px -8px oklch(0 0 0 / 0.55); }
+.map-shadow { background: radial-gradient(ellipse, oklch(0 0 0 / 0.55), transparent 70%); }
+.map-label { text-shadow: 0 2px 12px var(--night); }
+.entity-card { border: 1px solid var(--border); background: color-mix(in oklab, var(--card) 70%, transparent); }
 .entity-audio { background: var(--background); }
 @media (min-width: 900px) { .app-frame { max-width: 760px; } .home-art { max-height: 660px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: 0s !important; } }

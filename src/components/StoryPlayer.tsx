@@ -1,19 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Moon, Pause, Play, RotateCcw, RotateCw } from "lucide-react";
+import { Pause, Play, RotateCcw, RotateCw } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { AudioDirector, buildTimeline, speak } from "@/lib/audio-engine";
 import type { Story } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const SLEEP = [0, 10, 20, 30];
 
 export function StoryPlayer({ story, onScene }: { story: Story; onScene: (i: number) => void }) {
   const { segments, total } = useMemo(() => buildTimeline(story), [story]);
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
-  const [sleepIdx, setSleepIdx] = useState(0);
-  const [sleepAt, setSleepAt] = useState<number | null>(null);
   const director = useRef(new AudioDirector());
   const token = useRef(0);
   const seg = useRef({ i: 0, startedAt: 0 });
@@ -54,7 +51,6 @@ export function StoryPlayer({ story, onScene }: { story: Story; onScene: (i: num
       const s = segments[seg.current.i];
       if (!s) return;
       setElapsed(Math.min(s.start + s.dur, s.start + (Date.now() - seg.current.startedAt) / 1000));
-      if (sleepAt && Date.now() >= sleepAt) { toggle(); setSleepAt(null); setSleepIdx(0); }
     }, 250);
     return () => clearInterval(t);
   });
@@ -79,12 +75,6 @@ export function StoryPlayer({ story, onScene }: { story: Story; onScene: (i: num
     if (playing) playFrom(i);
     else { lastScene.current = s.scene; onScene(s.scene); }
   }
-  function cycleSleep() {
-    const n = (sleepIdx + 1) % SLEEP.length;
-    setSleepIdx(n);
-    const m = SLEEP[n] ?? 0;
-    setSleepAt(m ? Date.now() + m * 60_000 : null);
-  }
 
   return (
     <div className="glass rounded-3xl p-4 shadow-card">
@@ -97,11 +87,8 @@ export function StoryPlayer({ story, onScene }: { story: Story; onScene: (i: num
           <div className="mt-2 flex justify-between text-xs text-muted-foreground tabular-nums"><span>{fmt(elapsed)}</span><span>{fmt(total)}</span></div>
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-between">
+      <div className="mt-3 flex items-center justify-center gap-8">
         <button onClick={() => seek(elapsed - 15)} className="flex items-center gap-1 rounded-full px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground"><RotateCcw className="h-4 w-4" />15с</button>
-        <button onClick={cycleSleep} className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold", sleepIdx ? "bg-primary/15 text-primary" : "text-muted-foreground")}>
-          <Moon className="h-4 w-4" />{sleepIdx ? `Сон через ${SLEEP[sleepIdx]} мин` : "Таймер сна"}
-        </button>
         <button onClick={() => seek(elapsed + 15)} className="flex items-center gap-1 rounded-full px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">15с<RotateCw className="h-4 w-4" /></button>
       </div>
     </div>
