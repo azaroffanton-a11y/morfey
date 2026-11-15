@@ -3,7 +3,7 @@ import { getState, setState, replaceUniverse } from "./store";
 import { loadUniverse } from "./universe.functions";
 export { buildWorldContext, mergeStory } from "./world-context";
 
-export async function createStory(call = generateStory, refresh = loadUniverse): Promise<string> {
+export async function createStory(call: () => Promise<{ storyId: string }> = generateStory, refresh: () => Promise<import("./types").UniverseState | null> = loadUniverse): Promise<string> {
   if (getState().job?.status === "running") throw new Error("Сказка уже создаётся");
   setState((s) => ({ ...s, job: { id: "pending", status: "running", startedAt: new Date().toISOString() } }));
   try {
