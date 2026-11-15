@@ -109,7 +109,7 @@
 }
 .app-frame { max-width: 560px; }
 .app-dock { background: color-mix(in oklab, var(--background) 88%, transparent); backdrop-filter: blur(24px); border: 1px solid var(--border); }
-.home-art { height: 64svh; min-height: 390px; max-height: 580px; object-position: center 64%; }
+.home-art { height: 58svh; min-height: 340px; max-height: 580px; object-position: center 64%; }
 .home-shade { background: linear-gradient(to bottom, color-mix(in oklab, var(--night) 25%, transparent), transparent 50%, var(--night)); }
 .home-title { font-size: 34px; line-height: 1.25; }
 .entity-art { background-color: var(--night); background-image: var(--entity-image); background-repeat: no-repeat; background-size: 300% 300%; aspect-ratio: 1; }
