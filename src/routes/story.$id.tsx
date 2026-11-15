@@ -3,7 +3,10 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, CalendarDays, ChevronRight, Clock, Heart, MapPin, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, RoundButton } from "@/components/AppShell";
-import { ArtifactIcon, CharacterAvatar } from "@/components/Avatars";
+import { CharacterAvatar } from "@/components/Avatars";
+import { ArtifactArt } from "@/components/ArtifactArt";
+import { EntityAudio } from "@/components/EntityAudio";
+import { Button } from "@/components/ui/button";
 import { StoryPlayer } from "@/components/StoryPlayer";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 import { setState, useUniverse } from "@/lib/store";
@@ -48,9 +51,9 @@ function StoryPage() {
       <AppShell><div className="p-10 text-center"><p>Сказка не найдена</p><Link to="/archive" className="mt-4 inline-block text-primary">В архив</Link></div></AppShell>
     );
   }
-  const chars = story.characterIds.map((c) => u.characters.find((x) => x.id === c)).filter(Boolean);
+  const chars = story.characterIds.map((c) => u.characters.find((x) => x.id === c)).filter((item) => item !== undefined);
   const loc = u.locations.find((l) => l.id === story.locationId);
-  const arts = story.artifactIds.map((a) => u.artifacts.find((x) => x.id === a)).filter(Boolean);
+  const arts = story.artifactIds.map((a) => u.artifacts.find((x) => x.id === a)).filter((item) => item !== undefined);
   const mins = Math.round(buildTimeline(story).total / 60);
 
   return (
@@ -77,14 +80,13 @@ function StoryPage() {
           </div>
         </div>
         <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
-          {story.scenes.map((_, i) => <button key={i} aria-label={`Сцена ${i + 1}`} onClick={() => api?.scrollTo(i)} className={cn("h-2 rounded-full transition-all", i === cur ? "w-5 bg-primary" : "w-2 bg-foreground/40")} />)}
+          {story.scenes.map((_, i) => <Button variant="ghost" key={i} aria-label={`Сцена ${i + 1}`} onClick={() => api?.scrollTo(i)} className={cn("h-2 min-h-0 p-0 rounded-full transition-all", i === cur ? "w-5 bg-primary" : "w-2 bg-foreground/40")} />)}
         </div>
       </div>
 
       <div className="space-y-6 px-5 pt-2">
         <div>
-          <div className="text-xs font-bold tracking-widest text-primary uppercase">{story.genre}</div>
-          <h1 className="mt-1 text-3xl font-black">{story.title}</h1>
+          <h1 className="mt-1 text-3xl font-medium">{story.title}</h1>
           <p className="mt-2 text-foreground/80">{story.summary}</p>
           <div className="mt-3 flex gap-5 text-sm text-muted-foreground">
             <span className="flex items-center gap-1.5"><CalendarDays className="h-4 w-4" />{new Date(story.createdAt).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}</span>
@@ -101,7 +103,7 @@ function StoryPage() {
           <h2 className="mb-3 text-lg font-extrabold">Герои</h2>
           <div className="no-scrollbar flex gap-5 overflow-x-auto pb-1">
             <div className="flex w-20 shrink-0 flex-col items-center gap-2 text-center"><CharacterAvatar size={72} /><span className="text-sm font-semibold">{u.child.name}</span></div>
-            {chars.map((c) => <div key={c!.id} className="flex w-20 shrink-0 flex-col items-center gap-2 text-center"><CharacterAvatar c={c} size={72} /><span className="text-sm leading-tight font-semibold">{c!.name}</span></div>)}
+            {chars.map((c) => <div key={c.id} className="flex w-20 shrink-0 flex-col items-center gap-2 text-center"><CharacterAvatar c={c} size={72} /><span className="text-sm leading-tight font-semibold">{c.name}</span></div>)}
           </div>
         </section>
 
@@ -114,19 +116,17 @@ function StoryPage() {
         {arts.length > 0 && (
           <section>
             <h2 className="mb-3 text-lg font-extrabold">Артефакты в сказке</h2>
-            <div className="flex flex-wrap gap-2">
-              {arts.map((a) => (
-                <span key={a!.id} className="glass flex items-center gap-2 rounded-full px-3 py-1.5 text-sm">
-                  <ArtifactIcon icon={a!.icon} className="h-4 w-4 text-primary" />{a!.name}
-                  {a!.foundInStoryId === story.id ? <span className="text-xs text-primary">новый</span> : <span className="text-xs text-muted-foreground">вернулся</span>}
-                </span>
-              ))}
+            <div className="grid grid-cols-2 gap-4">
+              {arts.map((a) => <div key={a.id}>
+                <div className="relative overflow-hidden rounded-lg"><ArtifactArt artifact={a} /><div className="absolute bottom-2 right-2"><EntityAudio label={a.name} text={`${a.name}. ${a.description}`} magic /></div></div>
+                <h3 className="mt-2 text-sm font-semibold">{a.name}</h3>
+              </div>)}
             </div>
           </section>
         )}
 
         <section>
-          <button onClick={() => setShowText((v) => !v)} className="text-sm font-bold text-primary">{showText ? "Скрыть текст" : "Читать текст сказки"}</button>
+          <Button variant="link" onClick={() => setShowText((v) => !v)} className="px-0 text-sm text-primary">{showText ? "Скрыть текст" : "Читать текст сказки"}</Button>
           {showText && (
             <div className="mt-3 space-y-5">
               {story.scenes.map((sc, i) => (

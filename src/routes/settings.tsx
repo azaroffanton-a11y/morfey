@@ -4,6 +4,7 @@ import { Camera, Check, Mic, Square, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, TopBar } from "@/components/AppShell";
 import { CharacterAvatar } from "@/components/Avatars";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { resetUniverse, setState, useUniverse } from "@/lib/store";
@@ -31,7 +32,7 @@ function SettingsPage() {
       <div className="space-y-6 px-5">
         <ProfileCard />
         <VoiceStudio />
-        <button onClick={() => { if (confirm("Начать вселенную заново? Все сказки будут удалены.")) { resetUniverse(); toast("Вселенная перезапущена"); } }} className="w-full py-3 text-sm text-muted-foreground hover:text-destructive">Начать вселенную заново</button>
+        <Button variant="ghost" onClick={() => { if (confirm("Начать вселенную заново? Все сказки будут удалены.")) { resetUniverse(); toast("Вселенная перезапущена"); } }} className="w-full py-3 text-sm text-muted-foreground hover:text-destructive">Начать вселенную заново</Button>
       </div>
     </AppShell>
   );
@@ -49,7 +50,9 @@ function ProfileCard() {
       const c = document.createElement("canvas");
       const s = 256; c.width = s; c.height = s;
       const r = Math.min(img.width, img.height);
-      c.getContext("2d")!.drawImage(img, (img.width - r) / 2, (img.height - r) / 2, r, r, 0, 0, s, s);
+      const context = c.getContext("2d");
+      if (!context) return;
+      context.drawImage(img, (img.width - r) / 2, (img.height - r) / 2, r, r, 0, 0, s, s);
       setForm((x) => ({ ...x, photo: c.toDataURL("image/jpeg", 0.85) }));
     };
     img.src = URL.createObjectURL(f);
@@ -60,13 +63,13 @@ function ProfileCard() {
     toast.success("Профиль сохранён");
   }
   return (
-    <section className="glass rounded-3xl p-5">
-      <h2 className="text-lg font-extrabold">Профиль ребёнка</h2>
+    <section className="border-b border-border pb-6">
+      <h2 className="text-lg font-semibold">Профиль ребёнка</h2>
       <div className="mt-4 flex items-center gap-4">
-        <button onClick={() => fileRef.current?.click()} className="relative" aria-label="Загрузить фото">
+        <Button variant="ghost" onClick={() => fileRef.current?.click()} className="relative h-auto p-0 hover:bg-transparent" aria-label="Загрузить фото">
           {form.photo ? <img src={form.photo} alt="Фото ребёнка" className="h-20 w-20 rounded-full object-cover ring-2 ring-primary" /> : <CharacterAvatar size={80} />}
           <span className="bg-gold absolute -right-1 -bottom-1 grid h-8 w-8 place-items-center rounded-full text-primary-foreground"><Camera className="h-4 w-4" /></span>
-        </button>
+        </Button>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
         <p className="text-sm text-muted-foreground">Фото — референс, чтобы герой на иллюстрациях был узнаваем</p>
       </div>
@@ -77,7 +80,7 @@ function ProfileCard() {
       <Field label="Характер"><Textarea rows={2} value={form.character} onChange={set("character")} maxLength={300} /></Field>
       <Field label="Увлечения"><Textarea rows={2} value={form.hobbies} onChange={set("hobbies")} maxLength={300} /></Field>
       <Field label="Любимые игрушки, вещи, события"><Textarea rows={2} value={form.favorites} onChange={set("favorites")} maxLength={300} /></Field>
-      <button onClick={save} className="bg-gold shadow-gold mt-4 w-full rounded-full py-3 font-extrabold text-primary-foreground">Сохранить</button>
+      <Button variant="ghost" onClick={save} className="bg-gold shadow-gold mt-4 h-12 w-full rounded-full py-3 font-semibold text-primary-foreground">Сохранить</Button>
     </section>
   );
 }
@@ -135,15 +138,15 @@ function VoiceStudio() {
   }
 
   return (
-    <section className="glass rounded-3xl p-5">
+    <section className="border-b border-border pb-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-extrabold">Студия голоса</h2>
+        <h2 className="text-lg font-semibold">Студия голоса</h2>
         <span className={cn("rounded-full px-2.5 py-1 text-xs font-bold", v.status === "none" ? "bg-muted text-muted-foreground" : "bg-primary/15 text-primary")}>
           {v.status === "none" ? "нет записи" : v.status === "cloned" ? "голос готов" : "записано"}
         </span>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">Прочитайте отрывок вслух в тихой комнате (30–60 секунд). По записи мы создадим ваш голос-рассказчик.</p>
-      <blockquote className="mt-4 rounded-2xl border-l-4 border-primary bg-night/40 p-4 text-[15px] leading-relaxed">{SCRIPT}</blockquote>
+      <blockquote className="mt-4 rounded-lg border-l-2 border-primary bg-night/40 p-4 text-[15px] leading-relaxed">{SCRIPT}</blockquote>
 
       <div className="mt-5 flex h-14 items-center justify-center gap-[3px]">
         {levels.map((h, i) => <span key={i} className={cn("w-1.5 rounded-full transition-all", rec ? "bg-primary" : "bg-muted-foreground/40")} style={{ height: h }} />)}
@@ -151,17 +154,17 @@ function VoiceStudio() {
       <div className="mt-2 text-center font-mono text-sm tabular-nums text-muted-foreground">{rec ? `● ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : v.durationSec ? `Запись: ${v.durationSec} сек` : "Готово к записи"}</div>
 
       <div className="mt-4 flex justify-center">
-        <button onClick={rec ? stop : start} aria-label={rec ? "Остановить запись" : "Начать запись"} className={cn("grid h-20 w-20 place-items-center rounded-full transition active:scale-95", rec ? "bg-destructive text-destructive-foreground animate-pulse-ring" : "bg-gold text-primary-foreground shadow-gold")}>
+        <Button variant="ghost" onClick={rec ? stop : start} aria-label={rec ? "Остановить запись" : "Начать запись"} className={cn("grid h-16 w-16 place-items-center rounded-full transition active:scale-95", rec ? "bg-destructive text-destructive-foreground animate-pulse-ring" : "bg-gold text-primary-foreground shadow-gold")}>
           {rec ? <Square className="h-7 w-7 fill-current" /> : <Mic className="h-8 w-8" />}
-        </button>
+        </Button>
       </div>
 
       {v.recordingUrl && !rec && (
         <div className="mt-5 space-y-3">
           <audio controls src={v.recordingUrl} className="w-full" />
           <div className="flex gap-2">
-            <button onClick={clone} className="bg-gold flex flex-1 items-center justify-center gap-2 rounded-full py-3 font-extrabold text-primary-foreground"><Wand2 className="h-4 w-4" />Создать мой голос</button>
-            <button onClick={() => setState((s) => ({ ...s, voice: { status: "none" } }))} aria-label="Удалить запись" className="glass grid h-12 w-12 place-items-center rounded-full"><Trash2 className="h-4 w-4" /></button>
+            <Button variant="ghost" onClick={clone} className="bg-gold flex flex-1 items-center justify-center gap-2 rounded-full py-3 font-semibold text-primary-foreground"><Wand2 className="h-4 w-4" />Создать мой голос</Button>
+            <Button variant="ghost" onClick={() => setState((s) => ({ ...s, voice: { status: "none" } }))} aria-label="Удалить запись" className="glass grid h-12 w-12 place-items-center rounded-full"><Trash2 className="h-4 w-4" /></Button>
           </div>
           <ul className="space-y-1 text-xs text-muted-foreground">
             <li className="flex items-center gap-1.5"><Check className="h-3 w-3 text-primary" />Голос героев остаётся постоянным в каждой сказке</li>
