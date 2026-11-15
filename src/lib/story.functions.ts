@@ -28,7 +28,7 @@ export type GeneratedStory = {
   scenes: { title: string; text: string; sfx: string }[];
   returningCharacterIds: string[];
   newCharacters: { name: string; kind: string; description: string; speechStyle: string }[];
-  location: { existingId?: string; name: string; description: string };
+  location: { existingId?: string | undefined; name: string; description: string };
   usedArtifactIds: string[];
   newArtifact: { name: string; description: string; icon: string } | null;
   openThread: string;
