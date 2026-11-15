@@ -14,13 +14,262 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      artifacts: {
+        Row: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Insert: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          id?: string
+          position?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      characters: {
+        Row: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Insert: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          id?: string
+          position?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      child_profiles: {
+        Row: {
+          data: Json
+          revision: number
+          user_id: string
+        }
+        Insert: {
+          data: Json
+          revision?: number
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          revision?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      generation_cooldowns: {
+        Row: {
+          cooldown_ms: number
+          last_generated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          cooldown_ms?: number
+          last_generated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          cooldown_ms?: number
+          last_generated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      generation_jobs: {
+        Row: {
+          error: string | null
+          id: string
+          started_at: string
+          status: string
+          story_id: string | null
+          user_id: string
+        }
+        Insert: {
+          error?: string | null
+          id?: string
+          started_at?: string
+          status: string
+          story_id?: string | null
+          user_id: string
+        }
+        Update: {
+          error?: string | null
+          id?: string
+          started_at?: string
+          status?: string
+          story_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      locations: {
+        Row: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Insert: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          id?: string
+          position?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      stories: {
+        Row: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Insert: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          id?: string
+          position?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      story_entities: {
+        Row: {
+          entity_id: string
+          kind: string
+          story_id: string
+          user_id: string
+        }
+        Insert: {
+          entity_id: string
+          kind: string
+          story_id: string
+          user_id: string
+        }
+        Update: {
+          entity_id?: string
+          kind?: string
+          story_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_entities_user_id_story_id_fkey"
+            columns: ["user_id", "story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["user_id", "id"]
+          },
+        ]
+      }
+      story_scenes: {
+        Row: {
+          data: Json
+          position: number
+          story_id: string
+          user_id: string
+        }
+        Insert: {
+          data: Json
+          position: number
+          story_id: string
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          position?: number
+          story_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_scenes_user_id_story_id_fkey"
+            columns: ["user_id", "story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["user_id", "id"]
+          },
+        ]
+      }
+      voice_profiles: {
+        Row: {
+          data: Json
+          user_id: string
+        }
+        Insert: {
+          data?: Json
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
+      world_memory: {
+        Row: {
+          data: Json
+          position: number
+          user_id: string
+        }
+        Insert: {
+          data: Json
+          position: number
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          position?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      begin_story: {
+        Args: { p_cooldown_ms: number; p_user: string }
+        Returns: string
+      }
+      finish_story: {
+        Args: { p_job: string; p_story: string; p_user: string; p_world: Json }
+        Returns: undefined
+      }
+      read_universe: { Args: never; Returns: Json }
+      write_universe: {
+        Args: { p_import?: boolean; p_user: string; p_world: Json }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
