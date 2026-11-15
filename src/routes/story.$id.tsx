@@ -1,18 +1,18 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, CalendarDays, ChevronRight, Clock, Heart, MapPin, Share2 } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowLeft, CalendarDays, ChevronRight, Clock } from "lucide-react";
 import { AppShell, RoundButton } from "@/components/AppShell";
-import { CharacterAvatar } from "@/components/Avatars";
+import { CharacterArt } from "@/components/Avatars";
 import { ArtifactArt } from "@/components/ArtifactArt";
 import { EntityAudio } from "@/components/EntityAudio";
 import { Button } from "@/components/ui/button";
 import { StoryPlayer } from "@/components/StoryPlayer";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
-import { setState, useUniverse } from "@/lib/store";
+import { useUniverse } from "@/lib/store";
 import { ART } from "@/lib/art";
 import { buildTimeline } from "@/lib/audio-engine";
 import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 
 export const Route = createFileRoute("/story/$id")({
   head: () => ({
@@ -63,21 +63,14 @@ function StoryPage() {
           <CarouselContent className="ml-0">
             {story.scenes.map((sc, i) => (
               <CarouselItem key={i} className="relative pl-0">
-                <img src={ART[sc.art]} alt={sc.title} className="h-[400px] w-full object-cover" style={{ objectPosition: POS[i % POS.length], transform: i % 2 ? "scale(1.15)" : undefined }} />
-                <div className="absolute inset-x-0 bottom-10 px-5"><span className="glass rounded-full px-3 py-1 text-xs font-bold">Сцена {i + 1} · {sc.title}</span></div>
-              </CarouselItem>
+                <img src={ART[sc.art]} alt={sc.title} className="h-[440px] w-full object-cover" style={{ objectPosition: POS[i % POS.length], transform: i % 2 ? "scale(1.15)" : undefined }} />
+                              </CarouselItem>
             ))}
           </CarouselContent>
         </Carousel>
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-night/50 via-transparent to-night" />
         <div className="absolute inset-x-0 top-0 flex justify-between px-5 pt-6">
           <RoundButton label="Назад" onClick={() => router.history.back()}><ArrowLeft className="h-5 w-5" /></RoundButton>
-          <div className="flex gap-2">
-            <RoundButton label="Поделиться" onClick={() => { navigator.clipboard?.writeText(location.href); toast("Ссылка скопирована"); }}><Share2 className="h-5 w-5" /></RoundButton>
-            <RoundButton label="В избранное" onClick={() => setState((s) => ({ ...s, stories: s.stories.map((x) => (x.id === id ? { ...x, favorite: !x.favorite } : x)) }))}>
-              <Heart className={cn("h-5 w-5", story.favorite && "fill-primary text-primary")} />
-            </RoundButton>
-          </div>
         </div>
         <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
           {story.scenes.map((_, i) => <Button variant="ghost" key={i} aria-label={`Сцена ${i + 1}`} onClick={() => api?.scrollTo(i)} className={cn("h-2 min-h-0 p-0 rounded-full transition-all", i === cur ? "w-5 bg-primary" : "w-2 bg-foreground/40")} />)}
@@ -99,31 +92,27 @@ function StoryPage() {
           Рассказчик: {u.voice.status === "cloned" ? "голос родителя" : "сказочник (запишите свой голос в настройках)"} · музыка и звуки подстраиваются под сцены
         </p>
 
-        <section>
-          <h2 className="mb-3 text-lg font-extrabold">Герои</h2>
-          <div className="no-scrollbar flex gap-5 overflow-x-auto pb-1">
-            <div className="flex w-20 shrink-0 flex-col items-center gap-2 text-center"><CharacterAvatar size={72} /><span className="text-sm font-semibold">{u.child.name}</span></div>
-            {chars.map((c) => <div key={c.id} className="flex w-20 shrink-0 flex-col items-center gap-2 text-center"><CharacterAvatar c={c} size={72} /><span className="text-sm leading-tight font-semibold">{c.name}</span></div>)}
+        <section aria-label="Мир этой сказки">
+          <h2 className="text-2xl">Мир этой сказки</h2>
+          {loc && (
+            <Link to="/universe" className="entity-card mt-4 flex items-center gap-4 overflow-hidden rounded-2xl p-2 pr-4">
+              <img src={ART[loc.art]} alt={loc.name} loading="lazy" width={96} height={96} className="h-20 w-20 shrink-0 rounded-xl object-cover" />
+              <div className="min-w-0 flex-1"><p className="text-[11px] uppercase tracking-[0.18em] text-primary/80">Место</p><h3 className="mt-0.5 text-xl leading-tight">{loc.name}</h3></div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            </Link>
+          )}
+          <p className="mt-6 text-[11px] uppercase tracking-[0.18em] text-primary/80">Герои</p>
+          <div className="mt-3 grid grid-cols-3 gap-3">
+            <EntityTile title={u.child.name} art={<CharacterArt />} />
+            {chars.map((c) => <EntityTile key={c.id} title={c.name} art={<CharacterArt c={c} />} audio={<EntityAudio label={c.name} pitch={c.voice.pitch} rate={c.voice.rate} text={`Привет, ${u.child.name}! Это я, ${c.name}.`} />} />)}
           </div>
-        </section>
-
-        {loc && (
-          <Link to="/universe" className="glass flex items-center gap-3 rounded-2xl px-5 py-4">
-            <MapPin className="h-5 w-5 text-primary" /><span className="flex-1 font-bold">{loc.name}</span><ChevronRight className="h-5 w-5 text-muted-foreground" />
-          </Link>
-        )}
-
-        {arts.length > 0 && (
-          <section>
-            <h2 className="mb-3 text-lg font-extrabold">Артефакты в сказке</h2>
-            <div className="grid grid-cols-2 gap-4">
-              {arts.map((a) => <div key={a.id}>
-                <div className="relative overflow-hidden rounded-lg"><ArtifactArt artifact={a} /><div className="absolute bottom-2 right-2"><EntityAudio label={a.name} text={`${a.name}. ${a.description}`} magic /></div></div>
-                <h3 className="mt-2 text-sm font-semibold">{a.name}</h3>
-              </div>)}
+          {arts.length > 0 && <>
+            <p className="mt-6 text-[11px] uppercase tracking-[0.18em] text-primary/80">Находки</p>
+            <div className="mt-3 grid grid-cols-3 gap-3">
+              {arts.map((a) => <EntityTile key={a.id} title={a.name} art={<ArtifactArt artifact={a} />} audio={<EntityAudio label={a.name} text={`${a.name}. ${a.description}`} magic />} />)}
             </div>
-          </section>
-        )}
+          </>}
+        </section>
 
         <section>
           <Button variant="link" onClick={() => setShowText((v) => !v)} className="px-0 text-sm text-primary">{showText ? "Скрыть текст" : "Читать текст сказки"}</Button>
@@ -138,4 +127,11 @@ function StoryPage() {
       </div>
     </AppShell>
   );
+}
+
+function EntityTile({ title, art, audio }: { title: string; art: ReactNode; audio?: ReactNode }) {
+  return <div className="min-w-0">
+    <div className="relative overflow-hidden rounded-2xl ring-1 ring-border">{art}{audio && <div className="absolute bottom-1.5 right-1.5 scale-90">{audio}</div>}</div>
+    <p className="mt-2 line-clamp-2 text-center text-xs font-medium leading-snug">{title}</p>
+  </div>;
 }

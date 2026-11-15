@@ -36,3 +36,4 @@ use the editor.
 
 - Universe map uses react-zoom-pan-pinch and deterministic unbounded spiral positions, never recycled anchors; new locations extend the world without moving old ones.
 - Entity illustration and audio controls are shared presentation components; artifact art uses an icon-keyed atlas and narration uses the existing browser audio engine, keeping world data and generation unchanged.
+- All illustrations follow `ART_STYLE_PROMPT` in `src/lib/art.ts`; any future image generation must reuse it. Why: one consistent storybook look.

@@ -3,7 +3,9 @@ import { useState } from "react";
 import { ChevronRight, Gem, LocateFixed, Map as MapIcon, Minus, Plus, Users, X } from "lucide-react";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 import { AppShell, TopBar } from "@/components/AppShell";
-import { CharacterAvatar } from "@/components/Avatars";
+import { CharacterArt } from "@/components/Avatars";
+import mapTexture from "@/assets/map.jpg";
+import type { CSSProperties } from "react";
 import { ArtifactArt } from "@/components/ArtifactArt";
 import { EntityAudio } from "@/components/EntityAudio";
 import { Button } from "@/components/ui/button";
@@ -59,15 +61,25 @@ function MapTab() {
       <TransformWrapper initialScale={0.8} minScale={0.25} maxScale={2.5} centerOnInit limitToBounds={false} wheel={{ step: 0.002 }} panning={{ excluded: ["map-pin"] }} doubleClick={{ disabled: true }}>
         {({ zoomIn, zoomOut, centerView }) => <>
           <TransformComponent wrapperStyle={{ width: "100%", height: "100%", touchAction: "none" }} contentStyle={{ width: size, height: size }}>
-            <div className="map-world relative" style={{ width: size, height: size }}>
+            <div className="map-world relative" style={{ width: size, height: size, "--map-texture": `url(${mapTexture})` } as CSSProperties}>
               <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={`0 0 ${size} ${size}`}>
-                {edges.map(([a, b]) => { const p = positions.get(a), q = positions.get(b); if (!p || !q) return null; return <line key={`${a}-${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="var(--primary)" strokeOpacity="0.28" strokeWidth="1.5" strokeDasharray="4 10" />; })}
+                <defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4" /></filter></defs>
+                {edges.map(([a, b]) => { const p = positions.get(a), q = positions.get(b); if (!p || !q) return null;
+                  const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, dx = q.x - p.x, dy = q.y - p.y;
+                  const cx = mx - dy * 0.18, cy = my + dx * 0.18; const d = `M${p.x},${p.y} Q${cx},${cy} ${q.x},${q.y}`;
+                  const stars = [0.3, 0.5, 0.7].map((t) => ({ x: (1 - t) ** 2 * p.x + 2 * (1 - t) * t * cx + t * t * q.x, y: (1 - t) ** 2 * p.y + 2 * (1 - t) * t * cy + t * t * q.y }));
+                  return <g key={`${a}-${b}`}>
+                    <path d={d} fill="none" stroke="var(--primary)" strokeOpacity="0.35" strokeWidth="6" filter="url(#glow)" />
+                    <path d={d} fill="none" stroke="var(--primary)" strokeOpacity="0.75" strokeWidth="1.4" strokeDasharray="2 9" strokeLinecap="round" />
+                    {stars.map((st, k) => <circle key={k} cx={st.x} cy={st.y} r={k === 1 ? 3.2 : 2} fill="var(--primary)" className="animate-twinkle" />)}
+                  </g>; })}
               </svg>
               {u.locations.map((l) => { const p = positions.get(l.id); if (!p) return null; return <div key={l.id} className="absolute -translate-x-1/2 -translate-y-1/2 text-center" style={{ left: p.x, top: p.y }}>
-                <Button variant="ghost" onClick={() => setSelectedId(l.id)} aria-label={l.name} aria-pressed={selectedId === l.id} className="map-pin map-island h-40 w-40 overflow-hidden rounded-full p-0 hover:bg-transparent">
+                <div className="map-shadow pointer-events-none absolute left-1/2 top-[150px] h-8 w-36 -translate-x-1/2" />
+                <Button variant="ghost" onClick={() => setSelectedId(l.id)} aria-label={l.name} aria-pressed={selectedId === l.id} className="map-pin map-island relative h-40 w-40 overflow-hidden p-0 hover:bg-transparent">
                   <img src={ART[l.art]} alt={l.name} width={160} height={160} className="pointer-events-none h-full w-full object-cover" draggable={false} />
                 </Button>
-                <div className="pointer-events-none mt-3 max-w-52 font-display text-lg text-foreground">{l.name}</div>
+                <div className="map-label pointer-events-none mx-auto mt-5 max-w-52 font-display text-xl text-foreground">{l.name}</div>
                 <div className="pointer-events-none mt-1 text-xs text-muted-foreground">{l.storyIds.length} {l.storyIds.length === 1 ? "сказка" : "сказки"}</div>
               </div>; })}
               {u.locations.length === 0 && <div className="absolute left-1/2 top-1/2 -translate-x-1/2 text-center font-display text-xl">Здесь начинается твоя вселенная</div>}
@@ -94,14 +106,13 @@ function MapTab() {
 function FriendsTab() {
   const u = useUniverse();
   const sorted = [...u.characters].sort((a, b) => b.appearances - a.appearances);
-  return <div className="space-y-6 px-5">
-    {sorted.map((c) => <article key={c.id} className="flex gap-4 border-b border-border pb-6">
-      <CharacterAvatar c={c} size={88} className="shrink-0" />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2"><div><h2 className="text-lg">{c.name}</h2><p className="mt-1 text-xs text-primary">{c.kind}</p></div><EntityAudio label={c.name} pitch={c.voice.pitch} rate={c.voice.rate} text={`Привет, ${u.child.name}! Это я, ${c.name}. ${c.description}`} /></div>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{c.description}</p>
-        <p className="mt-3 text-xs text-primary/75">Вместе в {c.appearances} {c.appearances === 1 ? "сказке" : "сказках"}</p>
-      </div>
+  return <div className="grid grid-cols-2 gap-x-4 gap-y-7 px-5">
+    {sorted.map((c) => <article key={c.id} className="min-w-0">
+      <div className="relative overflow-hidden rounded-lg"><CharacterArt c={c} /><div className="absolute bottom-2 right-2"><EntityAudio label={c.name} pitch={c.voice.pitch} rate={c.voice.rate} text={`Привет, ${u.child.name}! Это я, ${c.name}. ${c.description}`} /></div></div>
+      <h2 className="mt-3 text-lg leading-snug">{c.name}</h2>
+      <p className="mt-0.5 text-xs text-primary">{c.kind}</p>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{c.description}</p>
+      <p className="mt-2 text-[11px] text-muted-foreground">Вместе в {c.appearances} {c.appearances === 1 ? "сказке" : "сказках"}</p>
     </article>)}
   </div>;
 }

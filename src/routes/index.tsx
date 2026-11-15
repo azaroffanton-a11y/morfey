@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowRight, BookOpen, ChevronRight, Hourglass, Sparkles, WandSparkles } from "lucide-react";
+import { ArrowRight, BookOpen, Hourglass, Sparkles, WandSparkles } from "lucide-react";
 import { toast } from "sonner";
 import hero from "@/assets/enchanted-night.jpg";
 import { Button } from "@/components/ui/button";
@@ -96,11 +96,7 @@ function Home() {
           )}
         </div>
 
-        <Link to="/archive" className="mt-7 flex items-center gap-4 border-t border-border px-1 py-5 text-left transition hover:border-primary/50">
-          <div className="grid h-11 w-11 place-items-center rounded-xl bg-secondary"><BookOpen className="h-6 w-6 text-primary" /></div>
-          <div className="flex-1"><div className="font-bold">Архив сказок</div><div className="text-sm text-muted-foreground">{u.stories.length} историй по датам</div></div>
-          <ChevronRight className="h-5 w-5 text-muted-foreground" />
-        </Link>
+        <Link to="/archive" className="mx-auto mt-5 block w-fit px-4 py-2 text-sm font-medium text-muted-foreground transition hover:text-primary">Архив сказок</Link>
       </section>
 
     </AppShell>
