@@ -9,8 +9,8 @@ export function buildWorldContext(s: UniverseState) {
   return {
     stories: s.stories.map((x) => ({ id: x.id, title: x.title, genre: x.genre, summary: x.summary, date: x.createdAt.slice(0, 10) })),
     characters: s.characters.map((c) => ({ id: c.id, name: c.name, kind: c.kind, description: c.description, speechStyle: c.speechStyle, lastSeenStoriesAgo: ago(c.lastStoryId) })),
-    locations: s.locations.map((l) => ({ id: l.id, name: l.name, description: l.description, lastVisitedStoriesAgo: Math.min(...l.storyIds.map(ago), 99) })),
-    artifacts: s.artifacts.map((a) => ({ id: a.id, name: a.name, description: a.description, timesUsed: a.usedInStoryIds.length })),
+    locations: s.locations.map((l) => ({ id: l.id, name: l.name, description: l.description, links: l.links, lastVisitedStoriesAgo: Math.min(...l.storyIds.map(ago), 99) })),
+    artifacts: s.artifacts.map((a) => ({ id: a.id, name: a.name, description: a.description, foundInStoryId: a.foundInStoryId, usedInStoryIds: a.usedInStoryIds, lastSeenStoriesAgo: Math.min(...[a.foundInStoryId, ...a.usedInStoryIds].map(ago)), timesUsed: a.usedInStoryIds.length })),
     openThreads: s.memory.map((m) => m.note),
   };
 }
@@ -34,10 +34,11 @@ export function mergeStory(s: UniverseState, g: GeneratedStory): { next: Univers
     locations = locations.map((l) => (l.id === locationId ? { ...l, storyIds: [...l.storyIds, id] } : l));
   } else {
     locationId = uid();
-    const prev = s.stories[0]?.locationId;
-    locations = [...locations.map((l) => (l.id === prev ? { ...l, links: [...l.links, locationId] } : l)),
-      { id: locationId, name: g.location?.name ?? "Неизвестная земля", description: g.location?.description ?? "", art, storyIds: [id], links: prev ? [prev] : [] }];
+    locations = [...locations,
+      { id: locationId, name: g.location?.name ?? "Неизвестная земля", description: g.location?.description ?? "", art, storyIds: [id], links: [] }];
   }
+  const links = (g.linkedLocationIds ?? []).filter((other) => other !== locationId && s.locations.some((l) => l.id === other));
+  locations = locations.map((l) => l.id === locationId ? { ...l, links: [...new Set([...l.links, ...links])] } : links.includes(l.id) ? { ...l, links: [...new Set([...l.links, locationId])] } : l);
 
   const used = (g.usedArtifactIds ?? []).filter((x) => s.artifacts.some((a) => a.id === x));
   let artifacts = s.artifacts.map((a) => (used.includes(a.id) ? { ...a, usedInStoryIds: [...a.usedInStoryIds, id] } : a));

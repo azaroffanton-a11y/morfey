@@ -1,8 +1,11 @@
 export const COOLDOWN_HOURS = 18;
-export const COOLDOWN_MS = COOLDOWN_HOURS * 60 * 60 * 1000;
+// Temporary testing period: keep the normal duration for future re-enabling.
+export const COOLDOWN_ENABLED = false;
+export const COOLDOWN_MS = COOLDOWN_ENABLED ? COOLDOWN_HOURS * 60 * 60 * 1000 : 0;
 
 /** Milliseconds until the next story may be created (0 = available now). */
 export function msUntilNextStory(lastGeneratedAt: string | null | undefined, now: number = Date.now()): number {
+  if (!COOLDOWN_ENABLED) return 0;
   if (!lastGeneratedAt) return 0;
   const last = new Date(lastGeneratedAt).getTime();
   if (Number.isNaN(last)) return 0;
