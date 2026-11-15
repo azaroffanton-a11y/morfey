@@ -55,7 +55,7 @@ function ProfileCard() {
     img.src = URL.createObjectURL(f);
   }
   function save() {
-    if (!form.name.trim()) return toast.error("Укажите имя");
+    if (!form.name.trim()) { toast.error("Укажите имя"); return; }
     setState((s) => ({ ...s, child: { ...form, name: form.name.trim() } }));
     toast.success("Профиль сохранён");
   }
@@ -130,7 +130,7 @@ function VoiceStudio() {
   }
   function stop() { mr.current?.stop(); stopFx.current(); setRec(false); setLevels(Array(32).fill(4)); }
   function clone() {
-    if ((v.durationSec ?? 0) < 20) return toast.error("Нужно хотя бы 20 секунд записи", { description: "Прочитайте текст целиком, спокойно и не спеша" });
+    if ((v.durationSec ?? 0) < 20) { toast.error("Нужно хотя бы 20 секунд записи", { description: "Прочитайте текст целиком, спокойно и не спеша" }); return; }
     toast("Голос подготовлен к клонированию", { description: "Озвучка вашим голосом включится, когда будет подключён сервис клонирования голоса." });
   }
 
