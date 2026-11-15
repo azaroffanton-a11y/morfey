@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowRight, Hourglass, Sparkles, WandSparkles } from "lucide-react";
+import { ArrowRight, BookOpen, Hourglass, Sparkles, WandSparkles } from "lucide-react";
 import { toast } from "sonner";
 import hero from "@/assets/enchanted-night.jpg";
 import { Button } from "@/components/ui/button";
