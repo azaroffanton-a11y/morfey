@@ -5,8 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Nunito", ui-sans-serif, sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Lora", Georgia, serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -39,33 +39,33 @@
 }
 
 :root, .dark {
-  --radius: 1rem;
-  --night: oklch(0.16 0.05 275);
-  --sky: oklch(0.32 0.11 280);
-  --background: oklch(0.17 0.05 275);
-  --foreground: oklch(0.96 0.015 85);
-  --card: oklch(0.24 0.06 278 / 0.72);
-  --card-foreground: oklch(0.96 0.015 85);
-  --popover: oklch(0.22 0.06 278);
-  --popover-foreground: oklch(0.96 0.015 85);
-  --primary: oklch(0.83 0.14 78);
-  --primary-glow: oklch(0.9 0.12 90);
-  --primary-foreground: oklch(0.22 0.05 60);
-  --secondary: oklch(0.29 0.07 280);
-  --secondary-foreground: oklch(0.94 0.02 85);
-  --muted: oklch(0.27 0.06 278);
-  --muted-foreground: oklch(0.74 0.04 280);
-  --accent: oklch(0.34 0.09 285);
-  --accent-foreground: oklch(0.96 0.015 85);
-  --destructive: oklch(0.66 0.2 25);
+  --radius: .5rem;
+  --night: oklch(0.17 0.018 255);
+  --sky: oklch(0.27 0.025 250);
+  --background: oklch(0.17 0.018 255);
+  --foreground: oklch(0.94 0.012 90);
+  --card: oklch(0.24 0.022 250 / .8);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.23 0.022 250);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.81 0.075 85);
+  --primary-glow: oklch(0.88 0.06 85);
+  --primary-foreground: oklch(0.22 0.025 255);
+  --secondary: oklch(0.27 0.025 250);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.26 0.018 250);
+  --muted-foreground: oklch(0.7 0.02 250);
+  --accent: oklch(0.32 0.025 170);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.69 0.16 25);
   --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.6 0.08 285 / 0.22);
-  --input: oklch(0.6 0.08 285 / 0.3);
-  --ring: oklch(0.83 0.14 78);
+  --border: oklch(0.72 0.015 250 / .14);
+  --input: oklch(0.72 0.015 250 / .2);
+  --ring: var(--primary);
   --gradient-gold: linear-gradient(180deg, var(--primary-glow), var(--primary));
-  --gradient-night: radial-gradient(120% 80% at 50% 0%, oklch(0.3 0.11 282) 0%, oklch(0.17 0.05 275) 55%, oklch(0.12 0.04 270) 100%);
-  --shadow-gold: 0 10px 40px -8px color-mix(in oklab, var(--primary) 60%, transparent);
-  --shadow-card: 0 12px 40px -16px oklch(0.05 0.03 270 / 0.8);
+  --gradient-night: linear-gradient(var(--background), var(--night));
+  --shadow-gold: 0 6px 24px -12px color-mix(in oklab, var(--primary) 25%, transparent);
+  --shadow-card: 0 12px 36px -20px oklch(0.08 0.015 250 / .7);
 }
 
 @layer base {
@@ -101,3 +101,21 @@
 .animate-pulse-ring { animation: pulse-ring 1.8s ease-out infinite; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+
+@layer base {
+  body { margin: 0; }
+  h1, h2 { font-family: var(--font-display); font-weight: 500; letter-spacing: 0; }
+  button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
+}
+.app-frame { max-width: 560px; }
+.app-dock { background: color-mix(in oklab, var(--background) 88%, transparent); backdrop-filter: blur(24px); border: 1px solid var(--border); }
+.home-art { height: 64svh; min-height: 390px; max-height: 580px; object-position: center 64%; }
+.home-shade { background: linear-gradient(to bottom, color-mix(in oklab, var(--night) 25%, transparent), transparent 50%, var(--night)); }
+.home-title { font-size: 34px; line-height: 1.25; }
+.entity-art { background-color: var(--night); background-image: var(--entity-image); background-repeat: no-repeat; background-size: 300% 300%; aspect-ratio: 1; }
+.map-world { background: var(--night); background-image: radial-gradient(var(--border) 1px, transparent 1px); background-size: 40px 40px; }
+.map-island { border: 1px solid var(--border); box-shadow: var(--shadow-card); }
+.map-island[aria-pressed=true] { border-color: var(--primary); }
+.entity-audio { background: var(--background); }
+@media (min-width: 900px) { .app-frame { max-width: 760px; } .home-art { max-height: 660px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: 0s !important; } }
