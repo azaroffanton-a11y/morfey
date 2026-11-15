@@ -97,9 +97,13 @@ function ProfileCard() {
         <Field label="Имя в сказках"><Input value={form.name} onChange={set("name")} maxLength={30} /></Field>
         <Field label="Возраст"><Input type="number" min={2} max={12} value={form.age} onChange={set("age")} /></Field>
       </div>
-      <Field label="Характер"><Textarea rows={2} value={form.character} onChange={set("character")} maxLength={300} /></Field>
-      <Field label="Увлечения"><Textarea rows={2} value={form.hobbies} onChange={set("hobbies")} maxLength={300} /></Field>
-      <Field label="Любимые игрушки, вещи, события"><Textarea rows={2} value={form.favorites} onChange={set("favorites")} maxLength={300} /></Field>
+      <Field label="Характер"><Textarea rows={2} value={form.character} onChange={set("character")} maxLength={300} placeholder="Любопытный, настойчивый, любит смешить друзей…" /></Field>
+      <ProfileDetail label="Увлечения" value={form.hobbies} onChange={set("hobbies")} placeholder="Что особенно захватывает ребёнка?" examples={["Космос и планеты", "Динозавры и раскопки", "Поезда и туннели"]} onExample={(value) => setForm((f) => ({ ...f, hobbies: appendExample(f.hobbies, value) }))} />
+      <ProfileDetail label="Мечта · необязательно" value={form.dream ?? ""} onChange={set("dream")} placeholder="Например, увидеть кита или построить космический корабль" examples={["Увидеть кита", "Построить космический корабль"]} onExample={(value) => setForm((f) => ({ ...f, dream: appendExample(f.dream, value) }))} />
+      <ProfileDetail label="Привычки и сильные стороны · необязательно" value={form.habits ?? ""} onChange={set("habits")} placeholder="Настоящие маленькие особенности ребёнка" examples={["Строит штабы из подушек", "Замечает мелкие детали", "Любит разбирать механизмы"]} onExample={(value) => setForm((f) => ({ ...f, habits: appendExample(f.habits, value) }))} />
+      <Field label="Любимые игрушки, вещи, события"><Textarea rows={2} value={form.favorites} onChange={set("favorites")} maxLength={300} placeholder="Только то, что действительно есть или произошло: любимая игрушка, поездка, праздник…" /></Field>
+      <ProfileDetail label="Что дарит уют · необязательно" value={form.comfort ?? ""} onChange={set("comfort")} placeholder="Любимая игрушка для сна, плед, звук дождя…" examples={["Плюшевый заяц", "Синий плед со звёздами", "Звук дождя"]} onExample={(value) => setForm((f) => ({ ...f, comfort: appendExample(f.comfort, value) }))} />
+      <Field label="Маленькая трудность · необязательно"><Textarea rows={2} value={form.growth ?? ""} onChange={set("growth")} maxLength={300} placeholder="Например, стесняется знакомиться или немного боится темноты" /></Field>
       <Button disabled={saving} variant="ghost" onClick={save} className="bg-gold shadow-gold mt-4 h-12 w-full rounded-full py-3 font-semibold text-primary-foreground">{saving ? "Сохраняем…" : "Сохранить"}</Button>
     </section>
   );
@@ -142,6 +146,19 @@ function FreshStart() {
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="mt-3 block"><span className="mb-1.5 block text-xs font-semibold text-muted-foreground">{label}</span>{children}</label>;
+}
+
+function appendExample(current: string | undefined, example: string) {
+  return (current?.trim() ? `${current.trim()}; ${example}` : example).slice(0, 300);
+}
+
+function ProfileDetail({ label, value, onChange, placeholder, examples, onExample }: { label: string; value: string; onChange: (event: { target: { value: string } }) => void; placeholder: string; examples: string[]; onExample: (value: string) => void }) {
+  return <div>
+    <Field label={label}><Textarea rows={2} value={value} onChange={onChange} placeholder={placeholder} maxLength={300} /></Field>
+    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1" aria-label={`Примеры: ${label}`}>
+      {examples.map((example) => <Button key={example} variant="ghost" size="sm" type="button" disabled={value.includes(example) || value.length + example.length + 2 > 300} onClick={() => onExample(example)} className="h-auto min-h-9 max-w-full whitespace-normal px-0 text-left text-xs font-normal text-muted-foreground">+ {example}</Button>)}
+    </div>
+  </div>;
 }
 
 const SCRIPT = "Жил-был маленький фонарик, который боялся темноты. Каждый вечер он зажмуривался и светил изо всех сил — и тогда темнота становилась уютной, как одеяло. Спокойной ночи, мой хороший. Пусть тебе приснятся звёзды, драконы и тёплое молоко с мёдом.";

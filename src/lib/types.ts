@@ -6,6 +6,10 @@ export interface ChildProfile {
   character: string;
   hobbies: string;
   favorites: string;
+  dream?: string | undefined;
+  habits?: string | undefined;
+  comfort?: string | undefined;
+  growth?: string | undefined;
   photo?: string | undefined; // data URL
 }
 
@@ -35,7 +39,7 @@ export interface Location {
   description: string;
   art: ArtKey;
   storyIds: string[];
-  links: string[]; // other location ids
+  links: string[]; // story-confirmed connections, never generation order
 }
 
 export interface Artifact {
