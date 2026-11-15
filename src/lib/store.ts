@@ -25,6 +25,7 @@ export function replaceUniverse(next: UniverseState) {
 }
 
 export function setCloudOwner(owner: string | null) {
+  if (cloudOwner === owner) return;
   cloudOwner = owner;
   replaceUniverse(createSeed());
 }
@@ -33,7 +34,8 @@ export function legacyUniverse(owner: string): UniverseState | null {
   const claimed = localStorage.getItem(`${KEY}-owner`);
   if (claimed && claimed !== owner) return null;
   const raw = localStorage.getItem(KEY);
-  return raw ? JSON.parse(raw) : null;
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch { return null; }
 }
 
 export function markLegacyImported(owner: string) {

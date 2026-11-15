@@ -35,13 +35,12 @@ export const savePreferences = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ child: childSchema.optional(), voice: voiceSchema.optional() }).parse(data))
   .handler(async ({ context, data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     if (data.child) {
-      const { error } = await supabaseAdmin.from("child_profiles").update({ data: toJson(data.child) }).eq("user_id", context.userId);
+      const { error } = await context.supabase.from("child_profiles").update({ data: toJson(data.child) }).eq("user_id", context.userId);
       if (error) throw new Error("Не удалось сохранить профиль");
     }
     if (data.voice) {
-      const { error } = await supabaseAdmin.from("voice_profiles").update({ data: toJson(data.voice) }).eq("user_id", context.userId);
+      const { error } = await context.supabase.from("voice_profiles").update({ data: toJson(data.voice) }).eq("user_id", context.userId);
       if (error) throw new Error("Не удалось сохранить запись");
     }
     return { ok: true };
