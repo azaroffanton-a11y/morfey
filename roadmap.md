@@ -14,4 +14,4 @@
 - [x] Atomic owner-only fresh start, preserving child and voice profiles; reset this account.
 - [x] Claude Sonnet 5 prose-first generation, personalized plots, organic continuity, strict length and metadata validation.
 - [x] Rule tests pass; rejected drafts do not consume cooldown.
-- [ ] Real first-story acceptance remains unverified: two completed drafts failed the strict word-count check; targeted editorial expansion now replaces full-text revision.
+- [x] First new story passed strict word-count validation, saved and opened through the authenticated UI; no browser errors. Subjective delight requires the family's reading feedback.
