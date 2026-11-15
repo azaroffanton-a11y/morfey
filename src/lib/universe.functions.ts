@@ -14,8 +14,9 @@ export const loadUniverse = createServerFn({ method: "POST" })
     // Database JSON null errors are normalized before validation.
     if (!data) return null;
     const world = data as Record<string, Json>;
-    if (world.job && typeof world.job === "object" && !Array.isArray(world.job)) {
-      if (world.job.error === null) delete world.job.error;
+    const job = world["job"];
+    if (job && typeof job === "object" && !Array.isArray(job)) {
+      if (job["error"] === null) delete job["error"];
     }
     return worldSchema.parse(world);
   });
