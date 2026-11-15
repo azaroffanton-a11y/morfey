@@ -1,5 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { buildWorldContext, mergeStory } from "./world-context";
+import { generatedSchema, worldSchema } from "./world-schema";
+import { COOLDOWN_MS } from "./cooldown";
+import { toJson } from "./universe.functions";
 
 const Input = z.object({
   child: z.object({ name: z.string(), age: z.number(), character: z.string(), hobbies: z.string(), favorites: z.string() }),
@@ -23,15 +28,23 @@ export type GeneratedStory = {
   scenes: { title: string; text: string; sfx: string }[];
   returningCharacterIds: string[];
   newCharacters: { name: string; kind: string; description: string; speechStyle: string }[];
-  location: { existingId?: string; name: string; description: string };
+  location: { existingId?: string | undefined; name: string; description: string };
   usedArtifactIds: string[];
   newArtifact: { name: string; description: string; icon: string } | null;
   openThread: string;
 };
 
 export const generateStory = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => Input.parse(d))
-  .handler(async ({ data }): Promise<GeneratedStory> => {
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: stored, error: readError } = await context.supabase.rpc("read_universe");
+    if (readError || !stored) throw new Error("Сначала сохраните профиль ребёнка");
+    const world = worldSchema.parse({ ...stored as object, job: null });
+    const data = Input.parse({ child: world.child, world: buildWorldContext(world) });
+    const { data: jobId, error: lockError } = await supabaseAdmin.rpc("begin_story", { p_user: context.userId, p_cooldown_ms: COOLDOWN_MS });
+    if (lockError || !jobId) throw new Error(lockError?.message.includes("COOLDOWN") ? "Следующая сказка будет доступна через 18 часов после предыдущей" : "Сказка уже создаётся. Дождитесь завершения.");
+    try {
     const { generateResponse } = await import("@lovable.dev/ai-gateway");
     const recentGenres = data.world.stories.slice(0, 3).map((s) => s.genre);
     const allowed = GENRES.filter((g) => !recentGenres.includes(g));
@@ -78,12 +91,18 @@ JSON-схема ответа:
       input: user,
     });
     let text = "";
-    for (const item of (res as { output?: unknown[] }).output ?? []) {
-      const it = item as { type?: string; content?: { type?: string; text?: string }[] };
-      if (it.type === "message") for (const c of it.content ?? []) if (c.type === "output_text" && c.text) text += c.text;
+    for (const item of res.output ?? []) {
+      if (item.type === "message") for (const c of item.content ?? []) if (c.type === "output_text") text += c.text;
     }
     const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
-    const parsed = JSON.parse(json) as GeneratedStory;
-    if (!parsed.scenes?.length) throw new Error("Сказка получилась пустой");
-    return parsed;
+    const parsed = generatedSchema.parse(JSON.parse(json));
+    const { next, storyId } = mergeStory(world, parsed);
+    const { error: saveError } = await supabaseAdmin.rpc("finish_story", { p_user: context.userId, p_job: jobId, p_world: toJson(next), p_story: storyId });
+    if (saveError) throw new Error("Не удалось сохранить сказку");
+    return { storyId };
+    } catch (error) {
+      console.error("Story job failed", jobId, error);
+      await supabaseAdmin.from("generation_jobs").update({ status: "error", error: "Создание сказки не завершилось" }).eq("id", jobId).eq("user_id", context.userId);
+      throw new Error("Не удалось завершить сказку. Ваш мир сохранён, ограничение не списано.");
+    }
   });

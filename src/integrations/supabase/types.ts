@@ -1,0 +1,404 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
+  public: {
+    Tables: {
+      artifacts: {
+        Row: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Insert: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          id?: string
+          position?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      characters: {
+        Row: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Insert: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          id?: string
+          position?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      child_profiles: {
+        Row: {
+          data: Json
+          revision: number
+          user_id: string
+        }
+        Insert: {
+          data: Json
+          revision?: number
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          revision?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      generation_cooldowns: {
+        Row: {
+          cooldown_ms: number
+          last_generated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          cooldown_ms?: number
+          last_generated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          cooldown_ms?: number
+          last_generated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      generation_jobs: {
+        Row: {
+          error: string | null
+          id: string
+          started_at: string
+          status: string
+          story_id: string | null
+          user_id: string
+        }
+        Insert: {
+          error?: string | null
+          id?: string
+          started_at?: string
+          status: string
+          story_id?: string | null
+          user_id: string
+        }
+        Update: {
+          error?: string | null
+          id?: string
+          started_at?: string
+          status?: string
+          story_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      locations: {
+        Row: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Insert: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          id?: string
+          position?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      stories: {
+        Row: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Insert: {
+          data: Json
+          id: string
+          position: number
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          id?: string
+          position?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      story_entities: {
+        Row: {
+          entity_id: string
+          kind: string
+          story_id: string
+          user_id: string
+        }
+        Insert: {
+          entity_id: string
+          kind: string
+          story_id: string
+          user_id: string
+        }
+        Update: {
+          entity_id?: string
+          kind?: string
+          story_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_entities_user_id_story_id_fkey"
+            columns: ["user_id", "story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["user_id", "id"]
+          },
+        ]
+      }
+      story_scenes: {
+        Row: {
+          data: Json
+          position: number
+          story_id: string
+          user_id: string
+        }
+        Insert: {
+          data: Json
+          position: number
+          story_id: string
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          position?: number
+          story_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_scenes_user_id_story_id_fkey"
+            columns: ["user_id", "story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["user_id", "id"]
+          },
+        ]
+      }
+      voice_profiles: {
+        Row: {
+          data: Json
+          user_id: string
+        }
+        Insert: {
+          data?: Json
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
+      world_memory: {
+        Row: {
+          data: Json
+          position: number
+          user_id: string
+        }
+        Insert: {
+          data: Json
+          position: number
+          user_id: string
+        }
+        Update: {
+          data?: Json
+          position?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      begin_story: {
+        Args: { p_cooldown_ms: number; p_user: string }
+        Returns: string
+      }
+      finish_story: {
+        Args: { p_job: string; p_story: string; p_user: string; p_world: Json }
+        Returns: undefined
+      }
+      read_universe: { Args: never; Returns: Json }
+      write_universe: {
+        Args: { p_import?: boolean; p_user: string; p_world: Json }
+        Returns: undefined
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const

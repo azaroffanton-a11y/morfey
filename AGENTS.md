@@ -30,9 +30,11 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Universe state (profile, stories, characters, locations, artifacts, memory) lives in a browser store (`src/lib/store.ts`) whose shape mirrors the planned database tables; pages render client-only (`defaultSsr: false`) to avoid hydration mismatch. Why: no backend yet; swap the store for Cloud tables later without changing UI.
-- Story generation runs in `src/lib/story.functions.ts` and always receives the full world context built by `buildWorldContext`. Why: cross-story memory is the core product promise.
-- The 18-hour creation limit lives only in `src/lib/cooldown.ts` (tested). Why: single source of truth for the rule.
+- Cloud tables own private universe state; the browser store is a presentation cache and legacy import source only. Protected pages share the authenticated layout and query loader so account data never renders before authentication.
+- Story generation reads full Cloud context via `buildWorldContext` and saves the graph in one transaction; database advisory locks serialize per-account jobs to prevent concurrent stories.
+- `cooldown.ts` defines the client/server cooldown duration; PostgreSQL independently validates that duration and checks database time, preventing browser-clock and direct-write bypasses.
+- Privileged import and graph writes load the admin client only after authenticated middleware; client inputs never provide owner IDs or authoritative generated context.
+- Legacy browser worlds import only once into an empty account and are marked with the owner so subsequent accounts cannot inherit private local data.
 
 - Universe map uses react-zoom-pan-pinch and deterministic unbounded spiral positions, never recycled anchors; new locations extend the world without moving old ones.
 - Entity illustration and audio controls are shared presentation components; artifact art uses an icon-keyed atlas and narration uses the existing browser audio engine, keeping world data and generation unchanged.

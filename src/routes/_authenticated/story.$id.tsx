@@ -14,7 +14,7 @@ import { buildTimeline } from "@/lib/audio-engine";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
-export const Route = createFileRoute("/story/$id")({
+export const Route = createFileRoute("/_authenticated/story/$id")({
   head: () => ({
     meta: [
       { title: "Сказка — Моя вселенная" },

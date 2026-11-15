@@ -6,14 +6,14 @@ export interface ChildProfile {
   character: string;
   hobbies: string;
   favorites: string;
-  photo?: string; // data URL
+  photo?: string | undefined; // data URL
 }
 
 export interface VoiceProfile {
-  recordingUrl?: string; // data URL
-  durationSec?: number;
+  recordingUrl?: string | undefined; // data URL
+  durationSec?: number | undefined;
   status: "none" | "recorded" | "cloning" | "cloned";
-  recordedAt?: string;
+  recordedAt?: string | undefined;
 }
 
 export interface Character {
@@ -22,7 +22,7 @@ export interface Character {
   kind: string;
   description: string;
   speechStyle: string; // уникальный речевой код
-  sprite?: number; // 0..3 quadrant of friends.jpg, -1 = child
+  sprite?: number | undefined; // 0..3 quadrant of friends.jpg, -1 = child
   voice: { pitch: number; rate: number };
   firstStoryId: string;
   lastStoryId: string;
@@ -65,7 +65,7 @@ export interface Story {
   characterIds: string[];
   locationId: string;
   artifactIds: string[];
-  favorite?: boolean;
+  favorite?: boolean | undefined;
 }
 
 export interface WorldMemory {
@@ -77,7 +77,7 @@ export interface GenerationJob {
   id: string;
   status: "running" | "done" | "error";
   startedAt: string;
-  error?: string;
+  error?: string | undefined;
 }
 
 export interface UniverseState {
