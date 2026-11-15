@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Check, Mic, Square, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
@@ -7,7 +7,12 @@ import { CharacterAvatar } from "@/components/Avatars";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { resetUniverse, setState, useUniverse } from "@/lib/store";
+import { setState, useUniverse } from "@/lib/store";
+import { supabase } from "@/integrations/supabase/client";
+import { useAccount } from "@/components/AccountSession";
+import { useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { savePreferences } from "@/lib/universe.functions";
 import type { ChildProfile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -26,19 +31,29 @@ export const Route = createFileRoute("/_authenticated/settings")({
 });
 
 function SettingsPage() {
+  const { user } = useAccount();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  async function signOut() {
+    await queryClient.cancelQueries(); queryClient.clear();
+    await supabase.auth.signOut();
+    await navigate({ to: "/auth", replace: true });
+  }
   return (
     <AppShell>
       <TopBar title="Настройки" />
       <div className="space-y-6 px-5">
         <ProfileCard />
         <VoiceStudio />
-        <Button variant="ghost" onClick={() => { if (confirm("Начать вселенную заново? Все сказки будут удалены.")) { resetUniverse(); toast("Вселенная перезапущена"); } }} className="w-full py-3 text-sm text-muted-foreground hover:text-destructive">Начать вселенную заново</Button>
+        <section className="border-b border-border pb-6"><h2 className="text-lg">Аккаунт</h2><p className="mt-2 break-all text-sm text-muted-foreground">{user?.email}</p><Button variant="ghost" onClick={signOut} className="mt-3">Выйти из аккаунта</Button></section>
       </div>
     </AppShell>
   );
 }
 
 function ProfileCard() {
+  const persist = useServerFn(savePreferences);
+  const [saving, setSaving] = useState(false);
   const u = useUniverse();
   const [form, setForm] = useState<ChildProfile>(u.child);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -57,10 +72,13 @@ function ProfileCard() {
     };
     img.src = URL.createObjectURL(f);
   }
-  function save() {
+  async function save() {
     if (!form.name.trim()) { toast.error("Укажите имя"); return; }
-    setState((s) => ({ ...s, child: { ...form, name: form.name.trim() } }));
-    toast.success("Профиль сохранён");
+    setSaving(true);
+    const child = { ...form, name: form.name.trim() };
+    try { await persist({ data: { child } }); setState((s) => ({ ...s, child })); toast.success("Профиль сохранён"); }
+    catch { toast.error("Профиль не сохранён. Попробуйте ещё раз."); }
+    finally { setSaving(false); }
   }
   return (
     <section className="border-b border-border pb-6">
@@ -80,7 +98,7 @@ function ProfileCard() {
       <Field label="Характер"><Textarea rows={2} value={form.character} onChange={set("character")} maxLength={300} /></Field>
       <Field label="Увлечения"><Textarea rows={2} value={form.hobbies} onChange={set("hobbies")} maxLength={300} /></Field>
       <Field label="Любимые игрушки, вещи, события"><Textarea rows={2} value={form.favorites} onChange={set("favorites")} maxLength={300} /></Field>
-      <Button variant="ghost" onClick={save} className="bg-gold shadow-gold mt-4 h-12 w-full rounded-full py-3 font-semibold text-primary-foreground">Сохранить</Button>
+      <Button disabled={saving} variant="ghost" onClick={save} className="bg-gold shadow-gold mt-4 h-12 w-full rounded-full py-3 font-semibold text-primary-foreground">{saving ? "Сохраняем…" : "Сохранить"}</Button>
     </section>
   );
 }
@@ -92,6 +110,11 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 const SCRIPT = "Жил-был маленький фонарик, который боялся темноты. Каждый вечер он зажмуривался и светил изо всех сил — и тогда темнота становилась уютной, как одеяло. Спокойной ночи, мой хороший. Пусть тебе приснятся звёзды, драконы и тёплое молоко с мёдом.";
 
 function VoiceStudio() {
+  const persist = useServerFn(savePreferences);
+  async function saveVoice(voice: import("@/lib/types").VoiceProfile) {
+    try { await persist({ data: { voice } }); setState((s) => ({ ...s, voice })); }
+    catch { toast.error("Не удалось сохранить запись. Повторите запись."); }
+  }
   const u = useUniverse();
   const v = u.voice;
   const [rec, setRec] = useState(false);
@@ -122,7 +145,7 @@ function VoiceStudio() {
         const blob = new Blob(chunks, { type: m.mimeType });
         const dur = Math.floor((Date.now() - t0) / 1000);
         const r = new FileReader();
-        r.onload = () => setState((s) => ({ ...s, voice: { status: "recorded", recordingUrl: String(r.result), durationSec: dur, recordedAt: new Date().toISOString() } }));
+        r.onload = () => { void saveVoice({ status: "recorded", recordingUrl: String(r.result), durationSec: dur, recordedAt: new Date().toISOString() }); };
         r.readAsDataURL(blob);
       };
       stopFx.current = () => { clearInterval(iv); stream.getTracks().forEach((t) => t.stop()); ctx.close(); };
@@ -164,7 +187,7 @@ function VoiceStudio() {
           <audio controls src={v.recordingUrl} className="w-full" />
           <div className="flex gap-2">
             <Button variant="ghost" onClick={clone} className="bg-gold flex flex-1 items-center justify-center gap-2 rounded-full py-3 font-semibold text-primary-foreground"><Wand2 className="h-4 w-4" />Создать мой голос</Button>
-            <Button variant="ghost" onClick={() => setState((s) => ({ ...s, voice: { status: "none" } }))} aria-label="Удалить запись" className="glass grid h-12 w-12 place-items-center rounded-full"><Trash2 className="h-4 w-4" /></Button>
+            <Button variant="ghost" onClick={() => saveVoice({ status: "none" })} aria-label="Удалить запись" className="glass grid h-12 w-12 place-items-center rounded-full"><Trash2 className="h-4 w-4" /></Button>
           </div>
           <ul className="space-y-1 text-xs text-muted-foreground">
             <li className="flex items-center gap-1.5"><Check className="h-3 w-3 text-primary" />Голос героев остаётся постоянным в каждой сказке</li>

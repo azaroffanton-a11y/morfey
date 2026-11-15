@@ -18,7 +18,7 @@ export function AppShell({ children, nav = true, fullscreen = false }: { childre
 function BottomNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const items = [
-    { to: "/", label: "Главная", icon: Home, active: path === "/" || path.startsWith("/archive") },
+    { to: "/dashboard", label: "Главная", icon: Home, active: path === "/dashboard" || path.startsWith("/archive") },
     { to: "/universe", label: "Вселенная", icon: Orbit, active: path.startsWith("/universe") },
     { to: "/settings", label: "Настройки", icon: Settings, active: path.startsWith("/settings") },
   ] as const;

@@ -8,6 +8,9 @@ import { AppShell } from "@/components/AppShell";
 import { useUniverse } from "@/lib/store";
 import { formatCountdown, msUntilNextStory } from "@/lib/cooldown";
 import { createStory } from "@/lib/create-story";
+import { useServerFn } from "@tanstack/react-start";
+import { generateStory } from "@/lib/story.functions";
+import { loadUniverse } from "@/lib/universe.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -34,6 +37,8 @@ const QUESTIONS = ["Какое приключение мы создадим се
 const STEPS = ["Вспоминаем всю вселенную…", "Придумываем новый сюжет…", "Пишем сцены и диалоги…", "Расставляем звуки и музыку…", "Раскрашиваем иллюстрации…"];
 
 function Home() {
+  const generate = useServerFn(generateStory);
+  const refresh = useServerFn(loadUniverse);
   const u = useUniverse();
   const nav = useNavigate();
   const [now, setNow] = useState(Date.now());
@@ -54,7 +59,7 @@ function Home() {
   async function onCreate() {
     setStep(0);
     try {
-      const id = await createStory();
+      const id = await createStory(generate, refresh);
       toast.success("Сказка готова!");
       nav({ to: "/story/$id", params: { id } });
     } catch (e) {
