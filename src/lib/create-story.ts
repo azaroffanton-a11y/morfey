@@ -24,7 +24,7 @@ export function mergeStory(s: UniverseState, g: GeneratedStory): { next: Univers
   const knownIds = new Set(s.characters.map((c) => c.id));
   const returning = (g.returningCharacterIds ?? []).filter((x) => knownIds.has(x));
   const newChars: Character[] = (g.newCharacters ?? []).slice(0, 2).map((c) => ({
-    id: uid(), ...c, sprite: undefined,
+    id: uid(), ...c,
     voice: { pitch: 0.8 + Math.random() * 0.8, rate: 0.85 + Math.random() * 0.3 },
     firstStoryId: id, lastStoryId: id, appearances: 1,
   }));

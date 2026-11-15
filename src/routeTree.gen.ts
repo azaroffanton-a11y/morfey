@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArchiveRouteImport } from './routes/archive'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as UniverseRouteImport } from './routes/universe'
 import { Route as StoryIdRouteImport } from './routes/story.$id'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const ArchiveRoute = ArchiveRouteImport.update({
   id: '/archive',
   path: '/archive',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UniverseRoute = UniverseRouteImport.update({
@@ -38,12 +44,14 @@ const StoryIdRoute = StoryIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
+  '/settings': typeof SettingsRoute
   '/universe': typeof UniverseRoute
   '/story/$id': typeof StoryIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
+  '/settings': typeof SettingsRoute
   '/universe': typeof UniverseRoute
   '/story/$id': typeof StoryIdRoute
 }
@@ -51,20 +59,22 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
+  '/settings': typeof SettingsRoute
   '/universe': typeof UniverseRoute
   '/story/$id': typeof StoryIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/archive' | '/universe' | '/story/$id'
+  fullPaths: '/' | '/archive' | '/settings' | '/universe' | '/story/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/archive' | '/universe' | '/story/$id'
-  id: '__root__' | '/' | '/archive' | '/universe' | '/story/$id'
+  to: '/' | '/archive' | '/settings' | '/universe' | '/story/$id'
+  id: '__root__' | '/' | '/archive' | '/settings' | '/universe' | '/story/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ArchiveRoute: typeof ArchiveRoute
+  SettingsRoute: typeof SettingsRoute
   UniverseRoute: typeof UniverseRoute
   StoryIdRoute: typeof StoryIdRoute
 }
@@ -83,6 +93,13 @@ declare module '@tanstack/react-router' {
       path: '/archive'
       fullPath: '/archive'
       preLoaderRoute: typeof ArchiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/universe': {
@@ -105,6 +122,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ArchiveRoute: ArchiveRoute,
+  SettingsRoute: SettingsRoute,
   UniverseRoute: UniverseRoute,
   StoryIdRoute: StoryIdRoute,
 }

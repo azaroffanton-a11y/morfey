@@ -28,7 +28,7 @@ export function StoryPlayer({ story, onScene }: { story: Story; onScene: (i: num
     stopAll();
     if (i >= segments.length) { setPlaying(false); director.current.stop(); setElapsed(total); return; }
     const my = token.current;
-    const s = segments[i];
+    const s = segments[i]!;
     seg.current = { i, startedAt: Date.now() };
     if (s.scene !== lastScene.current) {
       lastScene.current = s.scene;
@@ -74,14 +74,16 @@ export function StoryPlayer({ story, onScene }: { story: Story; onScene: (i: num
   function seek(t: number) {
     const clamped = Math.max(0, Math.min(total - 0.1, t));
     const i = indexAt(clamped);
-    setElapsed(segments[i].start);
+    const s = segments[i]!;
+    setElapsed(s.start);
     if (playing) playFrom(i);
-    else { lastScene.current = segments[i].scene; onScene(segments[i].scene); }
+    else { lastScene.current = s.scene; onScene(s.scene); }
   }
   function cycleSleep() {
     const n = (sleepIdx + 1) % SLEEP.length;
     setSleepIdx(n);
-    setSleepAt(SLEEP[n] ? Date.now() + SLEEP[n] * 60_000 : null);
+    const m = SLEEP[n] ?? 0;
+    setSleepAt(m ? Date.now() + m * 60_000 : null);
   }
 
   return (
@@ -91,7 +93,7 @@ export function StoryPlayer({ story, onScene }: { story: Story; onScene: (i: num
           {playing ? <Pause className="h-6 w-6 fill-current" /> : <Play className="ml-1 h-6 w-6 fill-current" />}
         </button>
         <div className="flex-1">
-          <Slider value={[elapsed]} max={total} step={1} onValueChange={([v]) => seek(v)} aria-label="Таймлайн" />
+          <Slider value={[elapsed]} max={total} step={1} onValueChange={([v]) => seek(v ?? 0)} aria-label="Таймлайн" />
           <div className="mt-2 flex justify-between text-xs text-muted-foreground tabular-nums"><span>{fmt(elapsed)}</span><span>{fmt(total)}</span></div>
         </div>
       </div>

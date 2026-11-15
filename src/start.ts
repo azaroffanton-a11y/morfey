@@ -32,4 +32,6 @@ const csrfMiddleware = createCsrfMiddleware({
 // project did not intentionally replace it.
 export const startInstance = createStart(() => ({
   requestMiddleware: [errorMiddleware, csrfMiddleware],
+  // Universe state lives in the browser; render pages client-side to avoid hydration mismatches.
+  defaultSsr: false,
 }));

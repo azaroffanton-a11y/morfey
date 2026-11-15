@@ -56,7 +56,7 @@ function Universe() {
 function MapTab() {
   const u = useUniverse();
   const [sel, setSel] = useState(u.locations[0]?.id);
-  const pos = (id: string) => SPOTS[Math.max(0, u.locations.findIndex((l) => l.id === id)) % SPOTS.length];
+  const pos = (id: string) => SPOTS[Math.max(0, u.locations.findIndex((l) => l.id === id)) % SPOTS.length]!;
   const selected = u.locations.find((l) => l.id === sel);
   const edges = u.locations.flatMap((l) => l.links.filter((t) => t > l.id && u.locations.some((x) => x.id === t)).map((t) => [l.id, t] as const));
   return (

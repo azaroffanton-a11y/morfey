@@ -10,8 +10,6 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
-    // Universe state lives in the browser; render pages client-side to avoid hydration mismatches.
-    defaultSsr: false,
     // Lets Query own freshness; set caching defaults on the QueryClient, not the router.
     defaultPreloadStaleTime: 0,
   });

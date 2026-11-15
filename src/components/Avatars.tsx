@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 const POS = ["0% 0%", "100% 0%", "0% 100%", "100% 100%"];
 
-export function CharacterAvatar({ c, size = 72, className }: { c?: Character | null; size?: number; className?: string }) {
+export function CharacterAvatar({ c, size = 72, className }: { c?: Character | null | undefined; size?: number; className?: string }) {
   const style = { width: size, height: size };
   if (!c) {
     return <div className={cn("rounded-full ring-2 ring-primary/70 bg-cover", className)} style={{ ...style, backgroundImage: `url(${hero})`, backgroundSize: "300%", backgroundPosition: "18% 42%" }} />;
