@@ -13,7 +13,7 @@ import { useUniverse } from "@/lib/store";
 import { ART } from "@/lib/art";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/universe")({
+export const Route = createFileRoute("/_authenticated/universe")({
   head: () => ({ meta: [
     { title: "Вселенная — карта, друзья и артефакты" },
     { name: "description", content: "Исследуйте карту вашей сказочной вселенной, знакомьтесь с героями и слушайте истории волшебных предметов." },

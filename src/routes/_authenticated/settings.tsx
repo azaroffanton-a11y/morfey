@@ -11,7 +11,7 @@ import { resetUniverse, setState, useUniverse } from "@/lib/store";
 import type { ChildProfile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/settings")({
+export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
     meta: [
       { title: "Настройки — профиль ребёнка и голос родителя" },

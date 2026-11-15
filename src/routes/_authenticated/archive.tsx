@@ -5,7 +5,7 @@ import { useUniverse } from "@/lib/store";
 import { ART } from "@/lib/art";
 import { buildTimeline } from "@/lib/audio-engine";
 
-export const Route = createFileRoute("/archive")({
+export const Route = createFileRoute("/_authenticated/archive")({
   head: () => ({
     meta: [
       { title: "Архив сказок — Моя вселенная" },

@@ -9,7 +9,7 @@ import { useUniverse } from "@/lib/store";
 import { formatCountdown, msUntilNextStory } from "@/lib/cooldown";
 import { createStory } from "@/lib/create-story";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
       { title: "Моя вселенная — сказка на сегодня" },
