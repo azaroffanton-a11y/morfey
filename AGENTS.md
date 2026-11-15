@@ -32,7 +32,7 @@ use the editor.
 ## Project rules
 - Cloud tables own private universe state; the browser store is a presentation cache and legacy import source only. Protected pages share the authenticated layout and query loader so account data never renders before authentication.
 - Story generation reads full Cloud context via `buildWorldContext` and saves the graph in one transaction; database advisory locks serialize per-account jobs to prevent concurrent stories.
-- `cooldown.ts` defines the client/server cooldown duration; PostgreSQL independently validates that duration and checks database time, preventing browser-clock and direct-write bypasses.
+- `cooldown.ts` defines the effective client/server cooldown duration, including temporary zero-duration mode; PostgreSQL validates the same policy and always retains per-account job serialization. Why: presentation and protected generation must agree without weakening concurrent-job protection.
 - Privileged import and graph writes load the admin client only after authenticated middleware; client inputs never provide owner IDs or authoritative generated context.
 - Legacy browser worlds import only once into an empty account and are marked with the owner so subsequent accounts cannot inherit private local data.
 
@@ -41,3 +41,6 @@ use the editor.
 - All illustrations follow `ART_STYLE_PROMPT` in `src/lib/art.ts`; any future image generation must reuse it. Why: one consistent storybook look.
 - Storycraft writes prose before extracting metadata; validated original scene text is immutable during extraction, and all canonical memory is retained until explicitly resolved. Why: formatting must not distort prose or erase continuity.
 - World reset uses an authenticated owner-derived SQL transaction with the generation advisory lock and refuses running jobs. Why: reset cannot affect other accounts or race a story save.
+- Child profile extensions are optional validated JSON fields preserved with legacy details and passed unchanged to storycraft. Why: richer personalization must not erase existing profiles or invent facts.
+- Map connections come only from validated extracted linked-location IDs, never chronological adjacency; world context includes connections and artifact provenance. Why: expansion should preserve story causality.
+- Length correction revises the complete draft with balanced action across scenes rather than padding a single scene. Why: volume validation must not create static storytelling.
