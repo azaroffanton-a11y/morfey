@@ -15,8 +15,10 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedArchiveRouteImport } from './routes/_authenticated/archive'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedParentRouteImport } from './routes/_authenticated/parent'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedUniverseRouteImport } from './routes/_authenticated/universe'
+import { Route as ApiParentChatRouteImport } from './routes/api/parent-chat'
 import { Route as AuthenticatedStoryIdRouteImport } from './routes/_authenticated/story.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -48,6 +50,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedParentRoute = AuthenticatedParentRouteImport.update({
+  id: '/parent',
+  path: '/parent',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -57,6 +64,11 @@ const AuthenticatedUniverseRoute = AuthenticatedUniverseRouteImport.update({
   id: '/universe',
   path: '/universe',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiParentChatRoute = ApiParentChatRouteImport.update({
+  id: '/api/parent-chat',
+  path: '/api/parent-chat',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedStoryIdRoute = AuthenticatedStoryIdRouteImport.update({
   id: '/story/$id',
@@ -70,8 +82,10 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/archive': typeof AuthenticatedArchiveRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/parent': typeof AuthenticatedParentRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/universe': typeof AuthenticatedUniverseRoute
+  '/api/parent-chat': typeof ApiParentChatRoute
   '/story/$id': typeof AuthenticatedStoryIdRoute
 }
 export interface FileRoutesByTo {
@@ -80,8 +94,10 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/archive': typeof AuthenticatedArchiveRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/parent': typeof AuthenticatedParentRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/universe': typeof AuthenticatedUniverseRoute
+  '/api/parent-chat': typeof ApiParentChatRoute
   '/story/$id': typeof AuthenticatedStoryIdRoute
 }
 export interface FileRoutesById {
@@ -92,8 +108,10 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/archive': typeof AuthenticatedArchiveRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/parent': typeof AuthenticatedParentRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/universe': typeof AuthenticatedUniverseRoute
+  '/api/parent-chat': typeof ApiParentChatRoute
   '/_authenticated/story/$id': typeof AuthenticatedStoryIdRoute
 }
 export interface FileRouteTypes {
@@ -104,8 +122,10 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/archive'
     | '/dashboard'
+    | '/parent'
     | '/settings'
     | '/universe'
+    | '/api/parent-chat'
     | '/story/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -114,8 +134,10 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/archive'
     | '/dashboard'
+    | '/parent'
     | '/settings'
     | '/universe'
+    | '/api/parent-chat'
     | '/story/$id'
   id:
     | '__root__'
@@ -125,8 +147,10 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/archive'
     | '/_authenticated/dashboard'
+    | '/_authenticated/parent'
     | '/_authenticated/settings'
     | '/_authenticated/universe'
+    | '/api/parent-chat'
     | '/_authenticated/story/$id'
   fileRoutesById: FileRoutesById
 }
@@ -135,6 +159,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiParentChatRoute: typeof ApiParentChatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -181,6 +206,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/parent': {
+      id: '/_authenticated/parent'
+      path: '/parent'
+      fullPath: '/parent'
+      preLoaderRoute: typeof AuthenticatedParentRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/settings': {
       id: '/_authenticated/settings'
       path: '/settings'
@@ -195,6 +227,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUniverseRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/parent-chat': {
+      id: '/api/parent-chat'
+      path: '/api/parent-chat'
+      fullPath: '/api/parent-chat'
+      preLoaderRoute: typeof ApiParentChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/story/$id': {
       id: '/_authenticated/story/$id'
       path: '/story/$id'
@@ -208,6 +247,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedArchiveRoute: typeof AuthenticatedArchiveRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedParentRoute: typeof AuthenticatedParentRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedUniverseRoute: typeof AuthenticatedUniverseRoute
   AuthenticatedStoryIdRoute: typeof AuthenticatedStoryIdRoute
@@ -216,6 +256,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedArchiveRoute: AuthenticatedArchiveRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedParentRoute: AuthenticatedParentRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedUniverseRoute: AuthenticatedUniverseRoute,
   AuthenticatedStoryIdRoute: AuthenticatedStoryIdRoute,
@@ -229,6 +270,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiParentChatRoute: ApiParentChatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

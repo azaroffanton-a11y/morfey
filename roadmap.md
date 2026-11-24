@@ -29,6 +29,12 @@
 - [x] Verify gesture cancellation, real greeting playback, microphone start/stop, mobile/desktop rendering and reduced motion on a temporary signed-in account; 17 tests pass. No user world reset or new story generation.
 
 # Later approved stages — separate deliveries
-- Planned next delivery: persistent parent model chat with day separators, replacing the temporary access sheet.
 - Planned next delivery: real voice conversation, confirmed child-context memory and consistent signature narration voice.
 - Planned next delivery: conversation-to-story generation, organic world memory and saved audio playback end to end.
+
+# Parent model chat
+- [x] Confirm one continuous parent conversation with day separators.
+- [x] Confirm account-based Cloud storage before creating chat storage or layout.
+- [x] Replace temporary access sheet with authenticated dark parent chat; preserve existing account tools.
+- [x] Stream real model answers, save account history, and make dated parent statements available to Storycraft without promoting assistant guesses to child facts.
+- [x] Verify real answers, recall after reload, second-account isolation, signed-out denial, manual failure recovery, cancellation, mobile/desktop and preserved settings; 23 tests pass and current build is OK. Changed-file lint has no errors; full lint retains pre-existing formatting errors. No user story generation or world reset.
