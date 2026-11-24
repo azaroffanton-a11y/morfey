@@ -41,8 +41,9 @@ export function appendVoiceLine(
   date: string,
   newTurn = false,
 ) {
-  const last = lines.at(-1);
-  if (last?.role === role && !newTurn) last.text += text;
+  // Input/output deltas can arrive interleaved, even in the middle of a word.
+  const last = [...lines].reverse().find((line) => line.role === role);
+  if (last && !newTurn) last.text += text;
   else lines.push({ role, text, createdAt: date });
 }
 

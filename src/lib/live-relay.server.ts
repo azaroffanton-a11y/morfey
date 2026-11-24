@@ -597,13 +597,13 @@ export function bindLiveConnection(
         if (!event.delta || seenTranscriptEvents.has(event.event_id)) return;
         seenTranscriptEvents.add(event.event_id);
         const listeningSound = role === "user" && Boolean(task) && isListeningSound(event.delta);
-        const previous = transcripts.at(-1);
+        const previous = [...transcripts].reverse().find((entry) => entry.role === role);
         appendVoiceLine(
           journalLines,
           role,
           event.delta,
           new Date().toISOString(),
-          previous?.role === role && event.start_ms - previous.end_ms > 1800,
+          previous !== undefined && event.start_ms - previous.end_ms > 1800,
         );
         transcripts.push({
           role,

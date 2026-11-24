@@ -1,8 +1,8 @@
 # Unified parent journal — approved simplification
-- [ ] Combine parent chat, both sides of voice conversations and story lifecycle into one private chronological journal.
-- [ ] Render three named authors and plain full-text Sphere stories with inline memory highlights.
-- [ ] Replace extra story/world navigation with a compact child-profile dialog; retain old URLs as redirects.
-- [ ] Verify saved journal, parent corrections, isolation and mobile/desktop layout with tests and authenticated UI.
+- [x] Combine parent chat, both sides of voice conversations and story lifecycle into one private chronological journal; provider-only voice transcripts remain separate from caller memory.
+- [x] Render three named authors and plain full-text Sphere stories with exact inline memory highlights; never reconstruct missing historical Sphere speech.
+- [x] Replace extra story/world navigation with a compact child-profile dialog; retain old URLs as authenticated redirects.
+- [x] Verify 41 passing tests, existing user story text without media, profile save/reload, real parent correction/answer, distinct-account history, signed-out denial, and mobile/desktop. Independent WebRTC exchange persisted both speakers as three complete turns; phone microphone/speaker acceptance remains the existing device-only task below. No user world reset or new story generation.
 
 # UI refresh
 - [x] Refresh shared design and home; remove duplicate settings and universe blocks.

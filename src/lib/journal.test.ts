@@ -130,6 +130,20 @@ describe("unified Sphere journal", () => {
     expect(parts.map((part) => part.text).join("")).toBe(text);
     expect(parts.filter((part) => part.kind)).toEqual([{ text: "динозавры", kind: "child" }]);
   });
+  it("keeps a single spoken word intact when input and output chunks arrive interleaved", () => {
+    const lines: VoiceLine[] = [];
+    appendVoiceLine(lines, "user", "Мой любимый динозавр — триц", "2026-11-24T18:00:00Z", true);
+    appendVoiceLine(lines, "assistant", "О, триц", "2026-11-24T18:00:01Z", true);
+    appendVoiceLine(lines, "user", "ератоп", "2026-11-24T18:00:02Z");
+    appendVoiceLine(lines, "assistant", "ератопс!", "2026-11-24T18:00:02Z");
+    appendVoiceLine(lines, "user", "с.", "2026-11-24T18:00:03Z");
+    expect(lines.map((line) => line.text)).toEqual([
+      "Мой любимый динозавр — трицератопс.",
+      "О, трицератопс!",
+    ]);
+    appendVoiceLine(lines, "user", "Да.", "2026-11-24T18:01:00Z", true);
+    expect(lines).toHaveLength(3);
+  });
   it("chooses the longest exact entity name once and treats punctuation literally", () => {
     const parts = highlightMemory("Синий самокат и C++", [
       { text: "Синий самокат", kind: "child" },
