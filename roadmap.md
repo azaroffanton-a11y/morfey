@@ -21,3 +21,14 @@
 - [x] Improve pacing, native personalization and explicit magical-world connections; eliminate automatic map links and padded scenes. Literary outcome awaits the user's next generation.
 - [x] Temporarily disable story cooldown in the app and database; keep concurrent-generation protection.
 - [x] Fifteen rule/routing tests pass; authenticated settings save and read back, examples work, creation button available, mobile checked with no runtime errors. No reset or story generation performed.
+
+# Voice-first Sphere — approved first delivery
+- [ ] Create an ultra-dark single-screen Sphere with a muted abstract background and soft transitions.
+- [ ] Implement resting, thinking, speaking and microphone-reactive listening states, with honest audio/permission handling.
+- [ ] Add two-second continuous parent-lock hold with gentle enlargement and preserve access to existing account tools.
+- [ ] Verify interaction, cancellation, audio, mobile/desktop rendering and reduced motion; preserve all Cloud world data.
+
+# Later approved stages — separate deliveries
+- [ ] Replace the temporary parent access sheet with a persistent model chat and day separators.
+- [ ] Connect real voice conversation, confirmed child-context memory and one signature narration voice.
+- [ ] Connect conversation-to-story generation, organic world memory and saved audio playback end to end.
