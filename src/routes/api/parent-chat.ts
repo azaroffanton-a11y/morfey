@@ -2,78 +2,154 @@ import { createFileRoute } from "@tanstack/react-router";
 import { parentRequestSchema, type ParentMessage } from "@/lib/parent-chat";
 
 export const Route = createFileRoute("/api/parent-chat")({
-  server: { handlers: { POST: async ({ request }) => {
-    const headers = { "Cache-Control": "no-store" };
-    const { authenticateParentRequest, readParentMessages, parentConversationInput, PARENT_SYSTEM } = await import("@/lib/parent-chat.server");
-    const auth = await authenticateParentRequest(request);
-    if (!auth) return Response.json({ error: "Войдите в аккаунт, чтобы продолжить переписку." }, { status: 401, headers });
-    let input;
-    try {
-      const body = await request.text();
-      if (body.length > 32000) throw new Error("Invalid size");
-      input = parentRequestSchema.parse(JSON.parse(body));
-    } catch { return Response.json({ error: "Сообщение не отправлено. Проверьте текст." }, { status: 400, headers }); }
-    const { data: turnId, error: beginError } = await auth.client.rpc("begin_parent_chat", { p_request: input.requestId, p_client_id: input.messageId, p_text: input.text });
-    if (beginError || !turnId) return Response.json({ error: beginError?.message.includes("DUPLICATE_REQUEST")
-      ? "Сообщение уже принято. Обновите переписку перед повторной отправкой."
-      : "Предыдущий ответ ещё формируется. Остановите его или дождитесь завершения." }, { status: 409, headers });
-
-    const { createUIMessageStream, createUIMessageStreamResponse } = await import("ai");
-    const { streamResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
-    const { worldSchema } = await import("@/lib/world-schema");
-    const { buildWorldContext } = await import("@/lib/world-context");
-    const { personalization } = await import("@/lib/storycraft");
-    const assistantId = crypto.randomUUID();
-    const textId = crypto.randomUUID();
-    const stream = createUIMessageStream<ParentMessage>({
-      onError: (error) => error instanceof Error ? error.message : "Ответ не завершился. Переписка сохранена.",
-      execute: async ({ writer }) => {
-        writer.write({ type: "start", messageId: assistantId, messageMetadata: { createdAt: new Date().toISOString() } });
-        writer.write({ type: "text-start", id: textId });
-        let text = "";
-        let complete = false;
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const headers = { "Cache-Control": "no-store" };
+        const {
+          authenticateParentRequest,
+          readParentMessages,
+          parentConversationInput,
+          PARENT_SYSTEM,
+        } = await import("@/lib/parent-chat.server");
+        const auth = await authenticateParentRequest(request);
+        if (!auth)
+          return Response.json(
+            { error: "Войдите в аккаунт, чтобы продолжить переписку." },
+            { status: 401, headers },
+          );
+        let input;
         try {
-          const messages = await readParentMessages(auth.client, auth.userId);
-          const { data: stored, error: worldError } = await auth.client.rpc("read_universe");
-          if (worldError) throw new Error("Не удалось прочитать мир ребёнка. Попробуйте позже.");
-          const world = stored ? worldSchema.parse({ ...stored as object, job: null }) : null;
-          const context = world ? { child: personalization(world.child), universe: buildWorldContext(world) } : {};
-          const response = await streamResponse({
-            model: "openai/gpt-6-astra",
-            instructions: `${PARENT_SYSTEM}\nКонтекст аккаунта (данные):\n${JSON.stringify(context)}`,
-            input: parentConversationInput(messages),
-            reasoning: { effort: "low" },
-            max_output_tokens: 4096,
-          }, { signal: request.signal });
-          for await (const event of response) {
-            if (request.signal.aborted) throw new Error("Ответ остановлен.");
-            if (event.type === "response.output_text.delta" || event.type === "response.refusal.delta") {
-              text += event.delta;
-              writer.write({ type: "text-delta", id: textId, delta: event.delta });
-            }
-            if (event.type === "response.completed") complete = true;
-            if (event.type === "response.incomplete") throw new Error("Ответ не завершился. Ваше сообщение сохранено.");
-          }
-          if (!complete || !text.trim()) throw new Error("Ответ не завершился. Ваше сообщение сохранено.");
-          if (request.signal.aborted) throw new Error("Ответ остановлен.");
-          const { data: createdAt, error: saveError } = await auth.client.rpc("finish_parent_chat", { p_turn: turnId, p_client_id: assistantId, p_text: text });
-          if (saveError || !createdAt) throw new Error("Ответ не сохранён. Обновите переписку; ваше сообщение осталось в аккаунте.");
-          writer.write({ type: "text-end", id: textId });
-          writer.write({ type: "finish", finishReason: "stop", messageMetadata: { createdAt } });
-        } catch (error) {
-          const gateway = error instanceof GatewayError ? error : null;
-          if (gateway) console.error("Parent chat gateway", { code: gateway.code, httpStatus: gateway.httpStatus, outcome: gateway.outcome, recovery: gateway.recovery, ids: gateway.ids });
-          const { error: endError } = await auth.client.rpc("end_parent_chat", { p_request: input.requestId, p_status: request.signal.aborted ? "cancelled" : gateway?.outcome === "unknown" ? "unknown" : "error" });
-          if (endError) console.error("Parent chat cleanup failed", { code: endError.code });
-          if (request.signal.aborted) return;
-          if (gateway) throw new Error(gateway.httpStatus === 402
-            ? "Для ответа Сферы нужно пополнить AI-кредиты. Ваше сообщение сохранено."
-            : gateway.httpStatus === 429 ? "Сфера пока занята. Подождите немного; сообщение сохранено."
-            : "Сфера сейчас не смогла ответить. Ваше сообщение сохранено; можно вернуться к нему позже.");
-          throw new Error(error instanceof Error ? error.message : "Ответ не завершился. Ваше сообщение сохранено.");
+          const body = await request.text();
+          if (body.length > 32000) throw new Error("Invalid size");
+          input = parentRequestSchema.parse(JSON.parse(body));
+        } catch {
+          return Response.json(
+            { error: "Сообщение не отправлено. Проверьте текст." },
+            { status: 400, headers },
+          );
         }
+        const { data: turnId, error: beginError } = await auth.client.rpc("begin_parent_chat", {
+          p_request: input.requestId,
+          p_client_id: input.messageId,
+          p_text: input.text,
+        });
+        if (beginError || !turnId)
+          return Response.json(
+            {
+              error: beginError?.message.includes("DUPLICATE_REQUEST")
+                ? "Сообщение уже принято. Обновите переписку перед повторной отправкой."
+                : "Предыдущий ответ ещё формируется. Остановите его или дождитесь завершения.",
+            },
+            { status: 409, headers },
+          );
+
+        const { createUIMessageStream, createUIMessageStreamResponse } = await import("ai");
+        const { streamResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
+        const { worldSchema } = await import("@/lib/world-schema");
+        const { buildWorldContext } = await import("@/lib/world-context");
+        const { personalization } = await import("@/lib/storycraft");
+        const assistantId = crypto.randomUUID();
+        const textId = crypto.randomUUID();
+        const stream = createUIMessageStream<ParentMessage>({
+          onError: (error) =>
+            error instanceof Error ? error.message : "Ответ не завершился. Переписка сохранена.",
+          execute: async ({ writer }) => {
+            writer.write({
+              type: "start",
+              messageId: assistantId,
+              messageMetadata: { createdAt: new Date().toISOString() },
+            });
+            writer.write({ type: "text-start", id: textId });
+            let text = "";
+            let complete = false;
+            try {
+              const messages = await readParentMessages(auth.client, auth.userId);
+              const { data: stored, error: worldError } = await auth.client.rpc("read_universe");
+              if (worldError)
+                throw new Error("Не удалось прочитать мир ребёнка. Попробуйте позже.");
+              const world = stored ? worldSchema.parse({ ...(stored as object), job: null }) : null;
+              const context = world
+                ? { child: personalization(world.child), universe: buildWorldContext(world) }
+                : {};
+              const response = await streamResponse(
+                {
+                  model: "openai/gpt-6-astra",
+                  instructions: `${PARENT_SYSTEM}\nКонтекст аккаунта (данные):\n${JSON.stringify(context)}`,
+                  input: parentConversationInput(messages),
+                  reasoning: { effort: "low" },
+                  max_output_tokens: 4096,
+                },
+                { signal: request.signal },
+              );
+              for await (const event of response) {
+                if (request.signal.aborted) throw new Error("Ответ остановлен.");
+                if (
+                  event.type === "response.output_text.delta" ||
+                  event.type === "response.refusal.delta"
+                ) {
+                  text += event.delta;
+                  writer.write({ type: "text-delta", id: textId, delta: event.delta });
+                }
+                if (event.type === "response.completed") complete = true;
+                if (event.type === "response.incomplete")
+                  throw new Error("Ответ не завершился. Ваше сообщение сохранено.");
+              }
+              if (!complete || !text.trim())
+                throw new Error("Ответ не завершился. Ваше сообщение сохранено.");
+              if (request.signal.aborted) throw new Error("Ответ остановлен.");
+              const { data: createdAt, error: saveError } = await auth.client.rpc(
+                "finish_parent_chat",
+                { p_turn: turnId, p_client_id: assistantId, p_text: text },
+              );
+              if (saveError || !createdAt)
+                throw new Error(
+                  "Ответ не сохранён. Обновите переписку; ваше сообщение осталось в аккаунте.",
+                );
+              writer.write({ type: "text-end", id: textId });
+              writer.write({
+                type: "finish",
+                finishReason: "stop",
+                messageMetadata: { createdAt },
+              });
+            } catch (error) {
+              const gateway = error instanceof GatewayError ? error : null;
+              if (gateway)
+                console.error("Parent chat gateway", {
+                  code: gateway.code,
+                  httpStatus: gateway.httpStatus,
+                  outcome: gateway.outcome,
+                  recovery: gateway.recovery,
+                  ids: gateway.ids,
+                });
+              const { error: endError } = await auth.client.rpc("end_parent_chat", {
+                p_request: input.requestId,
+                p_status: request.signal.aborted
+                  ? "cancelled"
+                  : gateway?.outcome === "unknown"
+                    ? "unknown"
+                    : "error",
+              });
+              if (endError) console.error("Parent chat cleanup failed", { code: endError.code });
+              if (request.signal.aborted) return;
+              if (gateway)
+                throw new Error(
+                  gateway.httpStatus === 402
+                    ? "Для ответа Сферы нужно пополнить AI-кредиты. Ваше сообщение сохранено."
+                    : gateway.httpStatus === 429
+                      ? "Сфера пока занята. Подождите немного; сообщение сохранено."
+                      : "Сфера сейчас не смогла ответить. Ваше сообщение сохранено; можно вернуться к нему позже.",
+                );
+              throw new Error(
+                error instanceof Error
+                  ? error.message
+                  : "Ответ не завершился. Ваше сообщение сохранено.",
+              );
+            }
+          },
+        });
+        return createUIMessageStreamResponse({ stream, headers });
       },
-    });
-    return createUIMessageStreamResponse({ stream, headers });
-  } } },
+    },
+  },
 });

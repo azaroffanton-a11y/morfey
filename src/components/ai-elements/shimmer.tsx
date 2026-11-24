@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import type { MotionProps, MotionStyle } from "motion/react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import type { ElementType, JSX } from "react";
 import { memo, useMemo } from "react";
 
@@ -38,14 +38,10 @@ const ShimmerComponent = ({
   duration = 2,
   spread = 2,
 }: TextShimmerProps) => {
-  const MotionComponent = getMotionComponent(
-    Component as keyof JSX.IntrinsicElements
-  );
+  const reducedMotion = useReducedMotion();
+  const MotionComponent = getMotionComponent(Component as keyof JSX.IntrinsicElements);
 
-  const dynamicSpread = useMemo(
-    () => (children?.length ?? 0) * spread,
-    [children, spread]
-  );
+  const dynamicSpread = useMemo(() => (children?.length ?? 0) * spread, [children, spread]);
   const style: MotionStyle & { "--spread": string } = {
     "--spread": `${dynamicSpread}px`,
     backgroundImage: "var(--chat-shimmer)",
@@ -53,18 +49,18 @@ const ShimmerComponent = ({
 
   return (
     <MotionComponent
-      animate={{ backgroundPosition: "0% center" }}
+      animate={{ backgroundPosition: reducedMotion ? "50% center" : "0% center" }}
       className={cn(
         "relative inline-block bg-[length:250%_100%,auto] bg-clip-text text-transparent",
         "[background-repeat:no-repeat,padding-box]",
-        className
+        className,
       )}
-      initial={{ backgroundPosition: "100% center" }}
+      initial={{ backgroundPosition: reducedMotion ? "50% center" : "100% center" }}
       style={style}
       transition={{
         duration,
         ease: "linear",
-        repeat: Number.POSITIVE_INFINITY,
+        repeat: reducedMotion ? 0 : Number.POSITIVE_INFINITY,
       }}
     >
       {children}

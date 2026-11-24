@@ -1,6 +1,11 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { messageText, textPartsSchema, type ParentMessage, type StoredParentMessage } from "./parent-chat";
+import {
+  messageText,
+  textPartsSchema,
+  type ParentMessage,
+  type StoredParentMessage,
+} from "./parent-chat";
 
 export async function authenticateParentRequest(request: Request) {
   const authorization = request.headers.get("authorization");
@@ -15,7 +20,8 @@ export async function authenticateParentRequest(request: Request) {
       headers: { Authorization: authorization ?? "" },
       fetch: (input, init) => {
         const headers = new Headers(init?.headers);
-        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
+        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`)
+          headers.delete("Authorization");
         headers.set("apikey", key);
         return fetch(input, { ...init, headers });
       },
@@ -26,26 +32,43 @@ export async function authenticateParentRequest(request: Request) {
   return { client, userId: data.user.id };
 }
 
-export async function readParentMessages(client: SupabaseClient<Database>, userId: string): Promise<StoredParentMessage[]> {
+export async function readParentMessages(
+  client: SupabaseClient<Database>,
+  userId: string,
+): Promise<StoredParentMessage[]> {
   const messages: StoredParentMessage[] = [];
   // Pagination preserves all parent context instead of silently dropping older knowledge.
   for (let start = 0; ; start += 500) {
-    const { data, error } = await client.from("parent_chat_messages")
-      .select("client_id, role, parts, created_at").eq("user_id", userId)
-      .order("created_at").order("id").range(start, start + 499);
+    const { data, error } = await client
+      .from("parent_chat_messages")
+      .select("client_id, role, parts, created_at")
+      .eq("user_id", userId)
+      .order("created_at")
+      .order("id")
+      .range(start, start + 499);
     if (error) throw new Error("Не удалось загрузить переписку. Ваши сообщения сохранены.");
     for (const row of data ?? []) {
       if (row.role !== "user" && row.role !== "assistant") continue;
-      messages.push({ id: row.client_id, role: row.role, parts: textPartsSchema.parse(row.parts), metadata: { createdAt: row.created_at } });
+      messages.push({
+        id: row.client_id,
+        role: row.role,
+        parts: textPartsSchema.parse(row.parts),
+        metadata: { createdAt: row.created_at },
+      });
     }
     if (!data || data.length < 500) return messages;
   }
 }
 
 export function parentConversationInput(messages: ParentMessage[]) {
-  return messages.map((message) => message.role === "assistant"
-    ? { role: "assistant" as const, content: [{ type: "output_text" as const, text: messageText(message), annotations: [] }] }
-    : { role: "user" as const, content: messageText(message) });
+  return messages.map((message) =>
+    message.role === "assistant"
+      ? {
+          role: "assistant" as const,
+          content: [{ type: "output_text" as const, text: messageText(message), annotations: [] }],
+        }
+      : { role: "user" as const, content: messageText(message) },
+  );
 }
 
 export const PARENT_SYSTEM = `Ты Сфера — спокойный, внимательный сказочник и помощник родителя в сервисе «Моя вселенная». Общайся на русском, на «вы», естественно и без пафоса. Обычно отвечай 2–5 предложениями; подробно — если родитель просит.
