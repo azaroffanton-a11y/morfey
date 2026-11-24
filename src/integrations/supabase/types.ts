@@ -82,6 +82,7 @@ export type Database = {
           id: string
           seconds: number | null
           status: string
+          transcript: Json
           updated_at: string
           user_id: string
         }
@@ -92,6 +93,7 @@ export type Database = {
           id: string
           seconds?: number | null
           status?: string
+          transcript?: Json
           updated_at?: string
           user_id: string
         }
@@ -102,6 +104,7 @@ export type Database = {
           id?: string
           seconds?: number | null
           status?: string
+          transcript?: Json
           updated_at?: string
           user_id?: string
         }
@@ -231,10 +234,13 @@ export type Database = {
         Row: {
           confirmed_text: string
           created_at: string
+          creating_at: string | null
           elapsed: number
           finished: boolean
+          finished_at: string | null
           id: string
           job_id: string | null
+          playback_outcome: string | null
           scene: number
           status: string
           story_id: string | null
@@ -243,10 +249,13 @@ export type Database = {
         Insert: {
           confirmed_text: string
           created_at?: string
+          creating_at?: string | null
           elapsed?: number
           finished?: boolean
+          finished_at?: string | null
           id: string
           job_id?: string | null
+          playback_outcome?: string | null
           scene?: number
           status?: string
           story_id?: string | null
@@ -255,10 +264,13 @@ export type Database = {
         Update: {
           confirmed_text?: string
           created_at?: string
+          creating_at?: string | null
           elapsed?: number
           finished?: boolean
+          finished_at?: string | null
           id?: string
           job_id?: string | null
+          playback_outcome?: string | null
           scene?: number
           status?: string
           story_id?: string | null

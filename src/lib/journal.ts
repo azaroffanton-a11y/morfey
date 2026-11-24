@@ -1,0 +1,164 @@
+import { z } from "zod";
+import { messageText, type ParentMessage } from "./parent-chat";
+import type { UniverseState } from "./types";
+
+export const voiceTranscriptSchema = z.array(
+  z.object({
+    role: z.enum(["user", "assistant"]),
+    text: z.string(),
+    createdAt: z.string().datetime({ offset: true }),
+  }),
+);
+export type VoiceLine = z.infer<typeof voiceTranscriptSchema>[number];
+export type JournalVoice = {
+  id: string;
+  caller_text: string;
+  created_at: string;
+  transcript: VoiceLine[];
+};
+export type JournalRequest = {
+  id: string;
+  status: string;
+  story_id: string | null;
+  creating_at: string | null;
+  finished_at: string | null;
+  playback_outcome: string | null;
+};
+export type JournalEntry = {
+  id: string;
+  date: string;
+  author: "child" | "sphere" | "parent";
+  text: string;
+  kind: "dialogue" | "story" | "event";
+  message?: ParentMessage;
+};
+
+// Only actual provider transcript deltas enter this journal, never planned replies.
+export function appendVoiceLine(
+  lines: VoiceLine[],
+  role: VoiceLine["role"],
+  text: string,
+  date: string,
+  newTurn = false,
+) {
+  const last = lines.at(-1);
+  if (last?.role === role && !newTurn) last.text += text;
+  else lines.push({ role, text, createdAt: date });
+}
+
+export function buildJournal(
+  messages: ParentMessage[],
+  voices: JournalVoice[],
+  requests: JournalRequest[],
+  world: UniverseState,
+): JournalEntry[] {
+  const entries: JournalEntry[] = messages
+    .filter((m) => messageText(m).trim())
+    .map((m) => ({
+      id: m.id,
+      date: m.metadata?.createdAt ?? "1970-01-01T00:00:00Z",
+      author: m.role === "user" ? "parent" : "sphere",
+      text: messageText(m),
+      kind: "dialogue",
+      message: m,
+    }));
+  for (const voice of voices) {
+    // Older calls contain caller text only. Never reconstruct missing Sphere words.
+    const lines = voice.transcript.length
+      ? voice.transcript
+      : voice.caller_text.trim()
+        ? [{ role: "user" as const, text: voice.caller_text, createdAt: voice.created_at }]
+        : [];
+    lines.forEach((line, index) => {
+      if (line.text.trim())
+        entries.push({
+          id: `voice-${voice.id}-${index}`,
+          date: line.createdAt,
+          author: line.role === "user" ? "child" : "sphere",
+          text: line.text,
+          kind: "dialogue",
+        });
+    });
+  }
+  for (const story of world.stories)
+    entries.push({
+      id: `story-${story.id}`,
+      date: story.createdAt,
+      author: "sphere",
+      text: `${story.title}\n\n${story.scenes.map((scene) => scene.text).join("\n\n")}`,
+      kind: "story",
+    });
+  for (const request of requests) {
+    if (request.creating_at)
+      entries.push({
+        id: `creating-${request.id}`,
+        date: request.creating_at,
+        author: "sphere",
+        text: "Создаю твою сказку. Устраивайся поудобнее, я рядом.",
+        kind: "event",
+      });
+    if (request.finished_at)
+      entries.push({
+        id: `finished-${request.id}`,
+        date: request.finished_at,
+        author: "sphere",
+        text:
+          request.playback_outcome === "completed"
+            ? "Сказка рассказана. Спокойной ночи."
+            : request.playback_outcome === "stopped"
+              ? "Рассказ сказки остановлен."
+              : "Прослушивание сказки завершено.",
+        kind: "event",
+      });
+  }
+  return entries.sort(
+    (a, b) => Date.parse(a.date) - Date.parse(b.date) || a.id.localeCompare(b.id),
+  );
+}
+
+export type MemoryTerm = { text: string; kind: "child" | "world" };
+export function memoryTerms(world: UniverseState): MemoryTerm[] {
+  const terms: MemoryTerm[] = [];
+  const seen = new Set<string>();
+  const add = (text: string, kind: MemoryTerm["kind"]) => {
+    const clean = text.trim();
+    const key = clean.toLocaleLowerCase("ru");
+    if (clean.length < 3 || seen.has(key)) return;
+    seen.add(key);
+    terms.push({ text: clean, kind });
+  };
+  for (const field of [
+    world.child.hobbies,
+    world.child.character,
+    world.child.favorites,
+    world.child.dream ?? "",
+  ])
+    for (const phrase of field.split(/[,;\n]+/u)) add(phrase, "child");
+  for (const entity of [...world.characters, ...world.locations, ...world.artifacts])
+    add(entity.name, "world");
+  return terms.sort((a, b) => b.text.length - a.text.length);
+}
+
+export function highlightMemory(
+  text: string,
+  terms: MemoryTerm[],
+): { text: string; kind?: MemoryTerm["kind"] }[] {
+  if (!terms.length) return [{ text }];
+  const escaped = terms.map((term) => term.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const pattern = new RegExp(
+    `(?<![\\p{L}\\p{N}_])(?:${escaped.join("|")})(?![\\p{L}\\p{N}_])`,
+    "giu",
+  );
+  const result: { text: string; kind?: MemoryTerm["kind"] }[] = [];
+  let cursor = 0;
+  for (const match of text.matchAll(pattern)) {
+    if (match.index > cursor) result.push({ text: text.slice(cursor, match.index) });
+    const term = terms.find(
+      (item) => item.text.toLocaleLowerCase("ru") === match[0].toLocaleLowerCase("ru"),
+    );
+    result.push(term ? { text: match[0], kind: term.kind } : { text: match[0] });
+    cursor = match.index + match[0].length;
+  }
+  if (cursor < text.length) result.push({ text: text.slice(cursor) });
+  return result;
+}

@@ -66,7 +66,7 @@ export async function narrationSegment(owner: Owner, storyId: string, scene: num
     throw new Error(
       existing.status === "generating"
         ? "Голос ещё готовится. Повторная озвучка не запускается."
-        : "Озвучка этой части не завершилась. Текст сказки сохранён в архиве; повторная платная попытка не запускается автоматически.",
+        : "Озвучка этой части не завершилась. Текст сказки сохранён в чате для родителей; повторная платная попытка не запускается автоматически.",
     );
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { error: claimError } = await supabaseAdmin
@@ -133,7 +133,7 @@ export async function narrationSegment(owner: Owner, storyId: string, scene: num
         ids: failure.ids,
       });
     throw new Error(
-      "Не удалось подготовить голос. Сказка сохранена в архиве; новая сказка или повторная озвучка автоматически не создаются.",
+      "Не удалось подготовить голос. Сказка сохранена в чате для родителей; новая сказка или повторная озвучка автоматически не создаются.",
     );
   }
 }

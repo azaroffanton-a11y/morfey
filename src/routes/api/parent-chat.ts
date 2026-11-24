@@ -70,13 +70,29 @@ export const Route = createFileRoute("/api/parent-chat")({
                 throw new Error("Не удалось прочитать мир ребёнка. Попробуйте позже.");
               const world = stored ? worldSchema.parse({ ...(stored as object), job: null }) : null;
               const { readVoiceNotes } = await import("@/lib/child-voice.server");
+              const { voiceTranscriptSchema } = await import("@/lib/journal");
               const { voiceContext, VOICE_CONTEXT_RULES } = await import("@/lib/child-voice");
               const voiceNotes = voiceContext(await readVoiceNotes(auth.client, auth.userId));
+              const voiceDialogue = [];
+              for (let start = 0; ; start += 500) {
+                const { data, error } = await auth.client
+                  .from("child_voice_sessions")
+                  .select("created_at,transcript")
+                  .eq("user_id", auth.userId)
+                  .order("created_at")
+                  .order("id")
+                  .range(start, start + 499);
+                if (error) throw new Error("Не удалось прочитать разговор со Сферой.");
+                for (const row of data ?? [])
+                  voiceDialogue.push(...voiceTranscriptSchema.parse(row.transcript));
+                if (!data || data.length < 500) break;
+              }
               const context = {
                 ...(world
                   ? { child: personalization(world.child), universe: buildWorldContext(world) }
                   : {}),
                 voiceNotes,
+                voiceDialogue,
               };
               const response = await streamResponse(
                 {

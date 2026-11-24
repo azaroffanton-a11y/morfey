@@ -3,6 +3,7 @@ import { readVoiceContext } from "./child-voice.server";
 import { SPHERE_CONVERSATION, VOICE_CONTEXT_RULES, voiceStartSchema } from "./child-voice";
 import { GatewayError } from "@lovable.dev/ai-gateway";
 import { latestCallerRequest, storyConfirmation, SPHERE_VOICE } from "./sphere-story";
+import { appendVoiceLine, type VoiceLine } from "./journal";
 
 import {
   connectLive,
@@ -270,6 +271,7 @@ export function bindLiveConnection(
     stop();
   }, 5000);
   const transcripts: Transcript[] = [];
+  const journalLines: VoiceLine[] = [];
   const delegations = new Set<string>();
 
   function persist(status: "active" | "closed" | "interrupted" = "active") {
@@ -292,6 +294,14 @@ export function bindLiveConnection(
           ...(seconds === undefined ? {} : { p_seconds: seconds }),
         });
         if (error) throw new Error("Voice memory write failed");
+        // These words originate at the authenticated provider receiver, not browser input.
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { error: journalError } = await supabaseAdmin
+          .from("child_voice_sessions")
+          .update({ transcript: journalLines.map((line) => ({ ...line })) })
+          .eq("user_id", owner.userId)
+          .eq("id", runID);
+        if (journalError) throw new Error("Voice journal write failed");
       });
     return persistence.catch(() => {
       emit({
@@ -540,7 +550,12 @@ export function bindLiveConnection(
       if (event.type === "gateway.session.closing" || event.type === "gateway.error") {
         return stop();
       }
-      if (closing && event.type !== "session.input_transcript.delta") return;
+      if (
+        closing &&
+        event.type !== "session.input_transcript.delta" &&
+        event.type !== "session.output_transcript.delta"
+      )
+        return;
       if (event.type === "gateway.session.created") {
         sessionID = event.session?.id;
         requestGreeting();
@@ -582,6 +597,14 @@ export function bindLiveConnection(
         if (!event.delta || seenTranscriptEvents.has(event.event_id)) return;
         seenTranscriptEvents.add(event.event_id);
         const listeningSound = role === "user" && Boolean(task) && isListeningSound(event.delta);
+        const previous = transcripts.at(-1);
+        appendVoiceLine(
+          journalLines,
+          role,
+          event.delta,
+          new Date().toISOString(),
+          previous?.role === role && event.start_ms - previous.end_ms > 1800,
+        );
         transcripts.push({
           role,
           text: event.delta,
@@ -589,13 +612,11 @@ export function bindLiveConnection(
           end_ms: event.end_ms ?? 0,
           listeningSound,
         });
-        if (role === "user") {
-          clearTimeout(memoryTimer);
-          memoryTimer = setTimeout(
-            () => execution.waitUntil(persist(closing ? "interrupted" : "active")),
-            600,
-          );
-        }
+        clearTimeout(memoryTimer);
+        memoryTimer = setTimeout(
+          () => execution.waitUntil(persist(closing ? "interrupted" : "active")),
+          600,
+        );
         if (listeningSound || closing) return;
         if (role === "user") {
           revision++;

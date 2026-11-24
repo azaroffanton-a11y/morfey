@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import {
+  appendVoiceLine,
+  buildJournal,
+  highlightMemory,
+  memoryTerms,
+  type VoiceLine,
+} from "./journal";
+import { createSeed } from "./seed";
+import { parentContext, type ParentMessage } from "./parent-chat";
+
+describe("unified Sphere journal", () => {
+  it("keeps the two voices and parent corrections as three distinct authors in time order", () => {
+    const world = createSeed();
+    world.stories = [];
+    const parent: ParentMessage = {
+      id: "parent",
+      role: "user",
+      parts: [{ type: "text", text: "Это игрушка, не настоящий динозавр" }],
+      metadata: { createdAt: "2026-11-24T18:03:00Z" },
+    };
+    const journal = buildJournal(
+      [parent],
+      [
+        {
+          id: "call",
+          created_at: "2026-11-24T18:00:00Z",
+          caller_text: "У меня динозавр",
+          transcript: [
+            { role: "assistant", text: "Что ты любишь?", createdAt: "2026-11-24T18:01:00Z" },
+            { role: "user", text: "У меня динозавр", createdAt: "2026-11-24T18:02:00Z" },
+          ],
+        },
+      ],
+      [],
+      world,
+    );
+    expect(journal.map((entry) => entry.author)).toEqual(["sphere", "child", "parent"]);
+    expect(journal.filter((entry) => entry.author === "child")).toHaveLength(1);
+    expect(parentContext([parent])).toEqual([
+      { date: "2026-11-24T18:03:00Z", statement: "Это игрушка, не настоящий динозавр" },
+    ]);
+  });
+  it("retains full immutable prose as exactly one Sphere message", () => {
+    const world = createSeed();
+    const story = world.stories[0];
+    if (!story) throw new Error("Fixture needs a story");
+    world.stories = [
+      {
+        ...story,
+        title: "Тайна маяка",
+        scenes: [
+          {
+            title: "Путь",
+            text: "Антоша отправился к морю.\nЛис шёл рядом.",
+            art: "sea",
+            sfx: "wind",
+          },
+          { title: "Маяк", text: "Стеклянный ключ открыл дверь.", art: "sea", sfx: "chime" },
+        ],
+      },
+    ];
+    const entries = buildJournal([], [], [], world);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.author).toBe("sphere");
+    expect(entries[0]?.text).toBe(
+      "Тайна маяка\n\nАнтоша отправился к морю.\nЛис шёл рядом.\n\nСтеклянный ключ открыл дверь.",
+    );
+  });
+  it("does not invent missing historical Sphere transcripts", () => {
+    const world = createSeed();
+    world.stories = [];
+    const entries = buildJournal(
+      [],
+      [
+        {
+          id: "old",
+          caller_text: "Люблю поезда",
+          created_at: "2026-11-24T18:00:00Z",
+          transcript: [],
+        },
+      ],
+      [],
+      world,
+    );
+    expect(entries.map((entry) => [entry.author, entry.text])).toEqual([["child", "Люблю поезда"]]);
+  });
+  it("records creation separately and never describes a stopped story as fully told", () => {
+    const world = createSeed();
+    world.stories = [];
+    const entries = buildJournal(
+      [],
+      [],
+      [
+        {
+          id: "request",
+          status: "saved",
+          story_id: "story",
+          creating_at: "2026-11-24T18:00:00Z",
+          finished_at: "2026-11-24T18:20:00Z",
+          playback_outcome: "stopped",
+        },
+      ],
+      world,
+    );
+    expect(entries).toHaveLength(2);
+    expect(entries[1]?.text).toBe("Рассказ сказки остановлен.");
+  });
+  it("joins provider chunks without inventing words or losing speaker changes", () => {
+    const lines: VoiceLine[] = [];
+    appendVoiceLine(lines, "assistant", "Привет, ", "2026-11-24T18:00:00Z");
+    appendVoiceLine(lines, "assistant", "Антоша.", "2026-11-24T18:00:01Z");
+    appendVoiceLine(lines, "user", "Привет!", "2026-11-24T18:00:02Z");
+    expect(lines.map((line) => [line.role, line.text])).toEqual([
+      ["assistant", "Привет, Антоша."],
+      ["user", "Привет!"],
+    ]);
+  });
+  it("highlights known text only, keeping spelling, whitespace and punctuation intact", () => {
+    const world = createSeed();
+    world.child.hobbies = "Динозавры";
+    world.child.character = "";
+    world.child.favorites = "";
+    world.child.dream = "";
+    world.characters = [];
+    world.locations = [];
+    world.artifacts = [];
+    const text = "Люблю динозавры, но не супердинозавры и не драконы.";
+    const parts = highlightMemory(text, memoryTerms(world));
+    expect(parts.map((part) => part.text).join("")).toBe(text);
+    expect(parts.filter((part) => part.kind)).toEqual([{ text: "динозавры", kind: "child" }]);
+  });
+  it("chooses the longest exact entity name once and treats punctuation literally", () => {
+    const parts = highlightMemory("Синий самокат и C++", [
+      { text: "Синий самокат", kind: "child" },
+      { text: "самокат", kind: "world" },
+      { text: "C++", kind: "child" },
+    ]);
+    expect(parts.filter((part) => part.kind).map((part) => part.text)).toEqual([
+      "Синий самокат",
+      "C++",
+    ]);
+  });
+});

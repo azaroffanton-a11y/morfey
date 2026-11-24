@@ -1,3 +1,9 @@
+# Unified parent journal — approved simplification
+- [ ] Combine parent chat, both sides of voice conversations and story lifecycle into one private chronological journal.
+- [ ] Render three named authors and plain full-text Sphere stories with inline memory highlights.
+- [ ] Replace extra story/world navigation with a compact child-profile dialog; retain old URLs as redirects.
+- [ ] Verify saved journal, parent corrections, isolation and mobile/desktop layout with tests and authenticated UI.
+
 # UI refresh
 - [x] Refresh shared design and home; remove duplicate settings and universe blocks.
 - [x] Full-screen draggable, zoomable expanding universe map; remove recent adventures.

@@ -50,6 +50,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
   const pointer = useRef<number | null>(null);
   const beginAfterGreeting = useRef(false);
   const completed = useRef(false);
+  const playbackOutcome = useRef<"completed" | "stopped">("stopped");
   const gate = useMemo(
     () =>
       createHoldGate(() => {
@@ -108,6 +109,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
         scene: value.scene,
         elapsed: value.elapsed,
         finished: finished || completed.current,
+        ...(finished || completed.current ? { playbackOutcome: playbackOutcome.current } : {}),
       },
     }).catch(() => {});
   };
@@ -127,6 +129,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     if (!live.current) return;
     pending.current = null;
     completed.current = false;
+    playbackOutcome.current = "stopped";
     const my = ++version.current;
     voice.stop();
     setMode("creating");
@@ -137,12 +140,22 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       if (cloud) replaceUniverse(cloud);
       if (!live.current || my !== version.current) {
         if (live.current)
-          await save({ data: { storyId: result.storyId, scene: 0, elapsed: 0, finished: true } });
+          await save({
+            data: {
+              storyId: result.storyId,
+              scene: 0,
+              elapsed: 0,
+              finished: true,
+              playbackOutcome: "stopped",
+            },
+          });
         return;
       }
       const created = cloud?.stories.find((entry) => entry.id === result.storyId);
       if (!created)
-        throw new Error("Сказка сохранена, но пока не открылась. Её можно найти в архиве.");
+        throw new Error(
+          "Сказка сохранена, но пока не открылась. Её текст есть в чате для родителей.",
+        );
       setStory(created);
       setMode("story");
       savedPosition.current = { scene: 0, elapsed: 0 };
@@ -237,7 +250,10 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
   }, [story, mode]);
   useEffect(() => {
     if (narration.status === "paused") persistPosition();
-    if (narration.status === "ended") leave.current();
+    if (narration.status === "ended") {
+      playbackOutcome.current = "completed";
+      leave.current();
+    }
   }, [narration.status]);
   function cancelHold() {
     gate.cancel();

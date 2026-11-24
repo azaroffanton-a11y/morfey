@@ -94,6 +94,14 @@
   --chat-surface: oklch(0.185 0.009 175);
   --chat-user: oklch(0.28 0.018 175);
   --chat-user-text: oklch(0.93 0.01 95);
+  --journal-child-bg: oklch(0.205 0.022 85);
+  --journal-child-accent: oklch(0.79 0.07 85);
+  --journal-parent-bg: oklch(0.235 0.033 240);
+  --journal-parent-accent: oklch(0.8 0.055 235);
+  --journal-sphere-bg: oklch(0.165 0.01 165);
+  --journal-sphere-accent: oklch(0.76 0.038 165);
+  --memory-child-bg: oklch(0.58 0.075 85 / 0.22);
+  --memory-world-bg: oklch(0.58 0.055 165 / 0.22);
   --chat-text: oklch(0.88 0.009 95);
   --chat-muted: oklch(0.66 0.012 170);
   --chat-line: oklch(0.7 0.012 170 / 0.14);
@@ -634,25 +642,6 @@
   margin-bottom: 12px;
   opacity: 0.85;
 }
-.parent-tools-menu {
-  background: var(--chat-surface);
-  color: var(--chat-text);
-  border: 1px solid var(--chat-line);
-  border-radius: 18px;
-  padding: 8px;
-  min-width: 224px;
-  box-shadow: var(--chat-shadow);
-}
-.parent-tools-menu [role="menuitem"] {
-  min-height: 44px;
-  border-radius: 10px;
-  padding: 10px 12px;
-  gap: 12px;
-}
-.parent-tools-menu [role="menuitem"]:focus {
-  background: var(--chat-user);
-  color: var(--chat-user-text);
-}
 .parent-conversation {
   flex: 1;
   min-height: 0;
@@ -715,15 +704,81 @@
   color: var(--chat-text);
   overflow-wrap: anywhere;
 }
-.parent-message.is-assistant .parent-message-content {
-  background: transparent;
+.parent-message .parent-message-content {
+  padding: 14px 18px;
+  border-radius: 16px;
+}
+.journal-sphere .parent-message-content {
+  background: var(--journal-sphere-bg);
   width: 100%;
 }
-.parent-message.is-user .parent-message-content {
-  background: var(--chat-user);
+.journal-child .parent-message-content {
+  background: var(--journal-child-bg);
+}
+.journal-parent .parent-message-content {
+  background: var(--journal-parent-bg);
   color: var(--chat-user-text);
-  padding: 14px 18px;
-  border-radius: 24px 24px 6px 24px;
+}
+.journal-child .parent-message-author {
+  color: var(--journal-child-accent);
+}
+.journal-sphere .parent-message-author {
+  color: var(--journal-sphere-accent);
+}
+.journal-parent .parent-message-author {
+  color: var(--journal-parent-accent);
+  align-self: flex-end;
+}
+.memory-highlight {
+  display: inline;
+  color: inherit;
+  padding: 2px 5px;
+  border-radius: 5px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.memory-highlight-child {
+  background: var(--memory-child-bg);
+}
+.memory-highlight-world {
+  background: var(--memory-world-bg);
+}
+.child-profile-dialog {
+  max-width: min(460px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  border-radius: 18px;
+  background: var(--chat-surface);
+  color: var(--chat-text);
+  border-color: var(--chat-line);
+}
+.child-profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.child-profile-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--chat-muted);
+}
+.child-profile-form input,
+.child-profile-form textarea {
+  background: var(--chat-night);
+  color: var(--chat-text);
+  border-color: var(--chat-line);
+  font-size: 16px;
+}
+.child-profile-save {
+  background: var(--chat-submit);
+  color: var(--chat-submit-text);
+  border-radius: 20px;
+  min-height: 44px;
+}
+.child-profile-save:hover {
+  background: var(--sphere-pearl);
 }
 .parent-message-content pre {
   max-width: 100%;
@@ -754,48 +809,6 @@
 .parent-thinking {
   width: fit-content;
   font-size: 14px;
-}
-.parent-story-link {
-  width: 100%;
-  height: auto;
-  justify-content: flex-start;
-  gap: 14px;
-  padding: 18px 0;
-  border-top: 1px solid var(--chat-line);
-  border-bottom: 1px solid var(--chat-line);
-  border-radius: 0;
-  white-space: normal;
-  color: var(--chat-text);
-}
-.parent-story-link > svg:first-child {
-  color: var(--sphere-gold);
-  width: 21px;
-  height: 21px;
-}
-.parent-story-link > span {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-.parent-story-link small {
-  color: var(--chat-muted);
-  font-size: 11px;
-  font-weight: 400;
-}
-.parent-story-link strong {
-  font-family: var(--font-display);
-  font-size: 23px;
-  line-height: 1.25;
-  font-weight: 500;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.parent-story-arrow {
-  color: var(--chat-muted);
-  transform: rotate(45deg);
 }
 .parent-composer-area {
   flex-shrink: 0;

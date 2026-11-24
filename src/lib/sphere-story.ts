@@ -9,6 +9,7 @@ export const narrationSchema = z
 export const playbackSchema = narrationSchema.extend({
   elapsed: z.number().finite().min(0),
   finished: z.boolean(),
+  playbackOutcome: z.enum(["completed", "stopped"]).optional(),
 });
 
 export type DialogueLine = { role: "user" | "assistant"; text: string };

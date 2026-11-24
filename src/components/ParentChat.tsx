@@ -3,8 +3,8 @@ import { DefaultChatTransport } from "ai";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowUp, BookOpen, Copy, RotateCcw, Square } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowLeft, ArrowUp, RotateCcw, Square } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
   Conversation,
@@ -14,7 +14,6 @@ import {
 } from "@/components/ai-elements/conversation";
 import {
   Message,
-  MessageAction,
   MessageActions,
   MessageContent,
   MessageResponse,
@@ -26,7 +25,9 @@ import {
   PromptInputSubmit,
 } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
-import { ParentTools } from "@/components/ParentTools";
+import { ChildProfileDialog } from "@/components/ChildProfileDialog";
+import { MemoryText, highlightChildren } from "@/components/MemoryText";
+import { buildJournal, memoryTerms } from "@/lib/journal";
 import { supabase } from "@/integrations/supabase/client";
 import { cancelParentResponse, loadParentChat } from "@/lib/parent-chat.functions";
 import {
@@ -36,7 +37,6 @@ import {
   parentMetadataSchema,
   type ParentMessage,
 } from "@/lib/parent-chat";
-import { useUniverse } from "@/lib/store";
 import background from "@/assets/quiet-night.asset.json";
 
 type History = Awaited<ReturnType<typeof loadParentChat>>;
@@ -44,7 +44,20 @@ type History = Awaited<ReturnType<typeof loadParentChat>>;
 export function ParentChat({ owner, history }: { owner: string; history: History }) {
   const cancel = useServerFn(cancelParentResponse);
   const reload = useServerFn(loadParentChat);
-  const world = useUniverse();
+  const world = history.world;
+  const queryClient = useQueryClient();
+  const terms = useMemo(() => memoryTerms(world), [world]);
+  const markdownComponents = useMemo(
+    () => ({
+      p: ({ children }: { children?: React.ReactNode }) => (
+        <p>{highlightChildren(children, terms)}</p>
+      ),
+      li: ({ children }: { children?: React.ReactNode }) => (
+        <li>{highlightChildren(children, terms)}</li>
+      ),
+    }),
+    [terms],
+  );
   const textarea = useRef<HTMLTextAreaElement>(null);
   const requestId = useRef<string | null>(null);
   const [activeRequest, setActiveRequest] = useState(history.activeRequest);
@@ -89,20 +102,33 @@ export function ParentChat({ owner, history }: { owner: string; history: History
       }),
     [],
   );
-  const { messages, sendMessage, status, error, stop, clearError } = useChat<ParentMessage>({
-    id: `parent-${owner}`,
-    messages: history.messages,
-    messageMetadataSchema: parentMetadataSchema,
-    transport,
-    onFinish: () => {
-      requestId.current = null;
-      setActiveRequest(null);
-    },
-    onError: () => {
-      setActiveRequest(null);
-    },
-  });
+  const { messages, setMessages, sendMessage, status, error, stop, clearError } =
+    useChat<ParentMessage>({
+      id: `parent-${owner}`,
+      messages: history.messages,
+      messageMetadataSchema: parentMetadataSchema,
+      transport,
+      onFinish: () => {
+        requestId.current = null;
+        setActiveRequest(null);
+        void queryClient.invalidateQueries({ queryKey: ["parent-chat", owner] });
+      },
+      onError: () => {
+        setActiveRequest(null);
+      },
+    });
   const busy = status === "submitted" || status === "streaming";
+  useEffect(() => {
+    if (busy) return;
+    setMessages((current) => {
+      const merged = new Map(current.map((message) => [message.id, message]));
+      for (const message of history.messages) merged.set(message.id, message);
+      return [...merged.values()].sort(
+        (a, b) => Date.parse(a.metadata?.createdAt ?? "") - Date.parse(b.metadata?.createdAt ?? ""),
+      );
+    });
+    setActiveRequest(history.activeRequest);
+  }, [history.messages, history.activeRequest, busy, setMessages]);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       const active = document.activeElement;
@@ -157,38 +183,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
       textarea.current?.focus({ preventScroll: true });
     }
   }
-  async function copy(message: ParentMessage) {
-    try {
-      await navigator.clipboard.writeText(messageText(message));
-      toast.success("Сообщение скопировано");
-    } catch {
-      toast.error("Не удалось скопировать сообщение");
-    }
-  }
-  const timeline = [
-    ...messages
-      .filter((message) => message.role !== "assistant" || messageText(message).trim())
-      .map((message) => ({
-        kind: "message" as const,
-        id: message.id,
-        date: message.metadata?.createdAt ?? new Date().toISOString(),
-        message,
-      })),
-    ...world.stories.map((story) => ({
-      kind: "story" as const,
-      id: `story-${story.id}`,
-      date: story.createdAt,
-      story,
-    })),
-    ...history.voiceNotes
-      .filter((note) => note.caller_text.trim())
-      .map((note) => ({
-        kind: "voice" as const,
-        id: `voice-${note.id}`,
-        date: note.created_at,
-        note,
-      })),
-  ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  const timeline = buildJournal(messages, history.voiceNotes, history.storyRequests, world);
   const lastUser = messages.filter((message) => message.role === "user").at(-1);
   const showThinking =
     status === "submitted" ||
@@ -210,7 +205,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
             <p>Для родителей</p>
           </div>
         </div>
-        <ParentTools onError={setToolError} />
+        <ChildProfileDialog child={world.child} />
       </header>
       <Conversation className="parent-conversation" aria-label="Переписка со Сферой">
         <ConversationContent className="parent-transcript">
@@ -229,63 +224,43 @@ export function ParentChat({ owner, history }: { owner: string; history: History
                   <time dateTime={item.date}>{dayLabel(item.date)}</time>
                 </div>
               )}
-              {item.kind === "story" ? (
-                <Button variant="sphere" asChild className="parent-story-link">
-                  <Link to="/story/$id" params={{ id: item.story.id }}>
-                    <BookOpen />
-                    <span>
-                      <small>Сказка</small>
-                      <strong>{item.story.title}</strong>
-                    </span>
-                    <ArrowUp className="parent-story-arrow" />
-                  </Link>
-                </Button>
-              ) : item.kind === "voice" ? (
-                <Message from="user" className="parent-message">
-                  <span className="parent-message-author">Разговор со Сферой</span>
-                  <MessageContent className="parent-message-content">
-                    <p className="whitespace-pre-wrap">{item.note.caller_text}</p>
-                  </MessageContent>
-                </Message>
-              ) : (
-                <Message from={item.message.role} className="parent-message">
-                  {item.message.role === "assistant" && (
-                    <span className="parent-message-author">Сфера</span>
+              <Message
+                from={item.author === "parent" ? "user" : "assistant"}
+                className={`parent-message journal-${item.author}`}
+                data-entry-kind={item.kind}
+                data-entry-id={item.id}
+              >
+                <span className="parent-message-author">
+                  {item.author === "child"
+                    ? world.child.name.trim() || "Антоша"
+                    : item.author === "parent"
+                      ? "Родитель"
+                      : "Сфера"}
+                </span>
+                <MessageContent className="parent-message-content">
+                  {item.message?.role === "assistant" ? (
+                    <MessageResponse
+                      key={JSON.stringify(terms)}
+                      components={markdownComponents}
+                      isAnimating={status === "streaming" && item.id === messages.at(-1)?.id}
+                    >
+                      {item.text}
+                    </MessageResponse>
+                  ) : (
+                    <p className="whitespace-pre-wrap">
+                      <MemoryText text={item.text} terms={terms} />
+                    </p>
                   )}
-                  <MessageContent className="parent-message-content">
-                    {item.message.parts.map(
-                      (part, partIndex) =>
-                        part.type === "text" && (
-                          <MessageResponse
-                            key={partIndex}
-                            isAnimating={
-                              status === "streaming" && item.message.id === messages.at(-1)?.id
-                            }
-                          >
-                            {part.text}
-                          </MessageResponse>
-                        ),
-                    )}
-                  </MessageContent>
-                  <MessageActions className="parent-message-actions">
-                    <time dateTime={item.date}>
-                      {new Intl.DateTimeFormat("ru-RU", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      }).format(new Date(item.date))}
-                    </time>
-                    {messageText(item.message).trim() && (
-                      <MessageAction
-                        tooltip="Копировать"
-                        label="Копировать сообщение"
-                        onClick={() => void copy(item.message)}
-                      >
-                        <Copy className="size-3" />
-                      </MessageAction>
-                    )}
-                  </MessageActions>
-                </Message>
-              )}
+                </MessageContent>
+                <MessageActions className="parent-message-actions">
+                  <time dateTime={item.date}>
+                    {new Intl.DateTimeFormat("ru-RU", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    }).format(new Date(item.date))}
+                  </time>
+                </MessageActions>
+              </Message>
             </Fragment>
           ))}
           {(showThinking || activeRequest) && (

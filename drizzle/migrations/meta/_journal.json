@@ -50,6 +50,13 @@
       "when": 1795541242164,
       "tag": "0006_sphere_story_handoff",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795544694310,
+      "tag": "0007_unified_sphere_journal",
+      "breakpoints": true
     }
   ]
 }

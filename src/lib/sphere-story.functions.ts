@@ -28,7 +28,14 @@ export const saveSpherePlayback = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
       .from("sphere_story_requests")
-      .update({ scene: data.scene, elapsed: data.elapsed, finished: data.finished })
+      .update({
+        scene: data.scene,
+        elapsed: data.elapsed,
+        finished: data.finished,
+        ...(data.finished && data.playbackOutcome
+          ? { playback_outcome: data.playbackOutcome }
+          : {}),
+      })
       .eq("user_id", context.userId)
       .eq("story_id", data.storyId);
     if (error) throw new Error("Не удалось сохранить место прослушивания.");

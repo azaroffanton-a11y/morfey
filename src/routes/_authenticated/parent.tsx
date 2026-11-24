@@ -6,15 +6,15 @@ import { parentChatQuery } from "@/lib/parent-chat-query";
 export const Route = createFileRoute("/_authenticated/parent")({
   head: () => ({
     meta: [
-      { title: "Диалог со Сферой — Моя вселенная" },
+      { title: "История общения со Сферой — Моя вселенная" },
       {
         name: "description",
-        content: "Приватный диалог родителя со Сферой о ребёнке и его сказочной вселенной.",
+        content: "Личная история разговоров ребёнка со Сферой, сказок и родительских сообщений.",
       },
-      { property: "og:title", content: "Диалог со Сферой — Моя вселенная" },
+      { property: "og:title", content: "История общения со Сферой — Моя вселенная" },
       {
         property: "og:description",
-        content: "Личная переписка со сказочником, сохранённая в вашем аккаунте.",
+        content: "Разговоры, сказки и сообщения родителя в одном приватном чате.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
