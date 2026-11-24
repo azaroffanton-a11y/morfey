@@ -1,12 +1,22 @@
 import { ClientOnly, useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import background from "@/assets/quiet-night.asset.json";
 import { Button } from "@/components/ui/button";
 import { ParentLock } from "@/components/ParentLock";
 import { useAccount } from "@/components/AccountSession";
 import { useLiveVoice } from "@/hooks/use-live-voice";
+import { useStoryNarration } from "@/hooks/use-story-narration";
 import { supabase } from "@/integrations/supabase/client";
-import { SPHERE_LABELS } from "@/lib/sphere-state";
+import { SPHERE_LABELS, createHoldGate } from "@/lib/sphere-state";
+import {
+  loadSphereStory,
+  saveSpherePlayback,
+  startSphereStory,
+} from "@/lib/sphere-story.functions";
+import { loadUniverse } from "@/lib/universe.functions";
+import { replaceUniverse, useUniverse } from "@/lib/store";
+import type { Story } from "@/lib/types";
 
 const SphereScene = lazy(() => import("@/components/SphereScene"));
 const placeholder = (
@@ -14,10 +24,41 @@ const placeholder = (
     <div className="sphere-fallback" />
   </div>
 );
+type Restored = Awaited<ReturnType<typeof loadSphereStory>>;
 
-export function SphereExperience() {
+export function SphereExperience({ restored = null }: { restored?: Restored }) {
   const { user, ready } = useAccount();
+  const world = useUniverse();
+  const generate = useServerFn(startSphereStory);
+  const refresh = useServerFn(loadUniverse);
+  const restore = useServerFn(loadSphereStory);
+  const save = useServerFn(saveSpherePlayback);
   const [notice, setNotice] = useState<string | null>(null);
+  const [mode, setMode] = useState<"idle" | "handoff" | "creating" | "resume" | "story">("idle");
+  const [story, setStory] = useState<Story | null>(null);
+  const [holding, setHolding] = useState(false);
+  const request = useRef<string | null>(null);
+  const narration = useStoryNarration();
+  const prepare = useRef<(id: string) => Promise<void>>(async () => {});
+  const leave = useRef(() => {});
+  const pending = useRef<string | null>(null);
+  const lastRestored = useRef<string | null>(null);
+  const savedPosition = useRef({ scene: 0, elapsed: 0 });
+  const version = useRef(0);
+  const live = useRef(true);
+  const suppression = useRef(false);
+  const pointer = useRef<number | null>(null);
+  const beginAfterGreeting = useRef(false);
+  const completed = useRef(false);
+  const gate = useMemo(
+    () =>
+      createHoldGate(() => {
+        setHolding(false);
+        suppression.current = true;
+        leave.current();
+      }),
+    [],
+  );
   const voice = useLiveVoice({
     startData: async () => {
       const { data } = await supabase.auth.getSession();
@@ -27,17 +68,202 @@ export function SphereExperience() {
     onEvent: (event) => {
       if (event.type === "app.memory.error")
         setNotice(event.error?.message ?? "Разговор не сохранён.");
+      if (
+        event.type === "app.story.requested" &&
+        typeof event["requestId"] === "string" &&
+        !pending.current
+      ) {
+        pending.current = event["requestId"];
+        request.current = event["requestId"];
+        beginAfterGreeting.current = false;
+        setMode("handoff");
+      }
     },
   });
   const active = voice.status === "connecting" || voice.status === "connected";
   const state =
-    voice.status === "connecting"
+    mode === "creating" || (mode === "resume" && !story)
       ? "thinking"
-      : voice.status === "connected"
-        ? voice.phase
-        : "resting";
-  const error = notice ?? voice.error;
+      : mode === "story" || (mode === "resume" && story)
+        ? narration.status === "playing"
+          ? "speaking"
+          : narration.status === "buffering"
+            ? "thinking"
+            : "resting"
+        : voice.status === "connecting"
+          ? "thinking"
+          : voice.status === "connected"
+            ? voice.phase
+            : "resting";
+  const error =
+    notice ?? narration.error ?? (mode === "idle" || mode === "handoff" ? voice.error : null);
+  const snapshot = useRef({ story, scene: narration.scene, elapsed: narration.elapsed });
+  snapshot.current = { story, scene: narration.scene, elapsed: narration.elapsed };
+  const persistPosition = (finished = false) => {
+    const value = snapshot.current;
+    if (!value.story || !user) return;
+    void save({
+      data: {
+        storyId: value.story.id,
+        scene: value.scene,
+        elapsed: value.elapsed,
+        finished: finished || completed.current,
+      },
+    }).catch(() => {});
+  };
+  leave.current = () => {
+    completed.current = true;
+    version.current++;
+    pending.current = null;
+    gate.cancel();
+    setHolding(false);
+    persistPosition(true);
+    narration.stop();
+    voice.stop();
+    setStory(null);
+    setMode("idle");
+  };
+  prepare.current = async (id) => {
+    if (!live.current) return;
+    pending.current = null;
+    completed.current = false;
+    const my = ++version.current;
+    voice.stop();
+    setMode("creating");
+    setNotice(null);
+    try {
+      const result = await generate({ data: { requestId: id } });
+      const cloud = await refresh();
+      if (cloud) replaceUniverse(cloud);
+      if (!live.current || my !== version.current) {
+        if (live.current)
+          await save({ data: { storyId: result.storyId, scene: 0, elapsed: 0, finished: true } });
+        return;
+      }
+      const created = cloud?.stories.find((entry) => entry.id === result.storyId);
+      if (!created)
+        throw new Error("Сказка сохранена, но пока не открылась. Её можно найти в архиве.");
+      setStory(created);
+      setMode("story");
+      savedPosition.current = { scene: 0, elapsed: 0 };
+      narration.start(created);
+    } catch (problem) {
+      if (live.current && my === version.current) {
+        setMode("idle");
+        setNotice(
+          problem instanceof Error ? problem.message : "Сказка пока не готова. Ваш мир сохранён.",
+        );
+      }
+    }
+  };
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+      version.current++;
+      gate.cancel();
+    };
+  }, [gate]);
+  useEffect(() => {
+    if (!restored || !user || !ready || lastRestored.current === restored.id) return;
+    lastRestored.current = restored.id;
+    request.current = restored.id;
+    const saved = world.stories.find((entry) => entry.id === restored.story_id);
+    if (saved && restored.status === "saved") {
+      savedPosition.current = {
+        scene: Math.min(restored.scene, saved.scenes.length - 1),
+        elapsed: restored.elapsed,
+      };
+      setStory(saved);
+      setMode("resume");
+    } else if (restored.status === "running") setMode("creating");
+    else if (restored.status === "pending") setMode("resume");
+  }, [restored, user, ready, world.stories]);
+  useEffect(() => {
+    if (mode !== "handoff") return;
+    const timer = setTimeout(() => {
+      const id = pending.current;
+      if (id) void prepare.current(id);
+    }, 12000);
+    return () => clearTimeout(timer);
+  }, [mode]);
+  useEffect(() => {
+    if (mode !== "handoff") return;
+    if (voice.phase === "speaking") beginAfterGreeting.current = true;
+    if (!beginAfterGreeting.current || voice.phase === "speaking") return;
+    const timer = setTimeout(() => {
+      const id = pending.current;
+      if (id) void prepare.current(id);
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [mode, voice.phase]);
+  useEffect(() => {
+    if (mode !== "creating" || !restored || restored.status !== "running") return;
+    let cancelled = false;
+    const timer = setInterval(() => {
+      void restore()
+        .then(async (result) => {
+          if (cancelled || !result || result.id !== request.current) return;
+          if (result.status === "saved" && result.story_id) {
+            const cloud = await refresh();
+            if (cancelled) return;
+            if (cloud) replaceUniverse(cloud);
+            const saved = cloud?.stories.find((entry) => entry.id === result.story_id);
+            if (saved) {
+              setStory(saved);
+              setMode("resume");
+            }
+          } else if (result.status === "error") {
+            setMode("idle");
+            setNotice(
+              "Создание этой сказки не завершилось. Мир сохранён; повторного запуска не было.",
+            );
+          }
+        })
+        .catch(() => {});
+    }, 4000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [mode, restored, restore, refresh]);
+  useEffect(() => {
+    if (!story || mode !== "story") return;
+    const timer = setInterval(() => persistPosition(), 5000);
+    return () => {
+      clearInterval(timer);
+      persistPosition();
+    };
+  }, [story, mode]);
+  useEffect(() => {
+    if (narration.status === "paused") persistPosition();
+    if (narration.status === "ended") leave.current();
+  }, [narration.status]);
+  function cancelHold() {
+    gate.cancel();
+    setHolding(false);
+    pointer.current = null;
+  }
   function toggle() {
+    if (suppression.current) {
+      suppression.current = false;
+      return;
+    }
+    if (mode === "story") {
+      narration.toggle();
+      return;
+    }
+    if (mode === "resume") {
+      if (story) {
+        setMode("story");
+        narration.start(story, savedPosition.current.scene, savedPosition.current.elapsed);
+      } else if (request.current) void prepare.current(request.current);
+      return;
+    }
+    if (mode === "creating" || mode === "handoff") {
+      leave.current();
+      return;
+    }
     if (voice.playbackBlocked) {
       voice.resumePlayback();
       return;
@@ -52,48 +278,118 @@ export function SphereExperience() {
       return;
     }
     setNotice(null);
+    narration.unlock();
     voice.start();
   }
   const navigate = useNavigate();
+  const label =
+    mode === "resume"
+      ? story
+        ? "Продолжить сказку"
+        : "Продолжить подготовку сказки"
+      : mode === "story"
+        ? narration.status === "playing" || narration.status === "buffering"
+          ? "Пауза сказки"
+          : "Продолжить сказку"
+        : SPHERE_LABELS[state];
   return (
-    <main className="sphere-screen" data-state={state}>
+    <main className="sphere-screen" data-state={state} data-mode={mode} data-holding={holding}>
       <h1 className="sr-only">Моя вселенная — живая Сфера</h1>
       <img className="sphere-backdrop" src={background.url} alt="" aria-hidden="true" />
       <ClientOnly fallback={placeholder}>
         <Suspense fallback={placeholder}>
-          <SphereScene state={state} level={voice.level} />
+          <SphereScene state={state} level={mode === "story" ? narration.level : voice.level} />
         </Suspense>
       </ClientOnly>
       <Button
         variant="sphere"
         className="sphere-touch"
-        aria-label={voice.playbackBlocked ? "Включить голос Сферы" : SPHERE_LABELS[state]}
-        aria-pressed={active}
-        disabled={voice.status === "stopping"}
+        aria-label={voice.playbackBlocked && mode === "idle" ? "Включить голос Сферы" : label}
+        aria-pressed={mode === "story" ? narration.status === "playing" : active}
+        disabled={voice.status === "stopping" && mode === "idle"}
         onClick={toggle}
+        onContextMenu={(event) => event.preventDefault()}
+        onPointerDown={(event) => {
+          if (mode !== "story" || !event.isPrimary || event.button !== 0) return;
+          pointer.current = event.pointerId;
+          suppression.current = false;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          setHolding(true);
+          gate.start();
+        }}
+        onPointerMove={(event) => {
+          if (pointer.current !== event.pointerId) return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          if (
+            event.clientX < rect.left ||
+            event.clientX > rect.right ||
+            event.clientY < rect.top ||
+            event.clientY > rect.bottom
+          ) {
+            suppression.current = true;
+            cancelHold();
+          }
+        }}
+        onPointerUp={cancelHold}
+        onPointerCancel={() => {
+          suppression.current = true;
+          cancelHold();
+        }}
+        onLostPointerCapture={cancelHold}
+        onBlur={cancelHold}
+        onKeyDown={(event) => {
+          if (mode === "story" && [" ", "Enter"].includes(event.key)) {
+            event.preventDefault();
+            if (!event.repeat) {
+              suppression.current = false;
+              setHolding(true);
+              gate.start();
+            }
+          }
+        }}
+        onKeyUp={(event) => {
+          if (mode === "story" && [" ", "Enter"].includes(event.key)) {
+            event.preventDefault();
+            cancelHold();
+            toggle();
+          }
+        }}
       />
       <audio ref={voice.audioRef} autoPlay playsInline className="sr-only" />
+      <audio
+        ref={narration.audioRef}
+        crossOrigin="anonymous"
+        playsInline
+        preload="auto"
+        className="sr-only"
+      />
       <ParentLock
         onOpen={() => {
+          version.current++;
+          pending.current = null;
+          persistPosition();
+          narration.stop();
           voice.stop();
           if (ready) void navigate({ to: user ? "/parent" : "/auth" });
         }}
       />
       <div className="sr-only" role="status" aria-live="polite">
-        {state === "listening"
-          ? "Сфера слушает"
-          : state === "speaking"
-            ? "Сфера говорит"
-            : state === "thinking"
-              ? "Сфера думает"
-              : "Сфера отдыхает"}
+        {(mode === "story" && narration.status === "paused") || (mode === "resume" && story)
+          ? "Сказка на паузе"
+          : state === "listening"
+            ? "Сфера слушает"
+            : state === "speaking"
+              ? "Сфера говорит"
+              : state === "thinking"
+                ? "Сфера думает"
+                : "Сфера отдыхает"}
       </div>
       {error && (
         <p className="sphere-error" role="alert">
           {error}
         </p>
       )}
-      {voice.playbackBlocked && !error && (
+      {(voice.playbackBlocked || narration.blocked) && !error && (
         <p className="sphere-error" role="status">
           Коснитесь Сферы, чтобы включить голос.
         </p>

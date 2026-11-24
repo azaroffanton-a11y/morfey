@@ -32,7 +32,14 @@
 - [x] Connect Live SDK voice conversation with account-scoped caller context and one signature voice; preserve the single Sphere screen. Caller text is stored separately and exposed in the parent chat; parent corrections and full caller sources reach future Storycraft calls.
 - [x] Verify real 64-second WebRTC exchange and delegated memory response using an independent test peer, caller text after parent-page reload, parent correction response, mobile/desktop rendering, Stop during startup, second-account isolation and signed-out denial; 27 tests and changed-file lint pass, current build OK. No user world reset or story generation.
 - [ ] Family/device acceptance: browser microphone-to-speaker conversation and voice quality on the published app. Sandbox Chromium produces no ICE candidates, so real browser audio is unverified despite independently verified voice transport; published/device access requires the owner's deployment and microphone.
-- Planned next delivery: conversation-to-story generation, organic world memory and saved audio playback end to end.
+- [x] Conversation-to-story delivery implemented below.
+
+# Sphere conversation-to-story delivery
+- [x] Add confirmed, account-scoped, deduplicated voice-to-Storycraft handoff; retain full real-life and world context.
+- [x] Save scene narration privately using the Sphere's signature voice; play, pause, resume and finish on the same screen.
+- [x] Restore saved narration through the archive and restore interrupted Sphere playback without creating a second story.
+- [x] Independent real voice handoff, actual 1170-word/seven-scene story and all seven saved audio scenes verified; pause/resume, reload, cancelled/complete long hold, archive replay, mobile/desktop, second-account isolation and signed-out denial pass. 33 tests pass; changed-file lint has no errors, four hook warnings. Browser microphone transport remains the existing sandbox limitation. No user account stories changed.
+- [ ] Real-family device listening remains an owner/device acceptance check: publish and listen on a phone; subjective voice quality and end-to-end phone microphone transport cannot be supplied by sandbox testing.
 
 # Parent model chat
 - [x] Confirm one continuous parent conversation with day separators.

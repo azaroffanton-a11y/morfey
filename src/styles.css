@@ -366,6 +366,10 @@
   transform: translate(-50%, -50%) scale(0.97);
   transition: transform 0.35s var(--sphere-ease);
 }
+.sphere-screen[data-holding="true"] .sphere-touch {
+  transform: translate(-50%, -50%) scale(1.04);
+  transition: transform 2s var(--sphere-ease);
+}
 .sphere-fallback {
   display: none;
   position: absolute;

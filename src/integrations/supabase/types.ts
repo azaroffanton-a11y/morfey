@@ -227,6 +227,53 @@ export type Database = {
         }
         Relationships: []
       }
+      sphere_story_requests: {
+        Row: {
+          confirmed_text: string
+          created_at: string
+          elapsed: number
+          finished: boolean
+          id: string
+          job_id: string | null
+          scene: number
+          status: string
+          story_id: string | null
+          user_id: string
+        }
+        Insert: {
+          confirmed_text: string
+          created_at?: string
+          elapsed?: number
+          finished?: boolean
+          id: string
+          job_id?: string | null
+          scene?: number
+          status?: string
+          story_id?: string | null
+          user_id: string
+        }
+        Update: {
+          confirmed_text?: string
+          created_at?: string
+          elapsed?: number
+          finished?: boolean
+          id?: string
+          job_id?: string | null
+          scene?: number
+          status?: string
+          story_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sphere_story_requests_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "child_voice_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stories: {
         Row: {
           data: Json
@@ -270,6 +317,41 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "story_entities_user_id_story_id_fkey"
+            columns: ["user_id", "story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["user_id", "id"]
+          },
+        ]
+      }
+      story_narration: {
+        Row: {
+          created_at: string
+          path: string | null
+          scene: number
+          status: string
+          story_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          path?: string | null
+          scene: number
+          status: string
+          story_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          path?: string | null
+          scene?: number
+          status?: string
+          story_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_narration_user_id_story_id_fkey"
             columns: ["user_id", "story_id"]
             isOneToOne: false
             referencedRelation: "stories"
@@ -353,6 +435,10 @@ export type Database = {
         Returns: string
       }
       begin_voice_dialogue: { Args: { p_run: string }; Returns: undefined }
+      claim_sphere_story: {
+        Args: { p_cooldown_ms: number; p_request: string; p_user: string }
+        Returns: string
+      }
       end_parent_chat: {
         Args: { p_request: string; p_status?: string }
         Returns: undefined
@@ -360,6 +446,16 @@ export type Database = {
       finish_parent_chat: {
         Args: { p_client_id: string; p_text: string; p_turn: string }
         Returns: string
+      }
+      finish_sphere_story: {
+        Args: {
+          p_job: string
+          p_request: string
+          p_story: string
+          p_user: string
+          p_world: Json
+        }
+        Returns: undefined
       }
       finish_story: {
         Args: { p_job: string; p_story: string; p_user: string; p_world: Json }

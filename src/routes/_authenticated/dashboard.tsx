@@ -1,16 +1,31 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SphereExperience } from "@/components/SphereExperience";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { sphereStoryQuery } from "@/lib/sphere-story-query";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(sphereStoryQuery(context.userId)),
   head: () => ({
     meta: [
       { title: "Ваша Сфера — Моя вселенная" },
-      { name: "description", content: "Ваш личный вечерний мир с живой Сферой и тёплым сказочным голосом." },
+      {
+        name: "description",
+        content: "Ваш личный вечерний мир с живой Сферой и тёплым сказочным голосом.",
+      },
       { property: "og:title", content: "Ваша Сфера — Моя вселенная" },
-      { property: "og:description", content: "Спокойный вечер начинается с одного прикосновения к Сфере." },
+      {
+        property: "og:description",
+        content: "Спокойный вечер начинается с одного прикосновения к Сфере.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: SphereExperience,
+  component: Dashboard,
 });
+
+function Dashboard() {
+  const { userId } = Route.useRouteContext();
+  const { data } = useSuspenseQuery(sphereStoryQuery(userId));
+  return <SphereExperience restored={data} />;
+}

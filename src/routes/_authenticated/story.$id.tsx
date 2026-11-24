@@ -89,7 +89,7 @@ function StoryPage() {
 
         <StoryPlayer story={story} onScene={(i) => api?.scrollTo(i)} />
         <p className="-mt-3 text-center text-xs text-muted-foreground">
-          Рассказчик: {u.voice.status === "cloned" ? "голос родителя" : "сказочник (запишите свой голос в настройках)"} · музыка и звуки подстраиваются под сцены
+          Голос Сферы
         </p>
 
         <section aria-label="Мир этой сказки">

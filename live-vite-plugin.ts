@@ -2,6 +2,7 @@ import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import type { TLSSocket } from "node:tls";
 import type { Plugin } from "vite";
+import { isRunnableDevEnvironment } from "vite";
 
 import { WebSocket, WebSocketServer } from "ws";
 
@@ -76,7 +77,11 @@ export function liveVoiceDev(): Plugin {
         timer.unref();
         void (async () => {
           try {
-            const relay = (await server.ssrLoadModule(
+            const environment = server.environments["ssr"];
+            if (!environment || !isRunnableDevEnvironment(environment))
+              throw new Error("Live voice preview requires a runnable server environment");
+            // The legacy ssrLoadModule runner disables HMR and kept old voice rules.
+            const relay = (await environment.runner.import(
               "/src/lib/live-relay.server.ts",
             )) as typeof import("./src/lib/live-relay.server");
             const config = relay.getLiveConfig();
