@@ -35,6 +35,12 @@
   --color-ring: var(--ring);
   --color-night: var(--night);
   --color-sky: var(--sky);
+  --color-overlay: var(--overlay);
+  --color-sphere-night: var(--sphere-night);
+  --color-sphere-text: var(--sphere-text);
+  --color-sphere-muted: var(--sphere-muted);
+  --color-sphere-panel: var(--sphere-panel);
+  --color-sphere-line: var(--sphere-line);
   --color-ring-offset-background: var(--background);
 }
 
@@ -69,6 +75,18 @@
   --gradient-night: linear-gradient(var(--background), var(--night));
   --shadow-gold: 0 6px 24px -12px color-mix(in oklab, var(--primary) 25%, transparent);
   --shadow-card: 0 12px 36px -20px oklch(0.08 0.015 250 / .7);
+  --overlay: oklch(0.05 0.005 180);
+  --sphere-night: oklch(0.095 0.006 180);
+  --sphere-panel: oklch(0.17 0.008 180 / .97);
+  --sphere-text: oklch(0.84 0.014 90);
+  --sphere-muted: oklch(0.51 0.016 160);
+  --sphere-line: oklch(0.67 0.016 160 / .13);
+  --sphere-pearl: oklch(0.88 0.026 95);
+  --sphere-jade: oklch(0.48 0.075 165);
+  --sphere-gold: oklch(0.74 0.068 85);
+  --sphere-mist: oklch(0.6 0.045 215);
+  --sphere-ease: cubic-bezier(.16, 1, .3, 1);
+  --sphere-shadow: 0 28px 100px oklch(0.04 0 0 / .7);
 }
 
 @layer base {
@@ -126,3 +144,58 @@
 .entity-audio { background: var(--background); }
 @media (min-width: 900px) { .app-frame { max-width: 760px; } .home-art { max-height: 660px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: 0s !important; } }
+
+.sphere-screen {
+  --sphere-size: min(72vw, 340px);
+  position: relative; isolation: isolate; width: 100%; height: 100svh; height: 100dvh;
+  min-height: 360px; overflow: hidden; background: var(--sphere-night); color: var(--sphere-text);
+  animation: sphere-arrive 1.6s var(--sphere-ease) both;
+}
+.sphere-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .28; pointer-events: none; }
+.sphere-scene { position: absolute; inset: 0; pointer-events: none; }
+.sphere-scene canvas { display: block; position: absolute; inset: 0; }
+.sphere-touch {
+  position: absolute; z-index: 2; left: 50%; top: 46%; width: var(--sphere-size); height: var(--sphere-size);
+  padding: 0; border: 0; border-radius: 50%; transform: translate(-50%, -50%); touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; outline-offset: 16px;
+}
+.sphere-touch:focus-visible { outline: 1px solid var(--sphere-line); box-shadow: none; }
+.sphere-touch:active { transform: translate(-50%, -50%) scale(.97); transition: transform .35s var(--sphere-ease); }
+.sphere-fallback {
+  display: none; position: absolute; left: 50%; top: 46%; width: var(--sphere-size); aspect-ratio: 1;
+  transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid var(--sphere-line);
+  background: radial-gradient(circle at 35% 30%, color-mix(in oklab, var(--sphere-pearl) 25%, transparent), transparent 55%), radial-gradient(circle at 60% 65%, color-mix(in oklab, var(--sphere-jade) 35%, var(--sphere-night)), var(--sphere-night));
+  box-shadow: inset 0 0 35px color-mix(in oklab, var(--sphere-gold) 12%, transparent);
+}
+.sphere-scene[data-fallback=true] .sphere-fallback, .sphere-placeholder .sphere-fallback { display: block; }
+.parent-lock {
+  position: absolute; right: max(24px, env(safe-area-inset-right)); top: max(24px, env(safe-area-inset-top)); z-index: 5;
+  width: 44px; height: 44px; border-radius: 50%; color: var(--sphere-muted); touch-action: none; user-select: none;
+  transition: transform .55s var(--sphere-ease), color .55s var(--sphere-ease), background .55s var(--sphere-ease);
+}
+.parent-lock:hover { color: var(--sphere-text); background: color-mix(in oklab, var(--sphere-panel) 60%, transparent); }
+.parent-lock[data-holding=true] { transform: scale(1.15); transition: transform 2s linear, color .5s; color: var(--sphere-text); }
+.parent-lock .parent-lock-progress { position: absolute; inset: 0; width: 44px; height: 44px; transform: rotate(-90deg); opacity: 0; transition: opacity .35s; }
+.parent-lock-progress circle { fill: none; stroke: var(--sphere-gold); stroke-width: 1; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.parent-lock[data-holding=true] .parent-lock-progress { opacity: .6; }
+.parent-lock[data-holding=true] circle { stroke-dashoffset: 0; transition: stroke-dashoffset 2s linear; }
+.sphere-error { position: absolute; bottom: max(44px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(320px, calc(100% - 48px)); text-align: center; font-size: 13px; line-height: 1.7; color: var(--sphere-muted); }
+.sphere-parent-sheet {
+  background: var(--sphere-panel); color: var(--sphere-text); border: 1px solid var(--sphere-line); border-radius: 28px;
+  padding: 32px; box-shadow: var(--sphere-shadow); backdrop-filter: blur(32px);
+  animation-duration: .65s; animation-timing-function: var(--sphere-ease);
+}
+.sphere-parent-sheet h2 { font-family: var(--font-sans); letter-spacing: 0; font-size: 20px; font-weight: 500; }
+.sphere-parent-link { width: 100%; height: 56px; justify-content: flex-start; border-radius: 18px; padding: 0 18px; color: var(--sphere-text); font-weight: 400; }
+.sphere-parent-link:hover { background: color-mix(in oklab, var(--sphere-text) 5%, transparent); }
+.sphere-parent-primary { height: 52px; border-radius: 24px; background: var(--sphere-text); color: var(--sphere-night); }
+.sphere-parent-primary:hover { background: var(--sphere-pearl); }
+@keyframes sphere-arrive { from { opacity: 0; } to { opacity: 1; } }
+@media (min-width: 768px) { .sphere-screen { --sphere-size: 360px; } .parent-lock { top: 32px; right: 36px; } }
+@media (max-width: 600px) {
+  .sphere-parent-sheet { --tw-translate-x: 0px; --tw-translate-y: 0px; top: auto; bottom: 0; left: 0; width: 100%; max-width: none; translate: 0px 0px; transform: none; border-radius: 28px 28px 0 0; padding: 32px 24px max(32px, env(safe-area-inset-bottom)); }
+  .sphere-parent-sheet[data-state=open] { animation-name: parent-sheet-open; }
+  .sphere-parent-sheet[data-state=closed] { animation-name: parent-sheet-close; }
+}
+@keyframes parent-sheet-open { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes parent-sheet-close { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(30px); } }

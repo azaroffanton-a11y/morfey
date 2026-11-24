@@ -23,12 +23,12 @@
 - [x] Fifteen rule/routing tests pass; authenticated settings save and read back, examples work, creation button available, mobile checked with no runtime errors. No reset or story generation performed.
 
 # Voice-first Sphere — approved first delivery
-- [ ] Create an ultra-dark single-screen Sphere with a muted abstract background and soft transitions.
-- [ ] Implement resting, thinking, speaking and microphone-reactive listening states, with honest audio/permission handling.
-- [ ] Add two-second continuous parent-lock hold with gentle enlargement and preserve access to existing account tools.
-- [ ] Verify interaction, cancellation, audio, mobile/desktop rendering and reduced motion; preserve all Cloud world data.
+- [x] Create an ultra-dark single-screen Sphere with a muted abstract background and soft transitions.
+- [x] Implement resting, thinking, speaking and microphone-reactive listening states using a real prerecorded greeting; raw microphone audio is not stored and no model dialogue is simulated.
+- [x] Add two-second continuous parent-lock hold with gentle enlargement and preserve access to existing authenticated account tools.
+- [x] Verify gesture cancellation, real greeting playback, microphone start/stop, mobile/desktop rendering and reduced motion on a temporary signed-in account; 17 tests pass. No user world reset or new story generation.
 
 # Later approved stages — separate deliveries
-- [ ] Replace the temporary parent access sheet with a persistent model chat and day separators.
-- [ ] Connect real voice conversation, confirmed child-context memory and one signature narration voice.
-- [ ] Connect conversation-to-story generation, organic world memory and saved audio playback end to end.
+- Planned next delivery: persistent parent model chat with day separators, replacing the temporary access sheet.
+- Planned next delivery: real voice conversation, confirmed child-context memory and consistent signature narration voice.
+- Planned next delivery: conversation-to-story generation, organic world memory and saved audio playback end to end.

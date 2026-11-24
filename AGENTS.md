@@ -44,3 +44,7 @@ use the editor.
 - Child profile extensions are optional validated JSON fields preserved with legacy details and passed unchanged to storycraft. Why: richer personalization must not erase existing profiles or invent facts.
 - Map connections come only from validated extracted linked-location IDs, never chronological adjacency; world context includes connections and artifact provenance. Why: expansion should preserve story causality.
 - Length correction revises the complete draft with balanced action across scenes rather than padding a single scene. Why: volume validation must not create static storytelling.
+- Keep the Sphere's WebGL renderer dynamically imported behind ClientOnly, with shared state types in a browser-safe module and semantic CSS palette inputs. Why: SSR must remain safe and the full-screen scene must match the design tokens.
+- The first Sphere delivery uses a prerecorded introduction and transient microphone analysis only; never persist raw audio or claim model conversation or new memory until those services are connected. Why: a visual prototype must not pretend to know or remember a child.
+- Parent long-press is a cancellable continuous gesture, not an authorization mechanism; private account tools stay behind the authenticated layout. Why: accidental-entry protection must not weaken data access controls.
+- Preserve legacy world, profile, archive and generation tools in the temporary parent sheet until the model chat replaces them. Why: the Sphere rollout must not delete data or strand existing workflows.
