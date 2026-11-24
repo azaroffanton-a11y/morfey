@@ -1,3 +1,12 @@
+# Faster, reliable Sphere stories — approved
+- [x] Accept complete 6–8-scene prose with a 750–1250-word tolerance; accepted drafts are never expanded. Keep one exceptional full-draft editorial repair only for out-of-range delivered prose.
+- [x] Verify workspace-eligible Gemini 3.1 Flash Lite for story metadata only; keep Sonnet and the signature voice. Ground extracted references in known IDs/text rather than reject valid prose over invented optional links.
+- [x] Start preparation during the greeting; retained server transcript persistence precedes the confirmed request. Repeated events, cancellation and non-overlapping voices are tested.
+- [x] Prepare first-scene audio alongside metadata; service-only transactional save attaches its ready/error/unknown outcome to the world. Private storage, per-account locks and no ambiguous paid retries are retained.
+- [x] Verify authenticated generation, journal read-back, playback, mobile reload/resume/pause and cleanup on an isolated account; 80 tests pass, changed-file lint has no errors and current build is OK.
+
+Measured successful new request: prose 48.8s, metadata 1.8s overlapping first audio 9.1s, save 0.4s; full server work 58.5s, UI story readiness 60.7s and real audio advancing. No routine editorial pass. The earlier failed user attempt spent 105s on two prose passes, plus its greeting. One sample is not a guaranteed latency or a verified 20–25s target. New early handoff is covered by state/concurrency tests; live phone greeting/microphone quality remains the owner-device acceptance task below. User data was not changed. Test account, dependent request references and recordings were removed.
+
 # Replika-dark application refresh — approved
 - [x] Replace registration presentation and Lovable sign-in; add two-step child introduction.
 - [x] Add editable knowledge bottom sheet with child facts/interests and canonical universe tags; persist parent commands and voice/world additions safely.

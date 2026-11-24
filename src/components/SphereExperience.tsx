@@ -42,7 +42,11 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
   const [holding, setHolding] = useState(false);
   const request = useRef<string | null>(null);
   const narration = useStoryNarration();
-  const prepare = useRef<(id: string) => Promise<void>>(async () => {});
+  const prepare = useRef<(id: string, keepGreeting?: boolean) => Promise<void>>(async () => {});
+  const startedRequest = useRef<string | null>(null);
+  const waitingGreeting = useRef(false);
+  const preparedStory = useRef<Story | null>(null);
+  const finishHandoff = useRef<() => void>(() => {});
   const leave = useRef<(next?: "idle" | "sleep") => void>(() => {});
   const pending = useRef<string | null>(null);
   const lastRestored = useRef<string | null>(null);
@@ -75,12 +79,14 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       if (
         event.type === "app.story.requested" &&
         typeof event["requestId"] === "string" &&
-        !pending.current
+        request.current !== event["requestId"]
       ) {
         pending.current = event["requestId"];
         request.current = event["requestId"];
         beginAfterGreeting.current = false;
+        waitingGreeting.current = true;
         setMode("handoff");
+        void prepare.current(event["requestId"], true);
       }
     },
   });
@@ -122,6 +128,8 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     completed.current = true;
     version.current++;
     pending.current = null;
+    waitingGreeting.current = false;
+    preparedStory.current = null;
     gate.cancel();
     setHolding(false);
     persistPosition(true);
@@ -130,14 +138,32 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     setStory(null);
     setMode(next);
   };
-  prepare.current = async (id) => {
-    if (!live.current) return;
+  finishHandoff.current = () => {
+    if (!live.current || !waitingGreeting.current) return;
+    waitingGreeting.current = false;
     pending.current = null;
+    voice.stop();
+    const prepared = preparedStory.current;
+    if (prepared) {
+      preparedStory.current = null;
+      setStory(prepared);
+      setMode("story");
+      narration.start(prepared);
+    } else setMode("creating");
+  };
+  prepare.current = async (id, keepGreeting = false) => {
+    if (!live.current || startedRequest.current === id) return;
+    startedRequest.current = id;
+    preparedStory.current = null;
     completed.current = false;
     playbackOutcome.current = "stopped";
     const my = ++version.current;
-    voice.stop();
-    setMode("creating");
+    if (!keepGreeting) {
+      waitingGreeting.current = false;
+      pending.current = null;
+      voice.stop();
+      setMode("creating");
+    }
     setNotice(null);
     try {
       const result = await generate({ data: { requestId: id } });
@@ -161,12 +187,18 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
         throw new Error(
           "Сказка сохранена, но пока не открылась. Её текст есть в чате для родителей.",
         );
-      setStory(created);
-      setMode("story");
       savedPosition.current = { scene: 0, elapsed: 0 };
-      narration.start(created);
+      if (waitingGreeting.current) preparedStory.current = created;
+      else {
+        setStory(created);
+        setMode("story");
+        narration.start(created);
+      }
     } catch (problem) {
       if (live.current && my === version.current) {
+        waitingGreeting.current = false;
+        pending.current = null;
+        voice.stop();
         setMode("idle");
         setNotice(
           problem instanceof Error ? problem.message : "Сказка пока не готова. Ваш мир сохранён.",
@@ -200,8 +232,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
   useEffect(() => {
     if (mode !== "handoff") return;
     const timer = setTimeout(() => {
-      const id = pending.current;
-      if (id) void prepare.current(id);
+      finishHandoff.current();
     }, 12000);
     return () => clearTimeout(timer);
   }, [mode]);
@@ -210,8 +241,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     if (voice.phase === "speaking") beginAfterGreeting.current = true;
     if (!beginAfterGreeting.current || voice.phase === "speaking") return;
     const timer = setTimeout(() => {
-      const id = pending.current;
-      if (id) void prepare.current(id);
+      finishHandoff.current();
     }, 600);
     return () => clearTimeout(timer);
   }, [mode, voice.phase]);
@@ -389,6 +419,8 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
         onOpen={() => {
           version.current++;
           pending.current = null;
+          waitingGreeting.current = false;
+          preparedStory.current = null;
           persistPosition();
           narration.stop();
           voice.stop();

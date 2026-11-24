@@ -78,6 +78,13 @@
       "when": 1795553631500,
       "tag": "0010_voice_knowledge_transaction",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795555586127,
+      "tag": "0011_atomic_prepared_story_narration",
+      "breakpoints": true
     }
   ]
 }

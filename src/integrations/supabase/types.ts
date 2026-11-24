@@ -519,6 +519,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      finish_sphere_story_with_narration: {
+        Args: {
+          p_audio_status: string
+          p_job: string
+          p_request: string
+          p_story: string
+          p_user: string
+          p_world: Json
+        }
+        Returns: undefined
+      }
       finish_story: {
         Args: { p_job: string; p_story: string; p_user: string; p_world: Json }
         Returns: undefined

@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SphereExperience } from "./SphereExperience";
 import type { Story } from "@/lib/types";
+import type { LiveEvent } from "@/hooks/use-live-voice";
 
 const mocks = vi.hoisted(() => ({
   stopVoice: vi.fn(),
@@ -11,6 +12,10 @@ const mocks = vi.hoisted(() => ({
   toggleNarration: vi.fn(),
   unlock: vi.fn(),
   save: vi.fn(async () => {}),
+  generate: vi.fn(),
+  refresh: vi.fn(),
+  onEvent: null as ((event: LiveEvent) => void) | null,
+  voicePhase: "listening" as "speaking" | "listening" | "thinking",
   narrationStatus: "playing" as "playing" | "paused" | "ended" | "idle",
 }));
 vi.mock("@tanstack/react-router", () => ({
@@ -25,20 +30,23 @@ vi.mock("@/components/ParentLock", () => ({ ParentLock: () => null }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 vi.mock("@/lib/sphere-story.functions", () => ({
   loadSphereStory: vi.fn(),
-  startSphereStory: vi.fn(),
+  startSphereStory: mocks.generate,
   saveSpherePlayback: mocks.save,
 }));
-vi.mock("@/lib/universe.functions", () => ({ loadUniverse: vi.fn() }));
+vi.mock("@/lib/universe.functions", () => ({ loadUniverse: mocks.refresh }));
 vi.mock("@/hooks/use-live-voice", () => ({
-  useLiveVoice: () => ({
-    status: "closed",
-    phase: "listening",
-    level: { current: 0 },
-    error: null,
-    audioRef: { current: null },
-    stop: mocks.stopVoice,
-    start: mocks.startVoice,
-  }),
+  useLiveVoice: (options: { onEvent: (event: LiveEvent) => void }) => {
+    mocks.onEvent = options.onEvent;
+    return {
+      status: "closed",
+      phase: mocks.voicePhase,
+      level: { current: 0 },
+      error: null,
+      audioRef: { current: null },
+      stop: mocks.stopVoice,
+      start: mocks.startVoice,
+    };
+  },
 }));
 vi.mock("@/hooks/use-story-narration", () => ({
   useStoryNarration: () => ({
@@ -85,10 +93,62 @@ const restored = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.narrationStatus = "playing";
+  mocks.voicePhase = "listening";
+  mocks.onEvent = null;
+  mocks.refresh.mockResolvedValue({ stories: [story] });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("Sphere story completion", () => {
+  it("starts generation immediately during the greeting, ignores repeated handoffs and never overlaps voices", async () => {
+    vi.useFakeTimers();
+    mocks.narrationStatus = "idle";
+    mocks.voicePhase = "speaking";
+    mocks.generate.mockResolvedValue({ storyId: story.id });
+    const { rerender } = render(<SphereExperience />);
+    await act(async () => {
+      mocks.onEvent?.({ type: "app.story.requested", requestId: "new-request" });
+      mocks.onEvent?.({ type: "app.story.requested", requestId: "new-request" });
+    });
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
+    expect(mocks.stopVoice).not.toHaveBeenCalled();
+    expect(mocks.startNarration).not.toHaveBeenCalled();
+    mocks.voicePhase = "listening";
+    rerender(<SphereExperience />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600);
+    });
+    expect(mocks.stopVoice).toHaveBeenCalledTimes(1);
+    expect(mocks.startNarration).toHaveBeenCalledWith(story);
+    expect(mocks.stopVoice.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.startNarration.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+  it("does not play a late generation result after the child cancels preparation", async () => {
+    mocks.narrationStatus = "idle";
+    let finish: (value: { storyId: string }) => void = () => {};
+    mocks.generate.mockReturnValue(
+      new Promise<{ storyId: string }>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const { container } = render(<SphereExperience />);
+    act(() => mocks.onEvent?.({ type: "app.story.requested", requestId: "cancel-request" }));
+    const touch = container.querySelector(".sphere-touch");
+    if (!touch) throw new Error("Missing Sphere touch");
+    fireEvent.click(touch);
+    await act(async () => {
+      finish({ storyId: story.id });
+    });
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
+    expect(mocks.startNarration).not.toHaveBeenCalled();
+    expect(mocks.save).toHaveBeenCalledWith({
+      data: { storyId: story.id, scene: 0, elapsed: 0, finished: true, playbackOutcome: "stopped" },
+    });
+  });
   it("stops the voice on completion and wakes only on a fresh touch, not by resuming the ended story", async () => {
     const { rerender } = render(<SphereExperience restored={restored} />);
     fireEvent.click(await screen.findByRole("button", { name: "Продолжить сказку" }));

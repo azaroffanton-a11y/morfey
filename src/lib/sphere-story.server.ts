@@ -2,8 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { worldSchema } from "./world-schema";
 import { generateOwnedStory } from "./story-generation.server";
-import { generateSpeech, GatewayError } from "@lovable.dev/ai-gateway";
-import { narrationText, SPHERE_NARRATION_BUCKET, SPHERE_VOICE } from "./sphere-story";
+import { narrationText, SPHERE_NARRATION_BUCKET } from "./sphere-story";
+import { prepareNarrationAudio } from "./story-narration.server";
 
 type Owner = { supabase: SupabaseClient<Database>; userId: string };
 
@@ -74,66 +74,16 @@ export async function narrationSegment(owner: Owner, storyId: string, scene: num
     .insert({ user_id: owner.userId, story_id: storyId, scene, status: "generating" });
   if (claimError) throw new Error("Эта часть уже озвучивается на другом устройстве.");
   const path = `${owner.userId}/${storyId}/${scene}.mp3`;
-  try {
-    const audio = await generateSpeech(
-      {
-        model: "openai/gpt-4o-mini-tts",
-        voice: SPHERE_VOICE,
-        input: text,
-        response_format: "mp3",
-        speed: 0.95,
-        instructions:
-          "Говори только на русском. Ты та же тёплая Сфера: мягко, естественно, как сказочник перед сном, без театрального крика. Читай переданный текст дословно, не добавляй вступлений, вопросов или пояснений. Делай естественные паузы и тихие выразительные интонации.",
-      },
-      { runId: crypto.randomUUID(), metadata: { story_id: storyId, scene: String(scene) } },
-    );
-    const blob = await audio.blob();
-    if (blob.size === 0) throw new Error("Empty narration");
-    const { error: uploadError } = await supabaseAdmin.storage
-      .from(SPHERE_NARRATION_BUCKET)
-      .upload(path, blob, { contentType: "audio/mpeg", upsert: false });
-    if (uploadError) throw new Error("Narration upload failed");
-    const { error: savedError } = await supabaseAdmin
-      .from("story_narration")
-      .update({ status: "ready", path })
-      .eq("user_id", owner.userId)
-      .eq("story_id", storyId)
-      .eq("scene", scene);
-    if (savedError) throw new Error("Narration metadata save failed");
-    return signedAudio(owner, path);
-  } catch (failure) {
-    // Do not replay uncertain paid requests; attempt only a read-back of a completed upload.
-    const { data: uploaded } = await supabaseAdmin.storage
-      .from(SPHERE_NARRATION_BUCKET)
-      .list(`${owner.userId}/${storyId}`, { search: `${scene}.mp3` });
-    if (uploaded?.some((file) => file.name === `${scene}.mp3`)) {
-      await supabaseAdmin
-        .from("story_narration")
-        .update({ status: "ready", path })
-        .eq("user_id", owner.userId)
-        .eq("story_id", storyId)
-        .eq("scene", scene);
-      return signedAudio(owner, path);
-    }
-    await supabaseAdmin
-      .from("story_narration")
-      .update({
-        status:
-          failure instanceof GatewayError && failure.outcome === "not_started"
-            ? "error"
-            : "unknown",
-      })
-      .eq("user_id", owner.userId)
-      .eq("story_id", storyId)
-      .eq("scene", scene);
-    if (failure instanceof GatewayError)
-      console.error("Sphere narration failure", {
-        code: failure.code,
-        outcome: failure.outcome,
-        ids: failure.ids,
-      });
+  const status = await prepareNarrationAudio(supabaseAdmin, path, text, crypto.randomUUID());
+  const { error: savedError } = await supabaseAdmin
+    .from("story_narration")
+    .update({ status, ...(status === "ready" ? { path } : {}) })
+    .eq("user_id", owner.userId)
+    .eq("story_id", storyId)
+    .eq("scene", scene);
+  if (savedError || status !== "ready")
     throw new Error(
       "Не удалось подготовить голос. Сказка сохранена в чате для родителей; новая сказка или повторная озвучка автоматически не создаются.",
     );
-  }
+  return signedAudio(owner, path);
 }
