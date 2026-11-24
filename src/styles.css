@@ -88,6 +88,7 @@
   --sphere-jade: oklch(0.48 0.075 165);
   --sphere-gold: oklch(0.74 0.068 85);
   --sphere-mist: oklch(0.6 0.045 215);
+  --sphere-sleep-color: oklch(0.5 0.022 95);
   --sphere-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --sphere-shadow: 0 28px 100px oklch(0.04 0 0 / 0.7);
   --chat-night: oklch(0.105 0.006 180);
@@ -338,7 +339,11 @@
   height: 100%;
   object-fit: cover;
   opacity: 0.28;
+  transition: opacity 6s ease-in-out;
   pointer-events: none;
+}
+.sphere-screen[data-state="sleeping"] .sphere-backdrop {
+  opacity: 0.1;
 }
 .sphere-scene {
   position: absolute;
@@ -400,6 +405,20 @@
       var(--sphere-night)
     );
   box-shadow: inset 0 0 35px color-mix(in oklab, var(--sphere-gold) 12%, transparent);
+  transition: opacity 6s ease-in-out;
+}
+.sphere-screen[data-state="sleeping"] .sphere-fallback {
+  opacity: 0.4;
+  animation: sphere-sleep-breath 16s ease-in-out infinite;
+}
+@keyframes sphere-sleep-breath {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(0.991);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.009);
+  }
 }
 .sphere-scene[data-fallback="true"] .sphere-fallback,
 .sphere-placeholder .sphere-fallback {

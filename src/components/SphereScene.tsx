@@ -13,10 +13,13 @@ const fragmentShader = `
   uniform float time;
   uniform float energy;
   uniform float mode;
+  uniform float sleeping;
+  uniform float breath;
   uniform vec3 pearl;
   uniform vec3 jade;
   uniform vec3 gold;
   uniform vec3 mist;
+  uniform vec3 sleepColor;
 
   float hash(vec3 p) { p = fract(p * .3183099 + vec3(.1,.2,.3)); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
   float noise(vec3 p) {
@@ -35,7 +38,7 @@ const fragmentShader = `
     float listening = smoothstep(2.5,3.0,mode);
     float turn = thinking*.12*sin(time*.55);
     p = mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*p;
-    float breathe = 1.0 + .018*sin(time*.65) + energy*(.026+listening*.045);
+    float breathe = 1.0 + mix(.018,.009,sleeping)*sin(breath) + energy*(.026+listening*.045);
     p /= breathe;
     float d = length(p);
     float halo = exp(-max(d-1.0,0.0)*11.0)*(.09+energy*.09);
@@ -64,13 +67,16 @@ const fragmentShader = `
       alpha = 1.0;
     }
     if(d > 1.7) discard;
+    color = mix(color, mix(color,sleepColor*.22,.3)*.4, sleeping);
+    alpha *= mix(1.0,.65,sleeping);
     gl_FragColor = vec4(color,alpha);
   }
 `;
 
 function tokenColor(element: HTMLElement, name: string) {
   const canvas = document.createElement("canvas");
-  canvas.width = 1; canvas.height = 1;
+  canvas.width = 1;
+  canvas.height = 1;
   const context = canvas.getContext("2d");
   if (!context) return new THREE.Vector3();
   context.fillStyle = getComputedStyle(element).getPropertyValue(name).trim();
@@ -79,33 +85,61 @@ function tokenColor(element: HTMLElement, name: string) {
   return new THREE.Vector3((pixels[0] ?? 0) / 255, (pixels[1] ?? 0) / 255, (pixels[2] ?? 0) / 255);
 }
 
-export default function SphereScene({ state, level }: { state: SphereState; level: { current: number } }) {
+export default function SphereScene({
+  state,
+  level,
+}: {
+  state: SphereState;
+  level: { current: number };
+}) {
   const root = useRef<HTMLDivElement>(null);
   const currentState = useRef(state);
   currentState.current = state;
+  const currentLevel = useRef(level);
+  currentLevel.current = level;
 
   useEffect(() => {
     const host = root.current;
     if (!host) return;
     let renderer: THREE.WebGLRenderer;
-    try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" }); }
-    catch { host.dataset["fallback"] = "true"; return; }
+    try {
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: true,
+        powerPreference: "low-power",
+      });
+    } catch {
+      host.dataset["fallback"] = "true";
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     renderer.setClearColor(0, 0);
     host.appendChild(renderer.domElement);
     renderer.domElement.setAttribute("aria-hidden", "true");
     const uniforms = {
-      resolution: { value: new THREE.Vector2() }, radius: { value: 150 }, time: { value: 0 },
-      energy: { value: 0 }, mode: { value: 0 },
+      resolution: { value: new THREE.Vector2() },
+      radius: { value: 150 },
+      time: { value: 0 },
+      energy: { value: 0 },
+      mode: { value: 0 },
+      sleeping: { value: 0 },
+      breath: { value: 0 },
       pearl: { value: tokenColor(host, "--sphere-pearl") },
       jade: { value: tokenColor(host, "--sphere-jade") },
       gold: { value: tokenColor(host, "--sphere-gold") },
       mist: { value: tokenColor(host, "--sphere-mist") },
+      sleepColor: { value: tokenColor(host, "--sphere-sleep-color") },
     };
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const geometry = new THREE.PlaneGeometry(2, 2);
-    const material = new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false });
+    const material = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader,
+      fragmentShader,
+      transparent: true,
+      depthWrite: false,
+    });
     scene.add(new THREE.Mesh(geometry, material));
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     function resize() {
@@ -114,29 +148,59 @@ export default function SphereScene({ state, level }: { state: SphereState; leve
       renderer.setSize(bounds.width, bounds.height);
       renderer.getDrawingBufferSize(uniforms.resolution.value);
       const button = host.parentElement?.querySelector(".sphere-touch");
-      uniforms.radius.value = (button?.getBoundingClientRect().width ?? 300) / 2 * renderer.getPixelRatio();
+      uniforms.radius.value =
+        ((button?.getBoundingClientRect().width ?? 300) / 2) * renderer.getPixelRatio();
     }
     const observer = new ResizeObserver(resize);
-    observer.observe(host); resize();
-    let frame = 0, last = 0, elapsed = 0;
-    const modes: Record<SphereState, number> = { resting: 0, thinking: 2, speaking: 1, listening: 3 };
+    observer.observe(host);
+    resize();
+    let frame = 0,
+      last = 0,
+      elapsed = 0,
+      breath = 0;
+    const modes: Record<SphereState, number> = {
+      resting: 0,
+      thinking: 2,
+      speaking: 1,
+      listening: 3,
+      sleeping: 0,
+    };
     function animate(now: number) {
       frame = requestAnimationFrame(animate);
       if (document.hidden || now - last < 32) return;
-      const delta = Math.min((now - last) / 1000, .06); last = now;
-      if (!motion.matches) elapsed += delta;
-      uniforms.time.value = elapsed;
+      const delta = Math.min((now - last) / 1000, 0.06);
+      last = now;
       const active = currentState.current;
-      uniforms.mode.value += (modes[active] - uniforms.mode.value) * .045;
-      uniforms.energy.value += ((motion.matches ? 0 : level.current) - uniforms.energy.value) * .16;
+      const sleeping = active === "sleeping";
+      // Integrate phases instead of changing time multipliers: no jump on falling asleep.
+      uniforms.sleeping.value +=
+        ((sleeping ? 1 : 0) - uniforms.sleeping.value) * (1 - Math.exp(-delta / 1.8));
+      if (!motion.matches) {
+        elapsed += delta * (1 - uniforms.sleeping.value * 0.8);
+        breath += delta * (0.65 + (Math.PI / 8 - 0.65) * uniforms.sleeping.value);
+      }
+      uniforms.time.value = elapsed;
+      uniforms.breath.value = breath;
+      uniforms.mode.value += (modes[active] - uniforms.mode.value) * 0.045;
+      uniforms.energy.value +=
+        ((motion.matches || sleeping ? 0 : currentLevel.current.current) - uniforms.energy.value) *
+        0.16;
       renderer.render(scene, camera);
     }
     frame = requestAnimationFrame(animate);
     return () => {
-      cancelAnimationFrame(frame); observer.disconnect(); geometry.dispose(); material.dispose(); renderer.dispose();
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      geometry.dispose();
+      material.dispose();
+      renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [level]);
+  }, []);
 
-  return <div ref={root} className="sphere-scene" data-state={state} aria-hidden="true"><div className="sphere-fallback" /></div>;
+  return (
+    <div ref={root} className="sphere-scene" data-state={state} aria-hidden="true">
+      <div className="sphere-fallback" />
+    </div>
+  );
 }

@@ -34,13 +34,15 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
   const restore = useServerFn(loadSphereStory);
   const save = useServerFn(saveSpherePlayback);
   const [notice, setNotice] = useState<string | null>(null);
-  const [mode, setMode] = useState<"idle" | "handoff" | "creating" | "resume" | "story">("idle");
+  const [mode, setMode] = useState<"idle" | "handoff" | "creating" | "resume" | "story" | "sleep">(
+    "idle",
+  );
   const [story, setStory] = useState<Story | null>(null);
   const [holding, setHolding] = useState(false);
   const request = useRef<string | null>(null);
   const narration = useStoryNarration();
   const prepare = useRef<(id: string) => Promise<void>>(async () => {});
-  const leave = useRef(() => {});
+  const leave = useRef<(next?: "idle" | "sleep") => void>(() => {});
   const pending = useRef<string | null>(null);
   const lastRestored = useRef<string | null>(null);
   const savedPosition = useRef({ scene: 0, elapsed: 0 });
@@ -83,19 +85,21 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
   });
   const active = voice.status === "connecting" || voice.status === "connected";
   const state =
-    mode === "creating" || (mode === "resume" && !story)
-      ? "thinking"
-      : mode === "story" || (mode === "resume" && story)
-        ? narration.status === "playing"
-          ? "speaking"
-          : narration.status === "buffering"
+    mode === "sleep"
+      ? "sleeping"
+      : mode === "creating" || (mode === "resume" && !story)
+        ? "thinking"
+        : mode === "story" || (mode === "resume" && story)
+          ? narration.status === "playing"
+            ? "speaking"
+            : narration.status === "buffering"
+              ? "thinking"
+              : "resting"
+          : voice.status === "connecting"
             ? "thinking"
-            : "resting"
-        : voice.status === "connecting"
-          ? "thinking"
-          : voice.status === "connected"
-            ? voice.phase
-            : "resting";
+            : voice.status === "connected"
+              ? voice.phase
+              : "resting";
   const error =
     notice ?? narration.error ?? (mode === "idle" || mode === "handoff" ? voice.error : null);
   const snapshot = useRef({ story, scene: narration.scene, elapsed: narration.elapsed });
@@ -113,7 +117,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       },
     }).catch(() => {});
   };
-  leave.current = () => {
+  leave.current = (next = "idle") => {
     completed.current = true;
     version.current++;
     pending.current = null;
@@ -123,7 +127,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     narration.stop();
     voice.stop();
     setStory(null);
-    setMode("idle");
+    setMode(next);
   };
   prepare.current = async (id) => {
     if (!live.current) return;
@@ -252,7 +256,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     if (narration.status === "paused") persistPosition();
     if (narration.status === "ended") {
       playbackOutcome.current = "completed";
-      leave.current();
+      leave.current("sleep");
     }
   }, [narration.status]);
   function cancelHold() {
@@ -294,6 +298,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       return;
     }
     setNotice(null);
+    setMode("idle");
     narration.unlock();
     voice.start();
   }
@@ -392,13 +397,15 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       <div className="sr-only" role="status" aria-live="polite">
         {(mode === "story" && narration.status === "paused") || (mode === "resume" && story)
           ? "Сказка на паузе"
-          : state === "listening"
-            ? "Сфера слушает"
-            : state === "speaking"
-              ? "Сфера говорит"
-              : state === "thinking"
-                ? "Сфера думает"
-                : "Сфера отдыхает"}
+          : state === "sleeping"
+            ? "Сфера спит. Микрофон выключен"
+            : state === "listening"
+              ? "Сфера слушает"
+              : state === "speaking"
+                ? "Сфера говорит"
+                : state === "thinking"
+                  ? "Сфера думает"
+                  : "Сфера отдыхает"}
       </div>
       {error && (
         <p className="sphere-error" role="alert">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getNarrationSegment } from "@/lib/sphere-story.functions";
 import { buildTimeline } from "@/lib/audio-engine";
+import { narrationEnding } from "@/lib/narration-ending";
 import type { Story } from "@/lib/types";
 
 export function useStoryNarration() {
@@ -15,6 +16,7 @@ export function useStoryNarration() {
   const mounted = useRef(false);
   const context = useRef<AudioContext | null>(null);
   const analyser = useRef<AnalyserNode | null>(null);
+  const gain = useRef<GainNode | null>(null);
   const frame = useRef(0);
   const [status, setStatus] = useState<
     "idle" | "buffering" | "playing" | "paused" | "ended" | "error"
@@ -35,15 +37,35 @@ export function useStoryNarration() {
         const ctx = new AudioContext();
         context.current = ctx;
         const meter = ctx.createAnalyser();
+        const output = ctx.createGain();
         meter.fftSize = 256;
-        ctx.createMediaElementSource(audio).connect(meter);
+        ctx.createMediaElementSource(audio).connect(output);
+        output.connect(meter);
         meter.connect(ctx.destination);
         analyser.current = meter;
+        gain.current = output;
       }
       void context.current.resume().catch(() => {});
     } catch {
       /* Narration still works without the visual audio meter. */
     }
+  }, []);
+
+  const softenEnding = useCallback(() => {
+    const audio = audioRef.current;
+    const entry = current.current;
+    if (!audio) return;
+    const ending = narrationEnding(
+      audio.currentTime,
+      audio.duration,
+      Boolean(entry && entry.scene === entry.story.scenes.length - 1),
+    );
+    // Web Audio gain works on mobile browsers that ignore HTML audio.volume.
+    if (gain.current && context.current) {
+      gain.current.gain.setTargetAtTime(ending.volume, context.current.currentTime, 0.12);
+    } else audio.volume = ending.volume;
+    audio.preservesPitch = true;
+    audio.playbackRate = ending.rate;
   }, []);
 
   function segment(story: Story, index: number) {
@@ -64,6 +86,10 @@ export function useStoryNarration() {
     current.current = { story, scene: index };
     wantsPlay.current = play;
     audio.pause();
+    audio.volume = 1;
+    audio.playbackRate = 1;
+    if (gain.current && context.current)
+      gain.current.gain.setValueAtTime(1, context.current.currentTime);
     setScene(index);
     setElapsed(offset);
     setDuration(0);
@@ -118,6 +144,14 @@ export function useStoryNarration() {
       audioRef.current.load();
     }
     current.current = null;
+    if (audioRef.current) {
+      audioRef.current.volume = 1;
+      audioRef.current.playbackRate = 1;
+    }
+    if (gain.current && context.current) {
+      gain.current.gain.cancelScheduledValues(context.current.currentTime);
+      gain.current.gain.setValueAtTime(1, context.current.currentTime);
+    }
     level.current = 0;
     setStatus("idle");
     setError(null);
@@ -163,6 +197,7 @@ export function useStoryNarration() {
     if (!audio) return;
     const bytes = new Uint8Array(256);
     const measure = () => {
+      if (!audio.paused) softenEnding();
       const meter = analyser.current;
       if (meter && !audio.paused) {
         meter.getByteTimeDomainData(bytes);
@@ -183,6 +218,7 @@ export function useStoryNarration() {
       }
       setStatus("playing");
       setBlocked(false);
+      softenEnding();
       const entry = current.current;
       if (entry && entry.story.scenes[entry.scene + 1]) {
         // One-scene lookahead; early Stop never starts the remaining scenes.
@@ -190,6 +226,7 @@ export function useStoryNarration() {
       }
     };
     const time = () => {
+      softenEnding();
       setElapsed(audio.currentTime);
       if (Number.isFinite(audio.duration)) setDuration(audio.duration);
     };
@@ -239,7 +276,7 @@ export function useStoryNarration() {
       window.removeEventListener("pagehide", hide);
       if (context.current) void context.current.close().catch(() => {});
     };
-  }, []);
+  }, [softenEnding]);
   return {
     audioRef,
     level,

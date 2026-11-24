@@ -1,3 +1,8 @@
+# Story ending and sleep — limited delivery
+- [x] Gently soften and slow only the final narration; preserve every word and existing saved audio.
+- [x] On natural completion, turn off the microphone and enter a dim, slowly pulsing sleeping state; touch wakes the Sphere. No timers, summaries, memory moderation or publishing.
+- [x] All 50 tests pass; final-scene envelope, pause/resume and completed versus paused lifecycle checked. Signed-in mobile/desktop/reduced-motion playback checks use the account's real story plus the existing welcome recording, with narration retrieval and position writes isolated to avoid paid generation or changing the parent's journal. Web Audio gain, slow playback, natural end, zero microphone acquisition, dim nonblank WebGL and no errors/overflow verified. This account has no saved story audio, so a real full-story/device listening acceptance remains unverified; no new story or audio generated.
+
 # Unified parent journal — approved simplification
 - [x] Combine parent chat, both sides of voice conversations and story lifecycle into one private chronological journal; provider-only voice transcripts remain separate from caller memory.
 - [x] Render three named authors and plain full-text Sphere stories with exact inline memory highlights; never reconstruct missing historical Sphere speech.
