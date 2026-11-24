@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { cloudWorldQuery } from "@/lib/cloud-world";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ParentChat } from "@/components/ParentChat";
 import { parentChatQuery } from "@/lib/parent-chat-query";
@@ -20,7 +21,11 @@ export const Route = createFileRoute("/_authenticated/parent")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(parentChatQuery(context.userId)),
+  loader: async ({ context }) => {
+    const world = await context.queryClient.ensureQueryData(cloudWorldQuery(context.userId));
+    if (!world?.onboardingComplete) throw redirect({ to: "/onboarding" });
+    return context.queryClient.ensureQueryData(parentChatQuery(context.userId));
+  },
   component: ParentPage,
 });
 

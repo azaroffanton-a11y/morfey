@@ -1,3 +1,4 @@
+import type { KnowledgeTag } from "./knowledge";
 export type ArtKey = "space" | "forest" | "moon" | "castle" | "sea";
 
 export interface ChildProfile {
@@ -85,6 +86,8 @@ export interface GenerationJob {
 }
 
 export interface UniverseState {
+  knowledge?: KnowledgeTag[] | undefined;
+  onboardingComplete?: boolean | undefined;
   child: ChildProfile;
   voice: VoiceProfile;
   stories: Story[];

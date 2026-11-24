@@ -1,70 +1,235 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Orbit } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
-import "@lovable.dev/cloud-auth-js/styles.css";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AppShell } from "@/components/AppShell";
 import { useAccount } from "@/components/AccountSession";
-import hero from "@/assets/enchanted-night.jpg";
 export const Route = createFileRoute("/auth")({
-  head: () => ({ meta: [{ title: "Вход — Моя вселенная" }, { name: "description", content: "Войдите, чтобы открыть сказочный мир вашего ребёнка." }, { property: "og:title", content: "Вход — Моя вселенная" }, { property: "og:description", content: "Ваши сказки и любимые герои на любом устройстве." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({
+    meta: [
+      { title: "Знакомство начинается здесь — Моя вселенная" },
+      { name: "description", content: "Создайте аккаунт для личного общения ребёнка со Сферой." },
+      { property: "og:title", content: "Знакомство начинается здесь — Моя вселенная" },
+      { property: "og:description", content: "Войдите в ваш личный сказочный мир." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AuthPage,
 });
 function AuthPage() {
   const { user } = useAccount();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
+  const [mode, setMode] = useState<"login" | "signup" | "forgot">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  useEffect(() => { if (user) void navigate({ to: "/dashboard", replace: true }); }, [user, navigate]);
+  const [confirmed, setConfirmed] = useState(false);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (user) void navigate({ to: "/dashboard", replace: true });
+  }, [user, navigate]);
   async function submit(e: FormEvent) {
-    e.preventDefault(); setBusy(true); setMessage("");
+    e.preventDefault();
+    setBusy(true);
+    setMessage("");
     try {
       if (mode === "forgot") {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
         if (error) throw error;
         setMessage("Если аккаунт существует, письмо для смены пароля отправлено.");
       } else if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: window.location.origin },
+        });
         if (error) throw error;
-        setMessage("Проверьте почту и подтвердите регистрацию по ссылке в письме.");
+        setConfirmed(true);
+        setMessage(
+          "Подтвердите почту по ссылке в письме. После этого познакомимся с вашим ребёнком.",
+        );
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         await navigate({ to: "/dashboard", replace: true });
       }
-    } catch { setMessage("Не удалось продолжить. Проверьте почту, пароль и подтверждение регистрации."); }
-    finally { setBusy(false); }
+    } catch {
+      setMessage("Не удалось продолжить. Проверьте почту, пароль и подтверждение регистрации.");
+    } finally {
+      setBusy(false);
+    }
   }
-  async function social(provider: "google" | "lovable") {
-    setBusy(true); setMessage("");
+  async function google() {
+    setBusy(true);
+    setMessage("");
     try {
-      const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: `${window.location.origin}/auth` });
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: `${window.location.origin}/auth`,
+      });
       if (result.error) throw result.error;
       if (!result.redirected) await navigate({ to: "/dashboard", replace: true });
-    } catch { setMessage("Вход не завершён. Попробуйте ещё раз."); }
-    finally { setBusy(false); }
+    } catch {
+      setMessage("Вход не завершён. Попробуйте ещё раз.");
+    } finally {
+      setBusy(false);
+    }
   }
-  return <AppShell nav={false}>
-    <div className="relative h-56 overflow-hidden"><img src={hero} alt="Ночной сказочный мир" className="h-full w-full object-cover" /><div className="home-shade absolute inset-0" /></div>
-    <main className="mx-auto max-w-sm px-6 pb-10">
-      <h1 className="text-center text-4xl">Моя вселенная</h1>
-      <h2 className="mt-3 text-center text-2xl">{mode === "signup" ? "Создать аккаунт" : mode === "forgot" ? "Восстановить пароль" : "Войти в свой мир"}</h2>
-      <form onSubmit={submit} className="mt-6 space-y-4">
-        <label className="block text-sm">Электронная почта<Input className="mt-2 h-12" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        {mode !== "forgot" && <label className="block text-sm">Пароль<Input className="mt-2 h-12" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} /></label>}
-        <Button disabled={busy} className="h-12 w-full rounded-full" type="submit">{busy ? "Подождите…" : mode === "signup" ? "Зарегистрироваться" : mode === "forgot" ? "Отправить письмо" : "Войти"}</Button>
-      </form>
-      {message && <p role="status" className="mt-4 text-sm text-primary">{message}</p>}
-      {mode !== "forgot" && <div className="mt-5 space-y-3">
-        <Button disabled={busy} onClick={() => social("google")} variant="outline" className="google-auth h-12 w-full rounded-full"><svg aria-hidden="true" className="h-[18px] w-[18px]" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>Продолжить с Google</Button>
-        <Button disabled={busy} onClick={() => social("lovable")} className="lovable-auth-button h-12 w-full">Продолжить с Lovable</Button>
-      </div>}
-      <div className="mt-4 flex flex-col items-center"><Button variant="link" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); }}>{mode === "login" ? "Создать аккаунт" : "Уже есть аккаунт? Войти"}</Button>{mode === "login" && <Button variant="link" className="text-muted-foreground" onClick={() => { setMode("forgot"); setMessage(""); }}>Забыли пароль?</Button>}</div>
+  function change(value: typeof mode) {
+    setMode(value);
+    setMessage("");
+    setConfirmed(false);
+  }
+  return (
+    <main className="auth-screen app-screen">
+      <div className="app-atmosphere" aria-hidden="true" />
+      <div className="auth-inner">
+        <header className="auth-header">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Вернуться к Сфере"
+            onClick={() => void navigate({ to: "/" })}
+          >
+            <ArrowLeft size={21} />
+          </Button>
+          <span>Моя вселенная</span>
+          <Orbit size={20} aria-hidden="true" />
+        </header>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={mode}
+            className="auth-content"
+            initial={{ opacity: 0, y: reduced ? 0 : 20, filter: reduced ? "none" : "blur(6px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: reduced ? 0 : -12 }}
+            transition={{ duration: reduced ? 0 : 0.45 }}
+          >
+            <div className="auth-title">
+              <p className="eyebrow">ВАШ ТИХИЙ СКАЗОЧНЫЙ МИР</p>
+              <h1>
+                {mode === "signup"
+                  ? "Давайте\nпознакомимся."
+                  : mode === "forgot"
+                    ? "Вернёмся\nв ваш мир."
+                    : "Рады видеть\nвас снова."}
+              </h1>
+            </div>
+            {confirmed ? (
+              <div className="confirmation-state">
+                <MailSymbol />
+                <h2>Письмо уже в пути</h2>
+                <p role="status">{message}</p>
+                <Button variant="app" className="app-primary" onClick={() => change("login")}>
+                  Перейти ко входу
+                  <ArrowRight size={18} />
+                </Button>
+              </div>
+            ) : (
+              <>
+                <form onSubmit={submit} className="auth-form">
+                  <Input
+                    type="email"
+                    placeholder="Электронная почта"
+                    aria-label="Электронная почта"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                  {mode !== "forgot" && (
+                    <div className="password-field">
+                      <Input
+                        type={showPassword ? "text" : "password"}
+                        placeholder="Пароль"
+                        aria-label="Пароль"
+                        autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                        minLength={8}
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                        onClick={() => setShowPassword(!showPassword)}
+                      >
+                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </Button>
+                    </div>
+                  )}
+                  <Button variant="app" disabled={busy} className="app-primary" type="submit">
+                    {busy
+                      ? "Подождите…"
+                      : mode === "signup"
+                        ? "Создать аккаунт"
+                        : mode === "forgot"
+                          ? "Отправить письмо"
+                          : "Войти"}
+                    <ArrowRight size={18} />
+                  </Button>
+                </form>
+                {message && (
+                  <p role="status" className="form-error">
+                    {message}
+                  </p>
+                )}
+                {mode !== "forgot" && (
+                  <>
+                    <div className="auth-divider">
+                      <span />
+                      или
+                      <span />
+                    </div>
+                    <Button
+                      disabled={busy}
+                      onClick={() => void google()}
+                      variant="glass"
+                      className="google-auth app-primary"
+                    >
+                      <span className="google-g" aria-hidden="true">
+                        G
+                      </span>
+                      Продолжить с Google
+                    </Button>
+                  </>
+                )}
+              </>
+            )}
+            <div className="auth-links">
+              <Button
+                variant="link"
+                disabled={busy}
+                onClick={() => change(mode === "login" ? "signup" : "login")}
+              >
+                {mode === "login" ? "Создать аккаунт" : "Уже есть аккаунт? Войти"}
+              </Button>
+              {mode === "login" && (
+                <Button
+                  variant="link"
+                  className="text-muted-foreground"
+                  onClick={() => change("forgot")}
+                >
+                  Забыли пароль?
+                </Button>
+              )}
+            </div>
+          </motion.div>
+        </AnimatePresence>
+        <p className="auth-note">Маленькое начало большой истории.</p>
+      </div>
     </main>
-  </AppShell>;
+  );
+}
+function MailSymbol() {
+  return <Orbit className="confirmation-symbol" aria-hidden="true" size={36} />;
 }

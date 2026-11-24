@@ -59,16 +59,19 @@ export type Database = {
       child_profiles: {
         Row: {
           data: Json
+          onboarding_complete: boolean
           revision: number
           user_id: string
         }
         Insert: {
           data: Json
+          onboarding_complete?: boolean
           revision?: number
           user_id: string
         }
         Update: {
           data?: Json
+          onboarding_complete?: boolean
           revision?: number
           user_id?: string
         }
@@ -80,6 +83,7 @@ export type Database = {
           created_at: string
           finalized: boolean
           id: string
+          knowledge_status: string
           seconds: number | null
           status: string
           transcript: Json
@@ -91,6 +95,7 @@ export type Database = {
           created_at?: string
           finalized?: boolean
           id: string
+          knowledge_status?: string
           seconds?: number | null
           status?: string
           transcript?: Json
@@ -102,6 +107,7 @@ export type Database = {
           created_at?: string
           finalized?: boolean
           id?: string
+          knowledge_status?: string
           seconds?: number | null
           status?: string
           transcript?: Json
@@ -151,6 +157,36 @@ export type Database = {
           started_at?: string
           status?: string
           story_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      knowledge_tags: {
+        Row: {
+          category: string
+          deleted: boolean
+          key: string
+          source: string
+          text: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category: string
+          deleted?: boolean
+          key: string
+          source?: string
+          text: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          deleted?: boolean
+          key?: string
+          source?: string
+          text?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
@@ -451,12 +487,26 @@ export type Database = {
         Args: { p_cooldown_ms: number; p_request: string; p_user: string }
         Returns: string
       }
+      clear_account_data: { Args: { p_scope: string }; Returns: undefined }
+      complete_introduction: {
+        Args: { p_age: number; p_interests: Json; p_name: string }
+        Returns: undefined
+      }
       end_parent_chat: {
         Args: { p_request: string; p_status?: string }
         Returns: undefined
       }
       finish_parent_chat: {
         Args: { p_client_id: string; p_text: string; p_turn: string }
+        Returns: string
+      }
+      finish_parent_command: {
+        Args: {
+          p_client_id: string
+          p_tags: Json
+          p_text: string
+          p_turn: string
+        }
         Returns: string
       }
       finish_sphere_story: {
@@ -473,8 +523,21 @@ export type Database = {
         Args: { p_job: string; p_story: string; p_user: string; p_world: Json }
         Returns: undefined
       }
+      mutate_knowledge: {
+        Args: {
+          p_category: string
+          p_deleted?: boolean
+          p_key: string
+          p_text: string
+        }
+        Returns: undefined
+      }
       read_universe: { Args: never; Returns: Json }
       reset_universe: { Args: never; Returns: undefined }
+      save_voice_knowledge: {
+        Args: { p_run: string; p_tags: Json }
+        Returns: undefined
+      }
       update_voice_dialogue: {
         Args: {
           p_finalized?: boolean

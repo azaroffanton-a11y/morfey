@@ -16,6 +16,10 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        app: "rounded-full bg-primary text-primary-foreground hover:bg-primary/90 shadow-none transition-all active:scale-[0.97]",
+        tag: "rounded-full border border-border bg-secondary/60 text-foreground hover:bg-secondary shadow-none font-normal whitespace-normal h-auto min-h-10 px-4 py-2.5 active:scale-[0.96] transition-all aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:border-primary",
+        glass:
+          "rounded-full border border-border bg-secondary/50 text-foreground backdrop-blur-xl hover:bg-secondary/80 shadow-none active:scale-[0.97] transition-all",
         sphere: "bg-transparent text-sphere-text shadow-none hover:bg-transparent",
       },
       size: {

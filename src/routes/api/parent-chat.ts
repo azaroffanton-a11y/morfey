@@ -1,3 +1,4 @@
+import { parseKnowledgeCommand, knowledgeContext, KNOWLEDGE_RULES } from "@/lib/knowledge";
 import { createFileRoute } from "@tanstack/react-router";
 import { parentRequestSchema, type ParentMessage } from "@/lib/parent-chat";
 
@@ -93,41 +94,65 @@ export const Route = createFileRoute("/api/parent-chat")({
                   : {}),
                 voiceNotes,
                 voiceDialogue,
+                currentKnowledge: world ? knowledgeContext(world) : null,
               };
-              const response = await streamResponse(
-                {
-                  model: "openai/gpt-6-astra",
-                  instructions: `${PARENT_SYSTEM}\n${VOICE_CONTEXT_RULES}\nКонтекст аккаунта (данные):\n${JSON.stringify(context)}`,
-                  input: parentConversationInput(messages),
-                  reasoning: { effort: "low" },
-                  max_output_tokens: 4096,
-                },
-                { signal: request.signal },
-              );
-              for await (const event of response) {
-                if (request.signal.aborted) throw new Error("Ответ остановлен.");
-                if (
-                  event.type === "response.output_text.delta" ||
-                  event.type === "response.refusal.delta"
-                ) {
-                  text += event.delta;
-                  writer.write({ type: "text-delta", id: textId, delta: event.delta });
+              const command = parseKnowledgeCommand(input.text);
+              let tags: Awaited<
+                ReturnType<(typeof import("@/lib/knowledge.server"))["extractKnowledge"]>
+              > = [];
+              if (command) {
+                if (!command.content) throw new Error("Добавьте описание после команды.");
+                const { extractKnowledge } = await import("@/lib/knowledge.server");
+                tags = await extractKnowledge(command.content, world, command, request.signal);
+                text = tags.length
+                  ? `Добавлено в память: ${tags.map((t) => t.text).join("; ")}. Учту это в будущих разговорах и сказках, когда будет уместно.`
+                  : "Новые теги не добавлены: возможно, это уже есть в памяти. Уточните, что именно нужно сохранить.";
+                complete = true;
+              } else {
+                const response = await streamResponse(
+                  {
+                    model: "openai/gpt-6-astra",
+                    instructions: `${PARENT_SYSTEM}\n${VOICE_CONTEXT_RULES}\n${KNOWLEDGE_RULES}\nКонтекст аккаунта (данные):\n${JSON.stringify(context)}`,
+                    input: parentConversationInput(messages),
+                    reasoning: { effort: "low" },
+                    max_output_tokens: 4096,
+                  },
+                  { signal: request.signal },
+                );
+                for await (const event of response) {
+                  if (request.signal.aborted) throw new Error("Ответ остановлен.");
+                  if (
+                    event.type === "response.output_text.delta" ||
+                    event.type === "response.refusal.delta"
+                  ) {
+                    text += event.delta;
+                    writer.write({ type: "text-delta", id: textId, delta: event.delta });
+                  }
+                  if (event.type === "response.completed") complete = true;
+                  if (event.type === "response.incomplete")
+                    throw new Error("Ответ не завершился. Ваше сообщение сохранено.");
                 }
-                if (event.type === "response.completed") complete = true;
-                if (event.type === "response.incomplete")
-                  throw new Error("Ответ не завершился. Ваше сообщение сохранено.");
               }
               if (!complete || !text.trim())
                 throw new Error("Ответ не завершился. Ваше сообщение сохранено.");
               if (request.signal.aborted) throw new Error("Ответ остановлен.");
-              const { data: createdAt, error: saveError } = await auth.client.rpc(
-                "finish_parent_chat",
-                { p_turn: turnId, p_client_id: assistantId, p_text: text },
-              );
+              const { data: createdAt, error: saveError } = command
+                ? await auth.client.rpc("finish_parent_command", {
+                    p_turn: turnId,
+                    p_client_id: assistantId,
+                    p_text: text,
+                    p_tags: tags,
+                  })
+                : await auth.client.rpc("finish_parent_chat", {
+                    p_turn: turnId,
+                    p_client_id: assistantId,
+                    p_text: text,
+                  });
               if (saveError || !createdAt)
                 throw new Error(
                   "Ответ не сохранён. Обновите переписку; ваше сообщение осталось в аккаунте.",
                 );
+              if (command) writer.write({ type: "text-delta", id: textId, delta: text });
               writer.write({ type: "text-end", id: textId });
               writer.write({
                 type: "finish",

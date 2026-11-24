@@ -1,3 +1,13 @@
+# Replika-dark application refresh — approved
+- [x] Replace registration presentation and Lovable sign-in; add two-step child introduction.
+- [x] Add editable knowledge bottom sheet with child facts/interests and canonical universe tags; persist parent commands and voice/world additions safely.
+- [x] Add account settings bottom sheet, unify chat styling, scroll fades, command composer and collapsible stories.
+- [x] Refresh Sphere surroundings/status/parent-lock glow without changing its renderer or voice behavior.
+- [x] Delete the explicitly requested old app account and its private data/storage, without permitting legacy reimport.
+- [x] Verify actual authenticated introduction, tag CRUD, commands, reload, isolation and mobile/desktop; run tests.
+
+Verification: 68 tests pass. Real account-scoped introduction, six model-backed commands, tag add/edit/delete and reload, empty-account separation, story expand/collapse without media, continuous lock hold/cancellation, mobile/desktop rendering and sign-out denial verified. The requested old account has zero auth, profile, story, voice, message and owned recording rows. No new stories/narration generated; new voice-memory extraction is covered by rule/claim tests, not a new phone conversation. Existing family/device acceptance remains below.
+
 # Story ending and sleep — limited delivery
 - [x] Gently soften and slow only the final narration; preserve every word and existing saved audio.
 - [x] On natural completion, turn off the microphone and enter a dim, slowly pulsing sleeping state; touch wakes the Sphere. No timers, summaries, memory moderation or publishing.

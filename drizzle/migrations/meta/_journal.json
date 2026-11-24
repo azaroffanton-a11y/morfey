@@ -57,6 +57,27 @@
       "when": 1795544694310,
       "tag": "0007_unified_sphere_journal",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795553194419,
+      "tag": "0008_knowledge_and_introduction",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795553215569,
+      "tag": "0009_atomic_knowledge_commands",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795553631500,
+      "tag": "0010_voice_knowledge_transaction",
+      "breakpoints": true
     }
   ]
 }

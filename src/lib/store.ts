@@ -32,10 +32,14 @@ export function setCloudOwner(owner: string | null) {
 
 export function legacyUniverse(owner: string): UniverseState | null {
   const claimed = localStorage.getItem(`${KEY}-owner`);
-  if (claimed && claimed !== owner) return null;
+  if (claimed !== owner) return null;
   const raw = localStorage.getItem(KEY);
   if (!raw) return null;
-  try { return JSON.parse(raw); } catch { return null; }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
 }
 
 export function markLegacyImported(owner: string) {

@@ -1,10 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { cloudWorldQuery } from "@/lib/cloud-world";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { SphereExperience } from "@/components/SphereExperience";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { sphereStoryQuery } from "@/lib/sphere-story-query";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(sphereStoryQuery(context.userId)),
+  loader: async ({ context }) => {
+    const world = await context.queryClient.ensureQueryData(cloudWorldQuery(context.userId));
+    if (!world?.onboardingComplete) throw redirect({ to: "/onboarding" });
+    return context.queryClient.ensureQueryData(sphereStoryQuery(context.userId));
+  },
   head: () => ({
     meta: [
       { title: "Ваша Сфера — Моя вселенная" },

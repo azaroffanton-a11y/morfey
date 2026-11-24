@@ -8,52 +8,82 @@ export function ParentLock({ onOpen }: { onOpen: () => void }) {
   const callback = useRef(onOpen);
   const pointer = useRef<number | null>(null);
   callback.current = onOpen;
-  const gate = useMemo(() => createHoldGate(() => {
-    setHolding(false);
-    callback.current();
-  }), []);
+  const gate = useMemo(
+    () =>
+      createHoldGate(() => {
+        setHolding(false);
+        callback.current();
+      }),
+    [],
+  );
 
   useEffect(() => {
-    const cancel = () => { gate.cancel(); setHolding(false); pointer.current = null; };
-    const visibility = () => { if (document.hidden) cancel(); };
+    const cancel = () => {
+      gate.cancel();
+      setHolding(false);
+      pointer.current = null;
+    };
+    const visibility = () => {
+      if (document.hidden) cancel();
+    };
     window.addEventListener("blur", cancel);
     document.addEventListener("visibilitychange", visibility);
-    return () => { gate.cancel(); window.removeEventListener("blur", cancel); document.removeEventListener("visibilitychange", visibility); };
+    return () => {
+      gate.cancel();
+      window.removeEventListener("blur", cancel);
+      document.removeEventListener("visibilitychange", visibility);
+    };
   }, [gate]);
 
-  function cancel() { gate.cancel(); setHolding(false); pointer.current = null; }
+  function cancel() {
+    gate.cancel();
+    setHolding(false);
+    pointer.current = null;
+  }
 
-  return <Button
-    variant="sphere"
-    size="icon"
-    className="parent-lock"
-    aria-label="Для родителей — удерживайте две секунды"
-    title="Для родителей — удерживайте две секунды"
-    data-holding={holding}
-    onContextMenu={(event) => event.preventDefault()}
-    onPointerDown={(event) => {
-      if (!event.isPrimary || event.button !== 0) return;
-      pointer.current = event.pointerId;
-      event.currentTarget.setPointerCapture(event.pointerId);
-      setHolding(true); gate.start();
-    }}
-    onPointerMove={(event) => {
-      if (pointer.current !== event.pointerId) return;
-      const bounds = event.currentTarget.getBoundingClientRect();
-      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) cancel();
-    }}
-    onPointerUp={cancel}
-    onPointerCancel={cancel}
-    onLostPointerCapture={cancel}
-    onKeyDown={(event) => {
-      if (![" ", "Enter"].includes(event.key)) return;
-      event.preventDefault();
-      if (!event.repeat) { setHolding(true); gate.start(); }
-    }}
-    onKeyUp={cancel}
-    onBlur={cancel}
-  >
-    <svg className="parent-lock-progress" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" pathLength="1" /></svg>
-    <LockKeyhole aria-hidden="true" />
-  </Button>;
+  return (
+    <Button
+      variant="sphere"
+      size="icon"
+      className="parent-lock"
+      aria-label="Для родителей — удерживайте две секунды"
+      title="Для родителей — удерживайте две секунды"
+      data-holding={holding}
+      onContextMenu={(event) => event.preventDefault()}
+      onPointerDown={(event) => {
+        if (!event.isPrimary || event.button !== 0) return;
+        pointer.current = event.pointerId;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setHolding(true);
+        gate.start();
+      }}
+      onPointerMove={(event) => {
+        if (pointer.current !== event.pointerId) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        if (
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom
+        )
+          cancel();
+      }}
+      onPointerUp={cancel}
+      onPointerCancel={cancel}
+      onLostPointerCapture={cancel}
+      onKeyDown={(event) => {
+        if (![" ", "Enter"].includes(event.key)) return;
+        event.preventDefault();
+        if (!event.repeat) {
+          setHolding(true);
+          gate.start();
+        }
+      }}
+      onKeyUp={cancel}
+      onBlur={cancel}
+    >
+      <span className="parent-lock-glow" aria-hidden="true" />
+      <LockKeyhole aria-hidden="true" />
+    </Button>
+  );
 }

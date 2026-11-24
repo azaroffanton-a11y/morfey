@@ -1,7 +1,7 @@
 import { ClientOnly, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import background from "@/assets/quiet-night.asset.json";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { ParentLock } from "@/components/ParentLock";
 import { useAccount } from "@/components/AccountSession";
@@ -28,6 +28,7 @@ type Restored = Awaited<ReturnType<typeof loadSphereStory>>;
 
 export function SphereExperience({ restored = null }: { restored?: Restored }) {
   const { user, ready } = useAccount();
+  const reducedMotion = useReducedMotion();
   const world = useUniverse();
   const generate = useServerFn(startSphereStory);
   const refresh = useServerFn(loadUniverse);
@@ -316,7 +317,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
   return (
     <main className="sphere-screen" data-state={state} data-mode={mode} data-holding={holding}>
       <h1 className="sr-only">Моя вселенная — живая Сфера</h1>
-      <img className="sphere-backdrop" src={background.url} alt="" aria-hidden="true" />
+      <div className="app-atmosphere" aria-hidden="true" />
       <ClientOnly fallback={placeholder}>
         <Suspense fallback={placeholder}>
           <SphereScene state={state} level={mode === "story" ? narration.level : voice.level} />
@@ -394,6 +395,30 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
           if (ready) void navigate({ to: user ? "/parent" : "/auth" });
         }}
       />
+      <div className="sphere-status" aria-hidden="true">
+        <AnimatePresence mode="wait">
+          <motion.span
+            key={mode === "creating" ? "Сочиняю" : state}
+            initial={{ opacity: 0, y: reducedMotion ? 0 : 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: reducedMotion ? 0 : -5 }}
+            transition={{ duration: reducedMotion ? 0 : 0.5 }}
+            className={state !== "resting" && state !== "sleeping" ? "status-wave" : ""}
+          >
+            {mode === "creating"
+              ? "Сочиняю"
+              : state === "speaking"
+                ? "Говорю"
+                : state === "listening"
+                  ? "Слушаю"
+                  : state === "thinking"
+                    ? "Думаю"
+                    : state === "sleeping"
+                      ? "Сплю"
+                      : ""}
+          </motion.span>
+        </AnimatePresence>
+      </div>
       <div className="sr-only" role="status" aria-live="polite">
         {(mode === "story" && narration.status === "paused") || (mode === "resume" && story)
           ? "Сказка на паузе"

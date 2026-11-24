@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { knowledgeContext, worldWithKnowledge } from "./knowledge";
 import { worldSchema } from "./world-schema";
 import { parentContext } from "./parent-chat";
 import { readParentMessages } from "./parent-chat.server";
@@ -31,9 +32,12 @@ export async function readVoiceContext(client: SupabaseClient<Database>, owner: 
     client.rpc("read_universe"),
   ]);
   if (result.error) throw new Error("Не удалось вспомнить ваш мир.");
-  const world = result.data ? worldSchema.parse({ ...(result.data as object), job: null }) : null;
+  const world = result.data
+    ? worldWithKnowledge(worldSchema.parse({ ...(result.data as object), job: null }))
+    : null;
   return {
     child: world?.child ?? null,
+    currentKnowledge: world ? knowledgeContext(world) : null,
     parentNotes: parentContext(parents),
     voiceNotes: voiceContext(notes),
     universe: world

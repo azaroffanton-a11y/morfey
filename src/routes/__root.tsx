@@ -84,10 +84,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Моя вселенная — персональные сказки" },
-      { name: "description", content: "Персональные сказки на ночь, где ваш ребёнок — главный герой." },
-      { name: "theme-color", content: "#18212b" },
+      {
+        name: "description",
+        content: "Персональные сказки на ночь, где ваш ребёнок — главный герой.",
+      },
+      { name: "theme-color", content: "#08090D" },
       { property: "og:title", content: "Моя вселенная — персональные сказки" },
-      { property: "og:description", content: "Персональные сказки на ночь, где ваш ребёнок — главный герой." },
+      {
+        property: "og:description",
+        content: "Персональные сказки на ночь, где ваш ребёнок — главный герой.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -100,7 +106,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
+      },
     ],
   }),
   shellComponent: RootShell,
@@ -129,7 +138,9 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AccountSession><Outlet /></AccountSession>
+      <AccountSession>
+        <Outlet />
+      </AccountSession>
       <Toaster position="top-center" />
     </QueryClientProvider>
   );
