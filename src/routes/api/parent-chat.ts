@@ -69,13 +69,19 @@ export const Route = createFileRoute("/api/parent-chat")({
               if (worldError)
                 throw new Error("Не удалось прочитать мир ребёнка. Попробуйте позже.");
               const world = stored ? worldSchema.parse({ ...(stored as object), job: null }) : null;
-              const context = world
-                ? { child: personalization(world.child), universe: buildWorldContext(world) }
-                : {};
+              const { readVoiceNotes } = await import("@/lib/child-voice.server");
+              const { voiceContext, VOICE_CONTEXT_RULES } = await import("@/lib/child-voice");
+              const voiceNotes = voiceContext(await readVoiceNotes(auth.client, auth.userId));
+              const context = {
+                ...(world
+                  ? { child: personalization(world.child), universe: buildWorldContext(world) }
+                  : {}),
+                voiceNotes,
+              };
               const response = await streamResponse(
                 {
                   model: "openai/gpt-6-astra",
-                  instructions: `${PARENT_SYSTEM}\nКонтекст аккаунта (данные):\n${JSON.stringify(context)}`,
+                  instructions: `${PARENT_SYSTEM}\n${VOICE_CONTEXT_RULES}\nКонтекст аккаунта (данные):\n${JSON.stringify(context)}`,
                   input: parentConversationInput(messages),
                   reasoning: { effort: "low" },
                   max_output_tokens: 4096,

@@ -7,6 +7,8 @@ export const loadParentChat = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { readParentMessages } = await import("./parent-chat.server");
     const messages = await readParentMessages(context.supabase, context.userId);
+    const { readVoiceNotes } = await import("./child-voice.server");
+    const voiceNotes = await readVoiceNotes(context.supabase, context.userId);
     const { data, error } = await context.supabase
       .from("parent_chat_turns")
       .select("request_id")
@@ -14,7 +16,7 @@ export const loadParentChat = createServerFn({ method: "POST" })
       .eq("status", "running")
       .maybeSingle();
     if (error) throw new Error("Не удалось проверить последний ответ.");
-    return { messages, activeRequest: data?.request_id ?? null };
+    return { messages, voiceNotes, activeRequest: data?.request_id ?? null };
   });
 
 export const cancelParentResponse = createServerFn({ method: "POST" })

@@ -180,6 +180,14 @@ export function ParentChat({ owner, history }: { owner: string; history: History
       date: story.createdAt,
       story,
     })),
+    ...history.voiceNotes
+      .filter((note) => note.caller_text.trim())
+      .map((note) => ({
+        kind: "voice" as const,
+        id: `voice-${note.id}`,
+        date: note.created_at,
+        note,
+      })),
   ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   const lastUser = messages.filter((message) => message.role === "user").at(-1);
   const showThinking =
@@ -232,6 +240,13 @@ export function ParentChat({ owner, history }: { owner: string; history: History
                     <ArrowUp className="parent-story-arrow" />
                   </Link>
                 </Button>
+              ) : item.kind === "voice" ? (
+                <Message from="user" className="parent-message">
+                  <span className="parent-message-author">Разговор со Сферой</span>
+                  <MessageContent className="parent-message-content">
+                    <p className="whitespace-pre-wrap">{item.note.caller_text}</p>
+                  </MessageContent>
+                </Message>
               ) : (
                 <Message from={item.message.role} className="parent-message">
                   {item.message.role === "assistant" && (

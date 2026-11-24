@@ -29,7 +29,9 @@
 - [x] Verify gesture cancellation, real greeting playback, microphone start/stop, mobile/desktop rendering and reduced motion on a temporary signed-in account; 17 tests pass. No user world reset or new story generation.
 
 # Later approved stages — separate deliveries
-- Planned next delivery: real voice conversation, confirmed child-context memory and consistent signature narration voice.
+- [x] Connect Live SDK voice conversation with account-scoped caller context and one signature voice; preserve the single Sphere screen. Caller text is stored separately and exposed in the parent chat; parent corrections and full caller sources reach future Storycraft calls.
+- [x] Verify real 64-second WebRTC exchange and delegated memory response using an independent test peer, caller text after parent-page reload, parent correction response, mobile/desktop rendering, Stop during startup, second-account isolation and signed-out denial; 27 tests and changed-file lint pass, current build OK. No user world reset or story generation.
+- [ ] Family/device acceptance: browser microphone-to-speaker conversation and voice quality on the published app. Sandbox Chromium produces no ICE candidates, so real browser audio is unverified despite independently verified voice transport; published/device access requires the owner's deployment and microphone.
 - Planned next delivery: conversation-to-story generation, organic world memory and saved audio playback end to end.
 
 # Parent model chat

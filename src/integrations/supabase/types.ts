@@ -74,6 +74,39 @@ export type Database = {
         }
         Relationships: []
       }
+      child_voice_sessions: {
+        Row: {
+          caller_text: string
+          created_at: string
+          finalized: boolean
+          id: string
+          seconds: number | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          caller_text?: string
+          created_at?: string
+          finalized?: boolean
+          id: string
+          seconds?: number | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          caller_text?: string
+          created_at?: string
+          finalized?: boolean
+          id?: string
+          seconds?: number | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       generation_cooldowns: {
         Row: {
           cooldown_ms: number
@@ -319,6 +352,7 @@ export type Database = {
         Args: { p_cooldown_ms: number; p_user: string }
         Returns: string
       }
+      begin_voice_dialogue: { Args: { p_run: string }; Returns: undefined }
       end_parent_chat: {
         Args: { p_request: string; p_status?: string }
         Returns: undefined
@@ -333,6 +367,16 @@ export type Database = {
       }
       read_universe: { Args: never; Returns: Json }
       reset_universe: { Args: never; Returns: undefined }
+      update_voice_dialogue: {
+        Args: {
+          p_finalized?: boolean
+          p_run: string
+          p_seconds?: number
+          p_status?: string
+          p_text: string
+        }
+        Returns: undefined
+      }
       write_universe: {
         Args: { p_import?: boolean; p_user: string; p_world: Json }
         Returns: undefined
