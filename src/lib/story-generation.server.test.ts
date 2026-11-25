@@ -145,4 +145,27 @@ describe("fast story preparation", () => {
     expect(mocks.prose).not.toHaveBeenCalled();
     expect(mocks.audio).not.toHaveBeenCalled();
   });
+  it("commits exact sound anchors with immutable original prose and drops invented quotes", async () => {
+    mocks.metadata.mockResolvedValue({
+      ...metadata,
+      sceneSounds: [
+        {
+          scene: 0,
+          cues: [
+            { kind: "pages", anchor: "слово слово" },
+            { kind: "owl", anchor: "Сова ухнула" },
+          ],
+        },
+      ],
+    });
+    await generateOwnedStory(owner, { requestId: "request" });
+    const save = mocks.rpc.mock.calls.find(
+      ([name]) => name === "finish_sphere_story_with_narration",
+    );
+    expect(save?.[1].p_world.stories[0].scenes[0].soundCues).toEqual([
+      { kind: "pages", anchor: "слово слово" },
+    ]);
+    expect(save?.[1].p_world.stories[0].scenes[0].text).toBe(Array(142).fill("слово").join(" "));
+    expect(mocks.metadata).toHaveBeenCalledTimes(1);
+  });
 });

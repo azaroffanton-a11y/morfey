@@ -37,8 +37,19 @@ describe("quiet text-grounded scene effects", () => {
     expect(crossedSoundCues(cues, 79.9, 80.1, 100, true)).toEqual(cues);
   });
   it("ducks beneath speech and fades music to silence at completion", () => {
-    expect(soundscapeGain(true)).toBe(0.18);
-    expect(soundscapeGain(false)).toBe(0.3);
+    expect(soundscapeGain(true)).toBe(0.08);
+    expect(soundscapeGain(false)).toBe(0.2);
     expect(soundscapeGain(false, 0)).toBe(0);
+  });
+  it("plays model-selected audible anchors without modifying prose or firing invented anchors", () => {
+    const text =
+      "Он раскрыл тяжёлую книгу. Страницы зашелестели под пальцами. Потом он долго рассматривал рисунок леса и рассказывал о нём другу.";
+    expect(
+      sceneSoundCues(text, "", [
+        { kind: "pages", anchor: "Страницы зашелестели" },
+        { kind: "owl", anchor: "Сова ухнула" },
+      ]).map((cue) => cue.kind),
+    ).toEqual(["pages"]);
+    expect(sceneSoundCues(text, "", [])).toEqual([]);
   });
 });

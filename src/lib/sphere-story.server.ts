@@ -46,6 +46,25 @@ async function signedAudio(owner: Owner, path: string) {
   return { url: data.signedUrl };
 }
 
+async function awaitClaimedAudio(owner: Owner, storyId: string, scene: number) {
+  // Read-only waiting for another tab's durable claim, never another synthesis.
+  const deadline = Date.now() + 25_000;
+  while (Date.now() < deadline) {
+    const { data, error } = await owner.supabase
+      .from("story_narration")
+      .select("status,path")
+      .eq("user_id", owner.userId)
+      .eq("story_id", storyId)
+      .eq("scene", scene)
+      .maybeSingle();
+    if (error || !data) throw new Error("Не удалось проверить готовность голоса.");
+    if (data.status === "ready" && data.path) return signedAudio(owner, data.path);
+    if (data.status !== "generating") break;
+    await new Promise((resolve) => setTimeout(resolve, 600));
+  }
+  throw new Error("Голос ещё не готов. Повторная платная озвучка не запускается.");
+}
+
 export async function narrationSegment(owner: Owner, storyId: string, scene: number) {
   const { data: raw, error: readError } = await owner.supabase.rpc("read_universe");
   if (readError || !raw) throw new Error("Сказка не найдена.");
@@ -62,6 +81,7 @@ export async function narrationSegment(owner: Owner, storyId: string, scene: num
     .maybeSingle();
   if (error) throw new Error("Не удалось проверить озвучку.");
   if (existing?.status === "ready" && existing.path) return signedAudio(owner, existing.path);
+  if (existing?.status === "generating") return awaitClaimedAudio(owner, storyId, scene);
   if (existing)
     throw new Error(
       existing.status === "generating"
@@ -72,7 +92,8 @@ export async function narrationSegment(owner: Owner, storyId: string, scene: num
   const { error: claimError } = await supabaseAdmin
     .from("story_narration")
     .insert({ user_id: owner.userId, story_id: storyId, scene, status: "generating" });
-  if (claimError) throw new Error("Эта часть уже озвучивается на другом устройстве.");
+  if (claimError?.code === "23505") return awaitClaimedAudio(owner, storyId, scene);
+  if (claimError) throw new Error("Не удалось начать озвучку этой части.");
   const path = `${owner.userId}/${storyId}/${scene}.mp3`;
   const status = await prepareNarrationAudio(supabaseAdmin, path, text, crypto.randomUUID());
   const { error: savedError } = await supabaseAdmin

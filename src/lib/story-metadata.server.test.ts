@@ -37,4 +37,35 @@ describe("inexpensive story metadata", () => {
     await expect(extractStoryMetadata("канон", "сказка")).rejects.toThrow("incomplete");
     expect(mocks.generate).toHaveBeenCalledTimes(1);
   });
+  it("extracts semantic sound anchors inside the same inexpensive request", async () => {
+    const sceneSounds = [{ scene: 0, cues: [{ kind: "pages", anchor: "Страницы зашелестели" }] }];
+    mocks.generate.mockResolvedValue({
+      choices: [
+        {
+          finish_reason: "stop",
+          message: { content: JSON.stringify({ ...metadata, sceneSounds }) },
+        },
+      ],
+    });
+    const result = await extractStoryMetadata("канон", "## Книга\nСтраницы зашелестели.");
+    expect(result.sceneSounds).toEqual(sceneSounds);
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
+  });
+  it("drops unsupported optional sounds without losing valid story metadata", async () => {
+    mocks.generate.mockResolvedValue({
+      choices: [
+        {
+          finish_reason: "stop",
+          message: {
+            content: JSON.stringify({
+              ...metadata,
+              sceneSounds: [{ scene: 0, cues: [{ kind: "explosion", anchor: "Грохот" }] }],
+            }),
+          },
+        },
+      ],
+    });
+    expect((await extractStoryMetadata("канон", "сказка")).sceneSounds).toEqual([]);
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
+  });
 });

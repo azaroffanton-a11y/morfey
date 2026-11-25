@@ -3,6 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { getNarrationSegment } from "@/lib/sphere-story.functions";
 import { buildTimeline } from "@/lib/audio-engine";
 import type { Story } from "@/lib/types";
+import { narrationPlaybackBuffer } from "@/lib/speech-playback";
+import { prefetchNarrationScenes } from "@/lib/narration-prefetch";
 
 type Status = "idle" | "buffering" | "playing" | "paused" | "ended" | "error";
 type Slot = {
@@ -73,7 +75,7 @@ export function useStoryNarration() {
       if (!response.ok) throw new Error("Не удалось загрузить сохранённый голос.");
       const data = await ctx.decodeAudioData(await response.arrayBuffer());
       if (!data.duration) throw new Error("Пустая запись голоса.");
-      return data;
+      return narrationPlaybackBuffer(ctx, data, index === story.scenes.length - 1);
     });
     decoded.current.set(key, pending);
     return pending;
@@ -130,6 +132,7 @@ export function useStoryNarration() {
         setScene(next.scene);
         setElapsed(0);
         setDuration(next.buffer.duration);
+        decoded.current.delete(`${story.id}:${index}`);
         lookahead.current(story, next, version);
       } else if (story.scenes[index + 1]) void open.current(story, index + 1, 0, true);
       else {
@@ -146,6 +149,8 @@ export function useStoryNarration() {
   }
   lookahead.current = (story, slot, version) => {
     if (!story.scenes[slot.scene + 1]) return;
+    // Two decoded scenes ahead; paid preparation of the entire remainder runs separately.
+    if (story.scenes[slot.scene + 2]) void buffer(story, slot.scene + 2).catch(() => {});
     // Load AND decode the next scene now; schedule it on the same audio clock.
     void buffer(story, slot.scene + 1)
       .then((data) => {
@@ -159,8 +164,10 @@ export function useStoryNarration() {
         const ctx = context.current;
         if (!ctx) return;
         const start = slot.start + slot.buffer.duration - slot.offset;
-        if (start <= ctx.currentTime) return;
-        nextSound.current = createSlot(story, slot.scene + 1, data, start, 0, version);
+        // If the boundary was reached while decoding, schedule now instead of discarding
+        // a ready buffer and reopening the scene with a second asynchronous transition.
+        const scheduled = Math.max(start, ctx.currentTime);
+        nextSound.current = createSlot(story, slot.scene + 1, data, scheduled, 0, version);
       })
       .catch(() => {}); // Current narration continues; surface a failed next scene only when reached.
   };
@@ -177,9 +184,19 @@ export function useStoryNarration() {
     setError(null);
     setBlocked(false);
     setStatus("buffering");
+    const ready = context.current ? buffer(story, index) : segment(story, index);
+    // Each worker request is awaited server-side, claimed durably, and cached once.
+    // Avoid detached work after a Worker response (it may be terminated on publish).
+    void prefetchNarrationScenes(
+      index + 1,
+      story.scenes.length,
+      (next) => segment(story, next),
+      () => mounted.current && revision.current === version && wantsPlay.current,
+    );
     try {
       const ctx = context.current;
       if (ctx) {
+        await ready;
         const data = await buffer(story, index);
         if (!mounted.current || version !== revision.current) return;
         positionRef.current.duration = data.duration;

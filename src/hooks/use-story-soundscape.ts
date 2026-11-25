@@ -21,7 +21,11 @@ export function useStorySoundscape(options: SoundscapeOptions) {
   const cues = useMemo(() => {
     const part = options.story?.scenes[options.scene];
     return part
-      ? sceneSoundCues(part.text, options.scene === 0 ? `${options.story?.title ?? ""}.` : "")
+      ? sceneSoundCues(
+          part.text,
+          options.scene === 0 ? `${options.story?.title ?? ""}.` : "",
+          part.soundCues,
+        )
       : [];
   }, [options.story, options.scene]);
   const latest = useRef({ ...options, cues });
@@ -59,6 +63,7 @@ export function useStorySoundscape(options: SoundscapeOptions) {
     let began = 0;
     let lastDuck = -1;
     let lastMood: Story["mood"] | null = null;
+    let speechUntil = 0;
     const fired = new Set<number>();
     function measure(now: number) {
       frame = requestAnimationFrame(measure);
@@ -101,8 +106,10 @@ export function useStorySoundscape(options: SoundscapeOptions) {
           ? Math.max(0.35, Math.min(1, (duration - elapsed) / 12))
           : 1;
       // A quick attack / slow release protects speech and opens the bed in genuine pauses.
+      if (value.speechLevel.current > 0.055) speechUntil = now + 650;
       if (now - lastDuck > 100) {
-        engine.duck(value.speechLevel.current > 0.055, ending * Math.min(1, (now - began) / 3000));
+        // Decoded narration is known speech, including low-level syllables and punctuation.
+        engine.duck(value.playing || now < speechUntil, ending * Math.min(1, (now - began) / 3000));
         lastDuck = now;
       }
       const nextKey = `${value.story?.id ?? "handoff"}:${value.scene}`;

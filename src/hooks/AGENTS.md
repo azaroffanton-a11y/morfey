@@ -1,4 +1,5 @@
 # Sphere soundscape
 - Unlock optional AudioDirector audio in the user's touch gesture and keep it separate from narration transport; failures must not block the voice. Why: phones require gesture-bound audio and immersion must not weaken playback.
-- Ground sparse effects in unchanged scene prose and schedule approximate cues against actual media time, not invented word timestamps; suppress seek bursts and final-word effects. Why: avoid latency, prose pollution and misleading precision.
+- Use validated exact prose anchors from metadata for new-story effects and text matching for legacy scenes; cue against decoded media time, suppress seek bursts/final-word effects and hold music ducking through narration. Why: rich effects must not pollute prose or mask quiet syllables.
+- Prepare all remaining scene URLs with two awaited authenticated requests at a time, decode two ahead and schedule the next on the audio clock; cache unknown failures without replay. Why: publishing cannot rely on detached Worker tasks and slow scenes must not wait until a boundary.
 - Quiet effects on pause; fade only music through a short natural-completion tail, then silence it; exit, hide and unmount stop immediately without microphone reactivation. Why: complete the ritual without losing final words or leaving audio running.

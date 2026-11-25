@@ -7,6 +7,22 @@ import clickAsset from "@/assets/sphere-click.asset.json";
 import windAsset from "@/assets/sphere-wind.asset.json";
 import waterAsset from "@/assets/sphere-water.asset.json";
 import stepsAsset from "@/assets/sphere-steps.asset.json";
+import doorAsset from "@/assets/sphere-door.asset.json";
+import pagesAsset from "@/assets/sphere-pages.asset.json";
+import purrAsset from "@/assets/sphere-purr.asset.json";
+import twigAsset from "@/assets/sphere-twig.asset.json";
+import clockAsset from "@/assets/sphere-clock.asset.json";
+import clothAsset from "@/assets/sphere-cloth.asset.json";
+import splashAsset from "@/assets/sphere-splash.asset.json";
+import rainAsset from "@/assets/sphere-rain.asset.json";
+import birdsAsset from "@/assets/sphere-birds.asset.json";
+import fireAsset from "@/assets/sphere-fire.asset.json";
+import wingsAsset from "@/assets/sphere-wings.asset.json";
+import bellAsset from "@/assets/sphere-bell.asset.json";
+import sparkleAsset from "@/assets/sphere-sparkle.asset.json";
+import owlAsset from "@/assets/sphere-owl.asset.json";
+import knockAsset from "@/assets/sphere-knock.asset.json";
+import type { StorySound } from "./story-sounds";
 
 export const WORDS_PER_SEC = 2.3;
 
@@ -28,12 +44,27 @@ export function buildTimeline(story: Story): { segments: Segment[]; total: numbe
   return { segments, total: t };
 }
 
-const SOUND_ASSETS = {
+const SOUND_ASSETS: Record<StorySound, string> = {
   chime: chimeAsset.url,
   click: clickAsset.url,
   wind: windAsset.url,
   water: waterAsset.url,
   steps: stepsAsset.url,
+  door: doorAsset.url,
+  pages: pagesAsset.url,
+  purr: purrAsset.url,
+  twig: twigAsset.url,
+  clock: clockAsset.url,
+  cloth: clothAsset.url,
+  splash: splashAsset.url,
+  rain: rainAsset.url,
+  birds: birdsAsset.url,
+  fire: fireAsset.url,
+  wings: wingsAsset.url,
+  bell: bellAsset.url,
+  sparkle: sparkleAsset.url,
+  owl: owlAsset.url,
+  knock: knockAsset.url,
 };
 
 export class AudioDirector {
@@ -41,6 +72,7 @@ export class AudioDirector {
   music: GainNode | null = null;
   private bed: AudioBufferSourceNode | null = null;
   private filter: BiquadFilterNode | null = null;
+  private speechNotch: BiquadFilterNode | null = null;
   private effects = new Set<AudioBufferSourceNode>();
   private buffers = new Map<string, AudioBuffer>();
   private loading = new Map<string, Promise<AudioBuffer>>();
@@ -112,7 +144,13 @@ export class AudioDirector {
         source.loopEnd = Math.max(source.loopStart + 1, buffer.duration - 12);
         const filter = ctx.createBiquadFilter();
         filter.type = "lowpass";
-        source.connect(filter).connect(master);
+        const notch = ctx.createBiquadFilter();
+        notch.type = "peaking";
+        notch.frequency.value = 1800;
+        notch.Q.value = 0.65;
+        notch.gain.value = -6;
+        source.connect(filter).connect(notch).connect(master);
+        this.speechNotch = notch;
         this.filter = filter;
         this.bed = source;
         this.setMood(this.mood);
@@ -126,16 +164,17 @@ export class AudioDirector {
     if (!this.ctx || !this.music) return;
     this.music.gain.cancelScheduledValues(this.ctx.currentTime);
     this.music.gain.setTargetAtTime(soundscapeGain(on, fade), this.ctx.currentTime, on ? 0.1 : 0.7);
+    this.speechNotch?.gain.setTargetAtTime(on ? -6 : 0, this.ctx.currentTime, on ? 0.1 : 0.7);
   }
-  sfx(kind: string) {
+  sfx(kind: StorySound) {
     const ctx = this.ctx;
-    const url = SOUND_ASSETS[kind as keyof typeof SOUND_ASSETS];
+    const url = SOUND_ASSETS[kind];
     const buffer = url ? this.buffers.get(url) : null;
     if (!ctx || !buffer || ctx.state !== "running") return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     const gain = ctx.createGain();
-    gain.gain.value = kind === "chime" ? 0.16 : 0.26;
+    gain.gain.value = kind === "chime" || kind === "bell" || kind === "sparkle" ? 0.16 : 0.22;
     const pan = ctx.createStereoPanner();
     pan.pan.value = kind === "wind" ? -0.2 : kind === "water" ? 0.2 : 0;
     source.connect(gain).connect(pan).connect(ctx.destination);
@@ -162,6 +201,7 @@ export class AudioDirector {
     this.music = null;
     this.bed = null;
     this.filter = null;
+    this.speechNotch = null;
     this.buffers.clear();
     this.loading.clear();
   }

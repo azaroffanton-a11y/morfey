@@ -1,5 +1,6 @@
 import type { ChildProfile, UniverseState } from "./types";
 import { generatedSchema } from "./world-schema";
+import { extractedSoundsSchema } from "./story-sounds";
 
 export function countWords(text: string): number {
   return text.match(/[\p{L}\p{N}]+(?:[-’'][\p{L}\p{N}]+)*/gu)?.length ?? 0;
@@ -71,7 +72,10 @@ export const STORYCRAFT_SYSTEM = `Ты русский детский писат�
 
 export const metadataSchema = generatedSchema
   .omit({ scenes: true, title: true })
-  .extend({ resolvedThreadStoryIds: generatedSchema.shape.returningCharacterIds.optional() });
+  .extend({
+    resolvedThreadStoryIds: generatedSchema.shape.returningCharacterIds.optional(),
+    sceneSounds: extractedSoundsSchema.catch([]).optional(),
+  });
 
 // Optional extracted references are suggestions, not authority. Drop unsupported
 // suggestions rather than discard valid prose or manufacture a canonical link.

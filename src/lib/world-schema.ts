@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { knowledgeTagSchema } from "./knowledge";
+import { soundAnchorSchema } from "./story-sounds";
 const art = z.enum(["space", "forest", "moon", "castle", "sea"]);
 export const childSchema = z.object({
   name: z.string().trim().min(1).max(30),
@@ -26,7 +27,14 @@ export const generatedSchema = z.object({
   mood: z.enum(["calm", "mystery", "funny", "adventure", "wonder"]),
   art,
   scenes: z
-    .array(z.object({ title: z.string(), text: z.string(), sfx: z.string() }))
+    .array(
+      z.object({
+        title: z.string(),
+        text: z.string(),
+        sfx: z.string(),
+        soundCues: z.array(soundAnchorSchema).max(3).optional(),
+      }),
+    )
     .min(6)
     .max(8),
   returningCharacterIds: z.array(z.string()),
@@ -62,7 +70,15 @@ export const worldSchema = z.object({
       genre: z.string(),
       mood: generatedSchema.shape.mood,
       createdAt: z.string(),
-      scenes: z.array(z.object({ title: z.string(), text: z.string(), art, sfx: z.string() })),
+      scenes: z.array(
+        z.object({
+          title: z.string(),
+          text: z.string(),
+          art,
+          sfx: z.string(),
+          soundCues: z.array(soundAnchorSchema).max(3).optional(),
+        }),
+      ),
       characterIds: z.array(z.string()),
       locationId: z.string(),
       artifactIds: z.array(z.string()),

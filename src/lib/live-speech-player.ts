@@ -1,5 +1,7 @@
 // Decoded speech goes directly to the output, never through createMediaElementSource.
 // The inaudible Live track remains negotiated only for recognition/control/delegation.
+import { normalizeSpeechBuffer } from "./speech-playback";
+
 export class LiveSpeechPlayer {
   private context: AudioContext | null = null;
   private meter: AnalyserNode | null = null;
@@ -65,6 +67,7 @@ export class LiveSpeechPlayer {
         const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
         const buffer = await ctx.decodeAudioData(bytes.buffer);
         if (revision !== this.revision) return;
+        normalizeSpeechBuffer(buffer);
         this.pending.delete(id);
         if (ctx.state !== "running") {
           this.blockedBuffers.push({ buffer, handoff });

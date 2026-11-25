@@ -19,6 +19,7 @@ import { voiceContext, VOICE_CONTEXT_RULES } from "./child-voice";
 import { extractStoryMetadata } from "./story-metadata.server";
 import { prepareNarrationAudio } from "./story-narration.server";
 import { narrationText, SPHERE_NARRATION_BUCKET } from "./sphere-story";
+import { groundedSoundAnchors } from "./story-sounds";
 
 export async function generateOwnedStory(
   context: { supabase: SupabaseClient<Database>; userId: string },
@@ -149,7 +150,17 @@ export async function generateOwnedStory(
     );
     const metadata = groundedStoryMetadata(world, extracted, prose);
     validateContinuity(world, metadata, prose);
-    const parsed: GeneratedStory = { ...metadata, title: draft.title, scenes: draft.scenes };
+    const parsed: GeneratedStory = {
+      ...metadata,
+      title: draft.title,
+      scenes: draft.scenes.map((scene, index) => ({
+        ...scene,
+        soundCues: groundedSoundAnchors(
+          scene.text,
+          metadata.sceneSounds?.find((entry) => entry.scene === index)?.cues ?? [],
+        ),
+      })),
+    };
     const { next, storyId } = mergeStory(world, parsed);
     const audioStatus = await audioTask;
     const args = { p_user: context.userId, p_job: jobId, p_world: toJson(next), p_story: storyId };

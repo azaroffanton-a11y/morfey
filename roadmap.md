@@ -1,3 +1,10 @@
+# Balanced narration, early audio preparation and semantic effects — approved
+- [x] Match decoded dialogue/narration active-speech energy with a shared peak-limited policy, without replaying recordings; lower speech-time music to 0.08, hold ducking and reduce voice-band masking.
+- [x] Prepare all remaining scenes through bounded awaited authenticated requests immediately, decode two ahead and schedule joins on the audio clock; read back competing claims and never retry unknown paid outcomes.
+- [x] Expand to twenty recorded/foley effect kinds; extract exact prose anchors within the existing metadata call and persist optional scene JSON without altering prose or adding model calls. Old scenes retain text-matching fallback.
+- [x] 130 tests pass. Authenticated actual seven-scene saved recording completed (~8 minutes), pause/resume retained position and every scene boundary stayed playing with zero added scheduling gap; no new generation or owner journal writes. All twenty effects fetched, decoded and measured nonzero. Current build OK. All content-route metadata inspected.
+- [ ] Family phone listening and acceptance of new-story semantic cues: actual phone loudness/warmth and future generated sound placement require listening on the family's device. New sound extraction/persistence is covered by tests, not a newly purchased story; the full playback check used existing saved narration in an isolated UI probe.
+
 # Yandex signature voice and repaired sound — approved
 - [x] Use configured Yandex SpeechKit credentials for filipp in new narration and trusted live replies, retaining authenticated transcripts, delegation and unknown-outcome protection. Enable documented long-text segmentation; the default 250-character limit failed actual handoff/scene tests before correction.
 - [x] Remove oscillator ambience and narration media-source routing; restore full voice level, add original Lyria music and CC0 recorded effects, and preload/decode/schedule the next scene on the same audio clock. Keep old recordings unchanged.
