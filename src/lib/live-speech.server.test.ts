@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLiveSpeechQueue } from "./live-speech.server";
 const { synthesize } = vi.hoisted(() => ({
   synthesize: vi.fn(
-    async (_text: string, _options: { signal: AbortSignal }) => new Blob(["audio"]),
+    async (_text: string, _options: { signal: AbortSignal; narration?: boolean }) =>
+      new Blob(["audio"]),
   ),
 }));
 vi.mock("./yandex-speech.server", () => ({
@@ -27,7 +28,31 @@ describe("trusted relay speech queue", () => {
     expect(synthesize.mock.calls[0]?.[0]).toBe(
       "Тихая сказка начинается. Устраивайся, если хочется.",
     );
+    expect(synthesize.mock.calls[0]?.[1]).toMatchObject({ narration: true });
     expect(events.at(-1)).toMatchObject({ type: "app.speech.chunk", final: true, handoff: true });
+    queue.close();
+  });
+  it("filters humming across provider fragments without charging for empty speech", async () => {
+    vi.useFakeTimers();
+    const queue = createLiveSpeechQueue(
+      () => {},
+      () => {},
+    );
+    queue.append("М-");
+    queue.append("м-м… Привет.");
+    await vi.advanceTimersByTimeAsync(220);
+    expect(synthesize.mock.calls[0]?.[0]).toBe("Привет.");
+    queue.close();
+  });
+  it("skips an invalid bridge without generating canned speech", async () => {
+    const events: object[] = [];
+    const queue = createLiveSpeechQueue(
+      (event) => events.push(event),
+      () => {},
+    );
+    queue.handoff("");
+    expect(synthesize).not.toHaveBeenCalled();
+    expect(events.at(-1)).toEqual({ type: "app.speech.handoff.skipped" });
     queue.close();
   });
   it("does not synthesize an unfinished phrase even after a five-second model pause", async () => {

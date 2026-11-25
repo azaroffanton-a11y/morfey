@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
   onEvent: null as ((event: LiveEvent) => void) | null,
   voicePhase: "listening" as "speaking" | "listening" | "thinking",
+  soundOptions: null as { preparing: boolean } | null,
   narrationStatus: "playing" as "playing" | "paused" | "ended" | "idle",
 }));
 vi.mock("@tanstack/react-router", () => ({
@@ -65,6 +66,18 @@ vi.mock("@/hooks/use-story-narration", () => ({
     prepare: mocks.prepareNarration,
   }),
 }));
+vi.mock("@/hooks/use-story-soundscape", () => ({
+  useStorySoundscape: (options: { preparing: boolean }) => {
+    mocks.soundOptions = options;
+    return {
+      unlock: mocks.unlock,
+      stop: vi.fn(),
+      finish: vi.fn(),
+      level: { current: 0 },
+      pulse: { current: 0 },
+    };
+  },
+}));
 const story: Story = {
   id: "existing-story",
   title: "Сказка",
@@ -105,6 +118,26 @@ afterEach(() => {
 });
 
 describe("Sphere story completion", () => {
+  it("fills verified-consent time with music before any story request and cancels cleanly", async () => {
+    render(<SphereExperience />);
+    act(() => mocks.onEvent?.({ type: "app.story.preparing" }));
+    expect(mocks.soundOptions?.preparing).toBe(true);
+    expect(mocks.generate).not.toHaveBeenCalled();
+    act(() => mocks.onEvent?.({ type: "app.story.preparing.cancelled" }));
+    expect(mocks.soundOptions?.preparing).toBe(false);
+    expect(mocks.generate).not.toHaveBeenCalled();
+  });
+  it("continues from music directly to narration when unsafe handoff speech is skipped", async () => {
+    mocks.narrationStatus = "idle";
+    mocks.generate.mockResolvedValue({ storyId: story.id });
+    render(<SphereExperience />);
+    await act(async () =>
+      mocks.onEvent?.({ type: "app.story.requested", requestId: "no-bridge", hasHandoff: false }),
+    );
+    expect(mocks.stopVoice).toHaveBeenCalledTimes(1);
+    expect(mocks.startNarration).toHaveBeenCalledWith(story);
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
+  });
   it("starts generation immediately during the greeting, ignores repeated handoffs and never overlaps voices", async () => {
     vi.useFakeTimers();
     mocks.narrationStatus = "idle";
@@ -138,7 +171,7 @@ describe("Sphere story completion", () => {
       mocks.startNarration.mock.invocationCallOrder[0] ?? 0,
     );
   });
-  it("ends a handoff with no speech signal at the bounded 45-second deadline without regenerating", async () => {
+  it("ends a handoff with no speech signal at the bounded 90-second deadline without regenerating", async () => {
     vi.useFakeTimers();
     mocks.narrationStatus = "idle";
     mocks.generate.mockResolvedValue({ storyId: story.id });
@@ -147,7 +180,7 @@ describe("Sphere story completion", () => {
       mocks.onEvent?.({ type: "app.story.requested", requestId: "silent-request" }),
     );
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(44_999);
+      await vi.advanceTimersByTimeAsync(89_999);
     });
     expect(mocks.startNarration).not.toHaveBeenCalled();
     await act(async () => {

@@ -1,9 +1,7 @@
 import type { DialogueLine } from "./sphere-story";
 import { countWords } from "./storycraft";
-import {
-  handoffThemes as themeImages,
-  unthemedHandoffImages as images,
-} from "./story-handoff-images";
+import { cleanSpeechHesitations } from "./speech-cleanup";
+import { handoffThemes as themeImages } from "./story-handoff-images";
 
 // Conversation-only context: never promote the Sphere's own words to child facts.
 export type RecentVoiceDialogue = {
@@ -94,17 +92,8 @@ export function conversationDirection(history: RecentVoiceDialogue[], seed: stri
 
 export const SPHERE_OPENING =
   "Поздоровайся тепло по-русски и оставь место для ответа. Можно задать один уместный новый вопрос, но это не обязательно; не повторяй известное. Если ребёнок сразу просит сказку, пропусти вопросы.";
-export const HANDOFF_MIN_WORDS = 45;
-export const HANDOFF_MAX_WORDS = 60;
-export const HANDOFF_SAFETY_MS = 45_000;
+export const HANDOFF_SAFETY_MS = 90_000;
 
-const beginnings = [
-  "Можно устроиться чуть уютнее и оставить все большие дела до утра, пусть они тоже немного отдохнут.",
-  "Можно устроиться поудобнее и оставить дневную суету позади, чтобы спокойно встретить начало нового необычного приключения.",
-  "Сейчас можно никуда не спешить, а просто найти самое уютное местечко, где тебе особенно хорошо отдыхать.",
-  "Если хочется, укройся поуютнее: сегодня мы отправимся в сказку совсем неспешно, маленькими шагами навстречу тихому чуду.",
-  "Можно положить ладошку рядом с щекой и дать плечам немного отдохнуть, оставив все заботы до утра.",
-];
 export type HandoffContext = {
   interests?: string[];
   // Newest first; fiction is used only for variety, never personal evidence.
@@ -195,74 +184,37 @@ export function handoffOpeningImage(text: string, direction: string) {
     text
   ).trim();
 }
-const endings = [
-  "Можешь слушать с открытыми глазами или дать им отдохнуть. Дальше — наша сказка.",
-  "У каждого приключения есть тихое начало. Побудем в этой тишине, и пусть сказка раскроется сама.",
-  "Ничего не нужно делать правильно или торопить. Оставим немного места для удивления — и для сказки.",
-  "Можно просто слушать и отдыхать. Пусть всё громкое останется далеко, а сказка будет совсем близко.",
-  "Мы никуда не спешим. Сохрани это маленькое ощущение уюта и слушай, как начинается сказка.",
-];
-
+// Invalid speech degrades to the continuous music bed, never assembled stock lines.
 export function storyHandoff(
   candidate: string,
   history: RecentVoiceDialogue[],
-  seed: string,
-  direction = "",
-  context: HandoffContext = {},
+  _seed: string,
+  _direction = "",
+  _context: HandoffContext = {},
 ) {
-  direction = handoffDirection(direction, history, seed, context);
-  const previous = history.flatMap((call) =>
-    call.lines.filter((line) => line.role === "assistant").map((line) => line.text),
-  );
-  const clean = candidate.trim();
-  const words = countWords(clean);
+  const clean = cleanSpeechHesitations(candidate);
+  if (!clean || clean.length > 1600 || !/[.!][»”"]?$/u.test(clean)) return "";
   const technical =
     /контекст|генерац|метадан|профил|баз[ауе] данных|сохран[её]нн.*детал|соберу.*сказк|загляну.*(?:детал|памят)|нейросет|сервер|синтез/iu;
+  const intrusive =
+    /(?:закрой|закрывай).*глаз|(?:дыши|дышать).*правиль|тво(?:я|й|и)\s+(?:собак|велосипед|пап|мам|дедуш|бабуш)|(?:должен|должна|обязательно)\s+(?:уснуть|заснуть|дышать)/iu;
   const normalize = (text: string) =>
     text
       .toLocaleLowerCase("ru")
       .replace(/[^\p{L}\p{N}]+/gu, " ")
       .trim();
+  const previous = history.flatMap((call) =>
+    call.lines.filter((line) => line.role === "assistant").map((line) => line.text),
+  );
   const sentences = clean.match(/[^.!?]+[.!?]/gu) ?? [];
   const repeated =
     previous.some((text) => normalize(text).includes(normalize(clean))) ||
     sentences.some(
       (sentence) =>
-        countWords(sentence) >= 6 &&
+        countWords(sentence) >= 12 &&
         previous.slice(-12).some((text) => normalize(text).includes(normalize(sentence))),
     );
-  const theme = themeImages.find((entry) => entry.pattern.test(direction));
-  const intrusive =
-    /(?:закрой|закрывай).*глаз|(?:дыши|дышать).*правиль|тво(?:я|й|и)\s+(?:собак|велосипед|пап|мам|дедуш|бабуш)|(?:должен|должна|обязательно)\s+(?:уснуть|заснуть|дышать)/iu;
-  if (
-    words >= HANDOFF_MIN_WORDS &&
-    words <= HANDOFF_MAX_WORDS &&
-    !technical.test(clean) &&
-    !repeated &&
-    !clean.includes("?") &&
-    !intrusive.test(clean) &&
-    (!theme || theme.pattern.test(clean))
-  )
-    return clean;
-
-  // No extra paid model request, no delay and no lost story over a bad preface.
-  const select = (parts: string[], offset: number) => {
-    const start = seedNumber(`${seed}:${offset}`) % parts.length;
-    const ordered = [...parts.slice(start), ...parts.slice(0, start)];
-    return (
-      ordered.find((part) => !previous.some((text) => normalize(text).includes(normalize(part)))) ??
-      ordered[0] ??
-      ""
-    );
-  };
-  const opening = select(theme?.images ?? images, 2);
-  // Keep every deterministic combination within the established spoken-time budget.
-  for (const beginning of [select(beginnings, 0), ...beginnings]) {
-    for (const ending of [select(endings, 4), ...endings]) {
-      const result = [beginning, opening, ending].join(" ");
-      const length = countWords(result);
-      if (length >= HANDOFF_MIN_WORDS && length <= HANDOFF_MAX_WORDS) return result;
-    }
-  }
-  throw new Error("Emergency opening exceeds the speech budget");
+  return technical.test(clean) || intrusive.test(clean) || clean.includes("?") || repeated
+    ? ""
+    : clean;
 }

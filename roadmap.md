@@ -1,3 +1,10 @@
+# Organic handoff and continuous Alexander delivery — approved
+- [x] Remove spoken template fallback and rigid word-count/theme-keyword gates; retain safety validation and durable consent/direction, including empty speech. Invalid handoffs yield music, never stock phrases or a repeated paid call; 1600-character safety bound and 90-second final guard remain.
+- [x] Use Alexander/good/0.93 and identical bounded 320/450/600ms pauses across new dialogue, bridge and story; add conservative 140ms clause pauses, close hesitant ellipses for TTS and filter humming. Saved prose/audio remain unchanged.
+- [x] Begin preloaded music on server-verified consent, use a 450ms attack and speech ducking through handoff/wait/story, cancel on withdrawn consent and remove prerecorded waiting speech from the active Sphere flow.
+- [x] 223 regression tests pass; changed-code lint has zero errors and three existing component warnings, preview build OK. Authenticated family journal/Sphere render on mobile and desktop without runtime errors. Actual new Yandex sample dialogue (6.3s), bridge (14.2s), wait and story excerpt (26.8s) complete through one clock and one continuous music bed; measured nonzero background before speech and through waiting/story. No account writes or stored-story regeneration.
+- [ ] Full live microphone-to-new-story call and perceived intonation/loudness acceptance on the family's phone remain unverified; the browser check used real audio samples, not a live call or complete generated story.
+
 # Unified dialogue and story audio — approved
 - [x] Share one gesture-unlocked clock and speech bus across conversation, microphone metering, thinking and narration; keep ambience on a separate bus and clean up only owned sources/leases. The unmounted legacy greeting hook is unchanged.
 - [x] Retain common decoded speech normalization, add gentle shared peak compression, stop microphone/peer tracks before requesting playback mode where supported and resume the retained clock; never force phone volume or claim the hardware cause is proven.

@@ -167,8 +167,12 @@ export class AudioDirector {
   duck(on: boolean, fade = 1) {
     if (!this.ctx || !this.music) return;
     this.music.gain.cancelScheduledValues(this.ctx.currentTime);
-    this.music.gain.setTargetAtTime(soundscapeGain(on, fade), this.ctx.currentTime, on ? 0.1 : 0.7);
-    this.speechNotch?.gain.setTargetAtTime(on ? -6 : 0, this.ctx.currentTime, on ? 0.1 : 0.7);
+    this.music.gain.setTargetAtTime(
+      soundscapeGain(on, fade),
+      this.ctx.currentTime,
+      on ? 0.08 : 0.15,
+    );
+    this.speechNotch?.gain.setTargetAtTime(on ? -6 : 0, this.ctx.currentTime, on ? 0.08 : 0.15);
   }
   sfx(kind: StorySound) {
     const ctx = this.ctx;

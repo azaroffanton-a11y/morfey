@@ -3,13 +3,13 @@ import { sphereSpeechSpeed, sphereSpeechText } from "./voice-delivery";
 
 const words = (text: string) => text.replace(/sil<\[\d+\]> /gu, "").replace(/\+/gu, "");
 describe("bounded expressive speech, not rewritten stories", () => {
-  it("uses 0.99 for dialogue even when a scene position is present", () => {
-    expect(sphereSpeechSpeed(false, { scene: 6, sceneCount: 7 })).toBe(0.99);
+  it("uses the same 0.93 profile for dialogue, bridge and every story scene", () => {
+    expect(sphereSpeechSpeed(false, { scene: 6, sceneCount: 7 })).toBe(0.93);
   });
-  it("uses 0.93 during the adventure and 0.88 for the last two scenes", () => {
+  it("uses 0.93 throughout adventure and the last two scenes", () => {
     for (const sceneCount of [6, 7, 8]) {
       expect(sphereSpeechSpeed(true, { scene: sceneCount - 3, sceneCount })).toBe(0.93);
-      expect(sphereSpeechSpeed(true, { scene: sceneCount - 2, sceneCount })).toBe(0.88);
+      expect(sphereSpeechSpeed(true, { scene: sceneCount - 2, sceneCount })).toBe(0.93);
     }
   });
   it("adds 320 ms between ordinary story sentences and preserves every spoken word", () => {
@@ -22,9 +22,9 @@ describe("bounded expressive speech, not rewritten stories", () => {
       sphereSpeechText("Кто там? Тише.\n\nДверь мастерской очень медленно открылась.", true),
     ).toBe("Кто там? sil<[450]> Тише.\n\nsil<[600]> Дверь мастерской очень медленно открылась.");
   });
-  it("uses 250 ms between dialogue sentences", () => {
+  it("uses the same 320 ms between dialogue sentences", () => {
     expect(sphereSpeechText("Привет, Антоша. Я рядом.", false)).toBe(
-      "Привет, Антоша. sil<[250]> Я рядом.",
+      "Привет, Антоша. sil<[320]> Я рядом.",
     );
   });
   it("does not separate direct speech from its author attribution", () => {
@@ -55,7 +55,20 @@ describe("bounded expressive speech, not rewritten stories", () => {
   });
   it("removes incoming provider silence commands instead of trusting unbounded waits", () => {
     expect(sphereSpeechText("Привет. sil<[7000]> Я здесь.", false)).toBe(
-      "Привет.  sil<[250]> Я здесь.",
+      "Привет.  sil<[320]> Я здесь.",
+    );
+  });
+  it("uses identical directing for conversation, bridge and story", () => {
+    const text = "Там тихо. Кто пришёл? Дверь открылась, но внутри никого не было.";
+    expect(sphereSpeechText(text, false)).toBe(sphereSpeechText(text, true));
+    expect(sphereSpeechText(text, true, { scene: 6, sceneCount: 7 })).toBe(
+      sphereSpeechText(text, true),
+    );
+    expect(sphereSpeechText(text, true)).toContain(", sil<[140]> но");
+  });
+  it("closes hesitant ellipses for synthesis only and never strips questions", () => {
+    expect(sphereSpeechText("Дверь открылась… Кто там?", true)).toBe(
+      "Дверь открылась. sil<[320]> Кто там?",
     );
   });
 });

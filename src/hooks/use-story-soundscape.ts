@@ -109,7 +109,7 @@ export function useStorySoundscape(options: SoundscapeOptions) {
       if (value.speechLevel.current > 0.055) speechUntil = now + 650;
       if (now - lastDuck > 100) {
         // Decoded narration is known speech, including low-level syllables and punctuation.
-        engine.duck(value.playing || now < speechUntil, ending * Math.min(1, (now - began) / 3000));
+        engine.duck(value.playing || now < speechUntil, ending * Math.min(1, (now - began) / 450));
         lastDuck = now;
       }
       const nextKey = `${value.story?.id ?? "handoff"}:${value.scene}`;

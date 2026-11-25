@@ -1,11 +1,12 @@
 import { speechPronunciation } from "./speech-pronunciation";
+import { cleanSpeechHesitations } from "./speech-cleanup";
 
 // Shared directing, not a promise that separate speech models render identically.
 export const SPHERE_VOICE_DELIVERY = `Голос Сферы — тёплый, мягкий мужской голос сказочника, среднего-низкого регистра, без нарочитого баса. Говори на естественном русском языке с русским произношением и ударениями, без англоязычной манеры и растягивания гласных. Доверительная интонация, доброжелательная улыбка в голосе и лёгкое удивление при открытии. Различай вопрос, шутку и загадку; не читай всё с одной мелодией. Спокойный разговорный темп, короткие смысловые паузы, отчётливые окончания слов. Не шепчи, не добавляй слышимое дыхание, не сюсюкай и не изображай диктора. Даже в приключении избегай крика и резких скачков громкости. В разговоре и сказке ты один и тот же персонаж: сохраняй тембр и манеру, не объявляй переключение.`;
 
-export const SPHERE_DIALOGUE_SPEED = 0.99;
+export const SPHERE_DIALOGUE_SPEED = 0.93;
 export const SPHERE_NARRATION_SPEED = 0.93;
-export const SPHERE_SETTLING_SPEED = 0.88;
+export const SPHERE_SETTLING_SPEED = 0.93;
 export const SPHERE_SPEECH_ROLE = "good";
 
 export type NarrationPosition = { scene: number; sceneCount: number };
@@ -23,12 +24,15 @@ export function sphereSpeechSpeed(narration: boolean, position?: NarrationPositi
 // Provider-only directing. Never persist this text or use it for sound anchors.
 // Internal breathing space is bounded; scene edges remain free of added silence.
 export function sphereSpeechText(text: string, narration: boolean, position?: NarrationPosition) {
-  const plain = text
+  const plain = cleanSpeechHesitations(text)
     .replace(/sil<\[\d+\]>|<\[(?:tiny|small|medium|large|huge|accented)\]>/gu, "")
+    .replace(/(?:\.{3,}|…)(?=[»”"]?(?:\s|$))/gu, ".")
     .trim();
   const pronounced = speechPronunciation(plain);
-  let budget = narration ? Math.min(8000, Math.max(1500, plain.split(/\s+/u).length * 40)) : 700;
-  const settling = sphereSpeechSpeed(narration, position) === SPHERE_SETTLING_SPEED;
+  // One directing profile for every mode; bounded pauses never alter stored prose.
+  void narration;
+  void position;
+  let budget = Math.min(8000, Math.max(1500, plain.split(/\s+/u).length * 40));
   const directed = pronounced.replace(
     /([.!?…]+[»”"]?)(\s+)(?=\S)/gu,
     (boundary: string, punctuation: string, space: string, offset: number) => {
@@ -41,24 +45,22 @@ export function sphereSpeechText(text: string, narration: boolean, position?: Na
       )
         return boundary;
       const paragraph = /\n\s*\n/u.test(space) || (/\n/u.test(space) && /^—/u.test(following));
-      const pause = paragraph
-        ? settling
-          ? 750
-          : 600
-        : /[!?…]/u.test(punctuation)
-          ? 450
-          : settling
-            ? 400
-            : narration
-              ? 320
-              : 250;
+      const pause = paragraph ? 600 : /[!?]/u.test(punctuation) ? 450 : 320;
       if (budget < pause) return boundary;
       budget -= pause;
       return `${punctuation}${space}sil<[${pause}]> `;
     },
   );
+  const expressive = directed.replace(
+    /([,;:]\s+)(?=(?:потому что|когда|словно|будто|но|а)\s)/giu,
+    (boundary: string) => {
+      if (budget < 140) return boundary;
+      budget -= 140;
+      return `${boundary}sil<[140]> `;
+    },
+  );
   // Markup must not turn a valid long scene into a rejected paid request.
-  return directed.length <= 5000 ? directed : pronounced.length <= 5000 ? pronounced : plain;
+  return expressive.length <= 5000 ? expressive : pronounced.length <= 5000 ? pronounced : plain;
 }
 
 export const SPHERE_NARRATION_DELIVERY = `${SPHERE_VOICE_DELIVERY}

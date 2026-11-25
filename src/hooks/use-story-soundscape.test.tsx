@@ -48,6 +48,31 @@ afterEach(() => {
 });
 
 describe("Sphere soundscape lifecycle", () => {
+  it("reaches full background gain in 450ms and keeps the same bed into narration", () => {
+    const options = {
+      story: null as Story | null,
+      scene: 0,
+      preparing: true,
+      playing: false,
+      speechLevel: { current: 0 },
+      audio: { current: null as HTMLAudioElement | null },
+      position: { current: { elapsed: 0, duration: 50 } },
+    };
+    const { result, rerender } = renderHook((props) => useStorySoundscape(props), {
+      initialProps: options,
+    });
+    act(() => {
+      result.current.unlock();
+      tick(1000);
+      tick(1450);
+    });
+    expect(mocks.duck).toHaveBeenLastCalledWith(false, 1);
+    rerender({ ...options, story, preparing: false, playing: true });
+    act(() => tick(1600));
+    expect(mocks.start).toHaveBeenCalledTimes(1);
+    expect(mocks.quiet).not.toHaveBeenCalled();
+    expect(mocks.duck).toHaveBeenLastCalledWith(true, 1);
+  });
   it("requires a touch unlock and quiets immediately on pause; stops on exit", () => {
     const audio = document.createElement("audio");
     Object.defineProperty(audio, "paused", { configurable: true, value: false });

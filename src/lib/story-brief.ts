@@ -19,9 +19,10 @@ export const storyBriefSchema = z
     source: z.literal("confirmed_dialogue"),
     request: z.string().trim().min(1).max(8000),
     acceptedOffer: z.string().max(8000),
+    direction: z.string().max(8000).optional(),
     callerTurns: z.array(z.string().max(8000)).max(32),
-    handoff: z.string().min(1).max(1600),
-    openingImage: z.string().min(1).max(1600),
+    handoff: z.string().max(1600),
+    openingImage: z.string().max(1600),
   })
   .strict();
 export type StoryBrief = z.infer<typeof storyBriefSchema>;
@@ -69,6 +70,7 @@ export function prepareStoryBrief(
     source: "confirmed_dialogue",
     request: text,
     acceptedOffer,
+    direction,
     callerTurns: lines
       .filter((line) => line.role === "user")
       .slice(-32)

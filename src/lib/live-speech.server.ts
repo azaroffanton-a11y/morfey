@@ -1,4 +1,5 @@
 import { speechBase64, synthesizeSphereSpeech } from "./yandex-speech.server";
+import { cleanSpeechHesitations } from "./speech-cleanup";
 
 // Only the authenticated relay feeds this queue with provider-owned assistant text.
 // Sentence boundaries are text batching, never evidence that a voice turn ended.
@@ -33,7 +34,10 @@ export function createLiveSpeechQueue(
       active++;
       const work = (async () => {
         try {
-          const audio = await synthesizeSphereSpeech(job.text, { signal: job.signal });
+          const audio = await synthesizeSphereSpeech(job.text, {
+            signal: job.signal,
+            narration: job.handoff,
+          });
           job.resolve(await speechBase64(audio));
         } catch (error) {
           job.resolve(null);
@@ -57,6 +61,7 @@ export function createLiveSpeechQueue(
     }
   }
   function enqueue(text: string, handoff = false) {
+    text = cleanSpeechHesitations(text);
     if (closed || !text.trim()) return;
     const version = revision;
     const signal = abort.signal;
@@ -127,6 +132,10 @@ export function createLiveSpeechQueue(
   }
   function handoff(text: string) {
     interrupt();
+    if (!cleanSpeechHesitations(text)) {
+      emit({ type: "app.speech.handoff.skipped" });
+      return;
+    }
     enqueue(text, true);
   }
   return { append, interrupt, close, handoff };

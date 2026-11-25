@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { decodeStoryRequest, encodeStoryRequest, prepareStoryBrief } from "./story-brief";
-import { countWords } from "./storycraft";
 
 describe("one grounded dialogue-to-story opening", () => {
   it("preserves the mechanism proposal through the child's clarification and a late acknowledgement", () => {
@@ -21,7 +20,7 @@ describe("one grounded dialogue-to-story opening", () => {
       "actual-call",
     );
     expect(brief.acceptedOffer).toContain("необычном механизме");
-    expect(brief.openingImage).toMatch(/механизм|изобрет|мастерск|конструкт/iu);
+    expect(brief.openingImage).toBe("");
     expect(brief.openingImage).not.toMatch(/пристан|парус|лодоч/iu);
     expect(decodeStoryRequest(encodeStoryRequest(brief)).brief).toEqual(brief);
   });
@@ -39,7 +38,8 @@ describe("one grounded dialogue-to-story opening", () => {
       { interests: ["Роботы"] },
     );
     expect(brief.acceptedOffer).toBe("Хочешь другую сказку?");
-    expect(brief.openingImage).toMatch(/робот/iu);
+    expect(brief.direction).toBe("Роботы");
+    expect(brief.openingImage).toBe("");
   });
   it("a current direct space request overrides both the mechanism branch and robot interests", () => {
     const brief = prepareStoryBrief(
@@ -53,7 +53,8 @@ describe("one grounded dialogue-to-story opening", () => {
       { interests: ["Роботы"] },
     );
     expect(brief.acceptedOffer).toBe("");
-    expect(brief.openingImage).toMatch(/звёзд|космос|космич|лун|планет/iu);
+    expect(brief.request).toBe("Расскажи сказку про космос.");
+    expect(brief.direction).toBe("Расскажи сказку про космос.");
     expect(brief.openingImage).not.toMatch(/робот/iu);
   });
   it("uses active interests for an accepted quiet-adventure offer instead of an unrelated boat", () => {
@@ -67,7 +68,7 @@ describe("one grounded dialogue-to-story opening", () => {
       "actual-quiet",
       { interests: ["Роботы"] },
     );
-    expect(brief.openingImage).toMatch(/робот/iu);
+    expect(brief.openingImage).toBe("");
     expect(brief.openingImage).not.toMatch(/пристан|парус|лодоч/iu);
   });
   it("an unpunctuated refusal followed by a new request uses the new theme", () => {
@@ -82,10 +83,10 @@ describe("one grounded dialogue-to-story opening", () => {
       [],
       "mixed",
     );
-    expect(brief.openingImage).toMatch(/маяк/iu);
+    expect(brief.request).toContain("маяк");
     expect(brief.openingImage).not.toMatch(/корабля|Земля/u);
   });
-  it("uses the accepted lighthouse offer for both fallback and durable story brief", () => {
+  it("uses the accepted offer without manufacturing a spoken fallback", () => {
     const brief = prepareStoryBrief(
       [
         { role: "assistant", text: "Хочешь сказку про морской маяк?" },
@@ -96,7 +97,7 @@ describe("one grounded dialogue-to-story opening", () => {
       "call",
     );
     expect(brief.acceptedOffer).toBe("Хочешь сказку про морской маяк?");
-    expect(brief.handoff).toMatch(/маяк/iu);
+    expect(brief.handoff).toBe("");
     expect(brief.handoff).toContain(brief.openingImage);
     expect(decodeStoryRequest(encodeStoryRequest(brief))).toEqual({ confirmation: "Да.", brief });
   });
@@ -112,7 +113,7 @@ describe("one grounded dialogue-to-story opening", () => {
     );
     expect(brief.acceptedOffer).toBe("");
     expect(brief.request).toBe("Расскажи сказку про библиотеку.");
-    expect(brief.openingImage).toMatch(/книг|библиотек/iu);
+    expect(brief.openingImage).toBe("");
     expect(brief.handoff).not.toMatch(/кораб|космос|звёзд/iu);
   });
   it("a refusal alone cannot create a story or an opening", () => {
@@ -141,7 +142,7 @@ describe("one grounded dialogue-to-story opening", () => {
       "new",
     );
     expect(brief.callerTurns).toContain("Сегодня не хочу космос.");
-    expect(brief.openingImage).toMatch(/маяк/iu);
+    expect(brief.request).toContain("маяк");
   });
   it("retains legacy consent without manufacturing a retrospective handoff", () => {
     expect(decodeStoryRequest("Расскажи сказку.")).toEqual({
@@ -160,27 +161,17 @@ describe("one grounded dialogue-to-story opening", () => {
     stored.confirmation = "Не хочу.";
     expect(() => decodeStoryRequest(JSON.stringify(stored))).toThrow("Inconsistent");
   });
-  it("thematic fallbacks stay within 45–60 spoken words", () => {
-    for (const topic of [
-      "маяк",
-      "космос",
-      "лес",
-      "поезд",
-      "библиотеку",
-      "чердак",
-      "кристаллы",
-      "мастерскую",
-    ]) {
-      for (let seed = 0; seed < 40; seed++) {
-        const brief = prepareStoryBrief(
-          [{ role: "user", text: `Расскажи сказку про ${topic}.` }],
-          "",
-          [],
-          String(seed),
-        );
-        expect(countWords(brief.handoff)).toBeGreaterThanOrEqual(45);
-        expect(countWords(brief.handoff)).toBeLessThanOrEqual(60);
-      }
-    }
+  it("round-trips exact newly written speech and its opening image", () => {
+    const candidate =
+      "За дверью библиотеки кто-то перевернул страницу. На ней появилась карта, которой ещё минуту назад не было.";
+    const brief = prepareStoryBrief(
+      [{ role: "user", text: "Расскажи сказку про библиотеку." }],
+      candidate,
+      [],
+      "new",
+    );
+    expect(brief.handoff).toBe(candidate);
+    expect(brief.handoff).toContain(brief.openingImage);
+    expect(decodeStoryRequest(encodeStoryRequest(brief)).brief).toEqual(brief);
   });
 });
