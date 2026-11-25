@@ -4,6 +4,7 @@ import { worldSchema } from "./world-schema";
 import { generateOwnedStory } from "./story-generation.server";
 import { narrationText, SPHERE_NARRATION_BUCKET } from "./sphere-story";
 import { prepareNarrationAudio } from "./story-narration.server";
+import { decodeStoryRequest } from "./story-brief";
 
 type Owner = { supabase: SupabaseClient<Database>; userId: string };
 
@@ -23,7 +24,7 @@ export async function readSphereRequest(owner: Owner) {
 export async function runSphereStory(owner: Owner, requestId: string) {
   const { data, error } = await owner.supabase
     .from("sphere_story_requests")
-    .select("status,story_id")
+    .select("status,story_id,confirmed_text")
     .eq("id", requestId)
     .eq("user_id", owner.userId)
     .maybeSingle();
@@ -35,7 +36,8 @@ export async function runSphereStory(owner: Owner, requestId: string) {
         ? "Сказка уже создаётся. Повторный запуск не нужен."
         : "Эта попытка завершена. Начните новый разговор, когда будете готовы.",
     );
-  return generateOwnedStory(owner, { requestId, runId: requestId });
+  const { brief } = decodeStoryRequest(data.confirmed_text);
+  return generateOwnedStory(owner, { requestId, runId: requestId, ...(brief ? { brief } : {}) });
 }
 
 async function signedAudio(owner: Owner, path: string) {

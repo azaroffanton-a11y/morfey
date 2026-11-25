@@ -34,7 +34,7 @@ export function storyConfirmation(lines: DialogueLine[], confirmation: string): 
   const { text, offer } = latestCallerRequest(lines);
   if (!text.trim()) return false;
   if (confirmation.trim() !== text.trim()) return false;
-  const normalized = text.toLowerCase().trim();
+  const normalized = currentStoryChoice(text).toLowerCase().trim();
   // JavaScript's \b is ASCII-only; Russian boundaries use explicit whitespace.
   if (
     /(?:^|[\s,.!?])(?:нет|не надо|не хочу|не рассказывай|потом|позже|отмена)(?:$|[\s,.!?])/u.test(
@@ -54,6 +54,20 @@ export function storyConfirmation(lines: DialogueLine[], confirmation: string): 
   return Boolean(
     offered && /^(?:да|давай|хочу|ага|конечно|можно|готов|готова)[.!?,\s]*$/u.test(normalized),
   );
+}
+
+export function currentStoryChoice(text: string) {
+  // Provider transcripts often omit punctuation. A later direct request can
+  // replace a refused topic, but a refusal AFTER that request still cancels it.
+  const markers = [
+    ...text.matchAll(/(?:^|[\s.!?])(?:расскажи|расскажите)[\s,]+(?:пожалуйста[\s,]+)?сказк/giu),
+  ];
+  const marker = markers.at(-1);
+  if (!marker || marker.index === undefined) return text;
+  const before = text.slice(0, marker.index).trim();
+  if (/(?:не|не надо|не нужно|не хочу|не стоит)$/iu.test(before) || /[«"“]/u.test(before))
+    return text;
+  return text.slice(marker.index).trim();
 }
 
 export function narrationText(story: { title: string; scenes: { text: string }[] }, scene: number) {

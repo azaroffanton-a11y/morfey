@@ -2,6 +2,19 @@ import { describe, expect, it } from "vitest";
 import { narrationText, storyConfirmation, storyRequestSchema } from "./sphere-story";
 
 describe("Sphere story confirmation", () => {
+  it("accepts a new lighthouse request after refusing space in the same unpunctuated turn", () => {
+    const text =
+      "У меня самокат а собаки у нас нет Сегодня не хочу про космос Расскажи пожалуйста сказку про морской маяк";
+    expect(storyConfirmation([{ role: "user", text }], text)).toBe(true);
+  });
+  it("a refusal after a direct request still cancels the story", () => {
+    const text = "Расскажи сказку про маяк Нет не хочу потом";
+    expect(storyConfirmation([{ role: "user", text }], text)).toBe(false);
+  });
+  it("a negated or quoted request is not consent", () => {
+    for (const text of ["Не расскажи сказку", "Я сказал «расскажи сказку»"])
+      expect(storyConfirmation([{ role: "user", text }], text)).toBe(false);
+  });
   it("accepts the child's explicit story request", () => {
     expect(
       storyConfirmation(

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { knowledgeContext, worldWithKnowledge } from "./knowledge";
+import { childRealityContext, knowledgeContext, worldWithKnowledge } from "./knowledge";
 import { worldSchema } from "./world-schema";
 import { parentContext } from "./parent-chat";
 import { readParentMessages } from "./parent-chat.server";
@@ -68,6 +68,7 @@ export async function readVoiceContext(client: SupabaseClient<Database>, owner: 
     : null;
   return {
     child: world?.child ?? null,
+    reality: world ? childRealityContext(world) : null,
     currentKnowledge: world ? knowledgeContext(world) : null,
     parentNotes: parentContext(parents),
     voiceNotes: voiceContext(notes),

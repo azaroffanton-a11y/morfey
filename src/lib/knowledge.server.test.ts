@@ -15,8 +15,19 @@ vi.mock("@/integrations/supabase/client.server", () => {
   };
   return { supabaseAdmin: { from: vi.fn(() => chain) } };
 });
-function result(tags: { category: string; text: string }[]) {
-  return { choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ tags }) } }] };
+function result(tags: { category: string; text: string; evidence?: string }[]) {
+  return {
+    choices: [
+      {
+        finish_reason: "stop",
+        message: {
+          content: JSON.stringify({
+            tags: tags.map((tag) => ({ ...tag, evidence: tag.evidence ?? tag.text })),
+          }),
+        },
+      },
+    ],
+  };
 }
 beforeEach(() => {
   vi.clearAllMocks();
@@ -42,7 +53,11 @@ describe("knowledge extraction", () => {
     mocks.generate.mockResolvedValue(
       result([
         { category: "interest", text: "космос" },
-        { category: "character", text: "Друг Робот Бип" },
+        {
+          category: "character",
+          text: "Друг Робот Бип",
+          evidence: "Пусть моим другом будет Робот Бип.",
+        },
       ]),
     );
     const tags = await extractKnowledge(

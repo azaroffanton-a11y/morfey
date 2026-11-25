@@ -4,6 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { createSeed } from "./seed";
 import { freshUniverse } from "./storycraft";
 import { generateOwnedStory } from "./story-generation.server";
+import { prepareStoryBrief } from "./story-brief";
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
@@ -72,6 +73,24 @@ beforeEach(() => {
   mocks.audio.mockResolvedValue("ready");
 });
 describe("fast story preparation", () => {
+  it("passes the exact spoken lighthouse opening to prose and metadata in one paid prose call", async () => {
+    const brief = prepareStoryBrief(
+      [{ role: "user", text: "Расскажи сказку про маяк." }],
+      "",
+      [],
+      "shared",
+    );
+    await generateOwnedStory(owner, { requestId: "request", brief });
+    const prompt = mocks.prose.mock.calls[0]?.[0].messages[0].content;
+    const canonical = mocks.metadata.mock.calls[0]?.[0];
+    if (typeof canonical !== "string" || typeof prompt !== "string")
+      throw new Error("Missing canonical input");
+    expect(JSON.parse(canonical).currentStory).toEqual(brief);
+    expect(prompt).toContain(JSON.stringify(brief));
+    expect(mocks.prose).toHaveBeenCalledTimes(1);
+    expect(mocks.audio).toHaveBeenCalledTimes(1);
+    expect(mocks.metadata).toHaveBeenCalledTimes(1);
+  });
   it("repairs a fully delivered 741-word draft once, instead of rejecting the real edge case", async () => {
     const short =
       "# Сказка\n" +

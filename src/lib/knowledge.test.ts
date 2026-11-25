@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   COMMANDS,
+  childRealityContext,
   knowledgeContext,
   knowledgeItems,
   parseKnowledgeCommand,
@@ -10,6 +11,60 @@ import { createSeed } from "./seed";
 import { memoryTerms } from "./journal";
 
 describe("knowledge rules", () => {
+  it("uses facts as real-life constraints while keeping interests separate from possessions", () => {
+    const world = createSeed();
+    world.child = {
+      name: "Антоша",
+      age: 6,
+      character: "",
+      hobbies: "любит собак",
+      favorites: "самокат",
+    };
+    world.knowledge = [
+      {
+        key: "no-dog",
+        category: "fact",
+        text: "У нас нет собаки",
+        source: "parent",
+        deleted: false,
+      },
+    ];
+    const reality = childRealityContext(world);
+    expect(reality.facts.map((tag) => tag.text)).toEqual([
+      "Антоша",
+      "6 лет",
+      "самокат",
+      "У нас нет собаки",
+    ]);
+    expect(reality.interests.map((tag) => tag.text)).toEqual(["любит собак"]);
+    expect(reality.facts.some((tag) => /велосипед|дедушк/u.test(tag.text))).toBe(false);
+  });
+  it("a parent correction replaces an old bicycle with a scooter before writing", () => {
+    const world = createSeed();
+    world.child.favorites = "велосипед";
+    world.knowledge = [
+      {
+        key: "child:favorites:0",
+        category: "fact",
+        text: "самокат",
+        source: "parent",
+        deleted: false,
+      },
+    ];
+    const reality = childRealityContext(world);
+    expect(reality.facts.some((tag) => tag.text === "самокат")).toBe(true);
+    expect(reality.facts.some((tag) => tag.text === "велосипед")).toBe(false);
+  });
+  it("a dream about a bicycle is not an owned bicycle", () => {
+    const world = createSeed();
+    world.child.dream = "мечтает о велосипеде";
+    expect(
+      childRealityContext(world).facts.some((tag) => tag.text === "мечтает о велосипеде"),
+    ).toBe(false);
+    expect(
+      childRealityContext(world).interests.some((tag) => tag.text === "мечтает о велосипеде"),
+    ).toBe(true);
+  });
   it("keeps the child's name and six-year age as separate facts", () => {
     const world = {
       ...createSeed(),

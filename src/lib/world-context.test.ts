@@ -1,10 +1,54 @@
 import { describe, it, expect } from "vitest";
-import { buildWorldContext, mergeStory } from "./world-context";
+import { buildWorldContext, mergeStory, storyWritingContext } from "./world-context";
+import { prepareStoryBrief } from "./story-brief";
 import { createSeed } from "./seed";
 import { COOLDOWN_MS } from "./cooldown";
 import type { GeneratedStory } from "./story.functions";
-const standalone: GeneratedStory = { title: "Маяк", summary: "Новая земля", genre: "adventure", mood: "wonder", art: "sea", scenes: [], returningCharacterIds: [], newCharacters: [], location: { name: "Архипелаг Спящих Маяков", description: "Острова маяков" }, usedArtifactIds: [], newArtifact: null, openThread: "" };
+const standalone: GeneratedStory = {
+  title: "Маяк",
+  summary: "Новая земля",
+  genre: "adventure",
+  mood: "wonder",
+  art: "sea",
+  scenes: [],
+  returningCharacterIds: [],
+  newCharacters: [],
+  location: { name: "Архипелаг Спящих Маяков", description: "Острова маяков" },
+  usedArtifactIds: [],
+  newArtifact: null,
+  openThread: "",
+};
 describe("Cloud world rules", () => {
+  it("keeps recent friends in the full archive without automatically suggesting another return", () => {
+    const world = createSeed();
+    const friend = world.characters[0];
+    const previous = world.stories[0];
+    if (!friend || !previous) throw new Error("Missing fixture");
+    world.stories = [{ ...previous, characterIds: [friend.id] }];
+    world.memory = [{ storyId: previous.id, note: "Ключ остался у маяка" }];
+    const context = storyWritingContext(world);
+    expect(context.optionalReturns.characters.some((entry) => entry.id === friend.id)).toBe(false);
+    expect(context.archive.characters.some((entry) => entry.id === friend.id)).toBe(true);
+    expect(context.archive.openThreads).toContain("Ключ остался у маяка");
+    expect(context.memory).toEqual(world.memory);
+    expect(context.currentStory).toBeNull();
+  });
+  it("an explicit request can return a recent friend without a five-story waiting quota", () => {
+    const world = createSeed();
+    const friend = world.characters[0];
+    const previous = world.stories[0];
+    if (!friend || !previous) throw new Error("Missing fixture");
+    world.stories = [{ ...previous, characterIds: [friend.id] }];
+    const brief = prepareStoryBrief(
+      [{ role: "user", text: `Расскажи сказку про ${friend.name}.` }],
+      "",
+      [],
+      "return",
+    );
+    const context = storyWritingContext(world, brief);
+    expect(context.optionalReturns.characters.some((entry) => entry.id === friend.id)).toBe(true);
+    expect(context.currentStory).toEqual(brief);
+  });
   it("passes every historic story and memory thread to generation", () => {
     const world = createSeed();
     world.memory.push({ storyId: "s1", note: "Вернуться за потерянным ключом" });
@@ -30,6 +74,8 @@ describe("Cloud world rules", () => {
     const added = next.locations.at(-1);
     expect(added?.links).toEqual([known.id]);
     expect(next.locations.find((l) => l.id === known.id)?.links).toContain(added?.id);
-    expect(next.locations.filter((l) => l.id !== known.id && l.id !== added?.id)).toEqual(world.locations.filter((l) => l.id !== known.id));
+    expect(next.locations.filter((l) => l.id !== known.id && l.id !== added?.id)).toEqual(
+      world.locations.filter((l) => l.id !== known.id),
+    );
   });
 });

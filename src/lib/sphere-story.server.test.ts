@@ -2,14 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { createSeed } from "./seed";
-import { narrationSegment } from "./sphere-story.server";
+import { narrationSegment, runSphereStory } from "./sphere-story.server";
+import { encodeStoryRequest, prepareStoryBrief } from "./story-brief";
 
 const mocks = vi.hoisted(() => ({
   read: vi.fn(),
   claim: vi.fn(),
   speech: vi.fn(),
   signed: vi.fn(),
+  story: vi.fn(),
 }));
+vi.mock("./story-generation.server", () => ({ generateOwnedStory: mocks.story }));
 vi.mock("./story-narration.server", () => ({ prepareNarrationAudio: mocks.speech }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
@@ -34,6 +37,41 @@ beforeEach(() => {
   });
 });
 describe("shared durable narration preparation", () => {
+  it("reads the server-owned opening from the saved request rather than accepting a client brief", async () => {
+    const brief = prepareStoryBrief(
+      [{ role: "user", text: "Расскажи сказку про маяк." }],
+      "",
+      [],
+      "durable",
+    );
+    mocks.read.mockResolvedValue({
+      data: { status: "pending", story_id: null, confirmed_text: encodeStoryRequest(brief) },
+      error: null,
+    });
+    mocks.story.mockResolvedValue({ storyId: "new-story" });
+    expect(await runSphereStory(owner, "call-id")).toEqual({ storyId: "new-story" });
+    expect(mocks.story).toHaveBeenCalledWith(owner, {
+      requestId: "call-id",
+      runId: "call-id",
+      brief,
+    });
+  });
+  it("a duplicate saved request returns the same story without another paid generation", async () => {
+    mocks.read.mockResolvedValue({
+      data: { status: "saved", story_id: "existing-story", confirmed_text: "Да." },
+      error: null,
+    });
+    expect(await runSphereStory(owner, "call-id")).toEqual({ storyId: "existing-story" });
+    expect(mocks.story).not.toHaveBeenCalled();
+  });
+  it("does not replay a running request after interruption", async () => {
+    mocks.read.mockResolvedValue({
+      data: { status: "running", story_id: null, confirmed_text: "Да." },
+      error: null,
+    });
+    await expect(runSphereStory(owner, "call-id")).rejects.toThrow("Повторный запуск не нужен");
+    expect(mocks.story).not.toHaveBeenCalled();
+  });
   it("reads back a scene already claimed by another tab without another paid request", async () => {
     const story = world.stories[0];
     if (!story) throw new Error("missing test story");

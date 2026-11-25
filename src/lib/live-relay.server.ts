@@ -6,7 +6,8 @@ import { GatewayError } from "@lovable.dev/ai-gateway";
 import { latestCallerRequest, storyConfirmation, SPHERE_VOICE } from "./sphere-story";
 import { appendVoiceLine, type VoiceLine } from "./journal";
 import { z } from "zod";
-import { conversationDirection, SPHERE_OPENING, storyHandoff } from "./child-conversation";
+import { conversationDirection, SPHERE_OPENING } from "./child-conversation";
+import { encodeStoryRequest, prepareStoryBrief } from "./story-brief";
 import { createLiveSpeechQueue } from "./live-speech.server";
 
 import {
@@ -132,7 +133,10 @@ async function answerQuestion(
   signal: AbortSignal,
   consumeInput: () => void,
   context: () => Promise<Awaited<ReturnType<typeof readVoiceContext>>>,
-  prepareStory: () => Promise<string>,
+  prepareStory: (
+    candidate: string,
+    history: Awaited<ReturnType<typeof readVoiceContext>>["recentDialogue"],
+  ) => Promise<{ requestId: string; handoff: string }>,
 ) {
   signal.throwIfAborted();
   const memory = await context();
@@ -146,7 +150,7 @@ async function answerQuestion(
 Вспомни только явно сказанные сведения. Не изобретай новую биографию. Исправление важнее старых слов. Если не уверен — один короткий вопрос.
 recentDialogue — только реальные прошлые реплики для разнообразия формулировок, не источник биографических фактов из слов Сферы. Не повторяй недавние вопросы или уже известные факты. Говори живо, не озвучивай проверки памяти, инструментов и деталей профиля.
 Для явной просьбы рассказать сказку либо согласия на только что сделанное предложение сказки вызови prepare_sphere_story. Сервер сам проверит исходные слова собеседника. Никогда не вызывай инструмент за вопрос о сказках, цитату, фантазию, слово «да» на другой вопрос, отказ, просьбу позже или собственное предложение. Учти последнюю поправку. Не сочиняй полную сказку самостоятельно; это делает отдельный Storycraft. При неизвестном исходе не повторяй действие.
-В handoff придумай новую мягкую сказочную интерлюдию на 45–70 русских слов, 3–4 предложения, примерно 15–25 секунд спокойной речи: необязательное приглашение устроиться уютнее и маленький воображаемый образ покоя. Варьируй образы, первую и последнюю фразы относительно recentDialogue. Не используй заученное «Устраивайся поудобнее, я рядом», технические слова, проверки памяти, «соберу сказку», императивы закрыть глаза или дышать, неподтверждённые домашние детали и обещания сюжета или готовности сказки. Никаких новых вопросов после согласия. Не называй предстоящих героев и события. Это не начало сюжета и не ещё одна сказка.`,
+В handoff напиши тематический мостик-зачин на 45–60 русских слов, примерно 15–25 секунд спокойной речи. Подхвати последнюю подтверждённую просьбу либо только что принятое предложение: маяк — морской берег, библиотека — страницы и свет лампы; это примеры, не обязательный каталог. При прямой новой просьбе прежнее предложение больше не задаёт тему. Создай один осязаемый начальный образ выбранного приключения, который автор сможет продолжить; не рассказывай отдельный сюжет, не обещай развязку и не называй неподтверждённых родственников или домашние вещи. Не добавляй оторванную медитацию. Необязательное приглашение устроиться уютнее вплетай естественно, без закрывания глаз, дыхательных упражнений, новых вопросов, технических объяснений или обещания готовности. Варьируй образы и фразы относительно recentDialogue. Отказ от темы сегодня не постоянный запрет.`,
       tools: [
         {
           type: "function",
@@ -159,7 +163,7 @@ recentDialogue — только реальные прошлые реплики �
               handoff: {
                 type: "string",
                 description:
-                  "Новая уютная сказочная интерлюдия на 45–70 слов, без технических действий, вопросов и обещаний сюжета.",
+                  "Новый мостик-зачин на 45–60 слов в тему выбранной сказки: один конкретный начальный образ, без биографических догадок, технических действий и вопросов.",
               },
             },
             required: ["handoff"],
@@ -199,13 +203,26 @@ recentDialogue — только реальные прошлые реплики �
       .strict()
       .parse(JSON.parse(call.arguments));
     signal.throwIfAborted();
-    const requestId = await prepareStory();
+    let result: { requestId: string; handoff: string };
+    try {
+      result = await prepareStory(args.handoff, memory.recentDialogue);
+    } catch (error) {
+      // Even a refused/cancelled local action must close its Responses tool pair;
+      // otherwise the next legitimate request fails with a missing tool output.
+      messages.push({
+        type: "function_call_output",
+        call_id: call.call_id,
+        output: JSON.stringify({ status: "not_completed", replay: false }),
+      });
+      throw error;
+    }
+    const { requestId, handoff } = result;
     messages.push({
       type: "function_call_output",
       call_id: call.call_id,
       output: JSON.stringify({ requestId, status: "pending" }),
     });
-    return storyHandoff(args.handoff, memory.recentDialogue, correlation.runID);
+    return handoff;
   }
   const answer = completed.output
     .flatMap((item) =>
@@ -496,7 +513,7 @@ export function bindLiveConnection(
           await persist();
           return readVoiceContext(auth.client, auth.userId);
         },
-        async () => {
+        async (candidate, history) => {
           const confirmation = latestCallerRequest(transcripts).text;
           if (
             !auth ||
@@ -510,11 +527,12 @@ export function bindLiveConnection(
           await persistence;
           if (closing || controller.signal.aborted || taskRevision !== revision)
             throw new Error("Story request changed");
+          const brief = prepareStoryBrief(transcripts, candidate, history, runID);
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { error } = await supabaseAdmin
             .from("sphere_story_requests")
             .upsert(
-              { id: runID, user_id: auth.userId, confirmed_text: confirmation },
+              { id: runID, user_id: auth.userId, confirmed_text: encodeStoryRequest(brief) },
               { onConflict: "id", ignoreDuplicates: true },
             );
           if (error) throw new Error("Story request save failed");
@@ -526,7 +544,7 @@ export function bindLiveConnection(
             .maybeSingle();
           if (!data || data.status !== "pending") throw new Error("Story request already handled");
           requestedStory = data.id;
-          return data.id;
+          return { requestId: data.id, handoff: brief.handoff };
         },
       );
       if (closing || controller.signal.aborted) return;
@@ -716,22 +734,18 @@ export function bindLiveConnection(
         ? {
             name: memory.child.name,
             age: memory.child.age,
-            hobbies: memory.child.hobbies.slice(0, 400),
-            favorites: memory.child.favorites.slice(0, 400),
-            character: memory.child.character.slice(0, 300),
           }
         : null,
       currentKnowledge: memory.currentKnowledge
         ? {
-            childFacts: memory.currentKnowledge.childFacts
-              .slice(0, 10)
-              .map(({ text }) => text.slice(0, 180)),
+            childFacts: memory.currentKnowledge.childFacts.map(({ text, category }) => ({
+              text,
+              category,
+            })),
             universeTags: memory.currentKnowledge.universeTags
               .slice(-8)
               .map(({ text }) => text.slice(0, 180)),
-            removed: memory.currentKnowledge.removed
-              .slice(-8)
-              .map(({ text }) => text.slice(0, 180)),
+            removed: memory.currentKnowledge.removed.map(({ text }) => text),
           }
         : null,
       parentNotes: memory.parentNotes

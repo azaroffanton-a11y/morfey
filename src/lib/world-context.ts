@@ -1,6 +1,7 @@
-import { knowledgeContext, worldWithKnowledge } from "./knowledge";
+import { childRealityContext, knowledgeContext, worldWithKnowledge } from "./knowledge";
 import type { GeneratedStory } from "./story.functions";
 import type { Character, Story, UniverseState } from "./types";
+import type { StoryBrief } from "./story-brief";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -42,6 +43,55 @@ export function buildWorldContext(source: UniverseState) {
       timesUsed: a.usedInStoryIds.length,
     })),
     openThreads: s.memory.map((m) => m.note),
+  };
+}
+
+export function storyWritingContext(source: UniverseState, brief: StoryBrief | null = null) {
+  const world = worldWithKnowledge(source);
+  const archive = buildWorldContext(world);
+  const requested = (brief?.acceptedOffer || brief?.request || "").toLocaleLowerCase("ru");
+  const explicit = (name: string) =>
+    Boolean(name.trim()) && requested.includes(name.toLocaleLowerCase("ru"));
+  const recent = world.stories.slice(0, 3);
+  const current = recent[0];
+  const recentCharacters = new Set(recent.flatMap((story) => story.characterIds));
+  const recentLocations = new Set(recent.map((story) => story.locationId));
+  const recentArtifacts = new Set(recent.flatMap((story) => story.artifactIds));
+  return {
+    reality: childRealityContext(world),
+    currentStory: brief,
+    variation: world.stories.slice(0, 6).map((story) => ({
+      id: story.id,
+      title: story.title,
+      genre: story.genre,
+      summary: story.summary,
+      opening: story.scenes[0]?.text.slice(0, 350) ?? "",
+      ending: story.scenes.at(-1)?.text.slice(-500) ?? "",
+      characterIds: story.characterIds,
+      locationId: story.locationId,
+      artifactIds: story.artifactIds,
+    })),
+    optionalReturns: {
+      characters: archive.characters.filter(
+        (entry) => explicit(entry.name) || !recentCharacters.has(entry.id),
+      ),
+      locations: archive.locations.filter(
+        (entry) => explicit(entry.name) || !recentLocations.has(entry.id),
+      ),
+      artifacts: archive.artifacts.filter(
+        (entry) => explicit(entry.name) || !recentArtifacts.has(entry.id),
+      ),
+    },
+    recentFocus: current
+      ? {
+          characterIds: current.characterIds,
+          locationId: current.locationId,
+          artifactIds: current.artifactIds,
+        }
+      : null,
+    // Complete continuity archive, deliberately separated from the optional story palette.
+    archive,
+    memory: world.memory,
   };
 }
 
