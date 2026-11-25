@@ -1,3 +1,10 @@
+# Yandex signature voice and repaired sound — approved
+- [x] Use configured Yandex SpeechKit credentials for filipp in new narration and trusted live replies, retaining authenticated transcripts, delegation and unknown-outcome protection. Enable documented long-text segmentation; the default 250-character limit failed actual handoff/scene tests before correction.
+- [x] Remove oscillator ambience and narration media-source routing; restore full voice level, add original Lyria music and CC0 recorded effects, and preload/decode/schedule the next scene on the same audio clock. Keep old recordings unchanged.
+- [x] Add a variable prose epilogue for new stories and full-level final words with a separate 2.8-second music tail.
+- [x] 111 tests pass; latest build OK; changed-code lint has no errors and four hook warnings. Independent real voice channel delivered Yandex replies and a 30.168-second complete handoff with durable consent and final usage. In the temporary account, actual new story generation took 50.8s (first audio 4.4s), Yandex narration played through the Sphere, pause worked, and journal story survived reload. The owner's journal remained unchanged. Music output had measurable nonzero RMS, pause was silent, stop closed audio, and mobile showed no overflow/runtime errors.
+- [ ] Family phone listening and uninterrupted whole-story acceptance: the browser sandbox still could not initialize its microphone peer; the independent real peer verified conversation, while UI verified the generated narration separately. Full multi-scene listening, perceived accent/warmth and final ritual require the child's actual phone; do not promise 10/10 or universally zero gaps.
+
 # Signature male voice and immersive Sphere audio — approved
 - [x] Use ash for new dialogue and narration, with shared Russian storyteller delivery and 0.92 narration speed; keep existing paid recordings unchanged.
 - [x] Add quiet mood ambience, speech-aware ducking, sparse text-grounded approximate event sounds and soft Sphere reactions without modifying saved prose or adding model calls.

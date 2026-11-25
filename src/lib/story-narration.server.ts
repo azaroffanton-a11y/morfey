@@ -1,29 +1,17 @@
-import { generateSpeech, GatewayError } from "@lovable.dev/ai-gateway";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { SPHERE_NARRATION_BUCKET, SPHERE_VOICE } from "./sphere-story";
-import { SPHERE_NARRATION_DELIVERY, SPHERE_NARRATION_SPEED } from "./voice-delivery";
+import { SPHERE_NARRATION_BUCKET } from "./sphere-story";
+import { SpeechKitError, synthesizeSphereSpeech } from "./yandex-speech.server";
 
 // Only called after authenticated ownership checks and a durable job/scene claim.
 export async function prepareNarrationAudio(
   admin: SupabaseClient<Database>,
   path: string,
   text: string,
-  runId: string,
+  _runId: string,
 ): Promise<"ready" | "error" | "unknown"> {
   try {
-    const audio = await generateSpeech(
-      {
-        model: "openai/gpt-4o-mini-tts",
-        voice: SPHERE_VOICE,
-        input: text,
-        response_format: "mp3",
-        speed: SPHERE_NARRATION_SPEED,
-        instructions: SPHERE_NARRATION_DELIVERY,
-      },
-      { runId, metadata: { narration_path: path } },
-    );
-    const blob = await audio.blob();
+    const blob = await synthesizeSphereSpeech(text, { narration: true });
     if (!blob.size) throw new Error("Empty narration");
     const { error } = await admin.storage
       .from(SPHERE_NARRATION_BUCKET)
@@ -31,11 +19,10 @@ export async function prepareNarrationAudio(
     if (error) throw new Error("Narration upload failed");
     return "ready";
   } catch (failure) {
-    if (failure instanceof GatewayError)
+    if (failure instanceof SpeechKitError)
       console.error("Sphere narration failure", {
-        code: failure.code,
         outcome: failure.outcome,
-        ids: failure.ids,
+        status: failure.status,
       });
     // Read back an uncertain upload, never replay an uncertain speech request.
     const slash = path.lastIndexOf("/");
@@ -44,7 +31,7 @@ export async function prepareNarrationAudio(
       .from(SPHERE_NARRATION_BUCKET)
       .list(path.slice(0, slash), { search: name });
     if (data?.some((file) => file.name === name)) return "ready";
-    return failure instanceof GatewayError && failure.outcome === "not_started"
+    return failure instanceof SpeechKitError && failure.outcome === "not_started"
       ? "error"
       : "unknown";
   }

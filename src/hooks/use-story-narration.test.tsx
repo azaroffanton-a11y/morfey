@@ -46,7 +46,7 @@ function setup() {
 }
 
 describe("Saved narration playback", () => {
-  it("softens final audio, retains the same source and completes only on its ended event", async () => {
+  it("keeps final audio fully audible, retains the same source and completes only on its ended event", async () => {
     const { result, audio } = setup();
     act(() => result.current.start(story, 1));
     await waitFor(() => expect(result.current.status).toBe("playing"));
@@ -55,9 +55,8 @@ describe("Saved narration playback", () => {
       audio.currentTime = 95;
       audio.dispatchEvent(new Event("timeupdate"));
     });
-    expect(audio.volume).toBeLessThan(1);
-    expect(audio.volume).toBeGreaterThan(0);
-    expect(audio.playbackRate).toBeLessThan(1);
+    expect(audio.volume).toBe(1);
+    expect(audio.playbackRate).toBe(1);
     expect(audio.preservesPitch).toBe(true);
     expect(audio.src).toBe(source);
     expect(result.current.status).toBe("playing");

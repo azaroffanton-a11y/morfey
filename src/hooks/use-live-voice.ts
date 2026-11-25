@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LiveSpeechPlayer } from "@/lib/live-speech-player";
 
 export type LiveEvent = {
   type: string;
@@ -165,7 +166,7 @@ function createLiveVoice(options: LiveOptions) {
   let muted = false;
   let analysis: AudioContext | undefined;
   let micAnalyser: AnalyserNode | undefined;
-  let speakerAnalyser: AnalyserNode | undefined;
+  const speech = new LiveSpeechPlayer((event) => options.onEvent(event));
   let animation = 0;
   let lastSpeech = 0;
   let heardInput = false;
@@ -181,14 +182,16 @@ function createLiveVoice(options: LiveOptions) {
   function measure() {
     if (state === "stopping" || state === "closed") return;
     const input = muted ? 0 : amplitude(micAnalyser);
-    const output = amplitude(speakerAnalyser);
+    const output = speech.amplitude(samples);
     let phase: "speaking" | "listening" | "thinking" = "listening";
     if (output > 0.006) {
       lastSpeech = performance.now();
       heardOutput = true;
       heardInput = false;
     }
-    if (performance.now() - lastSpeech < 220 && heardOutput) phase = "speaking";
+    if (speech.speaking || (performance.now() - lastSpeech < 220 && heardOutput))
+      phase = "speaking";
+    else if (speech.busy) phase = "thinking";
     else if (input > 0.018) {
       heardInput = true;
       heardOutput = false;
@@ -210,6 +213,7 @@ function createLiveVoice(options: LiveOptions) {
   }
 
   function stopAudio() {
+    speech.close();
     cancelAnimationFrame(animation);
     if (analysis && analysis.state !== "closed") void analysis.close().catch(() => {});
     microphone?.getTracks().forEach((track) => track.stop());
@@ -260,9 +264,9 @@ function createLiveVoice(options: LiveOptions) {
   }
 
   async function resumePlayback() {
-    if ((state !== "starting" && state !== "active") || !options.audio.srcObject) return;
+    if (state !== "starting" && state !== "active") return;
     try {
-      await options.audio.play();
+      await speech.resume();
       if (state === "starting" || state === "active")
         options.onEvent({ type: "app.playback.resumed" });
     } catch {
@@ -362,6 +366,7 @@ function createLiveVoice(options: LiveOptions) {
     state = "starting";
     window.addEventListener("pagehide", stop);
     try {
+      speech.unlock();
       // Authenticate before creating a paid session; microphone and browser setup
       // still start inside this explicit user action.
       const credentials = options.startData().then(
@@ -398,13 +403,7 @@ function createLiveVoice(options: LiveOptions) {
       connection.addEventListener("track", ({ track }) => {
         if (state === "stopping" || state === "closed") return;
         playback = new MediaStream([track]);
-        options.audio.srcObject = playback;
-        if (analysis && analysis.state !== "closed") {
-          speakerAnalyser = analysis.createAnalyser();
-          speakerAnalyser.fftSize = 256;
-          analysis.createMediaStreamSource(playback).connect(speakerAnalyser);
-        }
-        void resumePlayback();
+        // Never attach the provider voice to an audible element: only Yandex is heard.
       });
       connection.addEventListener("connectionstatechange", () => {
         if (connection.connectionState === "failed")
@@ -445,6 +444,7 @@ function createLiveVoice(options: LiveOptions) {
       socket.onmessage = ({ data }) => {
         try {
           const event: LiveEvent = JSON.parse(data);
+          if (event.type.startsWith("app.speech.")) speech.receive(event);
           if (event.type === "gateway.session.created") {
             void applyAnswer(event).catch(() => fail("Не удалось подключить голос."));
           } else if (event.type === "session.started") {

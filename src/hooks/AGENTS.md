@@ -1,4 +1,4 @@
 # Sphere soundscape
 - Unlock optional AudioDirector audio in the user's touch gesture and keep it separate from narration transport; failures must not block the voice. Why: phones require gesture-bound audio and immersion must not weaken playback.
 - Ground sparse effects in unchanged scene prose and schedule approximate cues against actual media time, not invented word timestamps; suppress seek bursts and final-word effects. Why: avoid latency, prose pollution and misleading precision.
-- Quiet effects on pause; stop the soundscape on sleep, exit, page hide and unmount, with no microphone reactivation. Why: story lifecycle controls all audio.
+- Quiet effects on pause; fade only music through a short natural-completion tail, then silence it; exit, hide and unmount stop immediately without microphone reactivation. Why: complete the ritual without losing final words or leaving audio running.

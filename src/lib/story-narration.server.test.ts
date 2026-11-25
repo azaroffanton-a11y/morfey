@@ -2,15 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { prepareNarrationAudio } from "./story-narration.server";
-import { SPHERE_VOICE } from "./sphere-story";
 
 const { speech, upload } = vi.hoisted(() => ({
   speech: vi.fn(),
   upload: vi.fn(),
 }));
-vi.mock("@lovable.dev/ai-gateway", () => ({
-  generateSpeech: speech,
-  GatewayError: class extends Error {},
+vi.mock("./yandex-speech.server", () => ({
+  synthesizeSphereSpeech: speech,
+  SpeechKitError: class extends Error {},
 }));
 const admin = {
   storage: { from: () => ({ upload, list: vi.fn(async () => ({ data: [] })) }) },
@@ -18,25 +17,20 @@ const admin = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  speech.mockResolvedValue(new Response(new Blob(["audio"])));
+  speech.mockResolvedValue(new Blob(["audio"], { type: "audio/mpeg" }));
   upload.mockResolvedValue({ error: null });
 });
 
 describe("signature narration", () => {
-  it("uses the same ash identity as conversation and the agreed calm speed", async () => {
-    expect(SPHERE_VOICE).toBe("ash");
+  it("saves Yandex narration privately without an OpenAI speech request", async () => {
     expect(
       await prepareNarrationAudio(admin, "owner/story/0.mp3", "Он повернул ключ.", "run"),
     ).toBe("ready");
-    expect(speech).toHaveBeenCalledWith(
-      expect.objectContaining({
-        voice: "ash",
-        speed: 0.92,
-        input: "Он повернул ключ.",
-        model: "openai/gpt-4o-mini-tts",
-      }),
-      { runId: "run", metadata: { narration_path: "owner/story/0.mp3" } },
-    );
+    expect(speech).toHaveBeenCalledWith("Он повернул ключ.", { narration: true });
+    expect(upload).toHaveBeenCalledWith("owner/story/0.mp3", expect.any(Blob), {
+      contentType: "audio/mpeg",
+      upsert: false,
+    });
     expect(upload).toHaveBeenCalledTimes(1);
   });
   it("never automatically regenerates an uncertain paid voice request", async () => {

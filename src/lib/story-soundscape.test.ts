@@ -37,8 +37,8 @@ describe("quiet text-grounded scene effects", () => {
     expect(crossedSoundCues(cues, 79.9, 80.1, 100, true)).toEqual(cues);
   });
   it("ducks beneath speech and fades music to silence at completion", () => {
-    expect(soundscapeGain(true)).toBe(0.025);
-    expect(soundscapeGain(false)).toBe(0.065);
+    expect(soundscapeGain(true)).toBe(0.18);
+    expect(soundscapeGain(false)).toBe(0.3);
     expect(soundscapeGain(false, 0)).toBe(0);
   });
 });

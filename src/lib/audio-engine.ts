@@ -1,6 +1,12 @@
 // Browser audio production: narration (speech synthesis), mood music with ducking & fade-out, scene SFX.
 import type { Story } from "./types";
 import { soundscapeGain } from "./story-soundscape";
+import bedAsset from "@/assets/sphere-bed.asset.json";
+import chimeAsset from "@/assets/sphere-chime.asset.json";
+import clickAsset from "@/assets/sphere-click.asset.json";
+import windAsset from "@/assets/sphere-wind.asset.json";
+import waterAsset from "@/assets/sphere-water.asset.json";
+import stepsAsset from "@/assets/sphere-steps.asset.json";
 
 export const WORDS_PER_SEC = 2.3;
 
@@ -22,42 +28,58 @@ export function buildTimeline(story: Story): { segments: Segment[]; total: numbe
   return { segments, total: t };
 }
 
-const MOOD_CHORDS: Record<Story["mood"], number[]> = {
-  calm: [220, 277.18, 329.63],
-  wonder: [261.63, 329.63, 392, 493.88],
-  mystery: [220, 261.63, 311.13],
-  funny: [293.66, 369.99, 440],
-  adventure: [196, 246.94, 293.66, 392],
+const SOUND_ASSETS = {
+  chime: chimeAsset.url,
+  click: clickAsset.url,
+  wind: windAsset.url,
+  water: waterAsset.url,
+  steps: stepsAsset.url,
 };
 
 export class AudioDirector {
   ctx: AudioContext | null = null;
   music: GainNode | null = null;
-  oscs: OscillatorNode[] = [];
-  private tones: OscillatorNode[] = [];
-  private effects = new Set<AudioScheduledSourceNode>();
-
-  // Called in the touch gesture, before asynchronous preparation (important on phones).
-  unlock() {
-    if (!this.ctx) this.ctx = new AudioContext();
-    if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => {});
-  }
-
-  setMood(mood: Story["mood"]) {
+  private bed: AudioBufferSourceNode | null = null;
+  private filter: BiquadFilterNode | null = null;
+  private effects = new Set<AudioBufferSourceNode>();
+  private buffers = new Map<string, AudioBuffer>();
+  private loading = new Map<string, Promise<AudioBuffer>>();
+  private revision = 0;
+  private mood: Story["mood"] = "wonder";
+  private load(url: string) {
+    const existing = this.loading.get(url);
+    if (existing) return existing;
     const ctx = this.ctx;
-    if (!ctx) return;
-    const chord = MOOD_CHORDS[mood];
-    this.tones.forEach((tone, index) => {
-      const note = chord[index % chord.length];
-      if (note) tone.frequency.setTargetAtTime(note / 2, ctx.currentTime, 2.5);
+    if (!ctx) return Promise.reject(new Error("Sound not unlocked"));
+    const pending = fetch(url).then(async (response) => {
+      if (!response.ok) throw new Error("Sound asset unavailable");
+      const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+      this.buffers.set(url, buffer);
+      return buffer;
     });
+    this.loading.set(url, pending);
+    return pending;
   }
-
+  // Called in the user's touch gesture, before async voice work.
+  unlock() {
+    this.ctx ??= new AudioContext();
+    if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => {});
+    for (const url of [bedAsset.url, ...Object.values(SOUND_ASSETS)])
+      void this.load(url).catch(() => {});
+  }
+  setMood(mood: Story["mood"]) {
+    this.mood = mood;
+    if (this.ctx && this.filter)
+      this.filter.frequency.setTargetAtTime(
+        mood === "calm" ? 2400 : mood === "mystery" ? 3200 : 6500,
+        this.ctx.currentTime,
+        2,
+      );
+  }
   quiet() {
-    const ctx = this.ctx;
-    if (ctx && this.music) {
-      this.music.gain.cancelScheduledValues(ctx.currentTime);
-      this.music.gain.setTargetAtTime(0, ctx.currentTime, 0.15);
+    if (this.ctx && this.music) {
+      this.music.gain.cancelScheduledValues(this.ctx.currentTime);
+      this.music.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
     }
     this.effects.forEach((source) => {
       try {
@@ -68,149 +90,80 @@ export class AudioDirector {
     });
     this.effects.clear();
   }
-
   startMusic(mood: Story["mood"]) {
-    if (this.music) {
-      this.setMood(mood);
-      return;
-    }
+    this.setMood(mood);
+    if (this.music) return;
     this.unlock();
     const ctx = this.ctx;
     if (!ctx) return;
+    const revision = this.revision;
     const master = ctx.createGain();
     master.gain.value = 0;
-    master.gain.linearRampToValueAtTime(soundscapeGain(false), ctx.currentTime + 3);
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 900;
-    filter.connect(master).connect(ctx.destination);
+    master.connect(ctx.destination);
     this.music = master;
-    const chord = MOOD_CHORDS[mood];
-    [0, 1, 2, 3].forEach((i) => {
-      const f = chord[i % chord.length];
-      if (!f) return;
-      const o = ctx.createOscillator();
-      o.type = i % 2 ? "triangle" : "sine";
-      o.frequency.value = f / 2;
-      const lfo = ctx.createOscillator();
-      const lg = ctx.createGain();
-      lfo.frequency.value = 0.07 + i * 0.03;
-      lg.gain.value = 2;
-      lfo.connect(lg).connect(o.detune);
-      const g = ctx.createGain();
-      g.gain.value = 0.25;
-      o.connect(g).connect(filter);
-      o.start();
-      lfo.start();
-      this.oscs.push(o, lfo);
-      this.tones.push(o);
-    });
+    void this.load(bedAsset.url)
+      .then((buffer) => {
+        if (this.ctx !== ctx || this.revision !== revision || ctx.state === "closed") return;
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        // Loop the steady middle, not the track's introduction or closing silence.
+        source.loopStart = Math.min(8, buffer.duration / 8);
+        source.loopEnd = Math.max(source.loopStart + 1, buffer.duration - 12);
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        source.connect(filter).connect(master);
+        this.filter = filter;
+        this.bed = source;
+        this.setMood(this.mood);
+        source.start(ctx.currentTime, source.loopStart);
+      })
+      .catch(() => {
+        /* Optional ambience must never prevent speech. */
+      });
   }
   duck(on: boolean, fade = 1) {
     if (!this.ctx || !this.music) return;
-    const target = soundscapeGain(on, fade);
     this.music.gain.cancelScheduledValues(this.ctx.currentTime);
-    this.music.gain.setTargetAtTime(target, this.ctx.currentTime, on ? 0.12 : 0.8);
+    this.music.gain.setTargetAtTime(soundscapeGain(on, fade), this.ctx.currentTime, on ? 0.1 : 0.7);
   }
   sfx(kind: string) {
     const ctx = this.ctx;
-    if (!ctx) return;
-    const t = ctx.currentTime;
-    const g = ctx.createGain();
+    const url = SOUND_ASSETS[kind as keyof typeof SOUND_ASSETS];
+    const buffer = url ? this.buffers.get(url) : null;
+    if (!ctx || !buffer || ctx.state !== "running") return;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const gain = ctx.createGain();
+    gain.gain.value = kind === "chime" ? 0.16 : 0.26;
     const pan = ctx.createStereoPanner();
-    pan.pan.value = kind === "wind" ? -0.25 : kind === "water" ? 0.2 : 0;
-    g.connect(pan).connect(ctx.destination);
-    if (kind === "wind" || kind === "water") {
-      const buf = ctx.createBuffer(1, ctx.sampleRate * 2.5, ctx.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      const f = ctx.createBiquadFilter();
-      f.type = "bandpass";
-      f.frequency.value = kind === "wind" ? 380 : 700;
-      f.Q.value = 0.6;
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.025, t + 0.8);
-      g.gain.linearRampToValueAtTime(0, t + 2.5);
-      src.connect(f).connect(g);
-      src.start(t);
-      src.stop(t + 2.5);
-      this.effects.add(src);
-      src.onended = () => {
-        this.effects.delete(src);
-        src.disconnect();
-        f.disconnect();
-        g.disconnect();
-        pan.disconnect();
-      };
-      return;
-    }
-    if (kind === "click") {
-      const click = ctx.createOscillator();
-      click.type = "triangle";
-      click.frequency.setValueAtTime(750, t);
-      click.frequency.exponentialRampToValueAtTime(250, t + 0.08);
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.025, t + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
-      click.connect(g);
-      this.effects.add(click);
-      click.onended = () => {
-        this.effects.delete(click);
-        click.disconnect();
-        g.disconnect();
-        pan.disconnect();
-      };
-      click.start(t);
-      click.stop(t + 0.12);
-      return;
-    }
-    const notes =
-      kind === "laugh"
-        ? [523, 659, 523, 784]
-        : kind === "steps"
-          ? [110, 110, 110]
-          : [880, 1175, 1568];
-    notes.forEach((n, i) => {
-      const o = ctx.createOscillator();
-      const og = ctx.createGain();
-      o.type = kind === "steps" ? "triangle" : "sine";
-      o.frequency.value = n;
-      const st = t + i * (kind === "steps" ? 0.35 : 0.14);
-      og.gain.setValueAtTime(0, st);
-      og.gain.linearRampToValueAtTime(kind === "steps" ? 0.014 : 0.022, st + 0.02);
-      og.gain.exponentialRampToValueAtTime(0.0001, st + (kind === "steps" ? 0.12 : 0.9));
-      o.connect(og).connect(g);
-      o.start(st);
-      o.stop(st + 1);
-      this.effects.add(o);
-      o.onended = () => {
-        this.effects.delete(o);
-        o.disconnect();
-        og.disconnect();
-        if (i === notes.length - 1) {
-          g.disconnect();
-          pan.disconnect();
-        }
-      };
-    });
-    g.gain.value = 1;
+    pan.pan.value = kind === "wind" ? -0.2 : kind === "water" ? 0.2 : 0;
+    source.connect(gain).connect(pan).connect(ctx.destination);
+    this.effects.add(source);
+    source.onended = () => {
+      this.effects.delete(source);
+      source.disconnect();
+      gain.disconnect();
+      pan.disconnect();
+    };
+    source.start();
   }
   stop() {
+    this.revision++;
     this.quiet();
-    this.oscs.forEach((o) => {
-      try {
-        o.stop();
-      } catch {
-        /* */
-      }
-    });
-    this.oscs = [];
-    this.tones = [];
+    try {
+      this.bed?.stop();
+    } catch {
+      /* already ended */
+    }
+    this.bed?.disconnect();
     if (this.ctx && this.ctx.state !== "closed") void this.ctx.close().catch(() => {});
     this.ctx = null;
     this.music = null;
+    this.bed = null;
+    this.filter = null;
+    this.buffers.clear();
+    this.loading.clear();
   }
 }
 

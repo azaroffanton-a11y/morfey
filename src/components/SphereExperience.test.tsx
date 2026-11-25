@@ -127,6 +127,9 @@ describe("Sphere story completion", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600);
     });
+    // Transcript/phase gaps must not cut a still-loading or playing Yandex handoff.
+    expect(mocks.stopVoice).not.toHaveBeenCalled();
+    await act(async () => mocks.onEvent?.({ type: "app.speech.handoff.completed" }));
     expect(mocks.stopVoice).toHaveBeenCalledTimes(1);
     expect(mocks.startNarration).toHaveBeenCalledWith(story);
     expect(mocks.stopVoice.mock.invocationCallOrder[0]).toBeLessThan(

@@ -10,12 +10,14 @@ type SoundscapeOptions = {
   playing: boolean;
   speechLevel: { current: number };
   audio: { current: HTMLAudioElement | null };
+  position?: { current: { elapsed: number; duration: number } };
 };
 
 export function useStorySoundscape(options: SoundscapeOptions) {
   const director = useRef<AudioDirector | null>(null);
   const level = useRef(0);
   const pulse = useRef(0);
+  const tailUntil = useRef(0);
   const cues = useMemo(() => {
     const part = options.story?.scenes[options.scene];
     return part
@@ -26,6 +28,7 @@ export function useStorySoundscape(options: SoundscapeOptions) {
   latest.current = { ...options, cues };
 
   const unlock = useCallback(() => {
+    tailUntil.current = 0;
     try {
       director.current ??= new AudioDirector();
       director.current.unlock();
@@ -36,8 +39,14 @@ export function useStorySoundscape(options: SoundscapeOptions) {
     }
   }, []);
   const stop = useCallback(() => {
+    tailUntil.current = 0;
     director.current?.stop();
     director.current = null;
+    pulse.current = 0;
+    level.current = 0;
+  }, []);
+  const finish = useCallback(() => {
+    tailUntil.current = performance.now() + 2800;
     pulse.current = 0;
     level.current = 0;
   }, []);
@@ -56,8 +65,18 @@ export function useStorySoundscape(options: SoundscapeOptions) {
       const value = latest.current;
       const engine = director.current;
       const audio = value.audio.current;
+      if (engine && now < tailUntil.current && !document.hidden) {
+        engine.duck(false, 0.35 * Math.max(0, (tailUntil.current - now) / 2800));
+        return;
+      }
+      if (tailUntil.current > 0) {
+        stop();
+        wasActive = false;
+        return;
+      }
       const active =
-        !document.hidden && (value.preparing || (value.playing && Boolean(audio && !audio.paused)));
+        !document.hidden &&
+        (value.preparing || (value.playing && Boolean(value.position || (audio && !audio.paused))));
       if (!engine || !active) {
         if (wasActive) engine?.quiet();
         wasActive = false;
@@ -75,11 +94,11 @@ export function useStorySoundscape(options: SoundscapeOptions) {
       if (!engine.music) engine.startMusic(mood);
       else if (lastMood !== mood) engine.setMood(mood);
       lastMood = mood;
-      const elapsed = audio?.currentTime ?? 0;
-      const duration = audio?.duration ?? 0;
+      const elapsed = value.position?.current.elapsed ?? audio?.currentTime ?? 0;
+      const duration = value.position?.current.duration ?? audio?.duration ?? 0;
       const ending =
         final && Number.isFinite(duration) && duration > 0
-          ? Math.min(1, Math.max(0, (duration - elapsed) / 12))
+          ? Math.max(0.35, Math.min(1, (duration - elapsed) / 12))
           : 1;
       // A quick attack / slow release protects speech and opens the bed in genuine pauses.
       if (now - lastDuck > 100) {
@@ -91,7 +110,7 @@ export function useStorySoundscape(options: SoundscapeOptions) {
         key = nextKey;
         previous = elapsed;
         fired.clear();
-      } else if (value.playing && audio && !audio.paused) {
+      } else if (value.playing && (value.position || (audio && !audio.paused))) {
         for (const cue of crossedSoundCues(value.cues, previous, elapsed, duration, final)) {
           if (fired.has(cue.id)) continue;
           fired.add(cue.id);
@@ -120,5 +139,5 @@ export function useStorySoundscape(options: SoundscapeOptions) {
     };
   }, [stop]);
 
-  return { unlock, stop, level, pulse };
+  return { unlock, stop, finish, level, pulse };
 }

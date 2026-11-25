@@ -5,16 +5,12 @@ describe("Final narration softening", () => {
   it("leaves every non-final scene at normal volume and speed", () => {
     expect(narrationEnding(99, 100, false)).toEqual({ volume: 1, rate: 1 });
   });
-  it("softens only the ending of the final scene, without silencing its words", () => {
+  it("keeps final words at 100 percent volume and unaltered pitch", () => {
     expect(narrationEnding(80, 100, true)).toEqual({ volume: 1, rate: 1 });
     const middle = narrationEnding(90, 100, true);
     const ending = narrationEnding(100, 100, true);
-    expect(middle.volume).toBeLessThan(1);
-    expect(middle.rate).toBeLessThan(1);
-    expect(ending.volume).toBeLessThan(middle.volume);
-    expect(ending.volume).toBeGreaterThan(0);
-    expect(ending.rate).toBeLessThan(middle.rate);
-    expect(ending.rate).toBeGreaterThan(0);
+    expect(middle).toEqual({ volume: 1, rate: 1 });
+    expect(ending).toEqual({ volume: 1, rate: 1 });
   });
   it("keeps short scene beginnings and unknown-duration audio unchanged", () => {
     expect(narrationEnding(0, 4, true)).toEqual({ volume: 1, rate: 1 });

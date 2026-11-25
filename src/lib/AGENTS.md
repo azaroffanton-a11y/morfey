@@ -1,4 +1,4 @@
 # Voice conversation
 - Keep topic rotation and handoff validation in browser-safe `child-conversation.ts`; only authenticated Cloud/provider transcripts supply dialogue history. Why: variety must not turn Sphere proposals into facts.
 - Generate a variable handoff inside the existing delegated tool call, with a bounded local fallback and matching client safety deadline. Why: longer warm speech must not add model latency, replay actions or overlap narration.
-- Share signature voice identity and Russian directing for Live and new narration; never regenerate existing paid recordings just to change voice. Why: improve continuity while preserving stored audio and unknown-outcome safety.
+- Use one server-side SpeechKit voice for trusted Live assistant text and new narration; retain Live recognition/delegation and suppress its audible track. Never regenerate stored audio or replay unknown speech outcomes. Why: Russian voice continuity without data loss or duplicate charges.

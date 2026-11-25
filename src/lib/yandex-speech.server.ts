@@ -1,0 +1,90 @@
+import { z } from "zod";
+
+// Credentials are resolved only in authenticated request execution, never at import time.
+export const YANDEX_SPHERE_VOICE = "filipp";
+export class SpeechKitError extends Error {
+  constructor(
+    public readonly outcome: "not_started" | "unknown",
+    public readonly status?: number,
+  ) {
+    super(
+      status === 401 || status === 403
+        ? "Яндекс не разрешил озвучку. Родителю нужно проверить ключ и доступ SpeechKit."
+        : status === 429
+          ? "Яндекс временно ограничил озвучку. Попробуйте позже."
+          : "Не удалось получить голос Яндекса. Повторная платная озвучка не запускается автоматически.",
+    );
+    this.name = "SpeechKitError";
+  }
+}
+
+const frameSchema = z.object({
+  result: z.object({ audioChunk: z.object({ data: z.string() }).optional() }).optional(),
+  error: z.unknown().optional(),
+});
+
+export function speechKitRequest(text: string, narration: boolean) {
+  return {
+    text,
+    hints: [{ voice: YANDEX_SPHERE_VOICE }, { speed: narration ? 0.94 : 1 }, { volume: -16 }],
+    outputAudioSpec: { containerAudio: { containerAudioType: "MP3" } },
+    loudnessNormalizationType: "LUFS",
+    // This is SpeechKit's documented long-text segmentation, not a retry or security bypass.
+    unsafeMode: true,
+  };
+}
+
+export async function synthesizeSphereSpeech(
+  text: string,
+  options: { narration?: boolean; signal?: AbortSignal } = {},
+): Promise<Blob> {
+  const key = process.env["YANDEX_API_KEY"];
+  const folder = process.env["YANDEX_FOLDER_ID"];
+  if (!key || !folder) throw new SpeechKitError("not_started");
+  // One scene or one conversational sentence; provider segmentation supports up to 5,000 characters.
+  if (!text.trim() || text.length > 5000) throw new SpeechKitError("not_started");
+  let response: Response;
+  try {
+    response = await fetch("https://tts.api.cloud.yandex.net/tts/v3/utteranceSynthesis", {
+      method: "POST",
+      headers: {
+        Authorization: `Api-Key ${key}`,
+        "x-folder-id": folder,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(speechKitRequest(text, options.narration === true)),
+      ...(options.signal ? { signal: options.signal } : {}),
+      redirect: "manual",
+    });
+  } catch {
+    throw new SpeechKitError("unknown");
+  }
+  if (!response.ok) {
+    // Never log provider text: it can reflect credentials or private input.
+    console.error("SpeechKit rejected synthesis", { status: response.status });
+    throw new SpeechKitError(response.status < 500 ? "not_started" : "unknown", response.status);
+  }
+  try {
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    for (const line of (await response.text()).split(/\r?\n/u)) {
+      if (!line.trim()) continue;
+      const frame = frameSchema.parse(JSON.parse(line));
+      if (frame.error) throw new SpeechKitError("unknown");
+      const encoded = frame.result?.audioChunk?.data;
+      if (encoded) chunks.push(Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0)));
+    }
+    const audio = new Blob(chunks, { type: "audio/mpeg" });
+    if (!audio.size) throw new SpeechKitError("unknown");
+    return audio;
+  } catch {
+    throw new SpeechKitError("unknown");
+  }
+}
+
+export async function speechBase64(audio: Blob) {
+  const bytes = new Uint8Array(await audio.arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192)
+    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(binary);
+}

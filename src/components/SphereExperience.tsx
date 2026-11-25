@@ -57,7 +57,6 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
   const live = useRef(true);
   const suppression = useRef(false);
   const pointer = useRef<number | null>(null);
-  const beginAfterGreeting = useRef(false);
   const completed = useRef(false);
   const playbackOutcome = useRef<"completed" | "stopped">("stopped");
   const gate = useMemo(
@@ -78,6 +77,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     onEvent: (event) => {
       if (event.type === "app.memory.error")
         setNotice(event.error?.message ?? "Разговор не сохранён.");
+      if (event.type === "app.speech.handoff.completed") finishHandoff.current();
       if (
         event.type === "app.story.requested" &&
         typeof event["requestId"] === "string" &&
@@ -85,7 +85,6 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       ) {
         pending.current = event["requestId"];
         request.current = event["requestId"];
-        beginAfterGreeting.current = false;
         waitingGreeting.current = true;
         setMode("handoff");
         void prepare.current(event["requestId"], true);
@@ -99,6 +98,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     preparing: mode === "handoff" || mode === "creating",
     playing: mode === "story" && narration.status === "playing",
     speechLevel: mode === "story" ? narration.level : voice.level,
+    position: narration.positionRef,
     audio: narration.audioRef,
   });
   const state =
@@ -145,7 +145,8 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     persistPosition(true);
     narration.stop();
     voice.stop();
-    soundscape.stop();
+    if (next === "sleep") soundscape.finish();
+    else soundscape.stop();
     setStory(null);
     setMode(next);
   };
@@ -248,15 +249,6 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     }, HANDOFF_SAFETY_MS);
     return () => clearTimeout(timer);
   }, [mode]);
-  useEffect(() => {
-    if (mode !== "handoff") return;
-    if (voice.phase === "speaking") beginAfterGreeting.current = true;
-    if (!beginAfterGreeting.current || voice.phase === "speaking") return;
-    const timer = setTimeout(() => {
-      finishHandoff.current();
-    }, 600);
-    return () => clearTimeout(timer);
-  }, [mode, voice.phase]);
   useEffect(() => {
     if (mode !== "creating" || !restored || restored.status !== "running") return;
     let cancelled = false;

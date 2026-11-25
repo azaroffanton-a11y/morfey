@@ -1,0 +1,135 @@
+// Decoded speech goes directly to the output, never through createMediaElementSource.
+// The inaudible Live track remains negotiated only for recognition/control/delegation.
+export class LiveSpeechPlayer {
+  private context: AudioContext | null = null;
+  private meter: AnalyserNode | null = null;
+  private revision = 0;
+  private chunks = new Map<number, string>();
+  private pending = new Set<number>();
+  private sources = new Set<AudioBufferSourceNode>();
+  private chain = Promise.resolve();
+  private nextTime = 0;
+  private blockedBuffers: { buffer: AudioBuffer; handoff: boolean }[] = [];
+  constructor(private emit: (event: { type: string; [key: string]: unknown }) => void) {}
+  unlock() {
+    this.context ??= new AudioContext();
+    if (!this.meter) {
+      this.meter = this.context.createAnalyser();
+      this.meter.fftSize = 256;
+      this.meter.connect(this.context.destination);
+    }
+    void this.context.resume().catch(() => this.emit({ type: "app.playback.blocked" }));
+  }
+  get busy() {
+    return this.pending.size > 0 || this.sources.size > 0 || this.blockedBuffers.length > 0;
+  }
+  get speaking() {
+    return [...this.sources].some(
+      (source) => source.context.currentTime >= (this.startTimes.get(source) ?? Infinity),
+    );
+  }
+  private startTimes = new Map<AudioBufferSourceNode, number>();
+  amplitude(samples: Uint8Array<ArrayBuffer>) {
+    if (!this.meter || !this.sources.size) return 0;
+    this.meter.getByteTimeDomainData(samples);
+    return Math.sqrt(
+      samples.reduce((sum, value) => sum + ((value - 128) / 128) ** 2, 0) / samples.length,
+    );
+  }
+  receive(event: { type: string; [key: string]: unknown }) {
+    const revision = event["revision"];
+    if (event.type === "app.speech.interrupted" && typeof revision === "number") {
+      this.interrupt(revision);
+      return;
+    }
+    const id = event["sequence"];
+    if (typeof revision !== "number" || revision < this.revision || typeof id !== "number") return;
+    if (revision > this.revision) this.interrupt(revision);
+    if (event.type === "app.speech.pending") {
+      this.pending.add(id);
+      return;
+    }
+    if (event.type !== "app.speech.chunk" || typeof event["data"] !== "string") return;
+    this.chunks.set(id, (this.chunks.get(id) ?? "") + event["data"]);
+    if (!event["final"]) return;
+    const encoded = this.chunks.get(id);
+    this.chunks.delete(id);
+    if (!encoded) return;
+    const handoff = event["handoff"] === true;
+    this.chain = this.chain.then(async () => {
+      if (revision !== this.revision) return;
+      try {
+        this.unlock();
+        const ctx = this.context;
+        if (!ctx) return;
+        const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+        const buffer = await ctx.decodeAudioData(bytes.buffer);
+        if (revision !== this.revision) return;
+        this.pending.delete(id);
+        if (ctx.state !== "running") {
+          this.blockedBuffers.push({ buffer, handoff });
+          this.emit({ type: "app.playback.blocked" });
+        } else this.schedule(buffer, handoff, revision);
+      } catch {
+        if (revision === this.revision) {
+          this.pending.delete(id);
+          this.emit({
+            type: "app.error",
+            error: { message: "Не удалось воспроизвести голос Яндекса." },
+          });
+        }
+      }
+    });
+  }
+  private schedule(buffer: AudioBuffer, handoff: boolean, revision: number) {
+    const ctx = this.context;
+    if (!ctx || !this.meter) return;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(this.meter);
+    const start = Math.max(ctx.currentTime + 0.02, this.nextTime);
+    this.nextTime = start + buffer.duration;
+    this.sources.add(source);
+    this.startTimes.set(source, start);
+    source.onended = () => {
+      this.sources.delete(source);
+      this.startTimes.delete(source);
+      source.disconnect();
+      if (revision !== this.revision) return;
+      if (handoff) this.emit({ type: "app.speech.handoff.completed" });
+    };
+    source.start(start);
+  }
+  async resume() {
+    this.unlock();
+    await this.context?.resume();
+    if (this.context?.state !== "running") return;
+    const blocked = this.blockedBuffers.splice(0);
+    blocked.forEach(({ buffer, handoff }) => this.schedule(buffer, handoff, this.revision));
+    this.emit({ type: "app.playback.resumed" });
+  }
+  interrupt(revision = this.revision + 1) {
+    this.revision = revision;
+    this.sources.forEach((source) => {
+      source.onended = null;
+      try {
+        source.stop();
+      } catch {
+        /* already ended */
+      }
+      source.disconnect();
+    });
+    this.sources.clear();
+    this.startTimes.clear();
+    this.pending.clear();
+    this.chunks.clear();
+    this.blockedBuffers = [];
+    this.nextTime = 0;
+  }
+  close() {
+    this.interrupt();
+    if (this.context) void this.context.close().catch(() => {});
+    this.context = null;
+    this.meter = null;
+  }
+}

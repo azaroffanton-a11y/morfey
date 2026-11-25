@@ -2,94 +2,175 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getNarrationSegment } from "@/lib/sphere-story.functions";
 import { buildTimeline } from "@/lib/audio-engine";
-import { narrationEnding } from "@/lib/narration-ending";
 import type { Story } from "@/lib/types";
+
+type Status = "idle" | "buffering" | "playing" | "paused" | "ended" | "error";
+type Slot = {
+  node: AudioBufferSourceNode;
+  buffer: AudioBuffer;
+  scene: number;
+  start: number;
+  offset: number;
+};
 
 export function useStoryNarration() {
   const getSegment = useServerFn(getNarrationSegment);
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const loader = useRef(getSegment);
+  loader.current = getSegment;
+  const audioRef = useRef<HTMLAudioElement>(null); // Native fallback only, never rerouted through Web Audio.
+  const positionRef = useRef({ elapsed: 0, duration: 0 });
   const level = useRef(0);
   const current = useRef<{ story: Story; scene: number } | null>(null);
   const cache = useRef(new Map<string, Promise<{ url: string }>>());
+  const decoded = useRef(new Map<string, Promise<AudioBuffer>>());
+  const context = useRef<AudioContext | null>(null);
+  const analyser = useRef<AnalyserNode | null>(null);
+  const sound = useRef<Slot | null>(null);
+  const nextSound = useRef<Slot | null>(null);
   const revision = useRef(0);
   const wantsPlay = useRef(false);
   const mounted = useRef(false);
-  const context = useRef<AudioContext | null>(null);
-  const analyser = useRef<AnalyserNode | null>(null);
-  const gain = useRef<GainNode | null>(null);
-  const frame = useRef(0);
-  const [status, setStatus] = useState<
-    "idle" | "buffering" | "playing" | "paused" | "ended" | "error"
-  >("idle");
+  const [status, setStatus] = useState<Status>("idle");
   const [scene, setScene] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
-  const loader = useRef(getSegment);
-  loader.current = getSegment;
 
   const unlock = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
+    if (typeof AudioContext === "undefined") return;
     try {
-      if (!context.current) {
+      if (!context.current || context.current.state === "closed") {
         const ctx = new AudioContext();
-        context.current = ctx;
         const meter = ctx.createAnalyser();
-        const output = ctx.createGain();
         meter.fftSize = 256;
-        ctx.createMediaElementSource(audio).connect(output);
-        output.connect(meter);
         meter.connect(ctx.destination);
+        context.current = ctx;
         analyser.current = meter;
-        gain.current = output;
       }
-      void context.current.resume().catch(() => {});
+      void context.current.resume().catch(() => setBlocked(true));
     } catch {
-      /* Narration still works without the visual audio meter. */
+      /* Use the native audio fallback when Web Audio itself is unavailable. */
     }
-  }, []);
-
-  const softenEnding = useCallback(() => {
-    const audio = audioRef.current;
-    const entry = current.current;
-    if (!audio) return;
-    const ending = narrationEnding(
-      audio.currentTime,
-      audio.duration,
-      Boolean(entry && entry.scene === entry.story.scenes.length - 1),
-    );
-    // Web Audio gain works on mobile browsers that ignore HTML audio.volume.
-    if (gain.current && context.current) {
-      gain.current.gain.setTargetAtTime(ending.volume, context.current.currentTime, 0.12);
-    } else audio.volume = ending.volume;
-    audio.preservesPitch = true;
-    audio.playbackRate = ending.rate;
   }, []);
 
   function segment(story: Story, index: number) {
     const key = `${story.id}:${index}`;
-    const cached = cache.current.get(key);
-    if (cached) return cached;
+    const existing = cache.current.get(key);
+    if (existing) return existing;
     const pending = loader.current({ data: { storyId: story.id, scene: index } });
-    cache.current.set(key, pending);
+    cache.current.set(key, pending); // Failed or unknown paid outcomes are not replayed.
     return pending;
+  }
+  function buffer(story: Story, index: number) {
+    const key = `${story.id}:${index}`;
+    const existing = decoded.current.get(key);
+    if (existing) return existing;
+    const ctx = context.current;
+    if (!ctx) return Promise.reject(new Error("Звук не готов."));
+    const pending = segment(story, index).then(async ({ url }) => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Не удалось загрузить сохранённый голос.");
+      const data = await ctx.decodeAudioData(await response.arrayBuffer());
+      if (!data.duration) throw new Error("Пустая запись голоса.");
+      return data;
+    });
+    decoded.current.set(key, pending);
+    return pending;
+  }
+  function silence() {
+    for (const slot of [sound.current, nextSound.current]) {
+      if (!slot) continue;
+      slot.node.onended = null;
+      try {
+        slot.node.stop();
+      } catch {
+        /* already stopped */
+      }
+      slot.node.disconnect();
+    }
+    sound.current = nextSound.current = null;
+    audioRef.current?.pause();
+    level.current = 0;
   }
   const open = useRef<
     (story: Story, index: number, offset: number, play: boolean) => Promise<void>
   >(async () => {});
+  const lookahead = useRef<(story: Story, slot: Slot, version: number) => void>(() => {});
+  function createSlot(
+    story: Story,
+    index: number,
+    data: AudioBuffer,
+    start: number,
+    offset: number,
+    version: number,
+  ): Slot | null {
+    const ctx = context.current;
+    const meter = analyser.current;
+    if (!ctx || !meter) return null;
+    const node = ctx.createBufferSource();
+    node.buffer = data;
+    node.connect(meter); // Full-level direct output. No MediaElementSource and no final-word attenuation.
+    const slot = { node, buffer: data, scene: index, start, offset };
+    node.onended = () => {
+      node.disconnect();
+      if (
+        !mounted.current ||
+        revision.current !== version ||
+        !wantsPlay.current ||
+        sound.current !== slot
+      )
+        return;
+      const next = nextSound.current;
+      if (next) {
+        sound.current = next;
+        nextSound.current = null;
+        current.current = { story, scene: next.scene };
+        positionRef.current = { elapsed: 0, duration: next.buffer.duration };
+        setScene(next.scene);
+        setElapsed(0);
+        setDuration(next.buffer.duration);
+        lookahead.current(story, next, version);
+      } else if (story.scenes[index + 1]) void open.current(story, index + 1, 0, true);
+      else {
+        sound.current = null;
+        wantsPlay.current = false;
+        positionRef.current.elapsed = data.duration;
+        setElapsed(data.duration);
+        setStatus("ended");
+        level.current = 0;
+      }
+    };
+    node.start(start, offset);
+    return slot;
+  }
+  lookahead.current = (story, slot, version) => {
+    if (!story.scenes[slot.scene + 1]) return;
+    // Load AND decode the next scene now; schedule it on the same audio clock.
+    void buffer(story, slot.scene + 1)
+      .then((data) => {
+        if (
+          !mounted.current ||
+          revision.current !== version ||
+          !wantsPlay.current ||
+          sound.current !== slot
+        )
+          return;
+        const ctx = context.current;
+        if (!ctx) return;
+        const start = slot.start + slot.buffer.duration - slot.offset;
+        if (start <= ctx.currentTime) return;
+        nextSound.current = createSlot(story, slot.scene + 1, data, start, 0, version);
+      })
+      .catch(() => {}); // Current narration continues; surface a failed next scene only when reached.
+  };
   open.current = async (story, index, offset, play) => {
-    const audio = audioRef.current;
-    if (!audio || !story.scenes[index]) return;
+    if (!story.scenes[index]) return;
     const version = ++revision.current;
+    silence();
     current.current = { story, scene: index };
     wantsPlay.current = play;
-    audio.pause();
-    audio.volume = 1;
-    audio.playbackRate = 1;
-    if (gain.current && context.current)
-      gain.current.gain.setValueAtTime(1, context.current.currentTime);
+    positionRef.current = { elapsed: offset, duration: 0 };
     setScene(index);
     setElapsed(offset);
     setDuration(0);
@@ -97,37 +178,68 @@ export function useStoryNarration() {
     setBlocked(false);
     setStatus("buffering");
     try {
-      const result = await segment(story, index);
-      if (!mounted.current || version !== revision.current) return;
-      audio.src = result.url;
-      audio.load();
-      if (offset > 0) {
-        const seek = () => {
-          if (version === revision.current)
-            audio.currentTime = Math.min(offset, Math.max(0, audio.duration - 0.1));
-        };
-        audio.addEventListener("loadedmetadata", seek, { once: true });
-      }
-      if (wantsPlay.current) {
-        try {
-          await audio.play();
-        } catch {
-          if (version !== revision.current) return;
+      const ctx = context.current;
+      if (ctx) {
+        const data = await buffer(story, index);
+        if (!mounted.current || version !== revision.current) return;
+        positionRef.current.duration = data.duration;
+        setDuration(data.duration);
+        if (!wantsPlay.current) {
+          setStatus("paused");
+          return;
+        }
+        await ctx.resume();
+        if (!mounted.current || version !== revision.current) return;
+        if (ctx.state !== "running") {
           wantsPlay.current = false;
           setBlocked(true);
           setStatus("paused");
+          return;
         }
-      } else setStatus("paused");
+        const bounded = Math.min(offset, Math.max(0, data.duration - 0.01));
+        const slot = createSlot(story, index, data, ctx.currentTime + 0.015, bounded, version);
+        if (!slot) throw new Error("Звук не готов.");
+        sound.current = slot;
+        setStatus("playing");
+        lookahead.current(story, slot, version);
+      } else {
+        const audio = audioRef.current;
+        if (!audio) return;
+        const { url } = await segment(story, index);
+        if (!mounted.current || version !== revision.current) return;
+        audio.volume = 1;
+        audio.playbackRate = 1;
+        audio.preservesPitch = true;
+        audio.src = url;
+        audio.load();
+        if (offset > 0)
+          audio.addEventListener(
+            "loadedmetadata",
+            () => {
+              if (revision.current === version)
+                audio.currentTime = Math.min(offset, Math.max(0, audio.duration - 0.01));
+            },
+            { once: true },
+          );
+        if (wantsPlay.current) {
+          try {
+            await audio.play();
+          } catch {
+            if (revision.current === version) {
+              wantsPlay.current = false;
+              setBlocked(true);
+              setStatus("paused");
+            }
+          }
+        } else setStatus("paused");
+      }
     } catch (problem) {
       if (!mounted.current || version !== revision.current) return;
       wantsPlay.current = false;
-      setError(
-        problem instanceof Error ? problem.message : "Голос не готов. Сказка сохранена в архиве.",
-      );
+      setError(problem instanceof Error ? problem.message : "Голос не готов. Сказка сохранена.");
       setStatus("error");
     }
   };
-
   const start = useCallback(
     (story: Story, index = 0, offset = 0, play = true) => {
       unlock();
@@ -138,47 +250,40 @@ export function useStoryNarration() {
   const stop = useCallback(() => {
     revision.current++;
     wantsPlay.current = false;
-    audioRef.current?.pause();
-    if (audioRef.current) {
-      audioRef.current.removeAttribute("src");
-      audioRef.current.load();
-    }
+    silence();
     current.current = null;
-    if (audioRef.current) {
-      audioRef.current.volume = 1;
-      audioRef.current.playbackRate = 1;
+    const audio = audioRef.current;
+    if (audio) {
+      audio.removeAttribute("src");
+      audio.load();
+      audio.volume = 1;
+      audio.playbackRate = 1;
     }
-    if (gain.current && context.current) {
-      gain.current.gain.cancelScheduledValues(context.current.currentTime);
-      gain.current.gain.setValueAtTime(1, context.current.currentTime);
-    }
-    level.current = 0;
+    positionRef.current = { elapsed: 0, duration: 0 };
     setStatus("idle");
     setError(null);
     setBlocked(false);
   }, []);
   const toggle = useCallback(() => {
-    const audio = audioRef.current;
     const entry = current.current;
-    if (!audio || !entry) return;
+    if (!entry) return;
     if (wantsPlay.current) {
+      const slot = sound.current;
+      if (slot && context.current)
+        positionRef.current.elapsed = Math.min(
+          slot.buffer.duration,
+          slot.offset + Math.max(0, context.current.currentTime - slot.start),
+        );
+      else if (audioRef.current) positionRef.current.elapsed = audioRef.current.currentTime;
+      revision.current++;
       wantsPlay.current = false;
-      audio.pause();
+      silence();
+      setElapsed(positionRef.current.elapsed);
       setStatus("paused");
-      return;
+    } else {
+      unlock();
+      void open.current(entry.story, entry.scene, positionRef.current.elapsed, true);
     }
-    unlock();
-    setBlocked(false);
-    wantsPlay.current = true;
-    if (!audio.src || audio.ended) {
-      void open.current(entry.story, entry.scene, 0, true);
-      return;
-    }
-    void audio.play().catch(() => {
-      wantsPlay.current = false;
-      setBlocked(true);
-      setStatus("paused");
-    });
   }, [unlock]);
   const seek = useCallback((time: number) => {
     const entry = current.current;
@@ -190,52 +295,59 @@ export function useStoryNarration() {
     const beginning = segments.find((part) => part.scene === target.scene)?.start ?? 0;
     void open.current(entry.story, target.scene, bounded - beginning, wantsPlay.current);
   }, []);
-
   useEffect(() => {
     mounted.current = true;
-    const audio = audioRef.current;
-    if (!audio) return;
+    let frame = 0;
+    let lastUpdate = 0;
     const bytes = new Uint8Array(256);
-    const measure = () => {
-      if (!audio.paused) softenEnding();
-      const meter = analyser.current;
-      if (meter && !audio.paused) {
-        meter.getByteTimeDomainData(bytes);
+    const measure = (now: number) => {
+      const slot = sound.current;
+      const ctx = context.current;
+      if (slot && ctx && wantsPlay.current) {
+        positionRef.current = {
+          elapsed: Math.min(
+            slot.buffer.duration,
+            slot.offset + Math.max(0, ctx.currentTime - slot.start),
+          ),
+          duration: slot.buffer.duration,
+        };
+        analyser.current?.getByteTimeDomainData(bytes);
         level.current = Math.min(
           1,
-          Math.sqrt(
-            bytes.reduce((sum, value) => sum + ((value - 128) / 128) ** 2, 0) / bytes.length,
-          ) * 5,
+          Math.sqrt(bytes.reduce((sum, v) => sum + ((v - 128) / 128) ** 2, 0) / bytes.length) * 5,
         );
-      } else level.current = 0;
-      frame.current = requestAnimationFrame(measure);
+        if (now - lastUpdate > 200) {
+          setElapsed(positionRef.current.elapsed);
+          lastUpdate = now;
+        }
+      }
+      frame = requestAnimationFrame(measure);
     };
-    measure();
+    frame = requestAnimationFrame(measure);
+    const audio = audioRef.current;
     const playing = () => {
       if (!wantsPlay.current) {
-        audio.pause();
+        audio?.pause();
         return;
       }
       setStatus("playing");
       setBlocked(false);
-      softenEnding();
       const entry = current.current;
-      if (entry && entry.story.scenes[entry.scene + 1]) {
-        // One-scene lookahead; early Stop never starts the remaining scenes.
+      if (entry?.story.scenes[entry.scene + 1])
         void segment(entry.story, entry.scene + 1).catch(() => {});
-      }
     };
     const time = () => {
-      softenEnding();
+      if (!audio || context.current) return;
+      positionRef.current = {
+        elapsed: audio.currentTime,
+        duration: Number.isFinite(audio.duration) ? audio.duration : 0,
+      };
       setElapsed(audio.currentTime);
-      if (Number.isFinite(audio.duration)) setDuration(audio.duration);
-    };
-    const waiting = () => {
-      if (wantsPlay.current) setStatus("buffering");
+      setDuration(positionRef.current.duration);
     };
     const ended = () => {
       const entry = current.current;
-      if (!entry || !wantsPlay.current) return;
+      if (!entry || !wantsPlay.current || context.current) return;
       if (entry.story.scenes[entry.scene + 1])
         void open.current(entry.story, entry.scene + 1, 0, true);
       else {
@@ -244,41 +356,50 @@ export function useStoryNarration() {
         level.current = 0;
       }
     };
-    const failed = () => {
-      if (!current.current || !audio.getAttribute("src")) return;
-      wantsPlay.current = false;
-      setError("Звук прервался. Сказка сохранена; её можно продолжить в архиве.");
-      setStatus("error");
+    const waiting = () => {
+      if (wantsPlay.current && !context.current) setStatus("buffering");
     };
-    audio.addEventListener("playing", playing);
-    audio.addEventListener("timeupdate", time);
-    audio.addEventListener("loadedmetadata", time);
-    audio.addEventListener("waiting", waiting);
-    audio.addEventListener("ended", ended);
-    audio.addEventListener("error", failed);
+    const failed = () => {
+      if (current.current && audio?.getAttribute("src") && !context.current) {
+        wantsPlay.current = false;
+        setError("Звук прервался. Текст сказки сохранён.");
+        setStatus("error");
+      }
+    };
+    const listeners = {
+      playing,
+      timeupdate: time,
+      loadedmetadata: time,
+      waiting,
+      ended,
+      error: failed,
+    };
+    Object.entries(listeners).forEach(([event, handler]) =>
+      audio?.addEventListener(event, handler),
+    );
     const hide = () => {
+      revision.current++;
       wantsPlay.current = false;
-      audio.pause();
+      silence();
     };
     window.addEventListener("pagehide", hide);
     return () => {
       mounted.current = false;
-      revision.current++;
-      wantsPlay.current = false;
-      audio.pause();
-      cancelAnimationFrame(frame.current);
-      audio.removeEventListener("playing", playing);
-      audio.removeEventListener("timeupdate", time);
-      audio.removeEventListener("loadedmetadata", time);
-      audio.removeEventListener("waiting", waiting);
-      audio.removeEventListener("ended", ended);
-      audio.removeEventListener("error", failed);
+      hide();
+      cancelAnimationFrame(frame);
+      Object.entries(listeners).forEach(([event, handler]) =>
+        audio?.removeEventListener(event, handler),
+      );
       window.removeEventListener("pagehide", hide);
       if (context.current) void context.current.close().catch(() => {});
+      context.current = null;
+      analyser.current = null;
+      decoded.current.clear();
     };
-  }, [softenEnding]);
+  }, []);
   return {
     audioRef,
+    positionRef,
     level,
     status,
     scene,

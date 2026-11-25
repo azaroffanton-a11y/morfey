@@ -7,6 +7,7 @@ import { latestCallerRequest, storyConfirmation, SPHERE_VOICE } from "./sphere-s
 import { appendVoiceLine, type VoiceLine } from "./journal";
 import { z } from "zod";
 import { conversationDirection, SPHERE_OPENING, storyHandoff } from "./child-conversation";
+import { createLiveSpeechQueue } from "./live-speech.server";
 
 import {
   connectLive,
@@ -277,6 +278,7 @@ export function bindLiveConnection(
   let storyHandedOff = false;
   let greetingCommand: { id: string; type: "instructions" | "commentary" } | undefined;
   let greetingTimer: ReturnType<typeof setTimeout> | undefined;
+  const speech = createLiveSpeechQueue(emit, (work) => execution.waitUntil(work));
   const startTimer = setTimeout(() => {
     emit({ type: "app.error", error: { message: "Voice startup message timed out" } });
     stop();
@@ -378,6 +380,7 @@ export function bindLiveConnection(
   }
 
   function discardPendingWork() {
+    speech.close();
     pendingDelegations.length = 0;
     completedDelegation = undefined;
     clearTimeout(restartTimer);
@@ -445,6 +448,7 @@ export function bindLiveConnection(
     if (!gateway) return stop();
     try {
       if (requestedStory && !storyHandedOff) {
+        speech.handoff(answer);
         sendGateway({
           type: "session.instructions.append",
           event_id: crypto.randomUUID(),
@@ -652,6 +656,7 @@ export function bindLiveConnection(
         );
         if (listeningSound || closing) return;
         if (role === "user") {
+          speech.interrupt();
           revision++;
           const offset = completedDelegation?.event.offset_ms;
           // Live has no transcript watermark; completed handoffs can receive late context.
@@ -675,7 +680,7 @@ export function bindLiveConnection(
               delegation_id: pendingDelegations[0]?.event.delegation?.id,
             });
           }
-        }
+        } else if (!requestedStory) speech.append(event.delta);
         scheduleDelegation();
       } else if (event.type === "session.delegation.created") {
         const id = event.delegation?.id;
