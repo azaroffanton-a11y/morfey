@@ -2,6 +2,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Story } from "@/lib/types";
 import { useStoryNarration } from "./use-story-narration";
+import { AudioBusMock } from "@/test/audio-bus-mock";
 
 const { getSegment } = vi.hoisted(() => ({
   getSegment: vi.fn(async ({ data }: { data: { scene: number } }) => ({
@@ -28,7 +29,7 @@ describe("decoded narration clock", () => {
           })
         : { url: `https://test.invalid/${data.scene}.mp3` },
     );
-    class Context {
+    class Context extends AudioBusMock {
       state = "running";
       currentTime = 0;
       destination = {};
@@ -36,7 +37,7 @@ describe("decoded narration clock", () => {
       close = vi.fn(async () => {});
       decodeAudioData = vi.fn(async () => ({ duration: 10 }));
       createAnalyser() {
-        return { connect: vi.fn(), getByteTimeDomainData: vi.fn() };
+        return { connect: vi.fn(), disconnect: vi.fn(), getByteTimeDomainData: vi.fn() };
       }
       createBufferSource() {
         return {
@@ -76,7 +77,7 @@ describe("decoded narration clock", () => {
       onended: (() => void) | null;
     }[] = [];
     const decode = vi.fn(async () => ({ duration: 10 }));
-    class Context {
+    class Context extends AudioBusMock {
       state = "running";
       currentTime = 0;
       destination = {};
@@ -84,7 +85,12 @@ describe("decoded narration clock", () => {
       close = vi.fn(async () => {});
       decodeAudioData = decode;
       createAnalyser() {
-        return { fftSize: 256, connect: vi.fn(), getByteTimeDomainData: vi.fn() };
+        return {
+          fftSize: 256,
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+          getByteTimeDomainData: vi.fn(),
+        };
       }
       createBufferSource() {
         const node = {

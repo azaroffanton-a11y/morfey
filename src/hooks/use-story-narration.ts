@@ -5,6 +5,7 @@ import { buildTimeline } from "@/lib/audio-engine";
 import type { Story } from "@/lib/types";
 import { narrationPlaybackBuffer } from "@/lib/speech-playback";
 import { prefetchNarrationScenes } from "@/lib/narration-prefetch";
+import { acquireAudio, type AudioLease } from "@/lib/shared-audio";
 
 type Status = "idle" | "buffering" | "playing" | "paused" | "ended" | "error";
 type Slot = {
@@ -30,6 +31,7 @@ export function useStoryNarration() {
   const preparationRevision = useRef(0);
   const preparationStory = useRef<string | null>(null);
   const context = useRef<AudioContext | null>(null);
+  const audioLease = useRef<AudioLease | null>(null);
   const analyser = useRef<AnalyserNode | null>(null);
   const sound = useRef<Slot | null>(null);
   const nextSound = useRef<Slot | null>(null);
@@ -47,10 +49,11 @@ export function useStoryNarration() {
     if (typeof AudioContext === "undefined") return;
     try {
       if (!context.current || context.current.state === "closed") {
-        const ctx = new AudioContext();
+        audioLease.current ??= acquireAudio();
+        const ctx = audioLease.current.context;
         const meter = ctx.createAnalyser();
         meter.fftSize = 256;
-        meter.connect(ctx.destination);
+        meter.connect(audioLease.current.speech);
         context.current = ctx;
         analyser.current = meter;
       }
@@ -150,7 +153,7 @@ export function useStoryNarration() {
     if (!ctx || !meter) return null;
     const node = ctx.createBufferSource();
     node.buffer = data;
-    node.connect(meter); // Full-level direct output. No MediaElementSource and no final-word attenuation.
+    node.connect(meter); // Common speech bus, with no scene/final-word attenuation.
     const slot = { node, buffer: data, scene: index, start, offset };
     node.onended = () => {
       node.disconnect();
@@ -442,7 +445,9 @@ export function useStoryNarration() {
         audio?.removeEventListener(event, handler),
       );
       window.removeEventListener("pagehide", hide);
-      if (context.current) void context.current.close().catch(() => {});
+      analyser.current?.disconnect();
+      audioLease.current?.release();
+      audioLease.current = null;
       context.current = null;
       analyser.current = null;
       decoded.current.clear();

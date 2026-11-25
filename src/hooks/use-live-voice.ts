@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LiveSpeechPlayer } from "@/lib/live-speech-player";
+import { acquireAudio, beginAudioCapture, type AudioLease } from "@/lib/shared-audio";
 
 export type LiveEvent = {
   type: string;
@@ -165,6 +166,9 @@ function createLiveVoice(options: LiveOptions) {
   let finalized = false;
   let muted = false;
   let analysis: AudioContext | undefined;
+  let analysisLease: AudioLease | undefined;
+  let micSource: MediaStreamAudioSourceNode | undefined;
+  let releaseCapture: (() => void) | undefined;
   let micAnalyser: AnalyserNode | undefined;
   const speech = new LiveSpeechPlayer((event) => options.onEvent(event));
   let animation = 0;
@@ -215,7 +219,10 @@ function createLiveVoice(options: LiveOptions) {
   function stopAudio() {
     speech.close();
     cancelAnimationFrame(animation);
-    if (analysis && analysis.state !== "closed") void analysis.close().catch(() => {});
+    micSource?.disconnect();
+    micAnalyser?.disconnect();
+    analysisLease?.release();
+    analysisLease = undefined;
     microphone?.getTracks().forEach((track) => track.stop());
     // Release the negotiated receive/call route now, not after the 15-second final drain.
     // The control socket remains open to receive final usage; no new media is sent.
@@ -225,6 +232,9 @@ function createLiveVoice(options: LiveOptions) {
       options.audio.pause();
       options.audio.srcObject = null;
     }
+    playback?.getTracks().forEach((track) => track.stop());
+    releaseCapture?.();
+    releaseCapture = undefined;
   }
 
   function release() {
@@ -378,11 +388,13 @@ function createLiveVoice(options: LiveOptions) {
         () => ({ value: null }),
       );
       try {
-        analysis = new AudioContext();
-        void analysis.resume();
+        analysisLease = acquireAudio();
+        analysis = analysisLease.context;
+        void analysis.resume().catch(() => {});
       } catch {
         /* Voice still works without visual analysis. */
       }
+      releaseCapture = beginAudioCapture();
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true },
       });
@@ -394,7 +406,8 @@ function createLiveVoice(options: LiveOptions) {
       if (analysis && analysis.state !== "closed") {
         micAnalyser = analysis.createAnalyser();
         micAnalyser.fftSize = 256;
-        analysis.createMediaStreamSource(stream).connect(micAnalyser);
+        micSource = analysis.createMediaStreamSource(stream);
+        micSource.connect(micAnalyser);
         animation = requestAnimationFrame(measure);
       }
       const connection = new RTCPeerConnection();

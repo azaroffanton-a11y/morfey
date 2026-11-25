@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LiveSpeechPlayer } from "./live-speech-player";
+import { AudioBusMock } from "@/test/audio-bus-mock";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -12,7 +13,7 @@ describe("Yandex dialogue playback", () => {
       stop: ReturnType<typeof vi.fn>;
       onended: (() => void) | null;
     }[] = [];
-    class Context {
+    class Context extends AudioBusMock {
       state = "running";
       currentTime = 0;
       destination = {};
@@ -20,7 +21,12 @@ describe("Yandex dialogue playback", () => {
       close = async () => {};
       decodeAudioData = async () => ({ duration: 4 });
       createAnalyser() {
-        return { fftSize: 256, connect: vi.fn(), getByteTimeDomainData: vi.fn() };
+        return {
+          fftSize: 256,
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+          getByteTimeDomainData: vi.fn(),
+        };
       }
       createBufferSource() {
         const node = {

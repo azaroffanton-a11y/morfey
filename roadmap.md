@@ -1,3 +1,9 @@
+# Unified dialogue and story audio — approved
+- [x] Share one gesture-unlocked clock and speech bus across conversation, microphone metering, thinking and narration; keep ambience on a separate bus and clean up only owned sources/leases. The unmounted legacy greeting hook is unchanged.
+- [x] Retain common decoded speech normalization, add gentle shared peak compression, stop microphone/peer tracks before requesting playback mode where supported and resume the retained clock; never force phone volume or claim the hardware cause is proven.
+- [x] All 218 tests pass; changed-code lint has zero errors and four existing narration-hook warnings; preview build OK. Authenticated mobile journal and Sphere reload without errors/overflow. Real previously recorded Yandex dialogue, one thinking cue and a 30-second adventure sample finish through one 44.1kHz context; stopping dialogue/thinking/ambience does not close narration, and the last release closes once. This is a saved-sample transition probe, not a full live microphone call or a complete story; no paid regeneration or account writes.
+- [ ] Family-phone loudness, speaker route and perceived timbre acceptance require the family's device.
+
 # Whole-phrase Alexander delivery — approved
 - [x] Remove unfinished timeout speech, coalesce complete sentences over 220ms and prefetch at most two ordered synthesis requests; preserve interruption and unknown-outcome protection. A provider tail without closing punctuation remains unsaid rather than being guessed from silence.
 - [x] Direct new speech with bounded 250/320/450ms sentence pauses and 600/750ms paragraph pauses, conservative ё and stress hints, and connected conversational wording. Alexander/good remains the only voice: dialogue 0.99, adventure 0.93, final two scenes 0.88. No deletion/repunctuation of author attribution and no guessing все/замок/стоит/воды; saved prose/audio and prerecorded thinking clips unchanged.

@@ -23,6 +23,7 @@ import sparkleAsset from "@/assets/sphere-sparkle.asset.json";
 import owlAsset from "@/assets/sphere-owl.asset.json";
 import knockAsset from "@/assets/sphere-knock.asset.json";
 import type { StorySound } from "./story-sounds";
+import { acquireAudio, type AudioLease } from "./shared-audio";
 
 export const WORDS_PER_SEC = 2.3;
 
@@ -69,6 +70,7 @@ const SOUND_ASSETS: Record<StorySound, string> = {
 
 export class AudioDirector {
   ctx: AudioContext | null = null;
+  private audio: AudioLease | null = null;
   music: GainNode | null = null;
   private bed: AudioBufferSourceNode | null = null;
   private filter: BiquadFilterNode | null = null;
@@ -94,7 +96,8 @@ export class AudioDirector {
   }
   // Called in the user's touch gesture, before async voice work.
   unlock() {
-    this.ctx ??= new AudioContext();
+    this.audio ??= acquireAudio();
+    this.ctx = this.audio.context;
     if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => {});
     for (const url of [bedAsset.url, ...Object.values(SOUND_ASSETS)])
       void this.load(url).catch(() => {});
@@ -131,7 +134,8 @@ export class AudioDirector {
     const revision = this.revision;
     const master = ctx.createGain();
     master.gain.value = 0;
-    master.connect(ctx.destination);
+    if (!this.audio) return;
+    master.connect(this.audio.ambience);
     this.music = master;
     void this.load(bedAsset.url)
       .then((buffer) => {
@@ -177,7 +181,8 @@ export class AudioDirector {
     gain.gain.value = kind === "chime" || kind === "bell" || kind === "sparkle" ? 0.16 : 0.22;
     const pan = ctx.createStereoPanner();
     pan.pan.value = kind === "wind" ? -0.2 : kind === "water" ? 0.2 : 0;
-    source.connect(gain).connect(pan).connect(ctx.destination);
+    if (!this.audio) return;
+    source.connect(gain).connect(pan).connect(this.audio.ambience);
     this.effects.add(source);
     source.onended = () => {
       this.effects.delete(source);
@@ -196,7 +201,11 @@ export class AudioDirector {
       /* already ended */
     }
     this.bed?.disconnect();
-    if (this.ctx && this.ctx.state !== "closed") void this.ctx.close().catch(() => {});
+    this.music?.disconnect();
+    this.filter?.disconnect();
+    this.speechNotch?.disconnect();
+    this.audio?.release();
+    this.audio = null;
     this.ctx = null;
     this.music = null;
     this.bed = null;

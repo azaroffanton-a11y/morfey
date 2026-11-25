@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThinkingSpeechPlayer, thinkingCueOrder } from "./thinking-speech";
+import { AudioBusMock } from "@/test/audio-bus-mock";
 
 const nodes: {
   start: ReturnType<typeof vi.fn>;
@@ -9,14 +10,14 @@ const nodes: {
 beforeEach(() => {
   vi.useFakeTimers();
   nodes.length = 0;
-  class Context {
+  class Context extends AudioBusMock {
     state = "running";
     destination = {};
     resume = vi.fn(async () => {});
     close = vi.fn(async () => {});
     decodeAudioData = vi.fn(async () => ({ duration: 4 }));
     createAnalyser() {
-      return { connect: vi.fn(), getByteTimeDomainData: vi.fn() };
+      return { connect: vi.fn(), disconnect: vi.fn(), getByteTimeDomainData: vi.fn() };
     }
     createBufferSource() {
       const node = {

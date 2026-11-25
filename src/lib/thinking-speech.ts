@@ -1,4 +1,5 @@
 import { normalizeSpeechBuffer } from "./speech-playback";
+import { acquireAudio, type AudioLease } from "./shared-audio";
 import cue0 from "@/assets/sphere-thinking-0.asset.json";
 import cue1 from "@/assets/sphere-thinking-1.asset.json";
 import cue2 from "@/assets/sphere-thinking-2.asset.json";
@@ -16,6 +17,7 @@ export function thinkingCueOrder(seed: string) {
 export class ThinkingSpeechPlayer {
   readonly level = { current: 0 };
   private ctx: AudioContext | null = null;
+  private audio: AudioLease | null = null;
   private meter: AnalyserNode | null = null;
   private recordings = new Map<number, Promise<AudioBuffer>>();
   private source: AudioBufferSourceNode | null = null;
@@ -27,11 +29,12 @@ export class ThinkingSpeechPlayer {
   unlock() {
     if (typeof AudioContext === "undefined") return;
     try {
-      this.ctx ??= new AudioContext();
+      this.audio ??= acquireAudio();
+      this.ctx = this.audio.context;
       if (!this.meter) {
         this.meter = this.ctx.createAnalyser();
         this.meter.fftSize = 256;
-        this.meter.connect(this.ctx.destination);
+        this.meter.connect(this.audio.speech);
       }
       void this.ctx.resume().catch(() => {});
       urls.forEach((_, index) => void this.load(index).catch(() => {}));
@@ -138,7 +141,9 @@ export class ThinkingSpeechPlayer {
   }
   close() {
     this.stop();
-    if (this.ctx) void this.ctx.close().catch(() => {});
+    this.meter?.disconnect();
+    this.audio?.release();
+    this.audio = null;
     this.ctx = null;
     this.meter = null;
     this.recordings.clear();

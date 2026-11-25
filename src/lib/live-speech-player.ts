@@ -1,9 +1,11 @@
-// Decoded speech goes directly to the output, never through createMediaElementSource.
+// Decoded speech uses the common speech bus, never createMediaElementSource.
 // The inaudible Live track remains negotiated only for recognition/control/delegation.
 import { normalizeSpeechBuffer } from "./speech-playback";
+import { acquireAudio, type AudioLease } from "./shared-audio";
 
 export class LiveSpeechPlayer {
   private context: AudioContext | null = null;
+  private audio: AudioLease | null = null;
   private meter: AnalyserNode | null = null;
   private revision = 0;
   private chunks = new Map<number, string>();
@@ -14,11 +16,12 @@ export class LiveSpeechPlayer {
   private blockedBuffers: { buffer: AudioBuffer; handoff: boolean }[] = [];
   constructor(private emit: (event: { type: string; [key: string]: unknown }) => void) {}
   unlock() {
-    this.context ??= new AudioContext();
+    this.audio ??= acquireAudio();
+    this.context = this.audio.context;
     if (!this.meter) {
       this.meter = this.context.createAnalyser();
       this.meter.fftSize = 256;
-      this.meter.connect(this.context.destination);
+      this.meter.connect(this.audio.speech);
     }
     void this.context.resume().catch(() => this.emit({ type: "app.playback.blocked" }));
   }
@@ -137,7 +140,9 @@ export class LiveSpeechPlayer {
   }
   close() {
     this.interrupt();
-    if (this.context) void this.context.close().catch(() => {});
+    this.meter?.disconnect();
+    this.audio?.release();
+    this.audio = null;
     this.context = null;
     this.meter = null;
   }
