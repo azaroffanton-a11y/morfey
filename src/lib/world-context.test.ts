@@ -19,6 +19,90 @@ const standalone: GeneratedStory = {
   openThread: "",
 };
 describe("Cloud world rules", () => {
+  it("does not promote sea interests or a fictional flashlight into household facts", () => {
+    const world = createSeed();
+    world.child = {
+      name: "Лёва",
+      age: 8,
+      character: "",
+      hobbies: "Морские глубины",
+      favorites: "",
+    };
+    world.knowledge = [];
+    world.artifacts = [
+      {
+        id: "shadow-light",
+        name: "Фонарик для разговора с тенью",
+        description: "Сказочный фонарик смотрителя",
+        icon: "star",
+        foundInStoryId: "lighthouse",
+        usedInStoryIds: [],
+      },
+    ];
+    const context = storyWritingContext(world);
+    expect(context.reality.facts.map((tag) => tag.text)).toEqual(["Лёва", "8 лет"]);
+    expect(context.reality.interests.map((tag) => tag.text)).toEqual(["Морские глубины"]);
+    expect(context.archive.artifacts.map((entry) => entry.name)).toEqual([
+      "Фонарик для разговора с тенью",
+    ]);
+  });
+  it("keeps dog absence and scooter ownership exact despite a fictional story request", () => {
+    const world = createSeed();
+    world.child = { name: "Лёва", age: 8, character: "", hobbies: "", favorites: "" };
+    world.knowledge = [
+      {
+        key: "no-dog",
+        category: "fact",
+        text: "У нас нет собаки.",
+        source: "parent",
+        deleted: false,
+      },
+      {
+        key: "scooter",
+        category: "fact",
+        text: "У меня самокат.",
+        source: "voice",
+        deleted: false,
+      },
+    ];
+    const brief = prepareStoryBrief(
+      [{ role: "user", text: "Расскажи сказку про волшебную собаку и велосипед." }],
+      "",
+      [],
+      "fiction-not-ownership",
+    );
+    const context = storyWritingContext(world, brief);
+    expect(context.reality.facts.map((tag) => tag.text)).toEqual([
+      "Лёва",
+      "8 лет",
+      "У нас нет собаки.",
+      "У меня самокат.",
+    ]);
+    expect(context.currentStory).toEqual(brief);
+  });
+  it("does not restore a deleted household habit from the original profile", () => {
+    const world = createSeed();
+    world.child = {
+      name: "Лёва",
+      age: 8,
+      character: "",
+      hobbies: "",
+      favorites: "",
+      habits: "Ждёт маму у окна",
+    };
+    world.knowledge = [
+      {
+        key: "child:habits:0",
+        category: "fact",
+        text: "Ждёт маму у окна",
+        source: "parent",
+        deleted: true,
+      },
+    ];
+    const context = storyWritingContext(world);
+    expect(context.reality.facts.map((tag) => tag.text)).toEqual(["Лёва", "8 лет"]);
+    expect(context.reality.removed.map((tag) => tag.text)).toEqual(["Ждёт маму у окна"]);
+  });
   it("keeps recent friends in the full archive without automatically suggesting another return", () => {
     const world = createSeed();
     const friend = world.characters[0];

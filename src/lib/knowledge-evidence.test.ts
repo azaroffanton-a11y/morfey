@@ -2,6 +2,29 @@ import { describe, expect, it } from "vitest";
 import { callerEvidence, groundedKnowledgeTag } from "./knowledge-evidence";
 
 describe("real-life evidence rather than invented biography", () => {
+  it("rejects an invented personal flashlight when the child only mentions the sea", () => {
+    expect(
+      groundedKnowledgeTag(
+        {
+          category: "fact",
+          text: "Всегда берёт свой фонарик к морю",
+          evidence: "У меня есть фонарик.",
+        },
+        ["Люблю море."],
+        true,
+      ),
+    ).toBeNull();
+  });
+  it("rejects a mother's waiting habit supplied only by the Sphere", () => {
+    const sources = callerEvidence("Сфера: Ты всегда ждёшь маму у окна.\nРебёнок: Я люблю море.");
+    expect(
+      groundedKnowledgeTag(
+        { category: "fact", text: "Ждёт маму у окна", evidence: "Ты всегда ждёшь маму у окна." },
+        sources,
+        true,
+      ),
+    ).toBeNull();
+  });
   it("preserves the absence of a family dog even if extraction wrongly asserts ownership", () => {
     expect(
       groundedKnowledgeTag(
