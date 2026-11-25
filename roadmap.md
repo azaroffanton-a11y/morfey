@@ -1,3 +1,10 @@
+# Signature male voice and immersive Sphere audio — approved
+- [x] Use ash for new dialogue and narration, with shared Russian storyteller delivery and 0.92 narration speed; keep existing paid recordings unchanged.
+- [x] Add quiet mood ambience, speech-aware ducking, sparse text-grounded approximate event sounds and soft Sphere reactions without modifying saved prose or adding model calls.
+- [x] 101 tests pass, changed-file lint has no errors (three existing warnings), current build OK. Authenticated desktop/mobile/reduced-motion Sphere and parent-lock navigation checked. Real ash test clip advanced 6.4s; AudioDirector click, music duck/release, silence and closed context verified. Isolated actual soundscape hook + renderer probe confirmed event pulse, pause silence and exit cleanup without runtime errors. This probe is not a real story handoff.
+- [ ] Authentic dialogue-to-new-story verification blocked: sandbox peer first gathered zero candidates; loopback flag fixed gathering, but remote media never connected within the existing 12-second grace. Gateway returned the remote track; no audible exchange, delegation or story save occurred. No production transport/timer change, fake heartbeat or paid automatic retry was introduced. Retest on a working media network and phone remains required.
+- [ ] Family listening acceptance: judge Russian accent, emotional warmth and perceived voice continuity on the child's phone; shared voice IDs cannot guarantee identical delivery across two models.
+
 # Varied conversation and living stories — approved
 - [x] Vary opening topics using actual prior Sphere questions; learn new facts/interests without repeating known questions or inventing biography.
 - [x] Add relevant, truthful curiosity hooks and responsive short dialogue; direct story requests bypass the questions in policy and retain tested server consent checks.

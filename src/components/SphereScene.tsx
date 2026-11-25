@@ -12,6 +12,7 @@ const fragmentShader = `
   uniform float radius;
   uniform float time;
   uniform float energy;
+  uniform float eventPulse;
   uniform float mode;
   uniform float sleeping;
   uniform float breath;
@@ -64,6 +65,8 @@ const fragmentShader = `
       color += mix(gold,pearl,.5+.5*p.y)*rim*(.32+.13*energy);
       color += mix(jade,gold,.5+.5*p.x)*fresnel*.18;
       color += gold*ribbon*.2*z;
+      float eventWave = exp(-pow(d - (1.0 - eventPulse * 1.8), 2.0) * 70.0);
+      color += mix(jade,gold,.65)*eventWave*eventPulse*.28;
       alpha = 1.0;
     }
     if(d > 1.7) discard;
@@ -88,15 +91,19 @@ function tokenColor(element: HTMLElement, name: string) {
 export default function SphereScene({
   state,
   level,
+  pulse,
 }: {
   state: SphereState;
   level: { current: number };
+  pulse: { current: number };
 }) {
   const root = useRef<HTMLDivElement>(null);
   const currentState = useRef(state);
   currentState.current = state;
   const currentLevel = useRef(level);
   currentLevel.current = level;
+  const currentPulse = useRef(pulse);
+  currentPulse.current = pulse;
 
   useEffect(() => {
     const host = root.current;
@@ -121,6 +128,7 @@ export default function SphereScene({
       radius: { value: 150 },
       time: { value: 0 },
       energy: { value: 0 },
+      eventPulse: { value: 0 },
       mode: { value: 0 },
       sleeping: { value: 0 },
       breath: { value: 0 },
@@ -185,6 +193,7 @@ export default function SphereScene({
       uniforms.energy.value +=
         ((motion.matches || sleeping ? 0 : currentLevel.current.current) - uniforms.energy.value) *
         0.16;
+      uniforms.eventPulse.value = motion.matches || sleeping ? 0 : currentPulse.current.current;
       renderer.render(scene, camera);
     }
     frame = requestAnimationFrame(animate);

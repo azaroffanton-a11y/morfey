@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const SPHERE_VOICE = "marin";
+export const SPHERE_VOICE = "ash";
 export const SPHERE_NARRATION_BUCKET = "sphere-narration";
 export const storyRequestSchema = z.object({ requestId: z.string().uuid() }).strict();
 export const narrationSchema = z

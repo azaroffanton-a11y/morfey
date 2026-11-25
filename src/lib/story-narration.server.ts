@@ -2,6 +2,7 @@ import { generateSpeech, GatewayError } from "@lovable.dev/ai-gateway";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { SPHERE_NARRATION_BUCKET, SPHERE_VOICE } from "./sphere-story";
+import { SPHERE_NARRATION_DELIVERY, SPHERE_NARRATION_SPEED } from "./voice-delivery";
 
 // Only called after authenticated ownership checks and a durable job/scene claim.
 export async function prepareNarrationAudio(
@@ -17,9 +18,8 @@ export async function prepareNarrationAudio(
         voice: SPHERE_VOICE,
         input: text,
         response_format: "mp3",
-        speed: 0.95,
-        instructions:
-          "Говори только на русском. Ты та же тёплая Сфера: мягко, естественно, как сказочник перед сном, без театрального крика. Читай переданный текст дословно, не добавляй вступлений, вопросов или пояснений. Делай естественные паузы и тихие выразительные интонации.",
+        speed: SPHERE_NARRATION_SPEED,
+        instructions: SPHERE_NARRATION_DELIVERY,
       },
       { runId, metadata: { narration_path: path } },
     );

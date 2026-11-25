@@ -7,6 +7,7 @@ import { ParentLock } from "@/components/ParentLock";
 import { useAccount } from "@/components/AccountSession";
 import { useLiveVoice } from "@/hooks/use-live-voice";
 import { useStoryNarration } from "@/hooks/use-story-narration";
+import { useStorySoundscape } from "@/hooks/use-story-soundscape";
 import { supabase } from "@/integrations/supabase/client";
 import { SPHERE_LABELS, createHoldGate } from "@/lib/sphere-state";
 import {
@@ -92,6 +93,14 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     },
   });
   const active = voice.status === "connecting" || voice.status === "connected";
+  const soundscape = useStorySoundscape({
+    story,
+    scene: narration.scene,
+    preparing: mode === "handoff" || mode === "creating",
+    playing: mode === "story" && narration.status === "playing",
+    speechLevel: mode === "story" ? narration.level : voice.level,
+    audio: narration.audioRef,
+  });
   const state =
     mode === "sleep"
       ? "sleeping"
@@ -136,6 +145,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     persistPosition(true);
     narration.stop();
     voice.stop();
+    soundscape.stop();
     setStory(null);
     setMode(next);
   };
@@ -200,6 +210,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
         waitingGreeting.current = false;
         pending.current = null;
         voice.stop();
+        soundscape.stop();
         setMode("idle");
         setNotice(
           problem instanceof Error ? problem.message : "Сказка пока не готова. Ваш мир сохранён.",
@@ -302,10 +313,12 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       return;
     }
     if (mode === "story") {
+      soundscape.unlock();
       narration.toggle();
       return;
     }
     if (mode === "resume") {
+      soundscape.unlock();
       if (story) {
         setMode("story");
         narration.start(story, savedPosition.current.scene, savedPosition.current.elapsed);
@@ -332,6 +345,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     setNotice(null);
     setMode("idle");
     narration.unlock();
+    soundscape.unlock();
     voice.start();
   }
   const navigate = useNavigate();
@@ -351,7 +365,15 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       <div className="app-atmosphere" aria-hidden="true" />
       <ClientOnly fallback={placeholder}>
         <Suspense fallback={placeholder}>
-          <SphereScene state={state} level={mode === "story" ? narration.level : voice.level} />
+          <SphereScene
+            state={state}
+            level={
+              mode === "story" || mode === "handoff" || mode === "creating"
+                ? soundscape.level
+                : voice.level
+            }
+            pulse={soundscape.pulse}
+          />
         </Suspense>
       </ClientOnly>
       <Button
@@ -425,6 +447,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
           persistPosition();
           narration.stop();
           voice.stop();
+          soundscape.stop();
           if (ready) void navigate({ to: user ? "/parent" : "/auth" });
         }}
       />
