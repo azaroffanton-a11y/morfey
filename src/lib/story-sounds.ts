@@ -45,6 +45,15 @@ export function groundedSoundAnchors(text: string, anchors: SoundAnchor[]) {
     if (at < 0 || found.some((entry) => entry.kind === cue.kind || entry.anchor === cue.anchor))
       continue;
     const sentence = text.slice(Math.max(0, text.lastIndexOf(".", at) + 1), at + cue.anchor.length);
+    if (cue.kind === "sparkle" || cue.kind === "chime") {
+      // A visible glow is not a sound. Require audible evidence in the anchor
+      // itself so a nearby unrelated noise cannot turn silent magic into chimes.
+      if (
+        !/(?:звен|звон|звяк|дзинь|динь|зазвуч|звучал|послыш|раздался звук)/iu.test(cue.anchor) ||
+        /(?:беззвуч|бесшум)/iu.test(sentence)
+      )
+        continue;
+    }
     if (
       /(?:\b|\s)(?:не|никогда)\s+[^.!?]{0,35}(?:звуч|слыш|щёлк|щелк|звен|скрип|шелест|плес|шаг|ух|трещ|мурл)/iu.test(
         sentence,
