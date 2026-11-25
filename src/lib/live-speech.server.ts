@@ -10,65 +10,113 @@ export function createLiveSpeechQueue(
   let sequence = 0;
   let pending = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let chain = Promise.resolve();
+  let delivery = Promise.resolve();
+  let active = 0;
+  const jobs: {
+    text: string;
+    handoff: boolean;
+    version: number;
+    id: number;
+    signal: AbortSignal;
+    resolve: (data: string | null) => void;
+  }[] = [];
   let abort = new AbortController();
   let closed = false;
+  function pump() {
+    while (!closed && active < 2 && jobs.length) {
+      const job = jobs.shift();
+      if (!job) return;
+      if (job.version !== revision) {
+        job.resolve(null);
+        continue;
+      }
+      active++;
+      const work = (async () => {
+        try {
+          const audio = await synthesizeSphereSpeech(job.text, { signal: job.signal });
+          job.resolve(await speechBase64(audio));
+        } catch (error) {
+          job.resolve(null);
+          if (!closed && job.version === revision) {
+            // Do not keep spending on a reply whose first audio is unavailable.
+            // Abort queued work; an unknown paid result is never replayed.
+            interrupt();
+            emit({
+              type: "app.error",
+              error: {
+                message: error instanceof Error ? error.message : "Голос Яндекса недоступен.",
+              },
+            });
+          }
+        } finally {
+          active--;
+          pump();
+        }
+      })();
+      waitUntil(work);
+    }
+  }
   function enqueue(text: string, handoff = false) {
     if (closed || !text.trim()) return;
     const version = revision;
     const signal = abort.signal;
     const id = ++sequence;
     emit({ type: "app.speech.pending", revision: version, sequence: id, handoff });
-    chain = chain.then(async () => {
+    const audio = new Promise<string | null>((resolve) => {
+      jobs.push({ text, handoff, version, id, signal, resolve });
+    });
+    delivery = delivery.then(async () => {
       if (closed || version !== revision) return;
-      try {
-        const audio = await synthesizeSphereSpeech(text, { signal });
-        const data = await speechBase64(audio);
-        if (closed || version !== revision) return;
-        // Small wire frames avoid control-socket backpressure for longer replies.
-        for (let offset = 0; offset < data.length; offset += 32000) {
-          emit({
-            type: "app.speech.chunk",
-            revision: version,
-            sequence: id,
-            data: data.slice(offset, offset + 32000),
-            final: offset + 32000 >= data.length,
-            handoff,
-          });
-        }
-      } catch (error) {
-        if (closed || version !== revision) return;
+      const data = await audio;
+      if (!data || closed || version !== revision) return;
+      // Small wire frames avoid control-socket backpressure for longer replies.
+      for (let offset = 0; offset < data.length; offset += 32000) {
         emit({
-          type: "app.error",
-          error: { message: error instanceof Error ? error.message : "Голос Яндекса недоступен." },
+          type: "app.speech.chunk",
+          revision: version,
+          sequence: id,
+          data: data.slice(offset, offset + 32000),
+          final: offset + 32000 >= data.length,
+          handoff,
         });
       }
     });
-    waitUntil(chain);
+    waitUntil(delivery);
+    pump();
   }
   function flush() {
     clearTimeout(timer);
-    const text = pending;
-    pending = "";
+    // A quiet network is NOT the end of a thought. Retain unfinished tails,
+    // decimals, abbreviations and ellipses until real closing punctuation arrives.
+    let end = 0;
+    for (const match of pending.matchAll(/[.!?]+[»”"']?(?=\s|$)/gu)) {
+      const stop = match.index + match[0].length;
+      if (
+        match[0].startsWith(".") &&
+        (match[0].startsWith("..") ||
+          /(?:^|\s)(?:[А-ЯЁ]|т|д|г|ул|им|стр|рис|др)\.$/u.test(pending.slice(0, stop)))
+      )
+        continue;
+      end = stop;
+    }
+    if (!end) return;
+    const text = pending.slice(0, end);
+    pending = pending.slice(end);
     enqueue(text);
   }
   function append(delta: string) {
     if (closed) return;
     pending += delta;
-    let match = /[.!?…][»”"]?(?:\s|$)/u.exec(pending);
-    while (match) {
-      const end = match.index + match[0].length;
-      enqueue(pending.slice(0, end));
-      pending = pending.slice(end);
-      match = /[.!?…][»”"]?(?:\s|$)/u.exec(pending);
-    }
     clearTimeout(timer);
-    if (pending.trim()) timer = setTimeout(flush, 650);
+    // Brief coalescing window only; it never forces incomplete text to speech.
+    if (/[.!?]/u.test(pending)) timer = setTimeout(() => flush(), 220);
   }
   function interrupt() {
     clearTimeout(timer);
     pending = "";
     revision++;
+    jobs.splice(0).forEach((job) => job.resolve(null));
+    delivery = Promise.resolve();
     abort.abort();
     abort = new AbortController();
     emit({ type: "app.speech.interrupted", revision });

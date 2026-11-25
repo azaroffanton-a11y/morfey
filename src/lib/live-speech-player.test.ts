@@ -50,8 +50,23 @@ describe("Yandex dialogue playback", () => {
       handoff: true,
     });
     await vi.waitFor(() => expect(nodes).toHaveLength(1));
-    expect(nodes[0]?.start).toHaveBeenCalledWith(0.02);
+    expect(nodes[0]?.start).toHaveBeenCalledWith(0.16);
     expect(events).not.toContainEqual({ type: "app.speech.handoff.completed" });
+    player.receive({
+      type: "app.speech.pending",
+      revision: 0,
+      sequence: 2,
+    });
+    player.receive({
+      type: "app.speech.chunk",
+      revision: 0,
+      sequence: 2,
+      data: "YXVkaW8=",
+      final: true,
+      handoff: false,
+    });
+    await vi.waitFor(() => expect(nodes).toHaveLength(2));
+    expect(nodes[1]?.start).toHaveBeenCalledWith(4.16);
     nodes[0]?.onended?.();
     expect(events).toContainEqual({ type: "app.speech.handoff.completed" });
     player.close();

@@ -1,4 +1,5 @@
 # Voice conversation
+- Batch only closed assistant sentences (never idle-time unfinished tails), prefetch at most two TTS jobs with ordered delivery, and keep pronunciation hints conservative and TTS-only. Why: fluent speech must not guess homographs, alter prose, overlap voices or replay paid outcomes.
 - Keep topic rotation and handoff validation in browser-safe `child-conversation.ts`; only authenticated Cloud/provider transcripts supply dialogue history. Why: variety must not turn Sphere proposals into facts.
 - Generate a variable handoff inside the existing delegated tool call, with a bounded local fallback and matching client safety deadline. Why: longer warm speech must not add model latency, replay actions or overlap narration.
 - Persist server-validated consent plus the exact thematic handoff as a versioned envelope in the existing private request text; read legacy plain consent unchanged and never accept client briefs. Why: one durable opening guides prose without another model call or fictional transcript entries.

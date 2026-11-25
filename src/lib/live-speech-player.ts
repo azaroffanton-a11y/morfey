@@ -90,7 +90,12 @@ export class LiveSpeechPlayer {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.connect(this.meter);
-    const start = Math.max(ctx.currentTime + 0.02, this.nextTime);
+    // Small first-buffer reserve absorbs decoding/wire jitter; later buffers use
+    // the existing audio clock, not a fresh delay at every sentence boundary.
+    const start =
+      this.nextTime > ctx.currentTime
+        ? Math.max(ctx.currentTime + 0.02, this.nextTime)
+        : ctx.currentTime + 0.16;
     this.nextTime = start + buffer.duration;
     this.sources.add(source);
     this.startTimes.set(source, start);
@@ -126,6 +131,7 @@ export class LiveSpeechPlayer {
     this.startTimes.clear();
     this.pending.clear();
     this.chunks.clear();
+    this.chain = Promise.resolve();
     this.blockedBuffers = [];
     this.nextTime = 0;
   }
