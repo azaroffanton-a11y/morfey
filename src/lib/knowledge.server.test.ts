@@ -4,7 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { createSeed } from "./seed";
 import { captureVoiceKnowledge, extractKnowledge } from "./knowledge.server";
 const mocks = vi.hoisted(() => ({ generate: vi.fn(), claim: vi.fn() }));
-vi.mock("@lovable.dev/ai-gateway", () => ({ generateResponse: mocks.generate }));
+vi.mock("@lovable.dev/ai-gateway", () => ({ generateChatCompletion: mocks.generate }));
 vi.mock("@/integrations/supabase/client.server", () => {
   const chain = {
     update: vi.fn(() => chain),
@@ -16,12 +16,7 @@ vi.mock("@/integrations/supabase/client.server", () => {
   return { supabaseAdmin: { from: vi.fn(() => chain) } };
 });
 function result(tags: { category: string; text: string }[]) {
-  return {
-    status: "completed",
-    output: [
-      { type: "message", content: [{ type: "output_text", text: JSON.stringify({ tags }) }] },
-    ],
-  };
+  return { choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ tags }) } }] };
 }
 beforeEach(() => {
   vi.clearAllMocks();
@@ -82,5 +77,13 @@ describe("knowledge extraction", () => {
     await captureVoiceKnowledge(client, "owner", "call");
     expect(mocks.claim).toHaveBeenCalledTimes(1);
     expect(mocks.generate).not.toHaveBeenCalled();
+  });
+  it("extracts memory tags with the low-cost model instead of the flagship", async () => {
+    mocks.generate.mockResolvedValue(result([]));
+    await extractKnowledge("Ребёнок: привет", createSeed());
+    expect(mocks.generate).toHaveBeenCalledWith(
+      expect.objectContaining({ model: "google/gemini-3.1-flash-lite" }),
+      expect.anything(),
+    );
   });
 });
