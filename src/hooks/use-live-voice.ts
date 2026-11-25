@@ -217,6 +217,10 @@ function createLiveVoice(options: LiveOptions) {
     cancelAnimationFrame(animation);
     if (analysis && analysis.state !== "closed") void analysis.close().catch(() => {});
     microphone?.getTracks().forEach((track) => track.stop());
+    // Release the negotiated receive/call route now, not after the 15-second final drain.
+    // The control socket remains open to receive final usage; no new media is sent.
+    channel?.close();
+    peer?.close();
     if (playback && options.audio.srcObject === playback) {
       options.audio.pause();
       options.audio.srcObject = null;

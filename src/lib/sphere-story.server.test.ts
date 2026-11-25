@@ -11,12 +11,14 @@ const mocks = vi.hoisted(() => ({
   speech: vi.fn(),
   signed: vi.fn(),
   story: vi.fn(),
+  download: vi.fn(),
+  update: vi.fn(),
 }));
 vi.mock("./story-generation.server", () => ({ generateOwnedStory: mocks.story }));
 vi.mock("./story-narration.server", () => ({ prepareNarrationAudio: mocks.speech }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
-    from: () => ({ insert: mocks.claim }),
+    from: () => ({ insert: mocks.claim, update: mocks.update }),
   },
 }));
 const chain = { select: () => chain, eq: () => chain, maybeSingle: mocks.read };
@@ -26,11 +28,17 @@ const owner = {
   supabase: {
     rpc: vi.fn(async () => ({ data: world, error: null })),
     from: () => chain,
-    storage: { from: () => ({ createSignedUrl: mocks.signed }) },
+    storage: { from: () => ({ createSignedUrl: mocks.signed, download: mocks.download }) },
   } as unknown as SupabaseClient<Database>,
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.download.mockResolvedValue({ data: null, error: null });
+  const updated = {
+    eq: vi.fn(() => updated),
+    then: (resolve: (value: { error: null }) => void) => resolve({ error: null }),
+  };
+  mocks.update.mockReturnValue(updated);
   mocks.signed.mockResolvedValue({
     data: { signedUrl: "https://test.invalid/private.mp3" },
     error: null,
@@ -104,6 +112,41 @@ describe("shared durable narration preparation", () => {
     if (!story) throw new Error("missing test story");
     mocks.read.mockResolvedValue({ data: { status: "unknown" }, error: null });
     await expect(narrationSegment(owner, story.id, 0)).rejects.toThrow("повторная платная попытка");
+    expect(mocks.speech).not.toHaveBeenCalled();
+  });
+  it("recovers an uploaded file after an interrupted generating status write without resynthesis", async () => {
+    const story = world.stories[0];
+    if (!story) throw new Error("missing test story");
+    mocks.read.mockResolvedValue({
+      data: {
+        status: "generating",
+        path: null,
+        created_at: new Date(Date.now() - 60_000).toISOString(),
+      },
+      error: null,
+    });
+    mocks.download.mockResolvedValue({ data: { size: 512 }, error: null });
+    expect(await narrationSegment(owner, story.id, 0)).toEqual({
+      url: "https://test.invalid/private.mp3",
+    });
+    expect(mocks.download).toHaveBeenCalledWith(`caller/${story.id}/0.mp3`);
+    expect(mocks.update).toHaveBeenCalledWith({
+      status: "ready",
+      path: `caller/${story.id}/0.mp3`,
+    });
+    expect(mocks.speech).not.toHaveBeenCalled();
+    expect(mocks.claim).not.toHaveBeenCalled();
+  });
+  it("never changes a settled unknown recording even when a file may exist", async () => {
+    const story = world.stories[0];
+    if (!story) throw new Error("missing test story");
+    mocks.read.mockResolvedValue({
+      data: { status: "unknown", created_at: "2026-01-01T00:00:00Z" },
+      error: null,
+    });
+    await expect(narrationSegment(owner, story.id, 0)).rejects.toThrow("повторная платная попытка");
+    expect(mocks.download).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
     expect(mocks.speech).not.toHaveBeenCalled();
   });
   it("refuses stories outside the authenticated world before signing or creating speech", async () => {

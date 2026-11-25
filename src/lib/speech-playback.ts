@@ -1,6 +1,6 @@
 // Equal active-speech energy for short replies and long scenes, without changing
 // paid recordings or flattening phrase dynamics. Shared by both decoded players.
-export const SPEECH_RMS_TARGET = 0.13;
+export const SPEECH_RMS_TARGET = 0.19;
 export const SPEECH_PEAK_LIMIT = 0.95;
 
 export function normalizeSpeechBuffer(buffer: AudioBuffer): number {
@@ -28,7 +28,7 @@ export function normalizeSpeechBuffer(buffer: AudioBuffer): number {
   }
   if (!active || !peak) return 1;
   const gain = Math.min(
-    3,
+    8,
     SPEECH_RMS_TARGET / Math.sqrt(energy / active),
     SPEECH_PEAK_LIMIT / peak,
   );

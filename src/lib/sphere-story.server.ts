@@ -50,11 +50,12 @@ async function signedAudio(owner: Owner, path: string) {
 
 async function awaitClaimedAudio(owner: Owner, storyId: string, scene: number) {
   // Read-only waiting for another tab's durable claim, never another synthesis.
-  const deadline = Date.now() + 25_000;
+  const deadline = Date.now() + 90_000;
+  let nextStorageCheck = Date.now();
   while (Date.now() < deadline) {
     const { data, error } = await owner.supabase
       .from("story_narration")
-      .select("status,path")
+      .select("status,path,created_at")
       .eq("user_id", owner.userId)
       .eq("story_id", storyId)
       .eq("scene", scene)
@@ -62,6 +63,26 @@ async function awaitClaimedAudio(owner: Owner, storyId: string, scene: number) {
     if (error || !data) throw new Error("Не удалось проверить готовность голоса.");
     if (data.status === "ready" && data.path) return signedAudio(owner, data.path);
     if (data.status !== "generating") break;
+    // A Worker can die after upload but before status save. Recover the exact file,
+    // never reclaim a slow/uncertain synthesis based only on an arbitrary timeout.
+    if (Date.now() >= nextStorageCheck && Date.now() - Date.parse(data.created_at) > 30_000) {
+      nextStorageCheck = Date.now() + 5000;
+      const path = `${owner.userId}/${storyId}/${scene}.mp3`;
+      const { data: recording } = await owner.supabase.storage
+        .from(SPHERE_NARRATION_BUCKET)
+        .download(path);
+      if (recording?.size) {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        await supabaseAdmin
+          .from("story_narration")
+          .update({ status: "ready", path })
+          .eq("user_id", owner.userId)
+          .eq("story_id", storyId)
+          .eq("scene", scene)
+          .eq("status", "generating");
+        return signedAudio(owner, path);
+      }
+    }
     await new Promise((resolve) => setTimeout(resolve, 600));
   }
   throw new Error("Голос ещё не готов. Повторная платная озвучка не запускается.");

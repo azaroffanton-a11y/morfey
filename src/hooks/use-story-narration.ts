@@ -25,6 +25,10 @@ export function useStoryNarration() {
   const current = useRef<{ story: Story; scene: number } | null>(null);
   const cache = useRef(new Map<string, Promise<{ url: string }>>());
   const decoded = useRef(new Map<string, Promise<AudioBuffer>>());
+  const downloads = useRef(new Map<string, Promise<ArrayBuffer>>());
+  const preparations = useRef(new Map<string, Promise<void>>());
+  const preparationRevision = useRef(0);
+  const preparationStory = useRef<string | null>(null);
   const context = useRef<AudioContext | null>(null);
   const analyser = useRef<AnalyserNode | null>(null);
   const sound = useRef<Slot | null>(null);
@@ -70,16 +74,50 @@ export function useStoryNarration() {
     if (existing) return existing;
     const ctx = context.current;
     if (!ctx) return Promise.reject(new Error("Звук не готов."));
-    const pending = segment(story, index).then(async ({ url }) => {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error("Не удалось загрузить сохранённый голос.");
-      const data = await ctx.decodeAudioData(await response.arrayBuffer());
+    const pending = download(story, index).then(async (bytes) => {
+      const data = await ctx.decodeAudioData(bytes.slice(0));
       if (!data.duration) throw new Error("Пустая запись голоса.");
       return narrationPlaybackBuffer(ctx, data, index === story.scenes.length - 1);
     });
     decoded.current.set(key, pending);
     return pending;
   }
+  function download(story: Story, index: number) {
+    const key = `${story.id}:${index}`;
+    const existing = downloads.current.get(key);
+    if (existing) return existing;
+    const pending = segment(story, index).then(async ({ url }) => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Не удалось загрузить сохранённый голос.");
+      return response.arrayBuffer();
+    });
+    downloads.current.set(key, pending);
+    return pending;
+  }
+  const prepare = useCallback((story: Story, index = 0): Promise<void> => {
+    if (preparationStory.current !== story.id) {
+      preparationRevision.current++;
+      preparationStory.current = story.id;
+    }
+    const generation = preparationRevision.current;
+    const key = `${generation}:${story.id}:${index}`;
+    const existing = preparations.current.get(key);
+    if (existing) return existing;
+    const active = () => mounted.current && preparationRevision.current === generation;
+    const load = (next: number) => (context.current ? download(story, next) : segment(story, next));
+    const pending = (async () => {
+      await prefetchNarrationScenes(index, story.scenes.length, load, active);
+      if (!active()) return;
+      // Check every cached outcome before the first word, never halfway through a story.
+      await Promise.all(story.scenes.slice(index).map((_, offset) => load(index + offset)));
+      if (context.current && active()) {
+        await buffer(story, index);
+        if (story.scenes[index + 1]) await buffer(story, index + 1);
+      }
+    })();
+    preparations.current.set(key, pending);
+    return pending;
+  }, []);
   function silence() {
     for (const slot of [sound.current, nextSound.current]) {
       if (!slot) continue;
@@ -184,19 +222,12 @@ export function useStoryNarration() {
     setError(null);
     setBlocked(false);
     setStatus("buffering");
-    const ready = context.current ? buffer(story, index) : segment(story, index);
-    // Each worker request is awaited server-side, claimed durably, and cached once.
-    // Avoid detached work after a Worker response (it may be terminated on publish).
-    void prefetchNarrationScenes(
-      index + 1,
-      story.scenes.length,
-      (next) => segment(story, next),
-      () => mounted.current && revision.current === version && wantsPlay.current,
-    );
     try {
+      // Scene changes and pause invalidate playback scheduling, not story preparation.
+      await prepare(story, index);
+      if (!mounted.current || version !== revision.current) return;
       const ctx = context.current;
       if (ctx) {
-        await ready;
         const data = await buffer(story, index);
         if (!mounted.current || version !== revision.current) return;
         positionRef.current.duration = data.duration;
@@ -266,6 +297,8 @@ export function useStoryNarration() {
   );
   const stop = useCallback(() => {
     revision.current++;
+    preparationRevision.current++;
+    preparationStory.current = null;
     wantsPlay.current = false;
     silence();
     current.current = null;
@@ -396,6 +429,7 @@ export function useStoryNarration() {
     );
     const hide = () => {
       revision.current++;
+      preparationRevision.current++;
       wantsPlay.current = false;
       silence();
     };
@@ -412,6 +446,8 @@ export function useStoryNarration() {
       context.current = null;
       analyser.current = null;
       decoded.current.clear();
+      downloads.current.clear();
+      preparations.current.clear();
     };
   }, []);
   return {
@@ -429,5 +465,6 @@ export function useStoryNarration() {
     toggle,
     seek,
     unlock,
+    prepare,
   };
 }

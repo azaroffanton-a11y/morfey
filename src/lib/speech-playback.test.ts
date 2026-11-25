@@ -23,8 +23,8 @@ describe("matching audible voice level", () => {
     const story = recording(0.06, 1000);
     normalizeSpeechBuffer(dialog);
     normalizeSpeechBuffer(story);
-    expect(Math.abs(dialog.getChannelData(0)[1501] ?? 0)).toBeCloseTo(0.13, 5);
-    expect(Math.abs(story.getChannelData(0)[1501] ?? 0)).toBeCloseTo(0.13, 5);
+    expect(Math.abs(dialog.getChannelData(0)[1501] ?? 0)).toBeCloseTo(0.19, 5);
+    expect(Math.abs(story.getChannelData(0)[1501] ?? 0)).toBeCloseTo(0.19, 5);
     expect(story.getChannelData(0)[10]).toBe(0);
   });
   it("never amplifies speech peaks above 0.95", () => {

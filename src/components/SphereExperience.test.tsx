@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   startNarration: vi.fn(),
   toggleNarration: vi.fn(),
   unlock: vi.fn(),
+  prepareNarration: vi.fn(async () => {}),
   save: vi.fn(async () => {}),
   generate: vi.fn(),
   refresh: vi.fn(),
@@ -61,6 +62,7 @@ vi.mock("@/hooks/use-story-narration", () => ({
     stop: mocks.stopNarration,
     toggle: mocks.toggleNarration,
     unlock: mocks.unlock,
+    prepare: mocks.prepareNarration,
   }),
 }));
 const story: Story = {

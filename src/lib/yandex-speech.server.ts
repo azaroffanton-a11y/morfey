@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Credentials are resolved only in authenticated request execution, never at import time.
-export const YANDEX_SPHERE_VOICE = "filipp";
+export const YANDEX_SPHERE_VOICE = "alexander";
 export class SpeechKitError extends Error {
   constructor(
     public readonly outcome: "not_started" | "unknown",
@@ -26,7 +26,7 @@ const frameSchema = z.object({
 export function speechKitRequest(text: string, narration: boolean) {
   return {
     text,
-    hints: [{ voice: YANDEX_SPHERE_VOICE }, { speed: narration ? 0.94 : 1 }, { volume: -16 }],
+    hints: [{ voice: YANDEX_SPHERE_VOICE }, { speed: narration ? 0.94 : 0.97 }],
     outputAudioSpec: { containerAudio: { containerAudioType: "MP3" } },
     loudnessNormalizationType: "LUFS",
     // This is SpeechKit's documented long-text segmentation, not a retry or security bypass.

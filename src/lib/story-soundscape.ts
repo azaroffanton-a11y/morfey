@@ -118,5 +118,5 @@ export function crossedSoundCues(
 }
 
 export function soundscapeGain(speaking: boolean, ending = 1) {
-  return (speaking ? 0.08 : 0.2) * Math.max(0, Math.min(1, ending));
+  return (speaking ? 0.035 : 0.16) * Math.max(0, Math.min(1, ending));
 }

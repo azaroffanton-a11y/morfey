@@ -10,11 +10,11 @@ function configure() {
   vi.stubEnv("YANDEX_FOLDER_ID", "test-only-folder");
 }
 describe("one Russian Yandex signature voice", () => {
-  it("uses filipp for both modes and matching -16 LUFS loudness", () => {
+  it("uses the same masculine signature voice and natural slower delivery in both modes", () => {
     const dialog = speechKitRequest("Привет!", false);
     const story = speechKitRequest("Конец.", true);
-    expect(dialog.hints).toEqual([{ voice: "filipp" }, { speed: 1 }, { volume: -16 }]);
-    expect(story.hints).toEqual([{ voice: "filipp" }, { speed: 0.94 }, { volume: -16 }]);
+    expect(dialog.hints).toEqual([{ voice: "alexander" }, { speed: 0.97 }]);
+    expect(story.hints).toEqual([{ voice: "alexander" }, { speed: 0.94 }]);
     expect(story.outputAudioSpec.containerAudio.containerAudioType).toBe("MP3");
     expect(story.loudnessNormalizationType).toBe("LUFS");
     expect(story.unsafeMode).toBe(true);

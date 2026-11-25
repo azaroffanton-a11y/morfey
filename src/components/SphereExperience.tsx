@@ -8,6 +8,7 @@ import { useAccount } from "@/components/AccountSession";
 import { useLiveVoice } from "@/hooks/use-live-voice";
 import { useStoryNarration } from "@/hooks/use-story-narration";
 import { useStorySoundscape } from "@/hooks/use-story-soundscape";
+import { useThinkingSpeech } from "@/hooks/use-thinking-speech";
 import { supabase } from "@/integrations/supabase/client";
 import { SPHERE_LABELS, createHoldGate } from "@/lib/sphere-state";
 import {
@@ -44,6 +45,10 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
   const [holding, setHolding] = useState(false);
   const request = useRef<string | null>(null);
   const narration = useStoryNarration();
+  const thinking = useThinkingSpeech(
+    mode === "creating",
+    request.current ?? restored?.id ?? "sphere",
+  );
   const prepare = useRef<(id: string, keepGreeting?: boolean) => Promise<void>>(async () => {});
   const startedRequest = useRef<string | null>(null);
   const waitingGreeting = useRef(false);
@@ -95,9 +100,13 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
   const soundscape = useStorySoundscape({
     story,
     scene: narration.scene,
-    preparing: mode === "handoff" || mode === "creating",
+    preparing:
+      mode === "handoff" ||
+      mode === "creating" ||
+      (mode === "story" && narration.status === "buffering"),
     playing: mode === "story" && narration.status === "playing",
-    speechLevel: mode === "story" ? narration.level : voice.level,
+    speechLevel:
+      mode === "story" ? narration.level : mode === "creating" ? thinking.level : voice.level,
     position: narration.positionRef,
     audio: narration.audioRef,
   });
@@ -144,6 +153,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     setHolding(false);
     persistPosition(true);
     narration.stop();
+    thinking.stop();
     voice.stop();
     if (next === "sleep") soundscape.finish();
     else soundscape.stop();
@@ -200,6 +210,10 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
           "Сказка сохранена, но пока не открылась. Её текст есть в чате для родителей.",
         );
       savedPosition.current = { scene: 0, elapsed: 0 };
+      // Prepare/download all scenes during thinking, not midway through the story.
+      await narration.prepare(created);
+      await thinking.finish();
+      if (!live.current || my !== version.current) return;
       if (waitingGreeting.current) preparedStory.current = created;
       else {
         setStory(created);
@@ -208,6 +222,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       }
     } catch (problem) {
       if (live.current && my === version.current) {
+        thinking.stop();
         waitingGreeting.current = false;
         pending.current = null;
         voice.stop();
@@ -311,6 +326,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     }
     if (mode === "resume") {
       soundscape.unlock();
+      thinking.unlock();
       if (story) {
         setMode("story");
         narration.start(story, savedPosition.current.scene, savedPosition.current.elapsed);
@@ -337,6 +353,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     setNotice(null);
     setMode("idle");
     narration.unlock();
+    thinking.unlock();
     soundscape.unlock();
     voice.start();
   }
@@ -438,6 +455,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
           preparedStory.current = null;
           persistPosition();
           narration.stop();
+          thinking.stop();
           voice.stop();
           soundscape.stop();
           if (ready) void navigate({ to: user ? "/parent" : "/auth" });

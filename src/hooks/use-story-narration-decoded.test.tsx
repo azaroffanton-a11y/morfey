@@ -18,6 +18,57 @@ afterEach(() => {
 });
 
 describe("decoded narration clock", () => {
+  it("prepares every scene before speaking so a slow later scene cannot strand the story", async () => {
+    const starts = vi.fn();
+    let finishLast: (value: { url: string }) => void = () => {};
+    getSegment.mockImplementation(async ({ data }) =>
+      data.scene === 6
+        ? new Promise<{ url: string }>((resolve) => {
+            finishLast = resolve;
+          })
+        : { url: `https://test.invalid/${data.scene}.mp3` },
+    );
+    class Context {
+      state = "running";
+      currentTime = 0;
+      destination = {};
+      resume = vi.fn(async () => {});
+      close = vi.fn(async () => {});
+      decodeAudioData = vi.fn(async () => ({ duration: 10 }));
+      createAnalyser() {
+        return { connect: vi.fn(), getByteTimeDomainData: vi.fn() };
+      }
+      createBufferSource() {
+        return {
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+          stop: vi.fn(),
+          start: starts,
+          onended: null,
+        };
+      }
+    }
+    vi.stubGlobal("AudioContext", Context);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(new Uint8Array([1]))),
+    );
+    const story = {
+      id: "slow-final-scene",
+      scenes: Array.from({ length: 7 }, () => ({ text: "Сцена." })),
+    } as Story;
+    const { result } = renderHook(() => useStoryNarration());
+    act(() => result.current.start(story));
+    await waitFor(() => expect(getSegment).toHaveBeenCalledTimes(7));
+    expect(starts).not.toHaveBeenCalled();
+    expect(result.current.status).toBe("buffering");
+    await act(async () => finishLast({ url: "https://test.invalid/6.mp3" }));
+    await waitFor(() => expect(result.current.status).toBe("playing"));
+    expect(getSegment).toHaveBeenCalledTimes(7);
+    getSegment.mockImplementation(async ({ data }) => ({
+      url: `https://test.invalid/${data.scene}.mp3`,
+    }));
+  });
   it("loads and decodes the next scene before the first ends and schedules zero added gap", async () => {
     const nodes: {
       start: ReturnType<typeof vi.fn>;
