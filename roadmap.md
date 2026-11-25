@@ -1,3 +1,11 @@
+# Varied conversation and living stories — approved
+- [x] Vary opening topics using actual prior Sphere questions; learn new facts/interests without repeating known questions or inventing biography.
+- [x] Add relevant, truthful curiosity hooks and responsive short dialogue; direct story requests bypass the questions in policy and retain tested server consent checks.
+- [x] Replace fixed handoff with model-provided 45–70-word fairy-tale speech and varied fallback in the existing delegation, without extra paid calls; raise client guard so 15–25-second speech is not cut at 12 seconds.
+- [x] Refine Storycraft around the parent's examples: everyday anchor, child-led experiments, tactile causal magic, humor and a warm varied ending. Keep existing prose/metadata models and single-pass preparation.
+- [x] 91 tests pass, changed-file lint has no errors, current build OK. Two independent authenticated voice exchanges used different opening questions and durable handoffs; actual audio and independent transcription confirm the second full preface. Two saved stories played and were read back in the journal after reload (65.7s and 60.3s preparation).
+- [ ] Family/device acceptance: assess story warmth, greeting-to-story continuity and remaining improvised pre-handoff phrases on a phone. Live still sometimes paraphrases or starts speaking before delegation despite explicit instructions; do not promise verbatim voice or a zero pause. The final direct-request probe was interrupted by dev reload during verification, not accepted as a passing result. Sample stories exposed moralizing/family inventions; final instructions strengthened without rewriting saved prose. Device and subjective literary feedback require the family.
+
 # Faster, reliable Sphere stories — approved
 - [x] Accept complete 6–8-scene prose with a 750–1250-word tolerance; accepted drafts are never expanded. Keep one exceptional full-draft editorial repair only for out-of-range delivered prose.
 - [x] Verify workspace-eligible Gemini 3.1 Flash Lite for story metadata only; keep Sonnet and the signature voice. Ground extracted references in known IDs/text rather than reject valid prose over invented optional links.

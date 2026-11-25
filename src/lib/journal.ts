@@ -96,7 +96,7 @@ export function buildJournal(
         id: `creating-${request.id}`,
         date: request.creating_at,
         author: "sphere",
-        text: "Создаю твою сказку. Устраивайся поудобнее, я рядом.",
+        text: "Сказка готовится.",
         kind: "event",
       });
     if (request.finished_at)

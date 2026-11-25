@@ -116,6 +116,12 @@ describe("Sphere story completion", () => {
     expect(mocks.generate).toHaveBeenCalledTimes(1);
     expect(mocks.stopVoice).not.toHaveBeenCalled();
     expect(mocks.startNarration).not.toHaveBeenCalled();
+    // A 15–25-second interlude must not be cut by the old 12-second timer.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(25_000);
+    });
+    expect(mocks.stopVoice).not.toHaveBeenCalled();
+    expect(mocks.startNarration).not.toHaveBeenCalled();
     mocks.voicePhase = "listening";
     rerender(<SphereExperience />);
     await act(async () => {
@@ -126,6 +132,25 @@ describe("Sphere story completion", () => {
     expect(mocks.stopVoice.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.startNarration.mock.invocationCallOrder[0] ?? 0,
     );
+  });
+  it("ends a handoff with no speech signal at the bounded 45-second deadline without regenerating", async () => {
+    vi.useFakeTimers();
+    mocks.narrationStatus = "idle";
+    mocks.generate.mockResolvedValue({ storyId: story.id });
+    render(<SphereExperience />);
+    await act(async () =>
+      mocks.onEvent?.({ type: "app.story.requested", requestId: "silent-request" }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(44_999);
+    });
+    expect(mocks.startNarration).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(mocks.stopVoice).toHaveBeenCalledTimes(1);
+    expect(mocks.startNarration).toHaveBeenCalledWith(story);
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
   });
   it("does not play a late generation result after the child cancels preparation", async () => {
     mocks.narrationStatus = "idle";

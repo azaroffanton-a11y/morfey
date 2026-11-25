@@ -17,6 +17,7 @@ import {
 import { loadUniverse } from "@/lib/universe.functions";
 import { replaceUniverse, useUniverse } from "@/lib/store";
 import type { Story } from "@/lib/types";
+import { HANDOFF_SAFETY_MS } from "@/lib/child-conversation";
 
 const SphereScene = lazy(() => import("@/components/SphereScene"));
 const placeholder = (
@@ -233,7 +234,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     if (mode !== "handoff") return;
     const timer = setTimeout(() => {
       finishHandoff.current();
-    }, 12000);
+    }, HANDOFF_SAFETY_MS);
     return () => clearTimeout(timer);
   }, [mode]);
   useEffect(() => {

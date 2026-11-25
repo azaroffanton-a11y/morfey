@@ -1,0 +1,3 @@
+# Voice conversation
+- Keep topic rotation and handoff validation in browser-safe `child-conversation.ts`; only authenticated Cloud/provider transcripts supply dialogue history. Why: variety must not turn Sphere proposals into facts.
+- Generate a variable handoff inside the existing delegated tool call, with a bounded local fallback and matching client safety deadline. Why: longer warm speech must not add model latency, replay actions or overlap narration.
