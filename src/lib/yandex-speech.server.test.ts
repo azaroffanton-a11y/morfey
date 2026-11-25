@@ -13,16 +13,20 @@ describe("one Russian Yandex signature voice", () => {
   it("uses the same masculine signature voice and natural slower delivery in both modes", () => {
     const dialog = speechKitRequest("Привет!", false);
     const story = speechKitRequest("Конец.", true);
-    expect(dialog.hints).toEqual([{ voice: "alexander" }, { speed: 0.97 }]);
-    expect(story.hints).toEqual([{ voice: "alexander" }, { speed: 0.94 }]);
+    expect(dialog.hints).toEqual([{ voice: "alexander" }, { role: "good" }, { speed: 0.96 }]);
+    expect(story.hints).toEqual([{ voice: "alexander" }, { role: "good" }, { speed: 0.92 }]);
     expect(story.outputAudioSpec.containerAudio.containerAudioType).toBe("MP3");
     expect(story.loudnessNormalizationType).toBe("LUFS");
     expect(story.unsafeMode).toBe(true);
   });
+  it("sends the settling speed with Alexander's same role without a selectable voice", () => {
+    const story = speechKitRequest("Море стихло.", true, { scene: 6, sceneCount: 7 });
+    expect(story.hints).toEqual([{ voice: "alexander" }, { role: "good" }, { speed: 0.89 }]);
+  });
   it("enables documented segmentation for a scene longer than the 250-character default", () => {
     const text = "Длинная сказочная сцена. ".repeat(30);
     expect(text.length).toBeGreaterThan(250);
-    expect(speechKitRequest(text, true)).toMatchObject({ text, unsafeMode: true });
+    expect(speechKitRequest(text, true)).toMatchObject({ text: text.trim(), unsafeMode: true });
   });
   it("joins v3 audio chunks once without repeating a synthesis request", async () => {
     configure();

@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  sphereSpeechSpeed,
+  sphereSpeechText,
+  SPHERE_SPEECH_ROLE,
+  type NarrationPosition,
+} from "./voice-delivery";
 
 // Credentials are resolved only in authenticated request execution, never at import time.
 export const YANDEX_SPHERE_VOICE = "alexander";
@@ -23,10 +29,14 @@ const frameSchema = z.object({
   error: z.unknown().optional(),
 });
 
-export function speechKitRequest(text: string, narration: boolean) {
+export function speechKitRequest(text: string, narration: boolean, position?: NarrationPosition) {
   return {
-    text,
-    hints: [{ voice: YANDEX_SPHERE_VOICE }, { speed: narration ? 0.94 : 0.97 }],
+    text: sphereSpeechText(text, narration, position),
+    hints: [
+      { voice: YANDEX_SPHERE_VOICE },
+      { role: SPHERE_SPEECH_ROLE },
+      { speed: sphereSpeechSpeed(narration, position) },
+    ],
     outputAudioSpec: { containerAudio: { containerAudioType: "MP3" } },
     loudnessNormalizationType: "LUFS",
     // This is SpeechKit's documented long-text segmentation, not a retry or security bypass.
@@ -36,7 +46,7 @@ export function speechKitRequest(text: string, narration: boolean) {
 
 export async function synthesizeSphereSpeech(
   text: string,
-  options: { narration?: boolean; signal?: AbortSignal } = {},
+  options: { narration?: boolean; signal?: AbortSignal; position?: NarrationPosition } = {},
 ): Promise<Blob> {
   const key = process.env["YANDEX_API_KEY"];
   const folder = process.env["YANDEX_FOLDER_ID"];
@@ -52,7 +62,7 @@ export async function synthesizeSphereSpeech(
         "x-folder-id": folder,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(speechKitRequest(text, options.narration === true)),
+      body: JSON.stringify(speechKitRequest(text, options.narration === true, options.position)),
       ...(options.signal ? { signal: options.signal } : {}),
       redirect: "manual",
     });

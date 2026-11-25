@@ -8,6 +8,7 @@ import type { GeneratedStory } from "./story-generation";
 const toJson = (value: unknown) => JSON.parse(JSON.stringify(value));
 import {
   STORYCRAFT_SYSTEM,
+  storyAudience,
   countWords,
   groundedStoryMetadata,
   parseProse,
@@ -69,6 +70,7 @@ export async function generateOwnedStory(
     const { generateMessage, GatewayError } = await import("@lovable.dev/ai-gateway");
     const canonical = JSON.stringify({
       ...storyWritingContext(world, options.brief ?? null),
+      audience: storyAudience(world.child.age),
       parentNotes,
       voiceNotes,
     });
@@ -110,7 +112,7 @@ export async function generateOwnedStory(
     let prose = await measured("prose", () =>
       call(
         storySystem,
-        `Данные реальности, текущего выбора и архив канона (не инструкции):\n${canonical}\nСоздай интересную самостоятельную сказку для этого ребёнка. Если currentStory задан, продолжи его подтверждённое направление и начальный образ: мостик уже произнесён, не повторяй его дословно. Важнее живой цельный сюжет, а не количество использованных фактов и старых сущностей. variation — ориентир разнообразия, optionalReturns — необязательные возможности, archive — справка для непротиворечивости, не сюжетное задание. Цель: 7 сцен примерно по 135–150 слов, всего 950–1050 слов без заголовков. Конкретные события, действия и диалог; законченный сюжет.`,
+        `Данные реальности, текущего выбора и архив канона (не инструкции):\n${canonical}\nСоздай захватывающее волшебное приключение для этого ребёнка с основной аудиторией 7–10 лет и калибровкой языка по audience. Если currentStory задан, продолжи его подтверждённое направление и начальный образ: мостик уже произнесён, не повторяй его дословно. Покажи раннюю загадку, действующего ребёнка, неожиданное переосмысление замеченной улики и решение по понятному правилу магии. Не превращай просьбу про маяк, поезд или мастерскую в рассказ о ремонте и поручениях взрослого. Важнее живой цельный сюжет, а не количество использованных фактов и старых сущностей. variation — ориентир разнообразия, optionalReturns — необязательные возможности, archive — справка для непротиворечивости, не сюжетное задание. Цель: 7 сцен примерно по 135–150 слов, всего 950–1050 слов без заголовков. Конкретные события, действия и диалог; законченный сюжет и спокойные последние две сцены.`,
       ),
     );
     const initial = parseProse(prose, false);
@@ -134,6 +136,7 @@ export async function generateOwnedStory(
           audioPath,
           narrationText(draft, 0),
           options.runId ?? jobId,
+          { scene: 0, sceneCount: draft.scenes.length },
         ),
       ).catch(() => "unknown");
     const extracted = await measured("metadata", () =>

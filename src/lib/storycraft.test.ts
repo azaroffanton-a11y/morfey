@@ -4,6 +4,7 @@ import {
   groundedStoryMetadata,
   parseProse,
   personalization,
+  storyAudience,
   validateContinuity,
 } from "./storycraft";
 import { createSeed } from "./seed";
@@ -18,6 +19,23 @@ const prose = (words: number, scenes: number) =>
         .join(" ")}`,
   ).join("\n");
 describe("Personal story rules", () => {
+  it("targets 7–10-year-olds without replacing the child's real age", () => {
+    expect(storyAudience(7)).toEqual({
+      targetAge: { min: 7, max: 10 },
+      childAge: 7,
+      listeningLevel: "independent",
+    });
+    expect(storyAudience(10)).toEqual({
+      targetAge: { min: 7, max: 10 },
+      childAge: 10,
+      listeningLevel: "layered",
+    });
+    expect(storyAudience(5)).toEqual({
+      targetAge: { min: 7, max: 10 },
+      childAge: 5,
+      listeningLevel: "simplified",
+    });
+  });
   it("drops invented links, characters, items and resolutions from an empty universe without changing the story", () => {
     const raw = {
       summary: "Сказка",

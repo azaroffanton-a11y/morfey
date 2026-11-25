@@ -118,7 +118,10 @@ export async function narrationSegment(owner: Owner, storyId: string, scene: num
   if (claimError?.code === "23505") return awaitClaimedAudio(owner, storyId, scene);
   if (claimError) throw new Error("Не удалось начать озвучку этой части.");
   const path = `${owner.userId}/${storyId}/${scene}.mp3`;
-  const status = await prepareNarrationAudio(supabaseAdmin, path, text, crypto.randomUUID());
+  const status = await prepareNarrationAudio(supabaseAdmin, path, text, crypto.randomUUID(), {
+    scene,
+    sceneCount: story.scenes.length,
+  });
   const { error: savedError } = await supabaseAdmin
     .from("story_narration")
     .update({ status, ...(status === "ready" ? { path } : {}) })

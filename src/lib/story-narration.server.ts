@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { SPHERE_NARRATION_BUCKET } from "./sphere-story";
 import { SpeechKitError, synthesizeSphereSpeech } from "./yandex-speech.server";
+import type { NarrationPosition } from "./voice-delivery";
 
 // Only called after authenticated ownership checks and a durable job/scene claim.
 export async function prepareNarrationAudio(
@@ -9,9 +10,13 @@ export async function prepareNarrationAudio(
   path: string,
   text: string,
   _runId: string,
+  position?: NarrationPosition,
 ): Promise<"ready" | "error" | "unknown"> {
   try {
-    const blob = await synthesizeSphereSpeech(text, { narration: true });
+    const blob = await synthesizeSphereSpeech(text, {
+      narration: true,
+      ...(position ? { position } : {}),
+    });
     if (!blob.size) throw new Error("Empty narration");
     const { error } = await admin.storage
       .from(SPHERE_NARRATION_BUCKET)

@@ -45,6 +45,22 @@ beforeEach(() => {
   });
 });
 describe("shared durable narration preparation", () => {
+  it("passes the real scene index and count for remaining-scene speech", async () => {
+    const story = world.stories[0];
+    if (!story) throw new Error("missing test story");
+    const scene = story.scenes.length - 1;
+    mocks.read.mockResolvedValue({ data: null, error: null });
+    mocks.claim.mockResolvedValue({ error: null });
+    mocks.speech.mockResolvedValue("ready");
+    await narrationSegment(owner, story.id, scene);
+    expect(mocks.speech).toHaveBeenCalledWith(
+      expect.anything(),
+      `caller/${story.id}/${scene}.mp3`,
+      expect.any(String),
+      expect.any(String),
+      { scene, sceneCount: story.scenes.length },
+    );
+  });
   it("reads the server-owned opening from the saved request rather than accepting a client brief", async () => {
     const brief = prepareStoryBrief(
       [{ role: "user", text: "Расскажи сказку про маяк." }],

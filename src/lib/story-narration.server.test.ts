@@ -22,6 +22,16 @@ beforeEach(() => {
 });
 
 describe("signature narration", () => {
+  it("passes the exact scene position so the last two parts settle using the same voice", async () => {
+    await prepareNarrationAudio(admin, "owner/story/6.mp3", "Море стихло.", "run", {
+      scene: 6,
+      sceneCount: 7,
+    });
+    expect(speech).toHaveBeenCalledWith("Море стихло.", {
+      narration: true,
+      position: { scene: 6, sceneCount: 7 },
+    });
+  });
   it("saves Yandex narration privately without an OpenAI speech request", async () => {
     expect(
       await prepareNarrationAudio(admin, "owner/story/0.mp3", "Он повернул ключ.", "run"),

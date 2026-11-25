@@ -90,6 +90,14 @@ describe("fast story preparation", () => {
     expect(mocks.prose).toHaveBeenCalledTimes(1);
     expect(mocks.audio).toHaveBeenCalledTimes(1);
     expect(mocks.metadata).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(canonical).audience.targetAge).toEqual({ min: 7, max: 10 });
+    expect(mocks.audio).toHaveBeenCalledWith(
+      expect.anything(),
+      "account/job/0.mp3",
+      expect.any(String),
+      "job",
+      { scene: 0, sceneCount: 7 },
+    );
   });
   it("repairs a fully delivered 741-word draft once, instead of rejecting the real edge case", async () => {
     const short =
