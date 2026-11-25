@@ -73,6 +73,13 @@ export async function readVoiceContext(client: SupabaseClient<Database>, owner: 
     parentNotes: parentContext(parents),
     voiceNotes: voiceContext(notes),
     recentDialogue,
+    recentStories:
+      world?.stories
+        .slice(0, 6)
+        .map(
+          (story) =>
+            `${story.title}\n${story.summary}\n${story.scenes[0]?.text.slice(0, 350) ?? ""}`,
+        ) ?? [],
     universe: world
       ? { characters: world.characters, locations: world.locations, artifacts: world.artifacts }
       : null,

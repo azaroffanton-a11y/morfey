@@ -5,7 +5,14 @@ import {
   storyConfirmation,
   type DialogueLine,
 } from "./sphere-story";
-import { handoffOpeningImage, storyHandoff, type RecentVoiceDialogue } from "./child-conversation";
+import {
+  acceptedStoryOffer,
+  handoffDirection,
+  handoffOpeningImage,
+  storyHandoff,
+  type HandoffContext,
+  type RecentVoiceDialogue,
+} from "./child-conversation";
 
 export const storyBriefSchema = z
   .object({
@@ -32,17 +39,32 @@ export function prepareStoryBrief(
   candidate: string,
   history: RecentVoiceDialogue[],
   seed: string,
+  context: HandoffContext = {},
 ): StoryBrief {
-  const { text, offer } = latestCallerRequest(lines);
+  const { text } = latestCallerRequest(lines);
   if (!storyConfirmation(lines, text)) throw new Error("Story needs current confirmation");
   // Only a bare acceptance adopts an offer; a direct request overrides previous topics.
   const acceptedOffer = /^(?:да|давай|хочу|ага|конечно|можно|готов|готова)[.!?,\s]*$/iu.test(
     text.trim(),
   )
-    ? offer
+    ? acceptedStoryOffer(lines)
     : "";
-  const direction = acceptedOffer || currentStoryChoice(text);
-  const handoff = storyHandoff(candidate, history, seed, direction);
+  const fallbackContext = {
+    ...context,
+    excludedDirections: lines
+      .filter(
+        (line) =>
+          line.role === "user" && /не хочу|не надо|не интерес|не рассказывай/iu.test(line.text),
+      )
+      .map((line) => line.text),
+  };
+  const direction = handoffDirection(
+    acceptedOffer || currentStoryChoice(text),
+    history,
+    seed,
+    fallbackContext,
+  );
+  const handoff = storyHandoff(candidate, history, seed, direction, fallbackContext);
   return storyBriefSchema.parse({
     source: "confirmed_dialogue",
     request: text,

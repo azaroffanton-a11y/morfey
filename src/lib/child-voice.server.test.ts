@@ -1,10 +1,44 @@
 import { describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { readRecentVoiceDialogue } from "./child-voice.server";
+import { createSeed } from "./seed";
+import { readRecentVoiceDialogue, readVoiceContext } from "./child-voice.server";
 
 vi.mock("./parent-chat.server", () => ({ readParentMessages: async () => [] }));
 describe("authenticated question history", () => {
+  it("passes active Cloud interests and recent plots despite empty old profile fields, excluding deleted interests", async () => {
+    const world = createSeed();
+    world.child = { name: "Антоша", age: 7, hobbies: "", favorites: "", character: "" };
+    world.knowledge = [
+      { key: "robots", category: "interest", text: "Роботы", source: "parent", deleted: false },
+      {
+        key: "space",
+        category: "interest",
+        text: "Космос",
+        source: "introduction",
+        deleted: false,
+      },
+      { key: "cars", category: "interest", text: "Машинки", source: "parent", deleted: true },
+    ];
+    const fetcher = vi.fn(
+      async (input: RequestInfo | URL) =>
+        new Response(JSON.stringify(String(input).includes("/rpc/read_universe") ? world : []), {
+          headers: { "Content-Type": "application/json" },
+        }),
+    );
+    const client = createClient<Database>("https://test.invalid", "test-publishable", {
+      auth: { persistSession: false },
+      global: { fetch: fetcher },
+    });
+    const context = await readVoiceContext(client, "owner-account");
+    expect(context.child?.hobbies).toBe("");
+    expect(context.reality?.interests.map((tag) => tag.text)).toEqual(["Роботы", "Космос"]);
+    expect(context.reality?.removed.map((tag) => tag.text)).toEqual(["Машинки"]);
+    expect(context.recentStories).toHaveLength(world.stories.length);
+    const title = world.stories[0]?.title;
+    if (!title) throw new Error("Fixture missing a story");
+    expect(context.recentStories[0]).toContain(title);
+  });
   it("loads only the owner's recent provider dialogue, preserving both roles without promoting Sphere words to facts", async () => {
     const fetcher = vi.fn(
       async (_input: RequestInfo | URL) =>

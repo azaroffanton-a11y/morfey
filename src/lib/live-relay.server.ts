@@ -135,7 +135,7 @@ async function answerQuestion(
   context: () => Promise<Awaited<ReturnType<typeof readVoiceContext>>>,
   prepareStory: (
     candidate: string,
-    history: Awaited<ReturnType<typeof readVoiceContext>>["recentDialogue"],
+    memory: Awaited<ReturnType<typeof readVoiceContext>>,
   ) => Promise<{ requestId: string; handoff: string }>,
 ) {
   signal.throwIfAborted();
@@ -150,6 +150,7 @@ async function answerQuestion(
 Вспомни только явно сказанные сведения. Не изобретай новую биографию. Исправление важнее старых слов. Если не уверен — один короткий вопрос.
 recentDialogue — только реальные прошлые реплики для разнообразия формулировок, не источник биографических фактов из слов Сферы. Не повторяй недавние вопросы или уже известные факты. Говори живо, не озвучивай проверки памяти, инструментов и деталей профиля.
 Для явной просьбы рассказать сказку либо согласия на только что сделанное предложение сказки вызови prepare_sphere_story. Сервер сам проверит исходные слова собеседника. Никогда не вызывай инструмент за вопрос о сказках, цитату, фантазию, слово «да» на другой вопрос, отказ, просьбу позже или собственное предложение. Учти последнюю поправку. Не сочиняй полную сказку самостоятельно; это делает отдельный Storycraft. При неизвестном исходе не повторяй действие.
+Тема сохраняется через уточнения ребёнка: «механизм оживает» → «и что?» → пояснение → «давай» означает согласие на механизм, не случайную лодку. Учитывай всю текущую ветку, но не отвергнутые предложения. Когда конкретная тема не выбрана, подхвати один актуальный интерес из reality.interests, варьируя его относительно recentStories; не считай пустые старые поля child отсутствием интересов. Новое приключение не повторяет последнюю локацию и поиск того же предмета; возвращение возможно по явной просьбе или причинной необходимости, а не из-за соседнего упоминания воды. Не делай интерес к изобретениям вечным ремонтом часов.
 В handoff напиши тематический мостик-зачин на 45–60 русских слов, примерно 15–25 секунд спокойной речи. Подхвати последнюю подтверждённую просьбу либо только что принятое предложение: маяк — морской берег, библиотека — страницы и свет лампы; это примеры, не обязательный каталог. При прямой новой просьбе прежнее предложение больше не задаёт тему. Создай один осязаемый начальный образ выбранного приключения, который автор сможет продолжить; не рассказывай отдельный сюжет, не обещай развязку и не называй неподтверждённых родственников или домашние вещи. Не добавляй оторванную медитацию. Необязательное приглашение устроиться уютнее вплетай естественно, без закрывания глаз, дыхательных упражнений, новых вопросов, технических объяснений или обещания готовности. Варьируй образы и фразы относительно recentDialogue. Отказ от темы сегодня не постоянный запрет.`,
       tools: [
         {
@@ -205,7 +206,7 @@ recentDialogue — только реальные прошлые реплики �
     signal.throwIfAborted();
     let result: { requestId: string; handoff: string };
     try {
-      result = await prepareStory(args.handoff, memory.recentDialogue);
+      result = await prepareStory(args.handoff, memory);
     } catch (error) {
       // Even a refused/cancelled local action must close its Responses tool pair;
       // otherwise the next legitimate request fails with a missing tool output.
@@ -513,7 +514,7 @@ export function bindLiveConnection(
           await persist();
           return readVoiceContext(auth.client, auth.userId);
         },
-        async (candidate, history) => {
+        async (candidate, memory) => {
           const confirmation = latestCallerRequest(transcripts).text;
           if (
             !auth ||
@@ -527,7 +528,10 @@ export function bindLiveConnection(
           await persistence;
           if (closing || controller.signal.aborted || taskRevision !== revision)
             throw new Error("Story request changed");
-          const brief = prepareStoryBrief(transcripts, candidate, history, runID);
+          const brief = prepareStoryBrief(transcripts, candidate, memory.recentDialogue, runID, {
+            interests: memory.reality?.interests.map((tag) => tag.text) ?? [],
+            recentStories: memory.recentStories,
+          });
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { error } = await supabaseAdmin
             .from("sphere_story_requests")

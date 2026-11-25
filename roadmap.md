@@ -1,3 +1,10 @@
+# Theme continuity and varied emergency openings — approved
+- [x] Preserve accepted multi-turn proposals across bounded clarification turns and provider deltas, including late acknowledgements; direct requests override, refused/superseded branches never become consent.
+- [x] Add 72 distinct emergency images across 12 themes plus neutral scenery; use active Cloud interests despite empty legacy profile fields, rank against recent plots and rotate images across recent calls without extra model calls.
+- [x] Strengthen same-pass directions against repeating the last territory, missing-object plot or perpetual repairs; preserve explicit continuations, causal optional returns and all stored stories/audio.
+- [x] Exact saved family dialogue reproduced in authenticated browser: mechanism proposal survives “Оживает и что” and “Давай”, then selects a mechanism-related opening rather than a boat. Current active interests read correctly, envelope round-trip passes, journal remains readable, no runtime errors or writes. Regression suite and changed-code lint pass.
+- [ ] New-story literary variety acceptance needs future child feedback; no paid story/audio generation purchased in this change, so new prose diversity is instructed rather than proven.
+
 # Understandable adventures and causal magic — approved
 - [x] Replace contradictory literary directions with a clear everyday entry, introduced companions, adult whereabouts, tangible magic and necessary scene transitions; retain child initiative, age calibration and optional universe returns. Remove formerly encouraged personified shadows/roads and retain flexible events rather than a mandatory portal/timer template.
 - [x] Ground sound direction in audible physical events; reject silent glow/trace chimes with four concrete regression cases. Alexander, stored prose/audio and model-call counts are unchanged.

@@ -3,6 +3,73 @@ import { decodeStoryRequest, encodeStoryRequest, prepareStoryBrief } from "./sto
 import { countWords } from "./storycraft";
 
 describe("one grounded dialogue-to-story opening", () => {
+  it("preserves the mechanism proposal through the child's clarification and a late acknowledgement", () => {
+    const brief = prepareStoryBrief(
+      [
+        { role: "assistant", text: "Хочешь историю о необычном механизме, который вдруг оживает?" },
+        { role: "user", text: " Ожи" },
+        { role: "user", text: "вает и что" },
+        {
+          role: "assistant",
+          text: " И начинает тихонько подсказывать путь туда, где можно найти что-то важное. Хочешь, я расскажу такую сказку?",
+        },
+        { role: "user", text: " Давай" },
+        { role: "assistant", text: "Ммм... Сейчас..." },
+      ],
+      "",
+      [],
+      "actual-call",
+    );
+    expect(brief.acceptedOffer).toContain("необычном механизме");
+    expect(brief.openingImage).toMatch(/механизм|изобрет|мастерск|конструкт/iu);
+    expect(brief.openingImage).not.toMatch(/пристан|парус|лодоч/iu);
+    expect(decodeStoryRequest(encodeStoryRequest(brief)).brief).toEqual(brief);
+  });
+  it("does not carry a refused mechanism into a new generic offer", () => {
+    const brief = prepareStoryBrief(
+      [
+        { role: "assistant", text: "Хочешь сказку про механизм?" },
+        { role: "user", text: "Не хочу механизм." },
+        { role: "assistant", text: "Хочешь другую сказку?" },
+        { role: "user", text: "Да" },
+      ],
+      "",
+      [],
+      "refused",
+      { interests: ["Роботы"] },
+    );
+    expect(brief.acceptedOffer).toBe("Хочешь другую сказку?");
+    expect(brief.openingImage).toMatch(/робот/iu);
+  });
+  it("a current direct space request overrides both the mechanism branch and robot interests", () => {
+    const brief = prepareStoryBrief(
+      [
+        { role: "assistant", text: "Хочешь сказку про механизм?" },
+        { role: "user", text: "Расскажи сказку про космос." },
+      ],
+      "",
+      [],
+      "override",
+      { interests: ["Роботы"] },
+    );
+    expect(brief.acceptedOffer).toBe("");
+    expect(brief.openingImage).toMatch(/звёзд|космос|космич|лун|планет/iu);
+    expect(brief.openingImage).not.toMatch(/робот/iu);
+  });
+  it("uses active interests for an accepted quiet-adventure offer instead of an unrelated boat", () => {
+    const brief = prepareStoryBrief(
+      [
+        { role: "assistant", text: "Хочешь сказку о тихом приключении, где герой набирается сил?" },
+        { role: "user", text: "Да" },
+      ],
+      "",
+      [],
+      "actual-quiet",
+      { interests: ["Роботы"] },
+    );
+    expect(brief.openingImage).toMatch(/робот/iu);
+    expect(brief.openingImage).not.toMatch(/пристан|парус|лодоч/iu);
+  });
   it("an unpunctuated refusal followed by a new request uses the new theme", () => {
     const brief = prepareStoryBrief(
       [

@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   chooseConversationTopic,
   storyHandoff,
+  handoffDirection,
+  handoffOpeningImage,
   type RecentVoiceDialogue,
 } from "./child-conversation";
 import { countWords } from "./storycraft";
+import { handoffThemes, unthemedHandoffImages } from "./story-handoff-images";
 
 const call = (text: string): RecentVoiceDialogue => ({
   id: "past",
@@ -14,6 +17,65 @@ const call = (text: string): RecentVoiceDialogue => ({
 });
 
 describe("conversation diversity and story bridge", () => {
+  it("provides 72 distinct emergency images across 12 thematic directions", () => {
+    expect(handoffThemes).toHaveLength(12);
+    const all = [...unthemedHandoffImages, ...handoffThemes.flatMap((theme) => theme.images)];
+    expect(new Set(all).size).toBe(72);
+    for (const theme of handoffThemes) expect(theme.images).toHaveLength(5);
+  });
+  it("rotates all five robot images before reuse within recent call history", () => {
+    const history: RecentVoiceDialogue[] = [];
+    const seen = new Set<string>();
+    for (let i = 0; i < 5; i++) {
+      const bridge = storyHandoff("", history, "same-seed", "Роботы");
+      const image = handoffOpeningImage(bridge, "Роботы");
+      expect(seen.has(image)).toBe(false);
+      seen.add(image);
+      history.push(call(bridge));
+    }
+    expect(seen.size).toBe(5);
+  });
+  it("selects a different interested horizon after the most recent space story", () => {
+    expect(
+      handoffDirection("Расскажи сказку", [], "rotation", {
+        interests: ["Космос", "Роботы"],
+        recentStories: ["Путешествие на космическую станцию"],
+      }),
+    ).toBe("Роботы");
+  });
+  it("does not replace an explicitly requested unknown theme with an interest", () => {
+    expect(
+      handoffDirection("Расскажи сказку про футбол", [], "unknown", {
+        interests: ["Роботы"],
+      }),
+    ).toBe("Расскажи сказку про футбол");
+  });
+  it("does not pick a currently refused interest as emergency direction", () => {
+    expect(
+      handoffDirection("Расскажи сказку", [], "refusal", {
+        interests: ["Космос", "Роботы"],
+        excludedDirections: ["Не хочу космос сегодня"],
+      }),
+    ).toBe("Роботы");
+  });
+  it("has no default pier or boat when interests and topic are absent", () => {
+    for (let i = 0; i < 150; i++)
+      expect(storyHandoff("", [], String(i))).not.toMatch(/пристан|лодоч|парус/iu);
+  });
+  it("keeps every emergency image inside the 45–60-word spoken budget", () => {
+    for (const theme of handoffThemes) {
+      for (let i = 0; i < 80; i++) {
+        const text = storyHandoff(
+          "",
+          [],
+          String(i),
+          theme.id === "time" ? "Перемещение во времени" : (theme.images[0] ?? ""),
+        );
+        expect(countWords(text)).toBeGreaterThanOrEqual(45);
+        expect(countWords(text)).toBeLessThanOrEqual(60);
+      }
+    }
+  });
   it("does not choose toys again after the Sphere asked about toys", () => {
     for (const seed of ["one", "two", "three", "four", "five"])
       expect(chooseConversationTopic([call("Какая у тебя любимая игрушка?")], seed).id).not.toBe(
