@@ -33,6 +33,13 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 describe("knowledge extraction", () => {
+  it("offers the extraction model only the fact and interest categories", async () => {
+    mocks.generate.mockResolvedValue(result([]));
+    await extractKnowledge("У меня есть собака Бим.", createSeed());
+    const prompt = String(mocks.generate.mock.calls[0]?.[0]?.messages?.[0]?.content);
+    expect(prompt).toContain("fact|interest");
+    expect(prompt).not.toMatch(/character|location|artifact/);
+  });
   it("does not allow a parent fact command to add invented universe characters", async () => {
     mocks.generate.mockResolvedValue(
       result([
