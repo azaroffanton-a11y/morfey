@@ -204,6 +204,7 @@ function createLiveVoice(options: LiveOptions) {
     }
     const open = microphoneOpen({
       muted,
+      handedOver: speech.handedOver,
       speechBusy,
       sinceSpeechMs: now - lastBusy,
       guardedMs: guardStart ? now - guardStart : 0,
@@ -216,7 +217,7 @@ function createLiveVoice(options: LiveOptions) {
       });
     }
     if (speech.speaking || (now - lastSpeech < MIC_REOPEN_MS && heardOutput)) phase = "speaking";
-    else if (speech.busy) phase = "thinking";
+    else if (speech.busy || (!open && !muted)) phase = "thinking";
     else if (input > 0.018) {
       heardInput = true;
       heardOutput = false;

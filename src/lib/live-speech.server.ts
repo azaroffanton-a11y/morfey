@@ -2,6 +2,16 @@ import { speechBase64, synthesizeSphereSpeech } from "./yandex-speech.server";
 import { cleanSpeechHesitations } from "./speech-cleanup";
 
 export const SPEECH_COALESCE_MS = 380;
+// A short opening statement is held briefly so it is spoken together with the
+// thought that follows it, not as a lone phrase followed by silence.
+export const SPEECH_OPENER_HOLD_MS = 1200;
+export const SPEECH_OPENER_CHARS = 40;
+
+// A reply hands the word over only when its spoken part ends with a question
+// and no unfinished text is still waiting behind it.
+export function handsOver(spoken: string, tail = "") {
+  return !tail.trim() && /\?[»”"']?\s*$/u.test(spoken);
+}
 
 // Only the authenticated relay feeds this queue with provider-owned assistant text.
 // Sentence boundaries are text batching, never evidence that a voice turn ended.
@@ -25,6 +35,7 @@ export function createLiveSpeechQueue(
   }[] = [];
   let abort = new AbortController();
   let closed = false;
+  let spoken = false;
   function pump() {
     while (!closed && active < 2 && jobs.length) {
       const job = jobs.shift();
@@ -62,13 +73,20 @@ export function createLiveSpeechQueue(
       waitUntil(work);
     }
   }
-  function enqueue(text: string, handoff = false) {
+  function enqueue(text: string, handoff = false, tail = "") {
     text = cleanSpeechHesitations(text);
     if (closed || !text.trim()) return;
     const version = revision;
     const signal = abort.signal;
     const id = ++sequence;
-    emit({ type: "app.speech.pending", revision: version, sequence: id, handoff });
+    spoken = true;
+    emit({
+      type: "app.speech.pending",
+      revision: version,
+      sequence: id,
+      handoff,
+      handover: handoff || handsOver(text, tail),
+    });
     const audio = new Promise<string | null>((resolve) => {
       jobs.push({ text, handoff, version, id, signal, resolve });
     });
@@ -91,10 +109,9 @@ export function createLiveSpeechQueue(
     waitUntil(delivery);
     pump();
   }
-  function flush() {
-    clearTimeout(timer);
-    // A quiet network is NOT the end of a thought. Retain unfinished tails,
-    // decimals, abbreviations and ellipses until real closing punctuation arrives.
+  // A quiet network is NOT the end of a thought. Retain unfinished tails,
+  // decimals, abbreviations and ellipses until real closing punctuation arrives.
+  function closedEnd() {
     let end = 0;
     for (const match of pending.matchAll(/[.!?]+[»”"']?(?=\s|$)/gu)) {
       const stop = match.index + match[0].length;
@@ -106,22 +123,32 @@ export function createLiveSpeechQueue(
         continue;
       end = stop;
     }
+    return end;
+  }
+  function flush() {
+    clearTimeout(timer);
+    const end = closedEnd();
     if (!end) return;
     const text = pending.slice(0, end);
     pending = pending.slice(end);
-    enqueue(text);
+    enqueue(text, false, pending);
   }
   function append(delta: string) {
     if (closed) return;
     pending += delta;
     clearTimeout(timer);
+    const end = closedEnd();
+    if (!end) return;
     // Coalescing window only; it never forces incomplete text to speech. Wide enough
     // that one reply is usually one synthesis with its own intonation and pauses.
-    if (/[.!?]/u.test(pending)) timer = setTimeout(() => flush(), SPEECH_COALESCE_MS);
+    const text = pending.slice(0, end);
+    const opener = !spoken && !text.includes("?") && text.trim().length < SPEECH_OPENER_CHARS;
+    timer = setTimeout(() => flush(), opener ? SPEECH_OPENER_HOLD_MS : SPEECH_COALESCE_MS);
   }
   function interrupt() {
     clearTimeout(timer);
     pending = "";
+    spoken = false;
     revision++;
     jobs.splice(0).forEach((job) => job.resolve(null));
     delivery = Promise.resolve();

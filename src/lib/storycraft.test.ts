@@ -115,6 +115,13 @@ describe("Personal story rules", () => {
     );
     expect(STORYCRAFT_SYSTEM).toContain("Решающая мысль принадлежит только ему");
   });
+  it("starts magic with the hero's own hands and keeps materials real", () => {
+    expect(STORYCRAFT_SYSTEM).toContain("Волшебство запускает сам герой простым действием рук");
+    expect(STORYCRAFT_SYSTEM).toContain("два-четыре раза за сказку");
+    expect(STORYCRAFT_SYSTEM).toContain("Не выдумывай небывалых веществ и свойств");
+    expect(STORYCRAFT_SYSTEM).toContain("в решающей сцене герой снова запускает его своими руками");
+    expect(STORYCRAFT_SYSTEM).toContain("затем семь строк по одной фразе");
+  });
   it("drops the author's working plan so only the tale is parsed and narrated", () => {
     expect(storyText("План\nразгадка: ключ\n\n# Название\n## Сцена\nТекст")).toBe(
       "# Название\n## Сцена\nТекст",

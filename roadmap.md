@@ -177,3 +177,8 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 - [x] Rewrite story rules: any confirmed relative (none by default), gradual real-life opening, tangible magic; remove child-specific examples from all prompts.
 - [x] Remove standalone "угу/мгм" backchannels from speech.
 - [ ] Owner listening check on a phone: reminders timing and a fresh story.
+
+# Tactile magic and no false listening pause
+- [x] Storycraft: hero starts magic by hand, real materials only, magic returns in the decisive scene; plan gains a seventh line. Control tale checked.
+- [x] Dialogue: hold short opening statements, mark handover per spoken piece, wait for the rest of a reply before listening.
+- [ ] Owner listening check on a phone: pause after short Sphere phrases and a fresh story.

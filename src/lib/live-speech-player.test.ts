@@ -104,6 +104,12 @@ describe("listening only after the Sphere finishes", () => {
     expect(microphoneOpen({ ...idle, sinceSpeechMs: 349 })).toBe(false);
     expect(microphoneOpen({ ...idle, sinceSpeechMs: 350 })).toBe(true);
   });
+  it("waits 2200ms for the rest of a reply that has not handed the word over", () => {
+    const state = { muted: false, speechBusy: false, guardedMs: 3000, handedOver: false };
+    expect(microphoneOpen({ ...state, sinceSpeechMs: 2199 })).toBe(false);
+    expect(microphoneOpen({ ...state, sinceSpeechMs: 2200 })).toBe(true);
+    expect(microphoneOpen({ ...state, handedOver: true, sinceSpeechMs: 350 })).toBe(true);
+  });
   it("never opens a parent-muted microphone and never stays closed past 45 seconds", () => {
     expect(microphoneOpen({ ...idle, muted: true })).toBe(false);
     expect(microphoneOpen({ ...idle, speechBusy: true, sinceSpeechMs: 0, guardedMs: 45_001 })).toBe(

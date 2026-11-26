@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLiveSpeechQueue } from "./live-speech.server";
+import { createLiveSpeechQueue, handsOver } from "./live-speech.server";
 const { synthesize } = vi.hoisted(() => ({
   synthesize: vi.fn(
     async (_text: string, _options: { signal: AbortSignal; narration?: boolean }) =>
@@ -40,8 +40,54 @@ describe("trusted relay speech queue", () => {
     );
     queue.append("М-");
     queue.append("м-м… Привет.");
-    await vi.advanceTimersByTimeAsync(380);
+    await vi.advanceTimersByTimeAsync(1200);
     expect(synthesize.mock.calls[0]?.[0]).toBe("Привет.");
+    queue.close();
+  });
+  it("holds a short opening statement so it is spoken with the thought that follows", async () => {
+    vi.useFakeTimers();
+    const queue = createLiveSpeechQueue(
+      () => {},
+      () => {},
+    );
+    queue.append("Понял тебя.");
+    await vi.advanceTimersByTimeAsync(380);
+    expect(synthesize).not.toHaveBeenCalled();
+    queue.append(" А какого цвета была твоя ракета?");
+    await vi.advanceTimersByTimeAsync(380);
+    expect(synthesize).toHaveBeenCalledTimes(1);
+    expect(synthesize.mock.calls[0]?.[0]).toBe("Понял тебя. А какого цвета была твоя ракета?");
+    queue.close();
+  });
+  it("still speaks a lone short reply after 1200ms", async () => {
+    vi.useFakeTimers();
+    const queue = createLiveSpeechQueue(
+      () => {},
+      () => {},
+    );
+    queue.append("Спокойной ночи.");
+    await vi.advanceTimersByTimeAsync(1200);
+    expect(synthesize.mock.calls[0]?.[0]).toBe("Спокойной ночи.");
+    queue.close();
+  });
+  it("hands the word over only after a question with nothing left behind it", async () => {
+    expect(handsOver("Это была большая волна. Ты испугался?")).toBe(true);
+    expect(handsOver("Это была большая волна.")).toBe(false);
+    expect(handsOver("Ты испугался?", " Или тебе было")).toBe(false);
+    vi.useFakeTimers();
+    const events: { type: string; handover?: boolean }[] = [];
+    const queue = createLiveSpeechQueue(
+      (e) => events.push(e as { type: string }),
+      () => {},
+    );
+    queue.append("Это была очень большая и шумная морская волна.");
+    await vi.advanceTimersByTimeAsync(380);
+    queue.append(" Ты испугался?");
+    await vi.advanceTimersByTimeAsync(380);
+    expect(events.filter((e) => e.type === "app.speech.pending").map((e) => e.handover)).toEqual([
+      false,
+      true,
+    ]);
     queue.close();
   });
   it("skips an invalid bridge without generating canned speech", async () => {
@@ -65,7 +111,7 @@ describe("trusted relay speech queue", () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(synthesize).not.toHaveBeenCalled();
     queue.append(" маяк светил для кораблей.");
-    await vi.advanceTimersByTimeAsync(380);
+    await vi.advanceTimersByTimeAsync(1200);
     expect(synthesize).toHaveBeenCalledWith(
       "Потому что на самом деле маяк светил для кораблей.",
       expect.anything(),
@@ -80,7 +126,7 @@ describe("trusted relay speech queue", () => {
     );
     queue.append("Здравствуй, Антоша! Как прошёл ");
     queue.append("твой вечер?");
-    await vi.advanceTimersByTimeAsync(380);
+    await vi.advanceTimersByTimeAsync(1200);
     expect(synthesize).toHaveBeenCalledTimes(1);
     expect(synthesize.mock.calls[0]?.[0]).toBe("Здравствуй, Антоша! Как прошёл твой вечер?");
     queue.close();
@@ -92,7 +138,7 @@ describe("trusted relay speech queue", () => {
       () => {},
     );
     queue.append("Там было 2.5 метра.");
-    await vi.advanceTimersByTimeAsync(380);
+    await vi.advanceTimersByTimeAsync(1200);
     expect(synthesize.mock.calls[0]?.[0]).toBe("Там было 2.5 метра.");
     expect(synthesize).toHaveBeenCalledTimes(1);
     queue.close();
@@ -107,7 +153,7 @@ describe("trusted relay speech queue", () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(synthesize).not.toHaveBeenCalled();
     queue.append(" Петров.");
-    await vi.advanceTimersByTimeAsync(380);
+    await vi.advanceTimersByTimeAsync(1200);
     expect(synthesize.mock.calls[0]?.[0]).toBe("Пришёл А. Петров.");
     queue.close();
   });
@@ -134,11 +180,11 @@ describe("trusted relay speech queue", () => {
       () => {},
     );
     queue.append("Один.");
-    await vi.advanceTimersByTimeAsync(380);
+    await vi.advanceTimersByTimeAsync(1200);
     queue.append(" Два.");
-    await vi.advanceTimersByTimeAsync(380);
+    await vi.advanceTimersByTimeAsync(1200);
     queue.append(" Три.");
-    await vi.advanceTimersByTimeAsync(380);
+    await vi.advanceTimersByTimeAsync(1200);
     expect(synthesize).toHaveBeenCalledTimes(2);
     release[1]?.();
     await vi.advanceTimersByTimeAsync(0);
@@ -188,7 +234,7 @@ describe("trusted relay speech queue", () => {
     await vi.advanceTimersByTimeAsync(2000);
     expect(synthesize).not.toHaveBeenCalled();
     queue.append("Новый ответ.");
-    await vi.advanceTimersByTimeAsync(380);
+    await vi.advanceTimersByTimeAsync(1200);
     await Promise.all(work);
     expect(synthesize).toHaveBeenCalledTimes(1);
     expect(events.at(-1)).toMatchObject({ revision: 1, final: true });

@@ -9,16 +9,21 @@ export const SENTENCE_JOIN_SECONDS = 0.3;
 // The microphone listens only after the Sphere has finished its thought; the bounded
 // limit guarantees a lost audio event can never leave the child unheard.
 export const MIC_REOPEN_MS = 350;
+// After a statement that did not hand the word over, the rest of the reply is
+// probably still on its way: keep waiting for it instead of listening.
+export const MIC_CONTINUE_MS = 2200;
 export const MIC_GUARD_LIMIT_MS = 45_000;
 export function microphoneOpen(state: {
   muted: boolean;
+  handedOver?: boolean;
   speechBusy: boolean;
   sinceSpeechMs: number;
   guardedMs: number;
 }) {
   if (state.muted) return false;
   if (state.guardedMs > MIC_GUARD_LIMIT_MS) return true;
-  return !state.speechBusy && state.sinceSpeechMs >= MIC_REOPEN_MS;
+  const wait = state.handedOver === false ? MIC_CONTINUE_MS : MIC_REOPEN_MS;
+  return !state.speechBusy && state.sinceSpeechMs >= wait;
 }
 
 export class LiveSpeechPlayer {
@@ -26,6 +31,8 @@ export class LiveSpeechPlayer {
   private audio: AudioLease | null = null;
   private meter: AnalyserNode | null = null;
   private revision = 0;
+  // Whether the latest announced piece of the reply ended by handing the word over.
+  handedOver = true;
   private chunks = new Map<number, string>();
   private pending = new Set<number>();
   private sources = new Set<AudioBufferSourceNode>();
@@ -70,6 +77,7 @@ export class LiveSpeechPlayer {
     if (revision > this.revision) this.interrupt(revision);
     if (event.type === "app.speech.pending") {
       this.pending.add(id);
+      this.handedOver = event["handover"] !== false;
       return;
     }
     if (event.type !== "app.speech.chunk" || typeof event["data"] !== "string") return;
@@ -151,6 +159,7 @@ export class LiveSpeechPlayer {
     this.sources.clear();
     this.startTimes.clear();
     this.pending.clear();
+    this.handedOver = true;
     this.chunks.clear();
     this.chain = Promise.resolve();
     this.blockedBuffers = [];
