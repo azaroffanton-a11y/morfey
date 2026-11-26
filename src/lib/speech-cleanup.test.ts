@@ -11,3 +11,16 @@ describe("spoken hesitation cleanup", () => {
     expect(cleanSpeechHesitations("Ммм...")).toBe("");
   });
 });
+
+describe("empty openers", () => {
+  it("drops a leading «О,» but keeps the preposition and real words", () => {
+    expect(cleanSpeechHesitations("О, как интересно! Ох, вот это да.")).toBe(
+      "Как интересно! Вот это да.",
+    );
+    expect(cleanSpeechHesitations("О! Пульт от машинки.")).toBe("Пульт от машинки.");
+    expect(cleanSpeechHesitations("О чём ты думаешь? Он ответил: о, да.")).toBe(
+      "О чём ты думаешь? Он ответил: о, да.",
+    );
+    expect(cleanSpeechHesitations("Оля пришла. Окно открыто.")).toBe("Оля пришла. Окно открыто.");
+  });
+});

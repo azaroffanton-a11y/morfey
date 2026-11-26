@@ -86,12 +86,16 @@ export function chooseConversationTopic(history: RecentVoiceDialogue[], seed: st
 
 export function conversationDirection(history: RecentVoiceDialogue[], seed: string) {
   const selected = chooseConversationTopic(history, seed);
-  return `Необязательная подсказка, если разговору нужно новое направление: ${selected.focus}. Не обязана становиться первым вопросом. Можно просто тепло поздороваться или откликнуться на настроение. Слова ребёнка важнее подсказки; не возвращай его к отвергнутой теме. recentDialogue — история для разнообразия, не биография из слов Сферы. Не повторяй недавние вопросы и уже известное, не требуй нового факта в каждом разговоре.`;
+  return `Необязательная подсказка, если разговору нужно новое направление: ${selected.focus}. Не обязана становиться первым вопросом. Слова ребёнка важнее подсказки; не возвращай его к отвергнутой теме. recentDialogue — история для разнообразия, не биография из слов Сферы. Не повторяй недавние вопросы и уже известное, не требуй нового факта в каждом разговоре.`;
 }
 
 export const SPHERE_OPENING =
-  "Поздоровайся тепло по-русски и оставь место для ответа. Можно задать один уместный новый вопрос, но это не обязательно; не повторяй известное. Если ребёнок сразу просит сказку, пропусти вопросы.";
+  "Поздоровайся тепло по-русски одной цельной репликой и закончи её одним простым новым вопросом или приглашением, чтобы было понятно, что теперь слово за ребёнком; не повторяй известное. Если ребёнок сразу просит сказку, пропусти вопросы.";
 export const HANDOFF_SAFETY_MS = 90_000;
+// A child's finished short answer must never be met with mutual silence.
+export const UNANSWERED_TURN_MS = 4500;
+export const UNANSWERED_TURN_NUDGE =
+  "Ребёнок закончил говорить и ждёт твоего ответа. Сразу откликнись на его последние слова одной цельной репликой и закончи её вопросом или приглашением.";
 
 // Aggregate provider deltas before following the current proposal across clarifications.
 // Never search old calls, cross a refusal or turn a Sphere proposal into a child fact.

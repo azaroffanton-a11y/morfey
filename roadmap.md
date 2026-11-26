@@ -1,3 +1,9 @@
+# Whole-thought dialogue turns — approved
+- [x] Every Sphere reply is one connected thought ending in a question, choice or invitation; short answers are complete turns; one concrete image at a time, no renaming of named objects, no empty «О,» openers (also stripped before speech).
+- [x] Microphone stays closed while the Sphere speaks (+350ms, 45s limit); a 4.5s unanswered caller turn gets one nudge; sentence batching widened to 380ms and separately synthesized sentences get a 0.3s breathing pause.
+- [x] 209 tests, lint and typecheck pass.
+- [ ] Not verified in a live call: needs listening on the family's phone. The child can no longer interrupt the Sphere by voice mid-reply.
+
 # Organic handoff and continuous Alexander delivery — approved
 - [x] Remove spoken template fallback and rigid word-count/theme-keyword gates; retain safety validation and durable consent/direction, including empty speech. Invalid handoffs yield music, never stock phrases or a repeated paid call; 1600-character safety bound and 90-second final guard remain.
 - [x] Use Alexander/good/0.93 and identical bounded 320/450/600ms pauses across new dialogue, bridge and story; add conservative 140ms clause pauses, close hesitant ellipses for TTS and filter humming. Saved prose/audio remain unchanged.

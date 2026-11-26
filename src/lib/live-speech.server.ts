@@ -1,6 +1,8 @@
 import { speechBase64, synthesizeSphereSpeech } from "./yandex-speech.server";
 import { cleanSpeechHesitations } from "./speech-cleanup";
 
+export const SPEECH_COALESCE_MS = 380;
+
 // Only the authenticated relay feeds this queue with provider-owned assistant text.
 // Sentence boundaries are text batching, never evidence that a voice turn ended.
 export function createLiveSpeechQueue(
@@ -113,8 +115,9 @@ export function createLiveSpeechQueue(
     if (closed) return;
     pending += delta;
     clearTimeout(timer);
-    // Brief coalescing window only; it never forces incomplete text to speech.
-    if (/[.!?]/u.test(pending)) timer = setTimeout(() => flush(), 220);
+    // Coalescing window only; it never forces incomplete text to speech. Wide enough
+    // that one reply is usually one synthesis with its own intonation and pauses.
+    if (/[.!?]/u.test(pending)) timer = setTimeout(() => flush(), SPEECH_COALESCE_MS);
   }
   function interrupt() {
     clearTimeout(timer);

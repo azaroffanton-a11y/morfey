@@ -3,6 +3,24 @@
 import { normalizeSpeechBuffer } from "./speech-playback";
 import { acquireAudio, type AudioLease } from "./shared-audio";
 
+// Separately synthesized sentences of one reply get the same breathing pause as
+// sentences inside one synthesis, not a 20ms splice.
+export const SENTENCE_JOIN_SECONDS = 0.3;
+// The microphone listens only after the Sphere has finished its thought; the bounded
+// limit guarantees a lost audio event can never leave the child unheard.
+export const MIC_REOPEN_MS = 350;
+export const MIC_GUARD_LIMIT_MS = 45_000;
+export function microphoneOpen(state: {
+  muted: boolean;
+  speechBusy: boolean;
+  sinceSpeechMs: number;
+  guardedMs: number;
+}) {
+  if (state.muted) return false;
+  if (state.guardedMs > MIC_GUARD_LIMIT_MS) return true;
+  return !state.speechBusy && state.sinceSpeechMs >= MIC_REOPEN_MS;
+}
+
 export class LiveSpeechPlayer {
   private context: AudioContext | null = null;
   private audio: AudioLease | null = null;
@@ -97,7 +115,7 @@ export class LiveSpeechPlayer {
     // the existing audio clock, not a fresh delay at every sentence boundary.
     const start =
       this.nextTime > ctx.currentTime
-        ? Math.max(ctx.currentTime + 0.02, this.nextTime)
+        ? Math.max(ctx.currentTime + 0.02, this.nextTime + SENTENCE_JOIN_SECONDS)
         : ctx.currentTime + 0.16;
     this.nextTime = start + buffer.duration;
     this.sources.add(source);

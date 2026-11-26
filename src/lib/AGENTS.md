@@ -1,4 +1,5 @@
 # Voice conversation
+
 - Batch only closed assistant sentences (never idle-time unfinished tails), prefetch at most two TTS jobs with ordered delivery, and keep pronunciation hints conservative and TTS-only. Why: fluent speech must not guess homographs, alter prose, overlap voices or replay paid outcomes.
 - Keep topic rotation and handoff validation in browser-safe `child-conversation.ts`; only authenticated Cloud/provider transcripts supply dialogue history. Why: variety must not turn Sphere proposals into facts.
 - Generate the pre-story transition and up to eight waiting reminders inside the existing delegation; they prepare the child and never contain story plot. Invalid or repeated text is dropped and yields music, never canned speech. Why: a story-linked bridge created seams, and stock lines sound templated.
@@ -11,3 +12,4 @@
 - Use one server-side SpeechKit voice for trusted Live assistant text and new narration; retain Live recognition/delegation and suppress its audible track. Never regenerate stored audio or replay unknown speech outcomes. Why: Russian voice continuity without data loss or duplicate charges.- Reserve the flagship writing model for story prose; structured memory/metadata extraction uses the low-cost JSON model and delegated short voice replies use a mid-tier Responses model sharing the bundled contract. Live output audio cannot be disabled by the session contract. Why: lower running cost without touching story quality.
 
 - Resolve accepted proposals across bounded current-call clarifications; there is no fallback imagery catalog. Why: the consented theme must survive follow-up questions, and fiction never proves biography.
+- Keep the microphone track closed while Sphere speech is queued or playing plus a short tail, with a bounded maximum; nudge the Live model once when a finished caller turn stays unanswered and nothing else is answering. Why: speaker echo must not interrupt the Sphere mid-thought, and a short answer must never end in mutual silence.

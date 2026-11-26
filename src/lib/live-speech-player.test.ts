@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LiveSpeechPlayer } from "./live-speech-player";
+import { LiveSpeechPlayer, microphoneOpen } from "./live-speech-player";
 import { AudioBusMock } from "@/test/audio-bus-mock";
 
 afterEach(() => {
@@ -72,7 +72,7 @@ describe("Yandex dialogue playback", () => {
       handoff: false,
     });
     await vi.waitFor(() => expect(nodes).toHaveLength(2));
-    expect(nodes[1]?.start).toHaveBeenCalledWith(4.16);
+    expect(nodes[1]?.start).toHaveBeenCalledWith(4.46);
     nodes[0]?.onended?.();
     expect(events).toContainEqual({ type: "app.speech.handoff.completed" });
     player.close();
@@ -92,5 +92,22 @@ describe("Yandex dialogue playback", () => {
     expect(player.busy).toBe(false);
     expect(events).toEqual([]);
     player.close();
+  });
+});
+
+describe("listening only after the Sphere finishes", () => {
+  const idle = { muted: false, speechBusy: false, sinceSpeechMs: 10_000, guardedMs: 0 };
+  it("keeps the microphone closed while the Sphere speaks and for 350ms after", () => {
+    expect(microphoneOpen({ ...idle, speechBusy: true, sinceSpeechMs: 0, guardedMs: 2000 })).toBe(
+      false,
+    );
+    expect(microphoneOpen({ ...idle, sinceSpeechMs: 349 })).toBe(false);
+    expect(microphoneOpen({ ...idle, sinceSpeechMs: 350 })).toBe(true);
+  });
+  it("never opens a parent-muted microphone and never stays closed past 45 seconds", () => {
+    expect(microphoneOpen({ ...idle, muted: true })).toBe(false);
+    expect(microphoneOpen({ ...idle, speechBusy: true, sinceSpeechMs: 0, guardedMs: 45_001 })).toBe(
+      true,
+    );
   });
 });

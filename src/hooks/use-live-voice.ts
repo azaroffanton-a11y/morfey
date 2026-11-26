@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LiveSpeechPlayer } from "@/lib/live-speech-player";
+import { LiveSpeechPlayer, MIC_REOPEN_MS, microphoneOpen } from "@/lib/live-speech-player";
 import { acquireAudio, beginAudioCapture, type AudioLease } from "@/lib/shared-audio";
 
 export type LiveEvent = {
@@ -173,6 +173,9 @@ function createLiveVoice(options: LiveOptions) {
   const speech = new LiveSpeechPlayer((event) => options.onEvent(event));
   let animation = 0;
   let lastSpeech = 0;
+  let lastBusy = -Infinity;
+  let guardStart = 0;
+  let micOpen = true;
   let heardInput = false;
   let heardOutput = false;
   const samples = new Uint8Array(256);
@@ -185,7 +188,7 @@ function createLiveVoice(options: LiveOptions) {
   }
   function measure() {
     if (state === "stopping" || state === "closed") return;
-    const input = muted ? 0 : amplitude(micAnalyser);
+    const input = muted || !micOpen ? 0 : amplitude(micAnalyser);
     const output = speech.amplitude(samples);
     let phase: "speaking" | "listening" | "thinking" = "listening";
     if (output > 0.006) {
@@ -193,8 +196,26 @@ function createLiveVoice(options: LiveOptions) {
       heardOutput = true;
       heardInput = false;
     }
-    if (speech.speaking || (performance.now() - lastSpeech < 220 && heardOutput))
-      phase = "speaking";
+    const now = performance.now();
+    const speechBusy = speech.busy || speech.speaking;
+    if (speechBusy) {
+      lastBusy = now;
+      guardStart ||= now;
+    }
+    const open = microphoneOpen({
+      muted,
+      speechBusy,
+      sinceSpeechMs: now - lastBusy,
+      guardedMs: guardStart ? now - guardStart : 0,
+    });
+    if (open) guardStart = 0;
+    if (open !== micOpen) {
+      micOpen = open;
+      microphone?.getAudioTracks().forEach((track) => {
+        track.enabled = open;
+      });
+    }
+    if (speech.speaking || (now - lastSpeech < MIC_REOPEN_MS && heardOutput)) phase = "speaking";
     else if (speech.busy) phase = "thinking";
     else if (input > 0.018) {
       heardInput = true;
@@ -271,6 +292,7 @@ function createLiveVoice(options: LiveOptions) {
   function setMuted(value: boolean) {
     if (state !== "starting" && state !== "active") return false;
     muted = value;
+    micOpen = !muted;
     microphone?.getAudioTracks().forEach((track) => {
       track.enabled = !muted;
     });

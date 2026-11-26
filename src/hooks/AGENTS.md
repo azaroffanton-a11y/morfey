@@ -1,4 +1,5 @@
 # Sphere soundscape
+
 - Unlock optional AudioDirector audio in the user's touch gesture and keep it separate from narration transport; failures must not block the voice. Why: phones require gesture-bound audio and immersion must not weaken playback.
 - Use validated exact prose anchors from metadata for new-story effects and text matching for legacy scenes; cue against decoded media time, suppress seek bursts/final-word effects and hold music ducking through narration. Why: rich effects must not pollute prose or mask quiet syllables.
 - Predownload all remaining recordings with two awaited authenticated requests at a time before narration; scope preparation to the story lifetime, not pause/scene scheduling revisions, then decode two ahead and join on the audio clock. Cache unknown paid failures without replay. Why: slow scenes must not strand playback and publishing cannot rely on detached Worker tasks.
