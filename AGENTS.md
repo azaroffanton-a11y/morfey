@@ -31,18 +31,15 @@ use the editor.
 
 ## Project rules
 - Cloud tables own private universe state; the browser store is a presentation cache and legacy import source only. Protected pages share the authenticated layout and query loader so account data never renders before authentication.
-- Story generation reads full Cloud context via `buildWorldContext` and saves the graph in one transaction; database advisory locks serialize per-account jobs to prevent concurrent stories.
+- Story generation reads only confirmed real-life knowledge, the current consented choice and short summaries of recent stories via `storyWritingContext`; stories are self-contained and no fictional entities are extracted, stored or fed back. `storagePayload` sends the retired entity keys empty to the existing save routines; old entity rows stay untouched and unread. Database advisory locks serialize per-account jobs. Why: world memory caused repeated places, heroes and invented household details.
 - `cooldown.ts` defines the effective client/server cooldown duration, including temporary zero-duration mode; PostgreSQL validates the same policy and always retains per-account job serialization. Why: presentation and protected generation must agree without weakening concurrent-job protection.
 - Privileged import and graph writes load the admin client only after authenticated middleware; client inputs never provide owner IDs or authoritative generated context.
 - Only previously owner-marked legacy browser worlds may import into an empty account; unclaimed caches never enter new accounts. Why: fresh registration must not inherit deleted private data.
 
-- Universe map uses react-zoom-pan-pinch and deterministic unbounded spiral positions, never recycled anchors; new locations extend the world without moving old ones.
-- Entity illustration and audio controls are shared presentation components; artifact art uses an icon-keyed atlas and narration uses the existing browser audio engine, keeping world data and generation unchanged.
 - All illustrations follow `ART_STYLE_PROMPT` in `src/lib/art.ts`; any future image generation must reuse it. Why: one consistent storybook look.
 - Storycraft writes prose before extracting metadata; validated original scene text is immutable during extraction, and all canonical memory is retained until explicitly resolved. Why: formatting must not distort prose or erase continuity.
 - World reset uses an authenticated owner-derived SQL transaction with the generation advisory lock and refuses running jobs. Why: reset cannot affect other accounts or race a story save.
 - Child profile extensions are optional validated JSON fields preserved with legacy details and passed unchanged to storycraft. Why: richer personalization must not erase existing profiles or invent facts.
-- Map connections come only from validated extracted linked-location IDs, never chronological adjacency; world context includes connections and artifact provenance. Why: expansion should preserve story causality.
 - Generate during one validated handoff; extract metadata alongside first-scene speech and commit audio with graph. Why: reduce silence without rewriting or replaying paid work.
 - Keep topic/bridge rules in child-conversation; authenticated recent dialogue is not biography. Why: vary speech without false facts.
 - Keep the Sphere's WebGL renderer dynamically imported behind ClientOnly, with shared state types in a browser-safe module and semantic CSS palette inputs. Why: SSR must remain safe and the full-screen scene must match the design tokens.

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { knowledgeItems, isChildTag } from "./knowledge";
+import { knowledgeItems } from "./knowledge";
 import { messageText, type ParentMessage } from "./parent-chat";
 import type { UniverseState } from "./types";
 
@@ -129,7 +129,7 @@ export function memoryTerms(world: UniverseState): MemoryTerm[] {
     seen.add(key);
     terms.push({ text: clean, kind });
   };
-  for (const tag of knowledgeItems(world)) add(tag.text, isChildTag(tag) ? "child" : "world");
+  for (const tag of knowledgeItems(world)) add(tag.text, "child");
   return terms.sort((a, b) => b.text.length - a.text.length);
 }
 

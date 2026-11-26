@@ -163,3 +163,11 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 - [x] Replace temporary access sheet with authenticated dark parent chat; preserve existing account tools.
 - [x] Stream real model answers, save account history, and make dated parent statements available to Storycraft without promoting assistant guesses to child facts.
 - [x] Verify real answers, recall after reload, second-account isolation, signed-out denial, manual failure recovery, cancellation, mobile/desktop and preserved settings; 23 tests pass and current build is OK. Changed-file lint has no errors; full lint retains pre-existing formatting errors. No user story generation or world reset.
+
+# Simplification: no fairy-tale universe memory
+- [x] Stop extracting, storing and reusing fictional heroes, places and items; stories are self-contained and only recent summaries are used to avoid repetition.
+- [x] Split parent memory into separate Facts and Interests tabs; remove universe tags and commands.
+- [x] Replace the story-linked bridge with a soft preparation plus varied spoken reminders while the story is written.
+- [x] Rewrite story rules: any confirmed relative (none by default), gradual real-life opening, tangible magic; remove child-specific examples from all prompts.
+- [x] Remove standalone "угу/мгм" backchannels from speech.
+- [ ] Owner listening check on a phone: reminders timing and a fresh story.

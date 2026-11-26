@@ -1,6 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { narrationSchema, playbackSchema, storyRequestSchema } from "./sphere-story";
+import {
+  narrationSchema,
+  playbackSchema,
+  storyRequestSchema,
+  waitingSpeechSchema,
+} from "./sphere-story";
 
 export const loadSphereStory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -14,6 +19,13 @@ export const startSphereStory = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { runSphereStory } = await import("./sphere-story.server");
     return runSphereStory(context, data.requestId);
+  });
+export const getWaitingSpeech = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(waitingSpeechSchema)
+  .handler(async ({ context, data }) => {
+    const { waitingSpeech } = await import("./sphere-story.server");
+    return waitingSpeech(context, data.requestId, data.index);
   });
 export const getNarrationSegment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

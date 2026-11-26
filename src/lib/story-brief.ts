@@ -1,28 +1,19 @@
 import { z } from "zod";
-import {
-  currentStoryChoice,
-  latestCallerRequest,
-  storyConfirmation,
-  type DialogueLine,
-} from "./sphere-story";
-import {
-  acceptedStoryOffer,
-  handoffDirection,
-  handoffOpeningImage,
-  storyHandoff,
-  type HandoffContext,
-  type RecentVoiceDialogue,
-} from "./child-conversation";
+import { latestCallerRequest, storyConfirmation, type DialogueLine } from "./sphere-story";
+import { acceptedStoryOffer, storyHandoff, storyWaitingLines } from "./child-conversation";
 
 export const storyBriefSchema = z
   .object({
     source: z.literal("confirmed_dialogue"),
     request: z.string().trim().min(1).max(8000),
     acceptedOffer: z.string().max(8000),
-    direction: z.string().max(8000).optional(),
     callerTurns: z.array(z.string().max(8000)).max(32),
+    // Spoken before and during writing; never part of the story itself.
     handoff: z.string().max(1600),
-    openingImage: z.string().max(1600),
+    waiting: z.array(z.string().max(400)).max(8).default([]),
+    // Retired fields of earlier stored requests are accepted and ignored.
+    direction: z.string().max(8000).optional(),
+    openingImage: z.string().max(1600).optional(),
   })
   .strict();
 export type StoryBrief = z.infer<typeof storyBriefSchema>;
@@ -38,9 +29,9 @@ const storedRequestSchema = z
 export function prepareStoryBrief(
   lines: DialogueLine[],
   candidate: string,
-  history: RecentVoiceDialogue[],
-  seed: string,
-  context: HandoffContext = {},
+  waiting: string[] = [],
+  // Earlier Sphere speech, used only to avoid repeating the same wording.
+  previousSpeech: string[] = [],
 ): StoryBrief {
   const { text } = latestCallerRequest(lines);
   if (!storyConfirmation(lines, text)) throw new Error("Story needs current confirmation");
@@ -50,33 +41,16 @@ export function prepareStoryBrief(
   )
     ? acceptedStoryOffer(lines)
     : "";
-  const fallbackContext = {
-    ...context,
-    excludedDirections: lines
-      .filter(
-        (line) =>
-          line.role === "user" && /не хочу|не надо|не интерес|не рассказывай/iu.test(line.text),
-      )
-      .map((line) => line.text),
-  };
-  const direction = handoffDirection(
-    acceptedOffer || currentStoryChoice(text),
-    history,
-    seed,
-    fallbackContext,
-  );
-  const handoff = storyHandoff(candidate, history, seed, direction, fallbackContext);
   return storyBriefSchema.parse({
     source: "confirmed_dialogue",
     request: text,
     acceptedOffer,
-    direction,
     callerTurns: lines
       .filter((line) => line.role === "user")
       .slice(-32)
       .map((line) => line.text),
-    handoff,
-    openingImage: handoffOpeningImage(handoff, direction),
+    handoff: storyHandoff(candidate, previousSpeech),
+    waiting: storyWaitingLines(waiting, previousSpeech),
   });
 }
 
@@ -105,10 +79,7 @@ export function decodeStoryRequest(value: string): {
     throw new Error("Invalid stored story request");
   }
   const stored = storedRequestSchema.parse(parsed);
-  if (
-    stored.confirmation !== stored.brief.request ||
-    !stored.brief.handoff.includes(stored.brief.openingImage)
-  )
+  if (stored.confirmation !== stored.brief.request)
     throw new Error("Inconsistent stored story request");
   return { confirmation: stored.confirmation, brief: stored.brief };
 }

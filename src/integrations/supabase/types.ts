@@ -1,697 +1,685 @@
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[]
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
-  }
+    PostgrestVersion: "14.18";
+  };
   public: {
     Tables: {
       artifacts: {
         Row: {
-          data: Json
-          id: string
-          position: number
-          user_id: string
-        }
+          data: Json;
+          id: string;
+          position: number;
+          user_id: string;
+        };
         Insert: {
-          data: Json
-          id: string
-          position: number
-          user_id: string
-        }
+          data: Json;
+          id: string;
+          position: number;
+          user_id: string;
+        };
         Update: {
-          data?: Json
-          id?: string
-          position?: number
-          user_id?: string
-        }
-        Relationships: []
-      }
+          data?: Json;
+          id?: string;
+          position?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       characters: {
         Row: {
-          data: Json
-          id: string
-          position: number
-          user_id: string
-        }
+          data: Json;
+          id: string;
+          position: number;
+          user_id: string;
+        };
         Insert: {
-          data: Json
-          id: string
-          position: number
-          user_id: string
-        }
+          data: Json;
+          id: string;
+          position: number;
+          user_id: string;
+        };
         Update: {
-          data?: Json
-          id?: string
-          position?: number
-          user_id?: string
-        }
-        Relationships: []
-      }
+          data?: Json;
+          id?: string;
+          position?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       child_profiles: {
         Row: {
-          data: Json
-          onboarding_complete: boolean
-          revision: number
-          user_id: string
-        }
+          data: Json;
+          onboarding_complete: boolean;
+          revision: number;
+          user_id: string;
+        };
         Insert: {
-          data: Json
-          onboarding_complete?: boolean
-          revision?: number
-          user_id: string
-        }
+          data: Json;
+          onboarding_complete?: boolean;
+          revision?: number;
+          user_id: string;
+        };
         Update: {
-          data?: Json
-          onboarding_complete?: boolean
-          revision?: number
-          user_id?: string
-        }
-        Relationships: []
-      }
+          data?: Json;
+          onboarding_complete?: boolean;
+          revision?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       child_voice_sessions: {
         Row: {
-          caller_text: string
-          created_at: string
-          finalized: boolean
-          id: string
-          knowledge_status: string
-          seconds: number | null
-          status: string
-          transcript: Json
-          updated_at: string
-          user_id: string
-        }
+          caller_text: string;
+          created_at: string;
+          finalized: boolean;
+          id: string;
+          knowledge_status: string;
+          seconds: number | null;
+          status: string;
+          transcript: Json;
+          updated_at: string;
+          user_id: string;
+        };
         Insert: {
-          caller_text?: string
-          created_at?: string
-          finalized?: boolean
-          id: string
-          knowledge_status?: string
-          seconds?: number | null
-          status?: string
-          transcript?: Json
-          updated_at?: string
-          user_id: string
-        }
+          caller_text?: string;
+          created_at?: string;
+          finalized?: boolean;
+          id: string;
+          knowledge_status?: string;
+          seconds?: number | null;
+          status?: string;
+          transcript?: Json;
+          updated_at?: string;
+          user_id: string;
+        };
         Update: {
-          caller_text?: string
-          created_at?: string
-          finalized?: boolean
-          id?: string
-          knowledge_status?: string
-          seconds?: number | null
-          status?: string
-          transcript?: Json
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
+          caller_text?: string;
+          created_at?: string;
+          finalized?: boolean;
+          id?: string;
+          knowledge_status?: string;
+          seconds?: number | null;
+          status?: string;
+          transcript?: Json;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       generation_cooldowns: {
         Row: {
-          cooldown_ms: number
-          last_generated_at: string | null
-          user_id: string
-        }
+          cooldown_ms: number;
+          last_generated_at: string | null;
+          user_id: string;
+        };
         Insert: {
-          cooldown_ms?: number
-          last_generated_at?: string | null
-          user_id: string
-        }
+          cooldown_ms?: number;
+          last_generated_at?: string | null;
+          user_id: string;
+        };
         Update: {
-          cooldown_ms?: number
-          last_generated_at?: string | null
-          user_id?: string
-        }
-        Relationships: []
-      }
+          cooldown_ms?: number;
+          last_generated_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       generation_jobs: {
         Row: {
-          error: string | null
-          id: string
-          started_at: string
-          status: string
-          story_id: string | null
-          user_id: string
-        }
+          error: string | null;
+          id: string;
+          started_at: string;
+          status: string;
+          story_id: string | null;
+          user_id: string;
+        };
         Insert: {
-          error?: string | null
-          id?: string
-          started_at?: string
-          status: string
-          story_id?: string | null
-          user_id: string
-        }
+          error?: string | null;
+          id?: string;
+          started_at?: string;
+          status: string;
+          story_id?: string | null;
+          user_id: string;
+        };
         Update: {
-          error?: string | null
-          id?: string
-          started_at?: string
-          status?: string
-          story_id?: string | null
-          user_id?: string
-        }
-        Relationships: []
-      }
+          error?: string | null;
+          id?: string;
+          started_at?: string;
+          status?: string;
+          story_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       knowledge_tags: {
         Row: {
-          category: string
-          deleted: boolean
-          key: string
-          source: string
-          text: string
-          updated_at: string
-          user_id: string
-        }
+          category: string;
+          deleted: boolean;
+          key: string;
+          source: string;
+          text: string;
+          updated_at: string;
+          user_id: string;
+        };
         Insert: {
-          category: string
-          deleted?: boolean
-          key: string
-          source?: string
-          text: string
-          updated_at?: string
-          user_id: string
-        }
+          category: string;
+          deleted?: boolean;
+          key: string;
+          source?: string;
+          text: string;
+          updated_at?: string;
+          user_id: string;
+        };
         Update: {
-          category?: string
-          deleted?: boolean
-          key?: string
-          source?: string
-          text?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
+          category?: string;
+          deleted?: boolean;
+          key?: string;
+          source?: string;
+          text?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       locations: {
         Row: {
-          data: Json
-          id: string
-          position: number
-          user_id: string
-        }
+          data: Json;
+          id: string;
+          position: number;
+          user_id: string;
+        };
         Insert: {
-          data: Json
-          id: string
-          position: number
-          user_id: string
-        }
+          data: Json;
+          id: string;
+          position: number;
+          user_id: string;
+        };
         Update: {
-          data?: Json
-          id?: string
-          position?: number
-          user_id?: string
-        }
-        Relationships: []
-      }
+          data?: Json;
+          id?: string;
+          position?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       parent_chat_messages: {
         Row: {
-          client_id: string
-          created_at: string
-          id: string
-          parts: Json
-          role: string
-          user_id: string
-        }
+          client_id: string;
+          created_at: string;
+          id: string;
+          parts: Json;
+          role: string;
+          user_id: string;
+        };
         Insert: {
-          client_id: string
-          created_at?: string
-          id?: string
-          parts: Json
-          role: string
-          user_id: string
-        }
+          client_id: string;
+          created_at?: string;
+          id?: string;
+          parts: Json;
+          role: string;
+          user_id: string;
+        };
         Update: {
-          client_id?: string
-          created_at?: string
-          id?: string
-          parts?: Json
-          role?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
+          client_id?: string;
+          created_at?: string;
+          id?: string;
+          parts?: Json;
+          role?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       parent_chat_turns: {
         Row: {
-          created_at: string
-          finished_at: string | null
-          id: string
-          request_id: string
-          status: string
-          user_id: string
-        }
+          created_at: string;
+          finished_at: string | null;
+          id: string;
+          request_id: string;
+          status: string;
+          user_id: string;
+        };
         Insert: {
-          created_at?: string
-          finished_at?: string | null
-          id?: string
-          request_id: string
-          status?: string
-          user_id: string
-        }
+          created_at?: string;
+          finished_at?: string | null;
+          id?: string;
+          request_id: string;
+          status?: string;
+          user_id: string;
+        };
         Update: {
-          created_at?: string
-          finished_at?: string | null
-          id?: string
-          request_id?: string
-          status?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
+          created_at?: string;
+          finished_at?: string | null;
+          id?: string;
+          request_id?: string;
+          status?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       sphere_story_requests: {
         Row: {
-          confirmed_text: string
-          created_at: string
-          creating_at: string | null
-          elapsed: number
-          finished: boolean
-          finished_at: string | null
-          id: string
-          job_id: string | null
-          playback_outcome: string | null
-          scene: number
-          status: string
-          story_id: string | null
-          user_id: string
-        }
+          confirmed_text: string;
+          created_at: string;
+          creating_at: string | null;
+          elapsed: number;
+          finished: boolean;
+          finished_at: string | null;
+          id: string;
+          job_id: string | null;
+          playback_outcome: string | null;
+          scene: number;
+          status: string;
+          story_id: string | null;
+          user_id: string;
+        };
         Insert: {
-          confirmed_text: string
-          created_at?: string
-          creating_at?: string | null
-          elapsed?: number
-          finished?: boolean
-          finished_at?: string | null
-          id: string
-          job_id?: string | null
-          playback_outcome?: string | null
-          scene?: number
-          status?: string
-          story_id?: string | null
-          user_id: string
-        }
+          confirmed_text: string;
+          created_at?: string;
+          creating_at?: string | null;
+          elapsed?: number;
+          finished?: boolean;
+          finished_at?: string | null;
+          id: string;
+          job_id?: string | null;
+          playback_outcome?: string | null;
+          scene?: number;
+          status?: string;
+          story_id?: string | null;
+          user_id: string;
+        };
         Update: {
-          confirmed_text?: string
-          created_at?: string
-          creating_at?: string | null
-          elapsed?: number
-          finished?: boolean
-          finished_at?: string | null
-          id?: string
-          job_id?: string | null
-          playback_outcome?: string | null
-          scene?: number
-          status?: string
-          story_id?: string | null
-          user_id?: string
-        }
+          confirmed_text?: string;
+          created_at?: string;
+          creating_at?: string | null;
+          elapsed?: number;
+          finished?: boolean;
+          finished_at?: string | null;
+          id?: string;
+          job_id?: string | null;
+          playback_outcome?: string | null;
+          scene?: number;
+          status?: string;
+          story_id?: string | null;
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "sphere_story_requests_id_fkey"
-            columns: ["id"]
-            isOneToOne: true
-            referencedRelation: "child_voice_sessions"
-            referencedColumns: ["id"]
+            foreignKeyName: "sphere_story_requests_id_fkey";
+            columns: ["id"];
+            isOneToOne: true;
+            referencedRelation: "child_voice_sessions";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+        ];
+      };
       stories: {
         Row: {
-          data: Json
-          id: string
-          position: number
-          user_id: string
-        }
+          data: Json;
+          id: string;
+          position: number;
+          user_id: string;
+        };
         Insert: {
-          data: Json
-          id: string
-          position: number
-          user_id: string
-        }
+          data: Json;
+          id: string;
+          position: number;
+          user_id: string;
+        };
         Update: {
-          data?: Json
-          id?: string
-          position?: number
-          user_id?: string
-        }
-        Relationships: []
-      }
+          data?: Json;
+          id?: string;
+          position?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       story_entities: {
         Row: {
-          entity_id: string
-          kind: string
-          story_id: string
-          user_id: string
-        }
+          entity_id: string;
+          kind: string;
+          story_id: string;
+          user_id: string;
+        };
         Insert: {
-          entity_id: string
-          kind: string
-          story_id: string
-          user_id: string
-        }
+          entity_id: string;
+          kind: string;
+          story_id: string;
+          user_id: string;
+        };
         Update: {
-          entity_id?: string
-          kind?: string
-          story_id?: string
-          user_id?: string
-        }
+          entity_id?: string;
+          kind?: string;
+          story_id?: string;
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "story_entities_user_id_story_id_fkey"
-            columns: ["user_id", "story_id"]
-            isOneToOne: false
-            referencedRelation: "stories"
-            referencedColumns: ["user_id", "id"]
+            foreignKeyName: "story_entities_user_id_story_id_fkey";
+            columns: ["user_id", "story_id"];
+            isOneToOne: false;
+            referencedRelation: "stories";
+            referencedColumns: ["user_id", "id"];
           },
-        ]
-      }
+        ];
+      };
       story_narration: {
         Row: {
-          created_at: string
-          path: string | null
-          scene: number
-          status: string
-          story_id: string
-          user_id: string
-        }
+          created_at: string;
+          path: string | null;
+          scene: number;
+          status: string;
+          story_id: string;
+          user_id: string;
+        };
         Insert: {
-          created_at?: string
-          path?: string | null
-          scene: number
-          status: string
-          story_id: string
-          user_id: string
-        }
+          created_at?: string;
+          path?: string | null;
+          scene: number;
+          status: string;
+          story_id: string;
+          user_id: string;
+        };
         Update: {
-          created_at?: string
-          path?: string | null
-          scene?: number
-          status?: string
-          story_id?: string
-          user_id?: string
-        }
+          created_at?: string;
+          path?: string | null;
+          scene?: number;
+          status?: string;
+          story_id?: string;
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "story_narration_user_id_story_id_fkey"
-            columns: ["user_id", "story_id"]
-            isOneToOne: false
-            referencedRelation: "stories"
-            referencedColumns: ["user_id", "id"]
+            foreignKeyName: "story_narration_user_id_story_id_fkey";
+            columns: ["user_id", "story_id"];
+            isOneToOne: false;
+            referencedRelation: "stories";
+            referencedColumns: ["user_id", "id"];
           },
-        ]
-      }
+        ];
+      };
       story_scenes: {
         Row: {
-          data: Json
-          position: number
-          story_id: string
-          user_id: string
-        }
+          data: Json;
+          position: number;
+          story_id: string;
+          user_id: string;
+        };
         Insert: {
-          data: Json
-          position: number
-          story_id: string
-          user_id: string
-        }
+          data: Json;
+          position: number;
+          story_id: string;
+          user_id: string;
+        };
         Update: {
-          data?: Json
-          position?: number
-          story_id?: string
-          user_id?: string
-        }
+          data?: Json;
+          position?: number;
+          story_id?: string;
+          user_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "story_scenes_user_id_story_id_fkey"
-            columns: ["user_id", "story_id"]
-            isOneToOne: false
-            referencedRelation: "stories"
-            referencedColumns: ["user_id", "id"]
+            foreignKeyName: "story_scenes_user_id_story_id_fkey";
+            columns: ["user_id", "story_id"];
+            isOneToOne: false;
+            referencedRelation: "stories";
+            referencedColumns: ["user_id", "id"];
           },
-        ]
-      }
+        ];
+      };
       voice_profiles: {
         Row: {
-          data: Json
-          user_id: string
-        }
+          data: Json;
+          user_id: string;
+        };
         Insert: {
-          data?: Json
-          user_id: string
-        }
+          data?: Json;
+          user_id: string;
+        };
         Update: {
-          data?: Json
-          user_id?: string
-        }
-        Relationships: []
-      }
+          data?: Json;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       world_memory: {
         Row: {
-          data: Json
-          position: number
-          user_id: string
-        }
+          data: Json;
+          position: number;
+          user_id: string;
+        };
         Insert: {
-          data: Json
-          position: number
-          user_id: string
-        }
+          data: Json;
+          position: number;
+          user_id: string;
+        };
         Update: {
-          data?: Json
-          position?: number
-          user_id?: string
-        }
-        Relationships: []
-      }
-    }
+          data?: Json;
+          position?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+    };
     Views: {
-      [_ in never]: never
-    }
+      [_ in never]: never;
+    };
     Functions: {
       begin_parent_chat: {
-        Args: { p_client_id: string; p_request: string; p_text: string }
-        Returns: string
-      }
+        Args: { p_client_id: string; p_request: string; p_text: string };
+        Returns: string;
+      };
       begin_story: {
-        Args: { p_cooldown_ms: number; p_user: string }
-        Returns: string
-      }
-      begin_voice_dialogue: { Args: { p_run: string }; Returns: undefined }
+        Args: { p_cooldown_ms: number; p_user: string };
+        Returns: string;
+      };
+      begin_voice_dialogue: { Args: { p_run: string }; Returns: undefined };
       claim_sphere_story: {
-        Args: { p_cooldown_ms: number; p_request: string; p_user: string }
-        Returns: string
-      }
-      clear_account_data: { Args: { p_scope: string }; Returns: undefined }
+        Args: { p_cooldown_ms: number; p_request: string; p_user: string };
+        Returns: string;
+      };
+      clear_account_data: { Args: { p_scope: string }; Returns: undefined };
       complete_introduction: {
-        Args: { p_age: number; p_interests: Json; p_name: string }
-        Returns: undefined
-      }
+        Args: { p_age: number; p_interests: Json; p_name: string };
+        Returns: undefined;
+      };
       end_parent_chat: {
-        Args: { p_request: string; p_status?: string }
-        Returns: undefined
-      }
+        Args: { p_request: string; p_status?: string };
+        Returns: undefined;
+      };
       finish_parent_chat: {
-        Args: { p_client_id: string; p_text: string; p_turn: string }
-        Returns: string
-      }
+        Args: { p_client_id: string; p_text: string; p_turn: string };
+        Returns: string;
+      };
       finish_parent_command: {
         Args: {
-          p_client_id: string
-          p_tags: Json
-          p_text: string
-          p_turn: string
-        }
-        Returns: string
-      }
+          p_client_id: string;
+          p_tags: Json;
+          p_text: string;
+          p_turn: string;
+        };
+        Returns: string;
+      };
       finish_sphere_story: {
         Args: {
-          p_job: string
-          p_request: string
-          p_story: string
-          p_user: string
-          p_world: Json
-        }
-        Returns: undefined
-      }
+          p_job: string;
+          p_request: string;
+          p_story: string;
+          p_user: string;
+          p_world: Json;
+        };
+        Returns: undefined;
+      };
       finish_sphere_story_with_narration: {
         Args: {
-          p_audio_status: string
-          p_job: string
-          p_request: string
-          p_story: string
-          p_user: string
-          p_world: Json
-        }
-        Returns: undefined
-      }
+          p_audio_status: string;
+          p_job: string;
+          p_request: string;
+          p_story: string;
+          p_user: string;
+          p_world: Json;
+        };
+        Returns: undefined;
+      };
       finish_story: {
-        Args: { p_job: string; p_story: string; p_user: string; p_world: Json }
-        Returns: undefined
-      }
+        Args: { p_job: string; p_story: string; p_user: string; p_world: Json };
+        Returns: undefined;
+      };
       mutate_knowledge: {
         Args: {
-          p_category: string
-          p_deleted?: boolean
-          p_key: string
-          p_text: string
-        }
-        Returns: undefined
-      }
-      read_universe: { Args: never; Returns: Json }
-      reset_universe: { Args: never; Returns: undefined }
+          p_category: string;
+          p_deleted?: boolean;
+          p_key: string;
+          p_text: string;
+        };
+        Returns: undefined;
+      };
+      read_universe: { Args: never; Returns: Json };
+      reset_universe: { Args: never; Returns: undefined };
       save_voice_knowledge: {
-        Args: { p_run: string; p_tags: Json }
-        Returns: undefined
-      }
+        Args: { p_run: string; p_tags: Json };
+        Returns: undefined;
+      };
       update_voice_dialogue: {
         Args: {
-          p_finalized?: boolean
-          p_run: string
-          p_seconds?: number
-          p_status?: string
-          p_text: string
-        }
-        Returns: undefined
-      }
+          p_finalized?: boolean;
+          p_run: string;
+          p_seconds?: number;
+          p_status?: string;
+          p_text: string;
+        };
+        Returns: undefined;
+      };
       write_universe: {
-        Args: { p_import?: boolean; p_user: string; p_world: Json }
-        Returns: undefined
-      }
-    }
+        Args: { p_import?: boolean; p_user: string; p_world: Json };
+        Returns: undefined;
+      };
+    };
     Enums: {
-      [_ in never]: never
-    }
+      [_ in never]: never;
+    };
     CompositeTypes: {
-      [_ in never]: never
-    }
-  }
-}
+      [_ in never]: never;
+    };
+  };
+};
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R
+      Row: infer R;
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
       }
       ? R
       : never
-    : never
+    : never;
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
+      Insert: infer I;
     }
     ? I
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
+        Insert: infer I;
       }
       ? I
       : never
-    : never
+    : never;
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
+      Update: infer U;
     }
     ? U
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
+        Update: infer U;
       }
       ? U
       : never
-    : never
+    : never;
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
+    : never;
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never
+    : never;
 
 export const Constants = {
   public: {
     Enums: {},
   },
-} as const
+} as const;

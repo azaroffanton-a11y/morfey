@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { createSeed } from "./seed";
+import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { captureVoiceKnowledge, extractKnowledge } from "./knowledge.server";
 const mocks = vi.hoisted(() => ({ generate: vi.fn(), claim: vi.fn() }));
 vi.mock("@lovable.dev/ai-gateway", () => ({ generateChatCompletion: mocks.generate }));
@@ -48,11 +48,14 @@ describe("knowledge extraction", () => {
       ["fact", "Любимая игрушка — белая машинка"],
     ]);
   });
-  it("does not duplicate a saved child's interest from a new voice conversation", async () => {
+  it("saves neither a duplicate interest nor a fairy-tale friend from a voice conversation", async () => {
     const world = createSeed();
+    world.knowledge = [
+      { key: "space", category: "interest", text: "космос", source: "parent", deleted: false },
+    ];
     mocks.generate.mockResolvedValue(
       result([
-        { category: "interest", text: "космос" },
+        { category: "interest", text: "космос", evidence: "Я люблю космос." },
         {
           category: "character",
           text: "Друг Робот Бип",
@@ -64,9 +67,7 @@ describe("knowledge extraction", () => {
       "Ребёнок: Я люблю космос. Пусть моим другом будет Робот Бип.",
       world,
     );
-    expect(tags.map((t) => [t.category, t.text, t.source])).toEqual([
-      ["character", "Друг Робот Бип", "voice"],
-    ]);
+    expect(tags).toEqual([]);
   });
   it("does not restore parent-deleted facts through voice extraction", async () => {
     const world = createSeed();

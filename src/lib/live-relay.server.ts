@@ -136,6 +136,7 @@ async function answerQuestion(
   context: () => Promise<Awaited<ReturnType<typeof readVoiceContext>>>,
   prepareStory: (
     candidate: string,
+    waiting: string[],
     memory: Awaited<ReturnType<typeof readVoiceContext>>,
   ) => Promise<{ requestId: string; handoff: string }>,
 ) {
@@ -151,8 +152,9 @@ async function answerQuestion(
 Вспомни только явно сказанные сведения. Не изобретай новую биографию. Исправление важнее старых слов. Если не уверен — один короткий вопрос.
 recentDialogue — только реальные прошлые реплики для разнообразия формулировок, не источник биографических фактов из слов Сферы. Не повторяй недавние вопросы или уже известные факты. Говори живо, не озвучивай проверки памяти, инструментов и деталей профиля.
 Для явной просьбы рассказать сказку либо согласия на только что сделанное предложение сказки вызови prepare_sphere_story. Сервер сам проверит исходные слова собеседника. Никогда не вызывай инструмент за вопрос о сказках, цитату, фантазию, слово «да» на другой вопрос, отказ, просьбу позже или собственное предложение. Учти последнюю поправку. Не сочиняй полную сказку самостоятельно; это делает отдельный Storycraft. При неизвестном исходе не повторяй действие.
-Тема сохраняется через уточнения ребёнка: «механизм оживает» → «и что?» → пояснение → «давай» означает согласие на механизм, не случайную лодку. Учитывай всю текущую ветку, но не отвергнутые предложения. Когда конкретная тема не выбрана, подхвати один актуальный интерес из reality.interests, варьируя его относительно recentStories; не считай пустые старые поля child отсутствием интересов. Новое приключение не повторяет последнюю локацию и поиск того же предмета; возвращение возможно по явной просьбе или причинной необходимости, а не из-за соседнего упоминания воды. Не делай интерес к изобретениям вечным ремонтом часов.
-В handoff напиши новый органичный переход из этого разговора в выбранную сказку. Ориентир — несколько связных предложений, обычно 20–85 слов, но не подгоняй живую речь под норму. Нет готовых начал, концов, каталога обязательных слов или схемы «уют → образ → слушай». Не произноси «м-м-м», «ммм», «хм», «э-э», искусственные вздохи или звуки заминки. Подхвати последнюю подтверждённую просьбу либо только что принятое предложение: маяк — морской берег, библиотека — страницы и свет лампы; это примеры, не обязательный каталог. При прямой новой просьбе прежнее предложение больше не задаёт тему. Создай один осязаемый начальный образ выбранного приключения, который автор сможет продолжить; не рассказывай отдельный сюжет, не обещай развязку и не называй неподтверждённых родственников или домашние вещи. Не добавляй оторванную медитацию. Необязательное приглашение устроиться уютнее вплетай естественно, без закрывания глаз, дыхательных упражнений, новых вопросов, технических объяснений или обещания готовности. Варьируй образы и фразы относительно recentDialogue. Отказ от темы сегодня не постоянный запрет.`,
+Тема сохраняется через уточнения ребёнка: если он согласился после нескольких вопросов о предложенной сказке, он согласился именно на неё. Учитывай всю текущую ветку, но не отвергнутые предложения. Когда тема не выбрана, предлагай свежую сторону одного из reality.interests, не похожую на recentStories; не считай пустые поля child отсутствием интересов.
+В handoff напиши мягкий переход к сказке, два-четыре коротких предложения: Сфера тепло подтверждает, что сказка будет, говорит, что начинает её готовить, и приглашает устроиться поудобнее. Никакого сюжета: не называй героев, места, предметы и события будущей сказки, не начинай её и не обещай, что в ней случится; тему можно назвать одним-двумя словами так, как её назвал ребёнок. Говори сказочным, образным языком Сферы, каждый раз новыми словами. Без вопросов, технических слов, дыхательных упражнений, требований закрыть глаза или уснуть, без неподтверждённых родственников и вещей.
+В waiting напиши восемь разных коротких реплик, каждая из одного-двух предложений и 6–14 слов. Сфера произнесёт их по одной с паузами, пока сказка готовится: она рядом, ещё думает, ей нужно немного времени, сказка складывается и скоро начнётся. Сказочно и по-разному: у каждой реплики свой образ и своё начало, от «только начинаю» в первых к «почти готово» в последних. Тоже без сюжета сказки, вопросов, технических слов и точных сроков. Не повторяй формулировки из recentTransitions и recentDialogue.`,
       tools: [
         {
           type: "function",
@@ -165,10 +167,16 @@ recentDialogue — только реальные прошлые реплики �
               handoff: {
                 type: "string",
                 description:
-                  "Свободный новый переход из текущего разговора к выбранной сказке; связные законченные мысли и конкретный начальный образ, без готовых фраз, мычания, биографических догадок и вопросов.",
+                  "Мягкий переход: Сфера начинает готовить сказку и приглашает устроиться поудобнее; без сюжета сказки, вопросов и биографических догадок.",
+              },
+              waiting: {
+                type: "array",
+                items: { type: "string" },
+                description:
+                  "Восемь разных коротких сказочных реплик-напоминаний, пока сказка готовится; без сюжета и вопросов.",
               },
             },
-            required: ["handoff"],
+            required: ["handoff", "waiting"],
             additionalProperties: false,
           },
           strict: true,
@@ -201,13 +209,13 @@ recentDialogue — только реальные прошлые реплики �
     const call = calls[0];
     if (!call || call.name !== "prepare_sphere_story") throw new Error("Unsupported story action");
     const args = z
-      .object({ handoff: z.string().max(1600) })
+      .object({ handoff: z.string().max(1600), waiting: z.array(z.string().max(400)).max(12) })
       .strict()
       .parse(JSON.parse(call.arguments));
     signal.throwIfAborted();
     let result: { requestId: string; handoff: string };
     try {
-      result = await prepareStory(args.handoff, memory);
+      result = await prepareStory(args.handoff, args.waiting, memory);
     } catch (error) {
       // Even a refused/cancelled local action must close its Responses tool pair;
       // otherwise the next legitimate request fails with a missing tool output.
@@ -479,7 +487,7 @@ export function bindLiveConnection(
           event_id: crypto.randomUUID(),
           delegation_id: delegationID,
           content:
-            "Сказочный переход: произнеси весь текст помощника дословно, без сокращений и своих вступлений. Части — одна реплика; после неё молчи.",
+            "Переход к сказке: произнеси весь текст помощника дословно, без сокращений и своих вступлений. Части — одна реплика; после неё молчи.",
         });
       }
       for (const content of commentaryChunks(answer)) {
@@ -523,7 +531,7 @@ export function bindLiveConnection(
           await persist();
           return readVoiceContext(auth.client, auth.userId);
         },
-        async (candidate, memory) => {
+        async (candidate, waiting, memory) => {
           const confirmation = latestCallerRequest(transcripts).text;
           if (
             !auth ||
@@ -537,10 +545,12 @@ export function bindLiveConnection(
           await persistence;
           if (closing || controller.signal.aborted || taskRevision !== revision)
             throw new Error("Story request changed");
-          const brief = prepareStoryBrief(transcripts, candidate, memory.recentDialogue, runID, {
-            interests: memory.reality?.interests.map((tag) => tag.text) ?? [],
-            recentStories: memory.recentStories,
-          });
+          const brief = prepareStoryBrief(transcripts, candidate, waiting, [
+            ...memory.recentDialogue.flatMap((call) =>
+              call.lines.filter((line) => line.role === "assistant").map((line) => line.text),
+            ),
+            ...memory.recentTransitions,
+          ]);
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { error } = await supabaseAdmin
             .from("sphere_story_requests")
@@ -764,9 +774,6 @@ export function bindLiveConnection(
               text,
               category,
             })),
-            universeTags: memory.currentKnowledge.universeTags
-              .slice(-8)
-              .map(({ text }) => text.slice(0, 180)),
             removed: memory.currentKnowledge.removed.map(({ text }) => text),
           }
         : null,

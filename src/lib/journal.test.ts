@@ -6,7 +6,7 @@ import {
   memoryTerms,
   type VoiceLine,
 } from "./journal";
-import { createSeed } from "./seed";
+import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { parentContext, type ParentMessage } from "./parent-chat";
 
 describe("unified Sphere journal", () => {
@@ -122,9 +122,6 @@ describe("unified Sphere journal", () => {
     world.child.character = "";
     world.child.favorites = "";
     world.child.dream = "";
-    world.characters = [];
-    world.locations = [];
-    world.artifacts = [];
     const text = "Люблю динозавры, но не супердинозавры и не драконы.";
     const parts = highlightMemory(text, memoryTerms(world));
     expect(parts.map((part) => part.text).join("")).toBe(text);

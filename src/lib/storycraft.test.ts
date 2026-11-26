@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  freshUniverse,
-  groundedStoryMetadata,
-  parseProse,
-  personalization,
-  storyAudience,
-  validateContinuity,
-} from "./storycraft";
-import { createSeed } from "./seed";
+import { parseProse, personalization, storyAudience, STORYCRAFT_SYSTEM } from "./storycraft";
 
 const prose = (words: number, scenes: number) =>
   "# Сказка\n" +
@@ -36,32 +28,6 @@ describe("Personal story rules", () => {
       listeningLevel: "simplified",
     });
   });
-  it("drops invented links, characters, items and resolutions from an empty universe without changing the story", () => {
-    const raw = {
-      summary: "Сказка",
-      genre: "сказка",
-      mood: "calm" as const,
-      art: "forest" as const,
-      returningCharacterIds: ["invented"],
-      usedArtifactIds: ["invented"],
-      location: { existingId: "invented", name: "Мастерская", description: "" },
-      linkedLocationIds: ["new-place", "Мастерская"],
-      newCharacters: [{ name: "Лишний", kind: "", description: "", speechStyle: "" }],
-      newArtifact: { name: "Лишний предмет", description: "", icon: "key" },
-      resolvedThreadStoryIds: ["invented"],
-      openThread: "",
-    };
-    const text = "Миша пришёл в Мастерскую.";
-    const result = groundedStoryMetadata(freshUniverse(createSeed()), raw, text);
-    expect(result.linkedLocationIds).toEqual([]);
-    expect(result.returningCharacterIds).toEqual([]);
-    expect(result.usedArtifactIds).toEqual([]);
-    expect(result.resolvedThreadStoryIds).toEqual([]);
-    expect(result.newCharacters).toEqual([]);
-    expect(result.newArtifact).toBeNull();
-    expect(result.location).not.toHaveProperty("existingId");
-    expect(() => validateContinuity(freshUniverse(createSeed()), result, text)).not.toThrow();
-  });
   it("accepts complete 750–1250-word stories, including the rejected 999-word case", () => {
     expect(parseProse(prose(750, 6)).scenes).toHaveLength(6);
     expect(parseProse(prose(1250, 8)).scenes).toHaveLength(8);
@@ -69,46 +35,9 @@ describe("Personal story rules", () => {
     expect(() => parseProse(prose(749, 7))).toThrow();
     expect(() => parseProse(prose(1251, 7))).toThrow();
   });
-  it("keeps supported returning characters, artifacts, locations and resolved threads", () => {
-    const world = createSeed();
-    const raw = {
-      summary: "Сказка",
-      genre: "сказка",
-      mood: "calm" as const,
-      art: "forest" as const,
-      returningCharacterIds: ["robi"],
-      usedArtifactIds: ["meteor"],
-      location: { existingId: "zeta", name: "Планета Зета-9", description: "" },
-      linkedLocationIds: ["moon"],
-      newCharacters: [],
-      newArtifact: null,
-      resolvedThreadStoryIds: ["s1"],
-      openThread: "",
-    };
-    const result = groundedStoryMetadata(
-      world,
-      raw,
-      "Роби взял Поющий осколок метеорита на Планета Зета-9 и пришёл в Лунная гавань.",
-    );
-    expect(result.returningCharacterIds).toEqual(["robi"]);
-    expect(result.usedArtifactIds).toEqual(["meteor"]);
-    expect(result.location.existingId).toBe("zeta");
-    expect(result.linkedLocationIds).toEqual(["moon"]);
-    expect(result.resolvedThreadStoryIds).toEqual(["s1"]);
-  });
   it("still requires 6–8 complete scenes", () => {
     expect(() => parseProse(prose(1100, 5))).toThrow();
     expect(() => parseProse(prose(1100, 9))).toThrow();
-  });
-  it("preserves child and voice, removes the entire world and cooldown", () => {
-    const old = createSeed();
-    const next = freshUniverse(old);
-    expect(next.child).toEqual(old.child);
-    expect(next.voice).toEqual(old.voice);
-    for (const key of ["stories", "characters", "locations", "artifacts", "memory"] as const)
-      expect(next[key]).toEqual([]);
-    expect(next.lastGeneratedAt).toBeNull();
-    expect(next.job).toBeNull();
   });
   it("passes character, hobbies and favorite toys and events unchanged", () => {
     expect(
@@ -126,29 +55,6 @@ describe("Personal story rules", () => {
       hobbies: "динозавры",
       favorites: "плюшевый лис, поездка на море",
     });
-  });
-  it("allows a standalone story without old characters or artifacts", () => {
-    expect(() =>
-      validateContinuity(
-        createSeed(),
-        { returningCharacterIds: [], usedArtifactIds: [], location: {}, newCharacters: [] },
-        "Новое приключение",
-      ),
-    ).not.toThrow();
-  });
-  it("rejects invented canonical links", () => {
-    expect(() =>
-      validateContinuity(
-        createSeed(),
-        {
-          returningCharacterIds: ["unknown"],
-          usedArtifactIds: [],
-          location: {},
-          newCharacters: [],
-        },
-        "Сказка",
-      ),
-    ).toThrow();
   });
   it("passes optional confirmed habits, dreams, comfort and difficulties without inventing photo facts", () => {
     const child = {
@@ -170,22 +76,14 @@ describe("Personal story rules", () => {
     expect(profile.growth).toBe("стесняется знакомиться");
     expect(profile).not.toHaveProperty("photo");
   });
-  it("rejects location links not supported by the story text", () => {
-    const world = createSeed();
-    const location = world.locations[0];
-    if (!location) throw new Error("Missing test location");
-    const metadata = {
-      returningCharacterIds: [],
-      usedArtifactIds: [],
-      location: {},
-      newCharacters: [],
-      linkedLocationIds: [location.id],
-    };
-    expect(() => validateContinuity(world, metadata, "Новое независимое приключение")).toThrow(
-      "Не подтверждена связь между мирами",
-    );
-    expect(() =>
-      validateContinuity(world, metadata, `Путь из ${location.name} привёл в новую землю.`),
-    ).not.toThrow();
+  it("names no particular child, relative or possession as a default", () => {
+    expect(STORYCRAFT_SYSTEM).not.toMatch(/Антош|Антон|Лёв|квадроцикл|мастерск[аоу]й папы|папин/iu);
+    // Every relative is listed only as an equal example of what facts may confirm.
+    expect(STORYCRAFT_SYSTEM).toContain("мама, папа, бабушка, дедушка, брат, сестра");
+    expect(STORYCRAFT_SYSTEM).toContain("Ни один родственник не подразумевается по умолчанию");
+  });
+  it("asks for a gradual real-life opening and a self-contained new story", () => {
+    expect(STORYCRAFT_SYSTEM).toContain("Не переноси героя в волшебное место за две-три фразы");
+    expect(STORYCRAFT_SYSTEM).toContain("Не возвращай прежних героев, места и предметы");
   });
 });

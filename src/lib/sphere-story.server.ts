@@ -21,6 +21,30 @@ export async function readSphereRequest(owner: Owner) {
   return data;
 }
 
+// One short reminder of the caller's own unfinished request, in the Sphere's voice.
+export async function waitingSpeech(owner: Owner, requestId: string, index: number) {
+  const { data } = await owner.supabase
+    .from("sphere_story_requests")
+    .select("status,confirmed_text")
+    .eq("id", requestId)
+    .eq("user_id", owner.userId)
+    .maybeSingle();
+  if (!data || (data.status !== "pending" && data.status !== "running")) return { audio: null };
+  let line: string | undefined;
+  try {
+    line = decodeStoryRequest(data.confirmed_text).brief?.waiting[index];
+  } catch {
+    return { audio: null };
+  }
+  if (!line) return { audio: null };
+  const { synthesizeSphereSpeech, speechBase64 } = await import("./yandex-speech.server");
+  try {
+    return { audio: await speechBase64(await synthesizeSphereSpeech(line)) };
+  } catch {
+    return { audio: null }; // Optional speech: the music continues without it.
+  }
+}
+
 export async function runSphereStory(owner: Owner, requestId: string) {
   const { data, error } = await owner.supabase
     .from("sphere_story_requests")

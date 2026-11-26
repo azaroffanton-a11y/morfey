@@ -22,37 +22,6 @@ export interface VoiceProfile {
   recordedAt?: string | undefined;
 }
 
-export interface Character {
-  id: string;
-  name: string;
-  kind: string;
-  description: string;
-  speechStyle: string; // уникальный речевой код
-  sprite?: number | undefined; // 0..3 quadrant of friends.jpg, -1 = child
-  voice: { pitch: number; rate: number };
-  firstStoryId: string;
-  lastStoryId: string;
-  appearances: number;
-}
-
-export interface Location {
-  id: string;
-  name: string;
-  description: string;
-  art: ArtKey;
-  storyIds: string[];
-  links: string[]; // story-confirmed connections, never generation order
-}
-
-export interface Artifact {
-  id: string;
-  name: string;
-  description: string;
-  icon: string; // lucide key
-  foundInStoryId: string;
-  usedInStoryIds: string[];
-}
-
 export interface StoryScene {
   title: string;
   text: string;
@@ -69,15 +38,7 @@ export interface Story {
   mood: "calm" | "mystery" | "funny" | "adventure" | "wonder";
   createdAt: string;
   scenes: StoryScene[];
-  characterIds: string[];
-  locationId: string;
-  artifactIds: string[];
   favorite?: boolean | undefined;
-}
-
-export interface WorldMemory {
-  storyId: string;
-  note: string; // незакрытые нити, обещания, загадки
 }
 
 export interface GenerationJob {
@@ -93,10 +54,6 @@ export interface UniverseState {
   child: ChildProfile;
   voice: VoiceProfile;
   stories: Story[];
-  characters: Character[];
-  locations: Location[];
-  artifacts: Artifact[];
-  memory: WorldMemory[];
   lastGeneratedAt: string | null;
   job: GenerationJob | null;
 }

@@ -3,6 +3,9 @@ import { z } from "zod";
 export const SPHERE_VOICE = "ash";
 export const SPHERE_NARRATION_BUCKET = "sphere-narration";
 export const storyRequestSchema = z.object({ requestId: z.string().uuid() }).strict();
+export const waitingSpeechSchema = z
+  .object({ requestId: z.string().uuid(), index: z.number().int().min(0).max(7) })
+  .strict();
 export const narrationSchema = z
   .object({ storyId: z.string().min(1).max(100), scene: z.number().int().min(0).max(7) })
   .strict();

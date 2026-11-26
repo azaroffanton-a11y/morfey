@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { childRealityContext, knowledgeContext, worldWithKnowledge } from "./knowledge";
+import { childRealityContext, knowledgeContext } from "./knowledge";
+import { decodeStoryRequest } from "./story-brief";
 import { worldSchema } from "./world-schema";
 import { parentContext } from "./parent-chat";
 import { readParentMessages } from "./parent-chat.server";
@@ -55,17 +56,34 @@ export async function readRecentVoiceDialogue(
   });
 }
 
+// Earlier transitions and waiting reminders, read only so new ones sound different.
+export async function readRecentTransitions(client: SupabaseClient<Database>, owner: string) {
+  const { data } = await client
+    .from("sphere_story_requests")
+    .select("confirmed_text")
+    .eq("user_id", owner)
+    .order("created_at", { ascending: false })
+    .limit(3);
+  return (data ?? []).flatMap((row) => {
+    try {
+      const { brief } = decodeStoryRequest(row.confirmed_text);
+      return brief ? [brief.handoff, ...brief.waiting].filter(Boolean) : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
 export async function readVoiceContext(client: SupabaseClient<Database>, owner: string) {
-  const [notes, parents, result, recentDialogue] = await Promise.all([
+  const [notes, parents, result, recentDialogue, recentTransitions] = await Promise.all([
     readVoiceNotes(client, owner),
     readParentMessages(client, owner),
     client.rpc("read_universe"),
     readRecentVoiceDialogue(client, owner),
+    readRecentTransitions(client, owner),
   ]);
   if (result.error) throw new Error("Не удалось вспомнить ваш мир.");
-  const world = result.data
-    ? worldWithKnowledge(worldSchema.parse({ ...(result.data as object), job: null }))
-    : null;
+  const world = result.data ? worldSchema.parse({ ...(result.data as object), job: null }) : null;
   return {
     child: world?.child ?? null,
     reality: world ? childRealityContext(world) : null,
@@ -73,15 +91,8 @@ export async function readVoiceContext(client: SupabaseClient<Database>, owner: 
     parentNotes: parentContext(parents),
     voiceNotes: voiceContext(notes),
     recentDialogue,
+    recentTransitions,
     recentStories:
-      world?.stories
-        .slice(0, 6)
-        .map(
-          (story) =>
-            `${story.title}\n${story.summary}\n${story.scenes[0]?.text.slice(0, 350) ?? ""}`,
-        ) ?? [],
-    universe: world
-      ? { characters: world.characters, locations: world.locations, artifacts: world.artifacts }
-      : null,
+      world?.stories.slice(0, 6).map((story) => `${story.title}\n${story.summary}`) ?? [],
   };
 }

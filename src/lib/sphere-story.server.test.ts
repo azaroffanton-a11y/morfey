@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { createSeed } from "./seed";
+import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { narrationSegment, runSphereStory } from "./sphere-story.server";
 import { encodeStoryRequest, prepareStoryBrief } from "./story-brief";
 
@@ -62,12 +62,7 @@ describe("shared durable narration preparation", () => {
     );
   });
   it("reads the server-owned opening from the saved request rather than accepting a client brief", async () => {
-    const brief = prepareStoryBrief(
-      [{ role: "user", text: "Расскажи сказку про маяк." }],
-      "",
-      [],
-      "durable",
-    );
+    const brief = prepareStoryBrief([{ role: "user", text: "Расскажи сказку про маяк." }], "");
     mocks.read.mockResolvedValue({
       data: { status: "pending", story_id: null, confirmed_text: encodeStoryRequest(brief) },
       error: null,

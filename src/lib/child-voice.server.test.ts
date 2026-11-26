@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { createSeed } from "./seed";
+import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { readRecentVoiceDialogue, readVoiceContext } from "./child-voice.server";
 
 vi.mock("./parent-chat.server", () => ({ readParentMessages: async () => [] }));
@@ -32,8 +32,8 @@ describe("authenticated question history", () => {
     });
     const context = await readVoiceContext(client, "owner-account");
     expect(context.child?.hobbies).toBe("");
-    expect(context.reality?.interests.map((tag) => tag.text)).toEqual(["Роботы", "Космос"]);
-    expect(context.reality?.removed.map((tag) => tag.text)).toEqual(["Машинки"]);
+    expect(context.reality?.interests).toEqual(["Роботы", "Космос"]);
+    expect(context.reality?.removed).toEqual(["Машинки"]);
     expect(context.recentStories).toHaveLength(world.stories.length);
     const title = world.stories[0]?.title;
     if (!title) throw new Error("Fixture missing a story");

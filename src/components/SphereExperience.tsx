@@ -7,6 +7,7 @@ import { ParentLock } from "@/components/ParentLock";
 import { useAccount } from "@/components/AccountSession";
 import { useLiveVoice } from "@/hooks/use-live-voice";
 import { useStoryNarration } from "@/hooks/use-story-narration";
+import { useThinkingSpeech } from "@/hooks/use-thinking-speech";
 import { useStorySoundscape } from "@/hooks/use-story-soundscape";
 import { supabase } from "@/integrations/supabase/client";
 import { SPHERE_LABELS, createHoldGate } from "@/lib/sphere-state";
@@ -96,6 +97,8 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       }
     },
   });
+  const [waitingFor, setWaitingFor] = useState<string | null>(null);
+  const thinking = useThinkingSpeech(mode === "creating" ? waitingFor : null);
   const active = voice.status === "connecting" || voice.status === "connected";
   const soundscape = useStorySoundscape({
     story,
@@ -180,6 +183,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     completed.current = false;
     playbackOutcome.current = "stopped";
     const my = ++version.current;
+    setWaitingFor(id);
     if (!keepGreeting) {
       waitingGreeting.current = false;
       pending.current = null;
@@ -215,6 +219,8 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       if (!live.current || my !== version.current) return;
       if (waitingGreeting.current) preparedStory.current = created;
       else {
+        await thinking.finish();
+        if (!live.current || my !== version.current) return;
         setStory(created);
         setMode("story");
         narration.start(created);
@@ -228,7 +234,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
         soundscape.stop();
         setMode("idle");
         setNotice(
-          problem instanceof Error ? problem.message : "Сказка пока не готова. Ваш мир сохранён.",
+          problem instanceof Error ? problem.message : "Сказка пока не готова. Попробуйте ещё раз.",
         );
       }
     }
@@ -352,6 +358,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     setNotice(null);
     setMode("idle");
     narration.unlock();
+    thinking.unlock();
     soundscape.unlock();
     voice.start();
   }

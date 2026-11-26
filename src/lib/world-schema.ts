@@ -37,30 +37,20 @@ export const generatedSchema = z.object({
     )
     .min(6)
     .max(8),
-  returningCharacterIds: z.array(z.string()),
-  newCharacters: z.array(
-    z.object({
-      name: z.string(),
-      kind: z.string(),
-      description: z.string(),
-      speechStyle: z.string(),
-    }),
-  ),
-  location: z.object({
-    existingId: z.string().optional(),
-    name: z.string(),
-    description: z.string(),
-  }),
-  linkedLocationIds: z.array(z.string()).optional(),
-  usedArtifactIds: z.array(z.string()),
-  newArtifact: z.object({ name: z.string(), description: z.string(), icon: z.string() }).nullable(),
-  openThread: z.string(),
-  resolvedThreadStoryIds: z.array(z.string()).optional(),
 });
 export const worldSchema = z.object({
   child: childSchema,
   voice: voiceSchema,
-  knowledge: z.array(knowledgeTagSchema).optional(),
+  // Tags of retired categories may remain stored; they are ignored, never rejected.
+  knowledge: z
+    .array(z.unknown())
+    .transform((items) =>
+      items.flatMap((item) => {
+        const tag = knowledgeTagSchema.safeParse(item);
+        return tag.success ? [tag.data] : [];
+      }),
+    )
+    .optional(),
   onboardingComplete: z.boolean().optional(),
   stories: z.array(
     z.object({
@@ -79,47 +69,9 @@ export const worldSchema = z.object({
           soundCues: z.array(soundAnchorSchema).max(3).optional(),
         }),
       ),
-      characterIds: z.array(z.string()),
-      locationId: z.string(),
-      artifactIds: z.array(z.string()),
       favorite: z.boolean().optional(),
     }),
   ),
-  characters: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      kind: z.string(),
-      description: z.string(),
-      speechStyle: z.string(),
-      sprite: z.number().optional(),
-      voice: z.object({ pitch: z.number(), rate: z.number() }),
-      firstStoryId: z.string(),
-      lastStoryId: z.string(),
-      appearances: z.number(),
-    }),
-  ),
-  locations: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      description: z.string(),
-      art,
-      storyIds: z.array(z.string()),
-      links: z.array(z.string()),
-    }),
-  ),
-  artifacts: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      description: z.string(),
-      icon: z.string(),
-      foundInStoryId: z.string(),
-      usedInStoryIds: z.array(z.string()),
-    }),
-  ),
-  memory: z.array(z.object({ storyId: z.string(), note: z.string() })),
   lastGeneratedAt: z.string().nullable(),
   job: z
     .object({

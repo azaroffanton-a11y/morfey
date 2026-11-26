@@ -226,7 +226,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
               >
                 <span className="parent-message-author">
                   {item.author === "child"
-                    ? world.child.name.trim() || "Антоша"
+                    ? world.child.name.trim() || "Ребёнок"
                     : item.author === "parent"
                       ? "Родитель"
                       : "Сфера"}
@@ -375,7 +375,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
                     ? "Что важно запомнить?"
                     : command.category === "interest"
                       ? "Чем увлекается ребёнок?"
-                      : "Каким будет ваш сказочный мир?"
+                      : "Что Сфере стоит знать о ребёнке?"
                   : "Сообщение Сфере…"
               }
               aria-label="Сообщение Сфере"

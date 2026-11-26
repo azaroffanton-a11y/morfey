@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   chooseConversationTopic,
   storyHandoff,
-  handoffDirection,
+  storyWaitingLines,
   type RecentVoiceDialogue,
 } from "./child-conversation";
-import { handoffThemes, unthemedHandoffImages } from "./story-handoff-images";
 
 const call = (text: string): RecentVoiceDialogue => ({
   id: "past",
@@ -15,39 +14,6 @@ const call = (text: string): RecentVoiceDialogue => ({
 });
 
 describe("conversation diversity and story bridge", () => {
-  it("provides 72 distinct emergency images across 12 thematic directions", () => {
-    expect(handoffThemes).toHaveLength(12);
-    const all = [...unthemedHandoffImages, ...handoffThemes.flatMap((theme) => theme.images)];
-    expect(new Set(all).size).toBe(72);
-    for (const theme of handoffThemes) expect(theme.images).toHaveLength(5);
-  });
-  it("selects a different interested horizon after the most recent space story", () => {
-    expect(
-      handoffDirection("Расскажи сказку", [], "rotation", {
-        interests: ["Космос", "Роботы"],
-        recentStories: ["Путешествие на космическую станцию"],
-      }),
-    ).toBe("Роботы");
-  });
-  it("does not replace an explicitly requested unknown theme with an interest", () => {
-    expect(
-      handoffDirection("Расскажи сказку про футбол", [], "unknown", {
-        interests: ["Роботы"],
-      }),
-    ).toBe("Расскажи сказку про футбол");
-  });
-  it("does not pick a currently refused interest as emergency direction", () => {
-    expect(
-      handoffDirection("Расскажи сказку", [], "refusal", {
-        interests: ["Космос", "Роботы"],
-        excludedDirections: ["Не хочу космос сегодня"],
-      }),
-    ).toBe("Роботы");
-  });
-  it("has no default pier or boat when interests and topic are absent", () => {
-    for (let i = 0; i < 150; i++)
-      expect(storyHandoff("", [], String(i))).not.toMatch(/пристан|лодоч|парус/iu);
-  });
   it("does not choose toys again after the Sphere asked about toys", () => {
     for (const seed of ["one", "two", "three", "four", "five"])
       expect(chooseConversationTopic([call("Какая у тебя любимая игрушка?")], seed).id).not.toBe(
@@ -77,28 +43,31 @@ describe("conversation diversity and story bridge", () => {
       new Set(Array.from({ length: 18 }, (_, i) => chooseConversationTopic([], String(i)).id)).size,
     ).toBeGreaterThanOrEqual(8);
   });
-  it("accepts organic transitions without word-count or theme-keyword gates", () => {
-    const short = "Тогда заглянем за эту дверь: там уже началось наше приключение.";
-    const long =
-      "В мастерской загорелась лампа. " +
-      Array.from({ length: 18 }, (_, i) => `На полке номер ${i + 1} лежала необычная деталь.`).join(
-        " ",
-      );
-    expect(storyHandoff(short, [], "first", "Роботы")).toBe(short);
-    expect(storyHandoff(long, [], "second", "Роботы")).toBe(long);
+  it("accepts a soft preparation in the Sphere's own words", () => {
+    const text = "Сказка будет. Я начинаю собирать её по искорке. Устраивайся поудобнее.";
+    expect(storyHandoff(text)).toBe(text);
   });
   it("never substitutes prepared phrases for missing or rejected speech", () => {
     for (const text of [
       "",
       "Закрой глаза.",
-      "Сейчас я соберу сказку.",
+      "Идёт генерация сказки.",
       "Что ты хочешь?",
       "Незаконченная мысль",
     ])
-      expect(storyHandoff(text, [], "first", "Роботы")).toBe("");
+      expect(storyHandoff(text)).toBe("");
   });
-  it("does not replay an identical recent bridge", () => {
-    const text = "За круглой дверью послышался лёгкий стук. Приключение начинается.";
-    expect(storyHandoff(text, [call(text)], "first")).toBe("");
+  it("does not replay an identical recent transition", () => {
+    const text = "Сказка уже рядом. Устраивайся поудобнее, я начинаю её готовить.";
+    expect(storyHandoff(text, [text])).toBe("");
+  });
+  it("keeps at most eight distinct waiting reminders and drops backchannels", () => {
+    const lines = Array.from(
+      { length: 10 },
+      (_, i) => `Угу. Я всё ещё думаю над сказкой номер ${i}.`,
+    );
+    const kept = storyWaitingLines(lines);
+    expect(kept).toHaveLength(8);
+    expect(kept.join(" ")).not.toMatch(/угу/iu);
   });
 });

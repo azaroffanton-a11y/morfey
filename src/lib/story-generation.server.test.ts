@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { createSeed } from "./seed";
-import { freshUniverse } from "./storycraft";
+import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { generateOwnedStory } from "./story-generation.server";
 import { prepareStoryBrief } from "./story-brief";
 
@@ -44,18 +43,11 @@ const metadata = {
   genre: "сказка",
   mood: "calm",
   art: "forest",
-  returningCharacterIds: [],
-  newCharacters: [],
-  location: { name: "Лес", description: "" },
-  linkedLocationIds: [],
-  usedArtifactIds: [],
-  newArtifact: null,
-  openThread: "",
 };
 beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(owner.supabase, "rpc").mockResolvedValue({
-    data: freshUniverse(createSeed()),
+    data: { ...createSeed(), stories: [], lastGeneratedAt: null, job: null },
     error: null,
     count: null,
     status: 200,
@@ -73,24 +65,28 @@ beforeEach(() => {
   mocks.audio.mockResolvedValue("ready");
 });
 describe("fast story preparation", () => {
-  it("passes the exact spoken lighthouse opening to prose and metadata in one paid prose call", async () => {
+  it("gives the writer the chosen theme but never the spoken transition, in one paid prose call", async () => {
     const brief = prepareStoryBrief(
       [{ role: "user", text: "Расскажи сказку про маяк." }],
-      "",
-      [],
-      "shared",
+      "Сказка будет. Устраивайся поудобнее, я начинаю её готовить.",
+      ["Я ещё думаю, сказка только просыпается."],
     );
     await generateOwnedStory(owner, { requestId: "request", brief });
     const prompt = mocks.prose.mock.calls[0]?.[0].messages[0].content;
-    const canonical = mocks.metadata.mock.calls[0]?.[0];
-    if (typeof canonical !== "string" || typeof prompt !== "string")
-      throw new Error("Missing canonical input");
-    expect(JSON.parse(canonical).currentStory).toEqual(brief);
-    expect(prompt).toContain(JSON.stringify(brief));
+    if (typeof prompt !== "string") throw new Error("Missing prompt");
+    expect(prompt).toContain("Расскажи сказку про маяк.");
+    expect(prompt).not.toContain("Устраивайся");
+    expect(prompt).not.toMatch(/characters|locations|artifacts|openThreads/u);
+    expect(mocks.metadata.mock.calls[0]?.[0]).toContain("# Сказка");
     expect(mocks.prose).toHaveBeenCalledTimes(1);
     expect(mocks.audio).toHaveBeenCalledTimes(1);
     expect(mocks.metadata).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(canonical).audience.targetAge).toEqual({ min: 7, max: 10 });
+    const save = mocks.rpc.mock.calls.find(
+      ([name]) => name === "finish_sphere_story_with_narration",
+    );
+    expect(save?.[1].p_world.characters).toEqual([]);
+    expect(save?.[1].p_world.locations).toEqual([]);
+    expect(save?.[1].p_world.artifacts).toEqual([]);
     expect(mocks.audio).toHaveBeenCalledWith(
       expect.anything(),
       "account/job/0.mp3",

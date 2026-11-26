@@ -1,4 +1,4 @@
-import { isChildTag, lastingVoiceEvidence, type KnowledgeTag } from "./knowledge";
+import { lastingVoiceEvidence, type KnowledgeTag } from "./knowledge";
 
 export function callerEvidence(input: string) {
   // This fallback serves labelled legacy callers; production passes separate provider turns.
@@ -16,7 +16,7 @@ export function groundedKnowledgeTag(
   const quote = tag.evidence?.trim();
   if (!quote || quote.length > 300 || !sources.some((source) => source.includes(quote)))
     return null;
-  if (fromVoice && isChildTag(tag)) {
+  if (fromVoice) {
     if (!lastingVoiceEvidence(quote)) return null;
     if (tag.category === "interest" && /не\s+хочу|давай\s+не\s+про|не\s+рассказывай/iu.test(quote))
       return null;
@@ -27,5 +27,5 @@ export function groundedKnowledgeTag(
   }
   // Real-life facts remain exact caller/parent prose; extraction cannot turn a
   // scooter into a bicycle, a negation into ownership or a proposal into biography.
-  return { category: tag.category, text: isChildTag(tag) ? quote : tag.text };
+  return { category: tag.category, text: quote };
 }

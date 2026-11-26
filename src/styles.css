@@ -1388,12 +1388,6 @@
 .tag-interest {
   background: var(--interest-background);
 }
-.tag-character {
-  border-color: color-mix(in oklab, var(--sphere-jade) 30%, var(--border));
-}
-.tag-artifact {
-  border-color: color-mix(in oklab, var(--sphere-gold) 30%, var(--border));
-}
 .sheet-bottom {
   padding-top: 8px;
   flex-shrink: 0;

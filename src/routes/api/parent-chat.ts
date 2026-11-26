@@ -48,7 +48,6 @@ export const Route = createFileRoute("/api/parent-chat")({
         const { createUIMessageStream, createUIMessageStreamResponse } = await import("ai");
         const { streamResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
         const { worldSchema } = await import("@/lib/world-schema");
-        const { buildWorldContext } = await import("@/lib/world-context");
         const { personalization } = await import("@/lib/storycraft");
         const assistantId = crypto.randomUUID();
         const textId = crypto.randomUUID();
@@ -68,7 +67,7 @@ export const Route = createFileRoute("/api/parent-chat")({
               const messages = await readParentMessages(auth.client, auth.userId);
               const { data: stored, error: worldError } = await auth.client.rpc("read_universe");
               if (worldError)
-                throw new Error("Не удалось прочитать мир ребёнка. Попробуйте позже.");
+                throw new Error("Не удалось прочитать память Сферы. Попробуйте позже.");
               const world = stored ? worldSchema.parse({ ...(stored as object), job: null }) : null;
               const { readVoiceNotes } = await import("@/lib/child-voice.server");
               const { voiceTranscriptSchema } = await import("@/lib/journal");
@@ -90,7 +89,12 @@ export const Route = createFileRoute("/api/parent-chat")({
               }
               const context = {
                 ...(world
-                  ? { child: personalization(world.child), universe: buildWorldContext(world) }
+                  ? {
+                      child: personalization(world.child),
+                      recentStories: world.stories
+                        .slice(0, 6)
+                        .map((story) => ({ title: story.title, summary: story.summary })),
+                    }
                   : {}),
                 voiceNotes,
                 voiceDialogue,

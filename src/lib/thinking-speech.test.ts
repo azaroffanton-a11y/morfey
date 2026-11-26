@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ThinkingSpeechPlayer, thinkingCueOrder } from "./thinking-speech";
+import { ThinkingSpeechPlayer, WAITING_FIRST_DELAY, WAITING_GAP } from "./thinking-speech";
 import { AudioBusMock } from "@/test/audio-bus-mock";
 
 const nodes: {
@@ -32,29 +32,37 @@ beforeEach(() => {
     }
   }
   vi.stubGlobal("AudioContext", Context);
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => new Response(new Uint8Array([1]))),
-  );
 });
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
-describe("non-overlapping audible thinking", () => {
-  it("varies order between requests and never repeats a clip within one wait", () => {
-    expect(new Set(thinkingCueOrder("request-a")).size).toBe(6);
-    expect(thinkingCueOrder("request-a")).not.toEqual(thinkingCueOrder("request-b"));
-  });
-  it("starts after eight seconds and lets the current sentence finish before narration", async () => {
+const loader = (count: number) =>
+  vi.fn(async (index: number) => (index < count ? new Uint8Array([1]).buffer : null));
+
+describe("spoken reminders while the story is being written", () => {
+  it("speaks soon, then again about three seconds after each reminder ends", async () => {
     const player = new ThinkingSpeechPlayer();
     player.unlock();
-    player.start("one-request");
-    await vi.advanceTimersByTimeAsync(7999);
+    player.start(loader(8));
+    await vi.advanceTimersByTimeAsync(WAITING_FIRST_DELAY - 1);
     expect(nodes).toHaveLength(0);
     await vi.advanceTimersByTimeAsync(1);
     expect(nodes).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(20_000); // Still speaking: nothing overlaps.
+    expect(nodes).toHaveLength(1);
+    nodes[0]?.onended?.();
+    await vi.advanceTimersByTimeAsync(WAITING_GAP);
+    expect(nodes).toHaveLength(2);
+    expect(WAITING_GAP).toBeLessThanOrEqual(3000);
+    player.close();
+  });
+  it("lets the current sentence finish before narration and adds no more", async () => {
+    const player = new ThinkingSpeechPlayer();
+    player.unlock();
+    player.start(loader(8));
+    await vi.advanceTimersByTimeAsync(WAITING_FIRST_DELAY);
     let ready = false;
     void player.finish().then(() => {
       ready = true;
@@ -69,11 +77,11 @@ describe("non-overlapping audible thinking", () => {
     expect(nodes).toHaveLength(1);
     player.close();
   });
-  it("cancellation silences current speech immediately and prevents late cues", async () => {
+  it("cancellation silences current speech immediately and prevents late reminders", async () => {
     const player = new ThinkingSpeechPlayer();
     player.unlock();
-    player.start("cancel-request");
-    await vi.advanceTimersByTimeAsync(8000);
+    player.start(loader(8));
+    await vi.advanceTimersByTimeAsync(WAITING_FIRST_DELAY);
     player.stop();
     expect(nodes[0]?.stop).toHaveBeenCalledTimes(1);
     expect(nodes[0]?.onended).toBeNull();
@@ -81,16 +89,19 @@ describe("non-overlapping audible thinking", () => {
     expect(nodes).toHaveLength(1);
     player.close();
   });
-  it("stops after six distinct cues instead of an endless repeating status loop", async () => {
+  it("asks for each reminder once and falls silent when they run out", async () => {
+    const load = loader(2);
     const player = new ThinkingSpeechPlayer();
     player.unlock();
-    player.start("bounded-request");
-    for (let index = 0; index < 6; index++) {
-      await vi.advanceTimersByTimeAsync(8000);
+    player.start(load);
+    await vi.advanceTimersByTimeAsync(WAITING_FIRST_DELAY);
+    for (let index = 0; index < 4; index++) {
       nodes[index]?.onended?.();
+      await vi.advanceTimersByTimeAsync(WAITING_GAP);
     }
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(nodes).toHaveLength(6);
+    expect(nodes).toHaveLength(2);
+    expect(load.mock.calls.map(([index]) => index)).toEqual([0, 1, 2]);
     player.close();
   });
 });

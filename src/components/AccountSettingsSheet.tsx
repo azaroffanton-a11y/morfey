@@ -108,7 +108,7 @@ export function AccountSettingsSheet() {
             </Button>
             <Button variant="ghost" className="settings-row" onClick={() => setScope("world")}>
               <Sparkles size={19} />
-              <span>Начать Вселенную заново</span>
+              <span>Удалить все сказки</span>
               <ChevronRight size={17} />
             </Button>
             <Button variant="ghost" className="settings-row" onClick={() => void signOut()}>
@@ -132,14 +132,14 @@ export function AccountSettingsSheet() {
                 {scope === "account"
                   ? "Удалить аккаунт навсегда?"
                   : scope === "world"
-                    ? "Начать заново?"
+                    ? "Удалить все сказки?"
                     : "Очистить переписку?"}
               </h3>
               <p>
                 {scope === "account"
                   ? "Все разговоры, сказки, записи и память будут удалены без возможности восстановления."
                   : scope === "world"
-                    ? "Сказки, записи и сказочная память будут удалены. Факты и интересы ребёнка останутся."
+                    ? "Все сказки и их озвучка будут удалены. Факты и интересы ребёнка останутся."
                     : "Голосовые разговоры и переписка родителя будут удалены. Сказки и сохранённые теги останутся."}
               </p>
               <Input

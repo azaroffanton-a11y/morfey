@@ -34,6 +34,7 @@ vi.mock("@/lib/sphere-story.functions", () => ({
   loadSphereStory: vi.fn(),
   startSphereStory: mocks.generate,
   saveSpherePlayback: mocks.save,
+  getWaitingSpeech: vi.fn(async () => ({ audio: null })),
 }));
 vi.mock("@/lib/universe.functions", () => ({ loadUniverse: mocks.refresh }));
 vi.mock("@/hooks/use-live-voice", () => ({
@@ -85,9 +86,6 @@ const story: Story = {
   genre: "",
   mood: "calm",
   createdAt: "2026-11-24",
-  characterIds: [],
-  artifactIds: [],
-  locationId: "",
   scenes: [
     { title: "", text: "Начало", art: "moon", sfx: "" },
     { title: "", text: "Конец", art: "moon", sfx: "" },

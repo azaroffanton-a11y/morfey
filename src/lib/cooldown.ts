@@ -4,7 +4,10 @@ export const COOLDOWN_ENABLED = false;
 export const COOLDOWN_MS = COOLDOWN_ENABLED ? COOLDOWN_HOURS * 60 * 60 * 1000 : 0;
 
 /** Milliseconds until the next story may be created (0 = available now). */
-export function msUntilNextStory(lastGeneratedAt: string | null | undefined, now: number = Date.now()): number {
+export function msUntilNextStory(
+  lastGeneratedAt: string | null | undefined,
+  now: number = Date.now(),
+): number {
   if (!COOLDOWN_ENABLED) return 0;
   if (!lastGeneratedAt) return 0;
   const last = new Date(lastGeneratedAt).getTime();
@@ -12,7 +15,10 @@ export function msUntilNextStory(lastGeneratedAt: string | null | undefined, now
   return Math.max(0, last + COOLDOWN_MS - now);
 }
 
-export function canCreateStory(lastGeneratedAt: string | null | undefined, now: number = Date.now()) {
+export function canCreateStory(
+  lastGeneratedAt: string | null | undefined,
+  now: number = Date.now(),
+) {
   return msUntilNextStory(lastGeneratedAt, now) === 0;
 }
 

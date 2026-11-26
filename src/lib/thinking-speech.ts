@@ -1,25 +1,19 @@
 import { normalizeSpeechBuffer } from "./speech-playback";
 import { acquireAudio, type AudioLease } from "./shared-audio";
-import cue0 from "@/assets/sphere-thinking-0.asset.json";
-import cue1 from "@/assets/sphere-thinking-1.asset.json";
-import cue2 from "@/assets/sphere-thinking-2.asset.json";
-import cue3 from "@/assets/sphere-thinking-3.asset.json";
-import cue4 from "@/assets/sphere-thinking-4.asset.json";
-import cue5 from "@/assets/sphere-thinking-5.asset.json";
 
-const urls = [cue0.url, cue1.url, cue2.url, cue3.url, cue4.url, cue5.url];
-export function thinkingCueOrder(seed: string) {
-  const hash = [...seed].reduce((value, char) => (value * 31 + char.charCodeAt(0)) >>> 0, 0);
-  return Array.from({ length: urls.length }, (_, index) => (hash + index) % urls.length);
-}
+// Returns the recording of one waiting reminder, or null when there are no more.
+export type WaitingLineLoader = (index: number) => Promise<ArrayBuffer | null>;
+export const WAITING_FIRST_DELAY = 2500;
+export const WAITING_GAP = 3000;
 
-// Pre-recorded non-personal speech: no invented upcoming events, no paid wait loop.
+// Speaks this request's own reminders one at a time while the story is written.
+// Each line is requested once; a failed line is skipped, never asked for again.
 export class ThinkingSpeechPlayer {
   readonly level = { current: 0 };
   private ctx: AudioContext | null = null;
   private audio: AudioLease | null = null;
   private meter: AnalyserNode | null = null;
-  private recordings = new Map<number, Promise<AudioBuffer>>();
+  private recordings = new Map<number, Promise<AudioBuffer | null>>();
   private source: AudioBufferSourceNode | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private revision = 0;
@@ -37,45 +31,46 @@ export class ThinkingSpeechPlayer {
         this.meter.connect(this.audio.speech);
       }
       void this.ctx.resume().catch(() => {});
-      urls.forEach((_, index) => void this.load(index).catch(() => {}));
     } catch {
       /* Waiting speech is optional; it must not prevent a story. */
     }
   }
-  private load(index: number) {
+  private load(index: number, loader: WaitingLineLoader) {
     const existing = this.recordings.get(index);
     if (existing) return existing;
     const ctx = this.ctx;
-    const url = urls[index];
-    if (!ctx || !url) return Promise.reject(new Error("Thinking audio unavailable"));
-    const pending = fetch(url).then(async (response) => {
-      if (!response.ok) throw new Error("Thinking audio unavailable");
-      const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
-      normalizeSpeechBuffer(buffer);
-      return buffer;
-    });
+    const pending = ctx
+      ? loader(index)
+          .then(async (bytes) => {
+            if (!bytes) return null;
+            const buffer = await ctx.decodeAudioData(bytes);
+            normalizeSpeechBuffer(buffer);
+            return buffer;
+          })
+          .catch(() => null)
+      : Promise.resolve(null);
     this.recordings.set(index, pending);
     return pending;
   }
-  start(seed: string) {
+  start(loader: WaitingLineLoader) {
     this.stop();
+    this.recordings.clear();
     this.active = true;
     const version = this.revision;
-    const order = thinkingCueOrder(seed);
     let next = 0;
-    const schedule = () => {
-      if (!this.active || this.revision !== version || next >= order.length) return;
-      this.timer = setTimeout(() => void speak(), 8000);
+    const live = () => this.active && this.revision === version;
+    const schedule = (delay: number) => {
+      if (!live()) return;
+      void this.load(next, loader); // Fetch ahead so the pause stays short.
+      this.timer = setTimeout(() => void speak(), delay);
     };
     const speak = async () => {
-      const index = order[next++];
-      if (index === undefined) return;
+      const buffer = await this.load(next++, loader);
+      const ctx = this.ctx;
+      if (!live() || !buffer || !ctx || !this.meter) return;
       try {
-        const buffer = await this.load(index);
-        const ctx = this.ctx;
-        if (!this.active || version !== this.revision || !ctx || !this.meter) return;
         await ctx.resume();
-        if (!this.active || version !== this.revision || ctx.state !== "running") return;
+        if (!live() || ctx.state !== "running") return;
         const source = ctx.createBufferSource();
         source.buffer = buffer;
         source.connect(this.meter);
@@ -87,11 +82,11 @@ export class ThinkingSpeechPlayer {
           this.level.current = 0;
           this.draining?.();
           this.draining = null;
-          schedule();
+          schedule(WAITING_GAP);
         };
         source.start();
       } catch {
-        schedule();
+        /* Music keeps playing; silence is acceptable. */
       }
     };
     const samples = new Uint8Array(256);
@@ -109,7 +104,7 @@ export class ThinkingSpeechPlayer {
       this.frame = requestAnimationFrame(measure);
     };
     this.frame = requestAnimationFrame(measure);
-    schedule();
+    schedule(WAITING_FIRST_DELAY);
   }
   // Let only the currently spoken sentence finish before the first story word.
   finish(): Promise<void> {

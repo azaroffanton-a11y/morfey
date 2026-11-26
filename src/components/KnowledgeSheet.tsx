@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { UserRound, Plus, Trash2, Check, X, Sparkles, Heart } from "lucide-react";
+import { UserRound, Plus, Trash2, Check, X, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -13,20 +13,17 @@ import {
   DrawerTrigger,
   DrawerClose,
 } from "@/components/ui/drawer";
-import { knowledgeItems, isChildTag, type KnowledgeTag } from "@/lib/knowledge";
+import { knowledgeItems, type KnowledgeTag } from "@/lib/knowledge";
 import { saveKnowledge } from "@/lib/knowledge.functions";
 import type { UniverseState } from "@/lib/types";
 
 const categories = [
   { value: "fact", label: "Факт" },
   { value: "interest", label: "Интерес" },
-  { value: "character", label: "Друг" },
-  { value: "location", label: "Место" },
-  { value: "artifact", label: "Предмет" },
 ] as const;
 export function KnowledgeSheet({ world }: { world: UniverseState }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"child" | "world">("child");
+  const [tab, setTab] = useState<"fact" | "interest">("fact");
   const [editing, setEditing] = useState<KnowledgeTag | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,10 +31,7 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
   const query = useQueryClient();
   const save = useServerFn(saveKnowledge);
   const reduced = useReducedMotion();
-  const tags = useMemo(
-    () => knowledgeItems(world).filter((t) => isChildTag(t) === (tab === "child")),
-    [world, tab],
-  );
+  const tags = useMemo(() => knowledgeItems(world).filter((t) => t.category === tab), [world, tab]);
   const spring = reduced
     ? { duration: 0 }
     : { type: "spring" as const, stiffness: 220, damping: 25 };
@@ -82,8 +76,8 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
           variant="sphere"
           size="icon"
           className="parent-header-button profile-trigger"
-          aria-label="Факты, интересы и Вселенная"
-          title="Факты, интересы и Вселенная"
+          aria-label="Факты и интересы"
+          title="Факты и интересы"
         >
           <UserRound />
         </Button>
@@ -92,7 +86,7 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
         <div className="sheet-top">
           <DrawerTitle className="sr-only">Память Сферы</DrawerTitle>
           <DrawerDescription className="sr-only">
-            Факты, интересы и сказочный мир ребёнка
+            Факты о жизни ребёнка и его интересы
           </DrawerDescription>
           <DrawerClose asChild>
             <Button variant="ghost" size="icon" aria-label="Закрыть память" title="Закрыть">
@@ -103,8 +97,8 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
         <div className="sheet-tabs" role="tablist" aria-label="Память Сферы">
           {(
             [
-              { id: "child", label: "Факты и интересы", icon: Heart },
-              { id: "world", label: "Вселенная", icon: Sparkles },
+              { id: "fact", label: "Факты", icon: UserRound },
+              { id: "interest", label: "Интересы", icon: Heart },
             ] as const
           ).map((t) => (
             <Button
@@ -164,9 +158,9 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
               ))}
               {tags.length === 0 && (
                 <p className="sheet-empty">
-                  {tab === "world"
-                    ? "Здесь пока тихо. Ваш сказочный мир ещё впереди."
-                    : "Пока нет сохранённых интересов."}
+                  {tab === "fact"
+                    ? "Пока нет фактов. Расскажите о семье, питомцах и вещах ребёнка — так сказки не будут спорить с его жизнью."
+                    : "Пока нет интересов. Добавьте, чем ребёнок увлекается, — из этого вырастают темы сказок."}
                 </p>
               )}
             </motion.div>
@@ -206,19 +200,17 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
               </div>
               {!editing.key.startsWith("child:") && (
                 <div className="tag-categories">
-                  {categories
-                    .filter((c) => ["fact", "interest"].includes(c.value) === (tab === "child"))
-                    .map((c) => (
-                      <Button
-                        type="button"
-                        key={c.value}
-                        variant="tag"
-                        aria-pressed={editing.category === c.value}
-                        onClick={() => setEditing({ ...editing, category: c.value })}
-                      >
-                        {c.label}
-                      </Button>
-                    ))}
+                  {categories.map((c) => (
+                    <Button
+                      type="button"
+                      key={c.value}
+                      variant="tag"
+                      aria-pressed={editing.category === c.value}
+                      onClick={() => setEditing({ ...editing, category: c.value })}
+                    >
+                      {c.label}
+                    </Button>
+                  ))}
                 </div>
               )}
               <Input
@@ -230,7 +222,9 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
                 maxLength={editing.key === "child:name" ? 30 : 300}
                 autoFocus
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Например, любит космос"
+                placeholder={
+                  tab === "fact" ? "Например, есть младшая сестра" : "Например, любит космос"
+                }
               />
               {error && (
                 <p role="alert" className="form-error">
@@ -267,7 +261,7 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
                 edit({
                   key: crypto.randomUUID(),
                   text: "",
-                  category: tab === "child" ? "fact" : "character",
+                  category: tab,
                   source: "parent",
                   deleted: false,
                 })

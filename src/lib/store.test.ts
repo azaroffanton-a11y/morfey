@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { legacyUniverse } from "./store";
-import { createSeed } from "./seed";
+import { createDemoWorld as createSeed } from "@/test/demo-world";
 afterEach(() => {
   localStorage.removeItem("story-universe-v1");
   localStorage.removeItem("story-universe-v1-owner");

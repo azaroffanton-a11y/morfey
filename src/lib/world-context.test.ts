@@ -1,25 +1,28 @@
 import { describe, it, expect } from "vitest";
-import { buildWorldContext, mergeStory, storyWritingContext } from "./world-context";
+import { mergeStory, storagePayload, storyWritingContext } from "./world-context";
 import { prepareStoryBrief } from "./story-brief";
-import { createSeed } from "./seed";
+import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { COOLDOWN_MS } from "./cooldown";
-import type { GeneratedStory } from "./story.functions";
-const standalone: GeneratedStory = {
+import type { GeneratedStory } from "./story-generation";
+
+const generated: GeneratedStory = {
   title: "Маяк",
   summary: "Новая земля",
   genre: "adventure",
   mood: "wonder",
   art: "sea",
-  scenes: [],
-  returningCharacterIds: [],
-  newCharacters: [],
-  location: { name: "Архипелаг Спящих Маяков", description: "Острова маяков" },
-  usedArtifactIds: [],
-  newArtifact: null,
-  openThread: "",
+  scenes: [{ title: "Берег", text: "Волна.", sfx: "" }],
 };
-describe("Cloud world rules", () => {
-  it("does not promote sea interests or a fictional flashlight into household facts", () => {
+describe("story writing context", () => {
+  it("contains only real facts, interests, tonight's choice and told stories", () => {
+    const world = createSeed();
+    const context = storyWritingContext(world);
+    expect(Object.keys(context).sort()).toEqual(["alreadyTold", "currentStory", "reality"]);
+    expect(context.alreadyTold.length).toBeLessThanOrEqual(6);
+    expect(Object.keys(context.alreadyTold[0] ?? {})).toEqual(["title", "summary"]);
+    expect(JSON.stringify(context)).not.toMatch(/characters|locations|artifacts|openThreads/u);
+  });
+  it("does not promote interests into household facts", () => {
     const world = createSeed();
     world.child = {
       name: "Лёва",
@@ -29,22 +32,9 @@ describe("Cloud world rules", () => {
       favorites: "",
     };
     world.knowledge = [];
-    world.artifacts = [
-      {
-        id: "shadow-light",
-        name: "Фонарик для разговора с тенью",
-        description: "Сказочный фонарик смотрителя",
-        icon: "star",
-        foundInStoryId: "lighthouse",
-        usedInStoryIds: [],
-      },
-    ];
     const context = storyWritingContext(world);
-    expect(context.reality.facts.map((tag) => tag.text)).toEqual(["Лёва", "8 лет"]);
-    expect(context.reality.interests.map((tag) => tag.text)).toEqual(["Морские глубины"]);
-    expect(context.archive.artifacts.map((entry) => entry.name)).toEqual([
-      "Фонарик для разговора с тенью",
-    ]);
+    expect(context.reality.facts).toEqual(["Лёва", "8 лет"]);
+    expect(context.reality.interests).toEqual(["Морские глубины"]);
   });
   it("keeps dog absence and scooter ownership exact despite a fictional story request", () => {
     const world = createSeed();
@@ -68,17 +58,25 @@ describe("Cloud world rules", () => {
     const brief = prepareStoryBrief(
       [{ role: "user", text: "Расскажи сказку про волшебную собаку и велосипед." }],
       "",
-      [],
-      "fiction-not-ownership",
     );
     const context = storyWritingContext(world, brief);
-    expect(context.reality.facts.map((tag) => tag.text)).toEqual([
+    expect(context.reality.facts).toEqual([
       "Лёва",
       "8 лет",
       "У нас нет собаки.",
       "У меня самокат.",
     ]);
-    expect(context.currentStory).toEqual(brief);
+    expect(context.currentStory?.request).toBe(brief.request);
+  });
+  it("gives the writer any confirmed relative, not a default one", () => {
+    const world = createSeed();
+    world.child = { name: "Мира", age: 9, character: "", hobbies: "", favorites: "" };
+    world.knowledge = [
+      { key: "gran", category: "fact", text: "Живёт с бабушкой", source: "parent", deleted: false },
+    ];
+    const text = JSON.stringify(storyWritingContext(world).reality);
+    expect(text).toContain("Живёт с бабушкой");
+    expect(text).not.toMatch(/пап|мам|дедушк/iu);
   });
   it("does not restore a deleted household habit from the original profile", () => {
     const world = createSeed();
@@ -100,66 +98,32 @@ describe("Cloud world rules", () => {
       },
     ];
     const context = storyWritingContext(world);
-    expect(context.reality.facts.map((tag) => tag.text)).toEqual(["Лёва", "8 лет"]);
-    expect(context.reality.removed.map((tag) => tag.text)).toEqual(["Ждёт маму у окна"]);
+    expect(context.reality.facts).toEqual(["Лёва", "8 лет"]);
+    expect(context.reality.removed).toEqual(["Ждёт маму у окна"]);
   });
-  it("keeps recent friends in the full archive without automatically suggesting another return", () => {
-    const world = createSeed();
-    const friend = world.characters[0];
-    const previous = world.stories[0];
-    if (!friend || !previous) throw new Error("Missing fixture");
-    world.stories = [{ ...previous, characterIds: [friend.id] }];
-    world.memory = [{ storyId: previous.id, note: "Ключ остался у маяка" }];
-    const context = storyWritingContext(world);
-    expect(context.optionalReturns.characters.some((entry) => entry.id === friend.id)).toBe(false);
-    expect(context.archive.characters.some((entry) => entry.id === friend.id)).toBe(true);
-    expect(context.archive.openThreads).toContain("Ключ остался у маяка");
-    expect(context.memory).toEqual(world.memory);
-    expect(context.currentStory).toBeNull();
-  });
-  it("an explicit request can return a recent friend without a five-story waiting quota", () => {
-    const world = createSeed();
-    const friend = world.characters[0];
-    const previous = world.stories[0];
-    if (!friend || !previous) throw new Error("Missing fixture");
-    world.stories = [{ ...previous, characterIds: [friend.id] }];
+  it("never passes the transition speech to the writer", () => {
     const brief = prepareStoryBrief(
-      [{ role: "user", text: `Расскажи сказку про ${friend.name}.` }],
-      "",
-      [],
-      "return",
+      [{ role: "user", text: "Расскажи сказку про маяк." }],
+      "Сказка будет. Устраивайся поудобнее, я начинаю её готовить.",
+      ["Я ещё думаю, сказка только просыпается."],
     );
-    const context = storyWritingContext(world, brief);
-    expect(context.optionalReturns.characters.some((entry) => entry.id === friend.id)).toBe(true);
-    expect(context.currentStory).toEqual(brief);
-  });
-  it("passes every historic story and memory thread to generation", () => {
-    const world = createSeed();
-    world.memory.push({ storyId: "s1", note: "Вернуться за потерянным ключом" });
-    const context = buildWorldContext(world);
-    expect(context.stories.map((s) => s.id)).toEqual(world.stories.map((s) => s.id));
-    expect(context.openThreads).toContain("Вернуться за потерянным ключом");
-    expect(context.artifacts.find((a) => a.id === "meteor")?.timesUsed).toBe(0);
+    const text = JSON.stringify(storyWritingContext(createSeed(), brief));
+    expect(text).not.toContain("Устраивайся");
+    expect(text).not.toContain("просыпается");
   });
   it("temporarily passes zero hours to the server lock", () => {
     expect(COOLDOWN_MS).toBe(0);
   });
-  it("never connects a new destination merely to the previous story", () => {
+  it("saves a new story without creating any fictional-world records", () => {
     const world = createSeed();
-    const next = mergeStory(world, standalone).next;
-    expect(next.locations.at(-1)?.links).toEqual([]);
-    expect(next.locations.slice(0, -1)).toEqual(world.locations);
-  });
-  it("adds reciprocal connections only to explicitly identified known destinations", () => {
-    const world = createSeed();
-    const known = world.locations[0];
-    if (!known) throw new Error("Missing test location");
-    const next = mergeStory(world, { ...standalone, linkedLocationIds: [known.id, known.id] }).next;
-    const added = next.locations.at(-1);
-    expect(added?.links).toEqual([known.id]);
-    expect(next.locations.find((l) => l.id === known.id)?.links).toContain(added?.id);
-    expect(next.locations.filter((l) => l.id !== known.id && l.id !== added?.id)).toEqual(
-      world.locations.filter((l) => l.id !== known.id),
-    );
+    const { next, storyId } = mergeStory(world, generated);
+    expect(next.stories[0]?.id).toBe(storyId);
+    expect(next.stories).toHaveLength(world.stories.length + 1);
+    const payload = storagePayload(next);
+    expect(payload.characters).toEqual([]);
+    expect(payload.locations).toEqual([]);
+    expect(payload.artifacts).toEqual([]);
+    expect(payload.memory).toEqual([]);
+    expect(payload.stories[0]?.characterIds).toEqual([]);
   });
 });

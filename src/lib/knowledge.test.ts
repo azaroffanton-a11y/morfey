@@ -5,10 +5,8 @@ import {
   knowledgeContext,
   knowledgeItems,
   parseKnowledgeCommand,
-  worldWithKnowledge,
 } from "./knowledge";
-import { createSeed } from "./seed";
-import { memoryTerms } from "./journal";
+import { createDemoWorld as createSeed } from "@/test/demo-world";
 
 describe("knowledge rules", () => {
   it("uses facts as real-life constraints while keeping interests separate from possessions", () => {
@@ -30,14 +28,9 @@ describe("knowledge rules", () => {
       },
     ];
     const reality = childRealityContext(world);
-    expect(reality.facts.map((tag) => tag.text)).toEqual([
-      "Антоша",
-      "6 лет",
-      "самокат",
-      "У нас нет собаки",
-    ]);
-    expect(reality.interests.map((tag) => tag.text)).toEqual(["любит собак"]);
-    expect(reality.facts.some((tag) => /велосипед|дедушк/u.test(tag.text))).toBe(false);
+    expect(reality.facts).toEqual(["Антоша", "6 лет", "самокат", "У нас нет собаки"]);
+    expect(reality.interests).toEqual(["любит собак"]);
+    expect(reality.facts.some((text) => /велосипед|дедушк/u.test(text))).toBe(false);
   });
   it("a parent correction replaces an old bicycle with a scooter before writing", () => {
     const world = createSeed();
@@ -52,17 +45,17 @@ describe("knowledge rules", () => {
       },
     ];
     const reality = childRealityContext(world);
-    expect(reality.facts.some((tag) => tag.text === "самокат")).toBe(true);
-    expect(reality.facts.some((tag) => tag.text === "велосипед")).toBe(false);
+    expect(reality.facts.some((text) => text === "самокат")).toBe(true);
+    expect(reality.facts.some((text) => text === "велосипед")).toBe(false);
   });
   it("a dream about a bicycle is not an owned bicycle", () => {
     const world = createSeed();
     world.child.dream = "мечтает о велосипеде";
+    expect(childRealityContext(world).facts.some((text) => text === "мечтает о велосипеде")).toBe(
+      false,
+    );
     expect(
-      childRealityContext(world).facts.some((tag) => tag.text === "мечтает о велосипеде"),
-    ).toBe(false);
-    expect(
-      childRealityContext(world).interests.some((tag) => tag.text === "мечтает о велосипеде"),
+      childRealityContext(world).interests.some((text) => text === "мечтает о велосипеде"),
     ).toBe(true);
   });
   it("keeps the child's name and six-year age as separate facts", () => {
@@ -72,70 +65,13 @@ describe("knowledge rules", () => {
     };
     expect(knowledgeContext(world).childFacts.map((t) => t.text)).toEqual(["Антоша", "6 лет"]);
   });
-  it("automatically projects actual story characters, locations and artifacts", () => {
-    const world = createSeed();
-    const tags = knowledgeContext(world).universeTags;
-    for (const entity of [...world.characters, ...world.locations, ...world.artifacts])
-      expect(tags.some((t) => t.text === entity.name)).toBe(true);
-    expect(tags.every((t) => t.category !== "fact" && t.category !== "interest")).toBe(true);
-  });
-  it("does not display or highlight a deleted world entity", () => {
-    const world = createSeed();
-    const entity = world.characters[0];
-    if (!entity) throw new Error("Fixture must contain a character");
-    world.knowledge = [
-      {
-        key: `character:${entity.id}`,
-        category: "character",
-        text: entity.name,
-        deleted: true,
-        source: "parent",
-      },
-    ];
-    expect(knowledgeItems(world).some((t) => t.text === entity.name)).toBe(false);
-    expect(memoryTerms(world).some((t) => t.text === entity.name)).toBe(false);
-    expect(worldWithKnowledge(world).characters.some((t) => t.id === entity.id)).toBe(false);
-    expect(knowledgeContext(world).removed.map((t) => t.text)).toEqual([entity.name]);
-  });
-  it("edits a tag without changing the historical story text", () => {
-    const world = createSeed();
-    const entity = world.characters[0];
-    if (!entity) throw new Error("Fixture must contain a character");
-    const original = JSON.stringify(world.stories);
-    world.knowledge = [
-      {
-        key: `character:${entity.id}`,
-        category: "character",
-        text: "Друг Робот Бип",
-        deleted: false,
-        source: "parent",
-      },
-    ];
-    expect(knowledgeItems(world).some((t) => t.text === "Друг Робот Бип")).toBe(true);
-    expect(knowledgeItems(world).some((t) => t.text === entity.name)).toBe(false);
-    expect(worldWithKnowledge(world).characters.find((t) => t.id === entity.id)?.name).toBe(
-      "Друг Робот Бип",
-    );
-    expect(JSON.stringify(world.stories)).toBe(original);
+  it("offers only facts and interests, never fictional entities", () => {
+    expect(COMMANDS.map((command) => command.category)).toEqual(["fact", "interest"]);
+    const categories = new Set(knowledgeItems(createSeed()).map((tag) => tag.category));
+    for (const category of categories) expect(["fact", "interest"]).toContain(category);
   });
   it("does not treat an ordinary chat sentence as a command", () => {
     expect(parseKnowledgeCommand("Может быть, добавить факт о космосе?")).toBeNull();
-  });
-  it("keeps manual friends in universe context and never in child facts", () => {
-    const world = createSeed();
-    world.knowledge = [
-      {
-        key: "manual-beep",
-        category: "character",
-        text: "Друг Робот Бип",
-        deleted: false,
-        source: "parent",
-      },
-    ];
-    expect(
-      worldWithKnowledge(world).characters.find((c) => c.id === "knowledge-manual-beep")?.name,
-    ).toBe("Друг Робот Бип");
-    expect(knowledgeContext(world).childFacts.some((t) => t.text === "Друг Робот Бип")).toBe(false);
   });
   for (const command of COMMANDS)
     it(`recognizes ${command.label} with its exact category`, () => {
