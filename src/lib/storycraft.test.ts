@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { parseProse, personalization, storyAudience, STORYCRAFT_SYSTEM } from "./storycraft";
+import {
+  parseProse,
+  personalization,
+  storyAudience,
+  STORYCRAFT_SYSTEM,
+  storyText,
+} from "./storycraft";
 
 const prose = (words: number, scenes: number) =>
   "# Сказка\n" +
@@ -94,5 +100,25 @@ describe("Personal story rules", () => {
   it("asks for a gradual real-life opening and a self-contained new story", () => {
     expect(STORYCRAFT_SYSTEM).toContain("Не переноси героя в волшебное место за две-три фразы");
     expect(STORYCRAFT_SYSTEM).toContain("Не возвращай прежних героев, места и предметы");
+  });
+  it("builds the plot as a causal chain with an early planted detail and a tested wrong guess", () => {
+    expect(STORYCRAFT_SYSTEM).toContain("События связаны как «поэтому» и «но», а не как «а потом»");
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "Важное для развязки не появляется впервые в самой развязке",
+    );
+    expect(STORYCRAFT_SYSTEM).toContain("Первое объяснение героя разумно, но неверно");
+  });
+  it("keeps wonder central and shows the magic rule before anything depends on it", () => {
+    expect(STORYCRAFT_SYSTEM).toContain("это сказка о чуде, а не расследование");
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "Правило слушатель видит в действии раньше, чем от него начинает что-то зависеть",
+    );
+    expect(STORYCRAFT_SYSTEM).toContain("Решающая мысль принадлежит только ему");
+  });
+  it("drops the author's working plan so only the tale is parsed and narrated", () => {
+    expect(storyText("План\nразгадка: ключ\n\n# Название\n## Сцена\nТекст")).toBe(
+      "# Название\n## Сцена\nТекст",
+    );
+    expect(storyText("# Название\n## Сцена\nТекст")).toBe("# Название\n## Сцена\nТекст");
   });
 });

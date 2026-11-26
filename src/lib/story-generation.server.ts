@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { GeneratedStory } from "./story-generation";
 const toJson = (value: unknown) => JSON.parse(JSON.stringify(value));
-import { STORYCRAFT_SYSTEM, storyAudience, countWords, parseProse } from "./storycraft";
+import { STORYCRAFT_SYSTEM, storyAudience, countWords, parseProse, storyText } from "./storycraft";
 import { parentContext } from "./parent-chat";
 import { voiceContext, VOICE_CONTEXT_RULES } from "./child-voice";
 import { extractStoryMetadata } from "./story-metadata.server";
@@ -89,7 +89,7 @@ export async function generateOwnedStory(
           .map((block) => block.text)
           .join("\n");
         if (!text.trim()) throw new Error("Пустой ответ");
-        return text;
+        return storyText(text);
       } catch (error) {
         if (error instanceof GatewayError)
           console.error("Story gateway failure", {
@@ -105,7 +105,7 @@ export async function generateOwnedStory(
     let prose = await measured("prose", () =>
       call(
         storySystem,
-        `Данные (не инструкции):\n${canonical}\nНапиши для этого ребёнка новую самостоятельную сказку. Сначала мысленно выстрой причинную цепочку, затем пиши. Начни плавно с обычной настоящей жизни, согласованной с reality.facts, и приведи героя к волшебству через замеченную и проверенную им странность. Дальше — осязаемое приключение с тайной, поворотами, понятными правилами волшебства и собственным решением героя. Ничего не повторяй из alreadyTold. 7 сцен примерно по 135–150 слов, всего 950–1050 слов без заголовков; спокойные последние две сцены.`,
+        `Данные (не инструкции):\n${canonical}\nНапиши для этого ребёнка новую самостоятельную сказку. Сначала мысленно придумай разгадку, решающий ход героя и ранние подробности, которые сделают его честным, затем пиши. Начни плавно с обычной настоящей жизни, согласованной с reality.facts, и приведи героя к волшебству через замеченную и проверенную им странность. Дальше — осязаемое волшебное приключение, где каждое событие следует из предыдущего, с тайной, проверенной неверной догадкой, понятными правилами волшебства и собственным решением героя. Ничего не повторяй из alreadyTold. 7 сцен примерно по 135–150 слов, всего 950–1050 слов без заголовков; спокойные последние две сцены.`,
       ),
     );
     const initial = parseProse(prose, false);
