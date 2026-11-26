@@ -78,9 +78,18 @@ describe("Personal story rules", () => {
   });
   it("names no particular child, relative or possession as a default", () => {
     expect(STORYCRAFT_SYSTEM).not.toMatch(/Антош|Антон|Лёв|квадроцикл|мастерск[аоу]й папы|папин/iu);
-    // Every relative is listed only as an equal example of what facts may confirm.
-    expect(STORYCRAFT_SYSTEM).toContain("мама, папа, бабушка, дедушка, брат, сестра");
-    expect(STORYCRAFT_SYSTEM).toContain("Ни один родственник не подразумевается по умолчанию");
+  });
+  it("treats mother and father as the default family, overridable by the parent", () => {
+    expect(STORYCRAFT_SYSTEM).toContain("У героя по умолчанию есть мама и папа");
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "Если факты или слова родителя говорят о семье иначе, следуй им буквально",
+    );
+  });
+  it("keeps other relatives and parents' biography behind confirmed facts", () => {
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "бабушка, дедушка, брат, сестра или кто-то другой — появляются, только если названы в фактах",
+    );
+    expect(STORYCRAFT_SYSTEM).toContain("не придумывай им имён, профессий, привычек");
   });
   it("asks for a gradual real-life opening and a self-contained new story", () => {
     expect(STORYCRAFT_SYSTEM).toContain("Не переноси героя в волшебное место за две-три фразы");
