@@ -1,5 +1,5 @@
 import type { KnowledgeTag } from "./knowledge";
-import type { SoundAnchor } from "./story-sounds";
+import type { SoundAnchor, StoryAmbience } from "./story-sounds";
 export type ArtKey = "space" | "forest" | "moon" | "castle" | "sea";
 
 export interface ChildProfile {
@@ -28,6 +28,7 @@ export interface StoryScene {
   art: ArtKey;
   sfx: string; // e.g. "wind", "chime", "steps", "water", "magic", "laugh"
   soundCues?: SoundAnchor[] | undefined;
+  ambience?: StoryAmbience | undefined;
 }
 
 export interface Story {

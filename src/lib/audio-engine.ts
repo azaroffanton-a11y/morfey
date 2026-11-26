@@ -2,28 +2,25 @@
 import type { Story } from "./types";
 import { soundscapeGain } from "./story-soundscape";
 import bedAsset from "@/assets/sphere-bed.asset.json";
-import chimeAsset from "@/assets/sphere-chime.asset.json";
-import clickAsset from "@/assets/sphere-click.asset.json";
-import windAsset from "@/assets/sphere-wind.asset.json";
-import waterAsset from "@/assets/sphere-water.asset.json";
-import stepsAsset from "@/assets/sphere-steps.asset.json";
-import doorAsset from "@/assets/sphere-door.asset.json";
-import pagesAsset from "@/assets/sphere-pages.asset.json";
-import purrAsset from "@/assets/sphere-purr.asset.json";
-import twigAsset from "@/assets/sphere-twig.asset.json";
-import clockAsset from "@/assets/sphere-clock.asset.json";
-import clothAsset from "@/assets/sphere-cloth.asset.json";
-import splashAsset from "@/assets/sphere-splash.asset.json";
-import rainAsset from "@/assets/sphere-rain.asset.json";
-import birdsAsset from "@/assets/sphere-birds.asset.json";
-import fireAsset from "@/assets/sphere-fire.asset.json";
-import wingsAsset from "@/assets/sphere-wings.asset.json";
-import bellAsset from "@/assets/sphere-bell.asset.json";
-import sparkleAsset from "@/assets/sphere-sparkle.asset.json";
-import owlAsset from "@/assets/sphere-owl.asset.json";
-import knockAsset from "@/assets/sphere-knock.asset.json";
-import type { StorySound } from "./story-sounds";
+import type { StoryAmbience, StorySound } from "./story-sounds";
+import { AMBIENCE_ASSETS, SOUND_ASSETS } from "./sound-assets";
 import { acquireAudio, type AudioLease } from "./shared-audio";
+
+// New sound layers can be switched off here without touching stories or recordings.
+export const SOUND_LAYERS = { ambience: true, room: true, sequences: true } as const;
+// The surrounding sits below effects, and effects below the key words of the voice.
+export const AMBIENCE_LEVEL = 0.28;
+const QUIET_KINDS = new Set<StorySound>(["chime", "bell", "sparkle", "magic", "gong", "ring", "gem"]);
+const SIDES: Partial<Record<StorySound, number>> = { wind: -0.2, water: 0.2 };
+// A stable place for each kind of sound, never random: gentle width that survives mono.
+export function soundPan(kind: StorySound) {
+  const fixed = SIDES[kind];
+  if (fixed !== undefined) return fixed;
+  if (kind.startsWith("steps")) return 0;
+  let sum = 0;
+  for (const char of kind) sum += char.charCodeAt(0);
+  return ((sum % 7) - 3) * 0.1;
+}
 
 export const WORDS_PER_SEC = 2.3;
 
@@ -45,29 +42,6 @@ export function buildTimeline(story: Story): { segments: Segment[]; total: numbe
   return { segments, total: t };
 }
 
-const SOUND_ASSETS: Record<StorySound, string> = {
-  chime: chimeAsset.url,
-  click: clickAsset.url,
-  wind: windAsset.url,
-  water: waterAsset.url,
-  steps: stepsAsset.url,
-  door: doorAsset.url,
-  pages: pagesAsset.url,
-  purr: purrAsset.url,
-  twig: twigAsset.url,
-  clock: clockAsset.url,
-  cloth: clothAsset.url,
-  splash: splashAsset.url,
-  rain: rainAsset.url,
-  birds: birdsAsset.url,
-  fire: fireAsset.url,
-  wings: wingsAsset.url,
-  bell: bellAsset.url,
-  sparkle: sparkleAsset.url,
-  owl: owlAsset.url,
-  knock: knockAsset.url,
-};
-
 export class AudioDirector {
   ctx: AudioContext | null = null;
   private audio: AudioLease | null = null;
@@ -76,6 +50,11 @@ export class AudioDirector {
   private filter: BiquadFilterNode | null = null;
   private speechNotch: BiquadFilterNode | null = null;
   private effects = new Set<AudioBufferSourceNode>();
+  private events: number[] = [];
+  private turns = new Map<StorySound, number>();
+  private fx: { input: GainNode; nodes: AudioNode[] } | null = null;
+  private surround: { kind: StoryAmbience; gain: GainNode; source?: AudioBufferSourceNode } | null =
+    null;
   private buffers = new Map<string, AudioBuffer>();
   private loading = new Map<string, Promise<AudioBuffer>>();
   private revision = 0;
@@ -99,8 +78,17 @@ export class AudioDirector {
     this.audio ??= acquireAudio();
     this.ctx = this.audio.context;
     if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => {});
-    for (const url of [bedAsset.url, ...Object.values(SOUND_ASSETS)])
-      void this.load(url).catch(() => {});
+    void this.load(bedAsset.url).catch(() => {});
+  }
+  // Fetch only what this story will play, never the whole library.
+  prepare(kinds: Iterable<StorySound>, ambiences: Iterable<StoryAmbience> = []) {
+    if (!this.ctx) return;
+    for (const kind of kinds)
+      for (const url of SOUND_ASSETS[kind] ?? []) void this.load(url).catch(() => {});
+    for (const ambience of ambiences) {
+      const asset = AMBIENCE_ASSETS[ambience];
+      if (asset) void this.load(asset.url).catch(() => {});
+    }
   }
   setMood(mood: Story["mood"]) {
     this.mood = mood;
@@ -124,6 +112,9 @@ export class AudioDirector {
       }
     });
     this.effects.clear();
+    this.events = [];
+    if (this.ctx && this.surround)
+      this.surround.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
   }
   startMusic(mood: Story["mood"]) {
     this.setMood(mood);
@@ -164,37 +155,153 @@ export class AudioDirector {
         /* Optional ambience must never prevent speech. */
       });
   }
-  duck(on: boolean, fade = 1) {
+  // `breath` opens the music a little in a real pause between phrases.
+  duck(on: boolean, fade = 1, breath = false) {
     if (!this.ctx || !this.music) return;
     this.music.gain.cancelScheduledValues(this.ctx.currentTime);
     this.music.gain.setTargetAtTime(
-      soundscapeGain(on, fade),
+      soundscapeGain(on, fade, breath),
       this.ctx.currentTime,
       on ? 0.08 : 0.15,
     );
     this.speechNotch?.gain.setTargetAtTime(on ? -6 : 0, this.ctx.currentTime, on ? 0.08 : 0.15);
+    this.surround?.gain.gain.setTargetAtTime(
+      AMBIENCE_LEVEL * Math.max(0, Math.min(1, fade)),
+      this.ctx.currentTime,
+      0.9,
+    );
   }
-  sfx(kind: StorySound) {
+  // One looping surrounding at a time; changing it crossfades, null fades it away.
+  setAmbience(kind: StoryAmbience | null) {
     const ctx = this.ctx;
-    const url = SOUND_ASSETS[kind];
-    const buffer = url ? this.buffers.get(url) : null;
-    if (!ctx || !buffer || ctx.state !== "running") return;
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
+    if (this.surround?.kind === kind || (!kind && !this.surround)) return;
+    const previous = this.surround;
+    this.surround = null;
+    if (previous && ctx) {
+      previous.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.5);
+      const { source, gain } = previous;
+      setTimeout(() => {
+        try {
+          source?.stop();
+        } catch {
+          /* already ended */
+        }
+        source?.disconnect();
+        gain.disconnect();
+      }, 2500);
+    }
+    const asset = kind && SOUND_LAYERS.ambience ? AMBIENCE_ASSETS[kind] : undefined;
+    if (!kind || !asset || !ctx || !this.audio) return;
     const gain = ctx.createGain();
-    gain.gain.value = kind === "chime" || kind === "bell" || kind === "sparkle" ? 0.16 : 0.22;
-    const pan = ctx.createStereoPanner();
-    pan.pan.value = kind === "wind" ? -0.2 : kind === "water" ? 0.2 : 0;
-    if (!this.audio) return;
-    source.connect(gain).connect(pan).connect(this.audio.ambience);
-    this.effects.add(source);
-    source.onended = () => {
-      this.effects.delete(source);
-      source.disconnect();
-      gain.disconnect();
-      pan.disconnect();
-    };
-    source.start();
+    gain.gain.value = 0;
+    gain.connect(this.audio.ambience);
+    const entry: NonNullable<AudioDirector["surround"]> = { kind, gain };
+    this.surround = entry;
+    const revision = this.revision;
+    void this.load(asset.url)
+      .then((buffer) => {
+        if (this.surround !== entry || this.revision !== revision || ctx.state === "closed") return;
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        // Recordings repeat with this period and carry a wrap-around tail, so the loop
+        // region is seamless whatever padding the codec added at either end.
+        source.loopStart = 0.1;
+        source.loopEnd = Math.min(buffer.duration, 0.1 + asset.period);
+        source.connect(gain);
+        entry.source = source;
+        source.start(ctx.currentTime, 0.1);
+      })
+      .catch(() => {
+        /* A missing surrounding leaves the scene with voice and music. */
+      });
+  }
+  private effectBus() {
+    const ctx = this.ctx;
+    if (!ctx || !this.audio) return null;
+    if (this.fx) return this.fx.input;
+    const input = ctx.createGain();
+    input.connect(this.audio.ambience);
+    const nodes: AudioNode[] = [input];
+    if (SOUND_LAYERS.room)
+      try {
+        // Short reflections place effects in the same soft room as the voice.
+        const soften = ctx.createBiquadFilter();
+        soften.type = "lowpass";
+        soften.frequency.value = 3800;
+        soften.connect(this.audio.ambience);
+        nodes.push(soften);
+        for (const [time, level] of [
+          [0.031, 0.2],
+          [0.057, 0.14],
+          [0.093, 0.08],
+        ] as const) {
+          const delay = ctx.createDelay(0.2);
+          delay.delayTime.value = time;
+          const gain = ctx.createGain();
+          gain.gain.value = level;
+          input.connect(delay);
+          delay.connect(gain);
+          gain.connect(soften);
+          nodes.push(delay, gain);
+        }
+      } catch {
+        /* Dry effects are already connected. */
+      }
+    this.fx = { input, nodes };
+    return input;
+  }
+  // `count` repeats an explicitly counted action (three knocks) as one sequence.
+  // Returns why nothing played, for anonymous diagnostics; undefined when it did.
+  sfx(kind: StorySound, count = 1): "locked" | "missing" | "loading" | "busy" | undefined {
+    const ctx = this.ctx;
+    const out = this.effectBus();
+    if (!ctx || !out || ctx.state !== "running") return "locked";
+    const urls = SOUND_ASSETS[kind] ?? [];
+    if (!urls.length) return "missing";
+    const ready = urls.flatMap((url) => {
+      const buffer = this.buffers.get(url);
+      return buffer ? [buffer] : [];
+    });
+    if (!ready.length) {
+      for (const url of urls) void this.load(url).catch(() => {});
+      return "loading";
+    }
+    const now = ctx.currentTime;
+    this.events = this.events.filter((end) => end > now);
+    // At most two short events over the voice at once.
+    if (this.events.length >= 2) return "busy";
+    const turn = this.turns.get(kind) ?? 0;
+    this.turns.set(kind, turn + 1);
+    const walking = kind.startsWith("steps");
+    const first = ready[turn % ready.length];
+    if (!first) return "missing";
+    const repeats = SOUND_LAYERS.sequences && first.duration <= 1.2 ? Math.max(1, count) : 1;
+    const level = QUIET_KINDS.has(kind) ? 0.16 : 0.22;
+    let at = now + 0.02;
+    for (let i = 0; i < repeats; i++) {
+      // Steps alternate recordings like two feet; a knock repeats the same object.
+      const buffer = (walking ? ready[(turn + i) % ready.length] : first) ?? first;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.playbackRate.value = 1 + ((i % 3) - 1) * 0.025;
+      const gain = ctx.createGain();
+      gain.gain.value = level * (i === 0 ? 1 : 0.86 + (i % 2) * 0.08);
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = soundPan(kind);
+      source.connect(gain).connect(pan).connect(out);
+      this.effects.add(source);
+      source.onended = () => {
+        this.effects.delete(source);
+        source.disconnect();
+        gain.disconnect();
+        pan.disconnect();
+      };
+      source.start(at);
+      at += Math.min(0.5, Math.max(0.26, buffer.duration * 0.85));
+    }
+    this.events.push(at);
+    return undefined;
   }
   stop() {
     this.revision++;
@@ -205,6 +312,17 @@ export class AudioDirector {
       /* already ended */
     }
     this.bed?.disconnect();
+    try {
+      this.surround?.source?.stop();
+    } catch {
+      /* already ended */
+    }
+    this.surround?.source?.disconnect();
+    this.surround?.gain.disconnect();
+    this.surround = null;
+    this.fx?.nodes.forEach((node) => node.disconnect());
+    this.fx = null;
+    this.events = [];
     this.music?.disconnect();
     this.filter?.disconnect();
     this.speechNotch?.disconnect();

@@ -1,6 +1,20 @@
 import { groundedSoundAnchors, type SoundAnchor, type StorySound } from "./story-sounds";
 export type { StorySound } from "./story-sounds";
-export type SoundCue = { id: number; kind: StorySound; progress: number };
+import { speechTokens, spokenIndex, type SpokenWord } from "./spoken-words";
+// `progress` is the phrase-level position; `word` pins the cue to an exact spoken word
+// when the recording carries timings. `time` is filled once the real duration is known.
+export type SoundCue = {
+  id: number;
+  kind: StorySound;
+  progress: number;
+  count?: number;
+  when?: "at" | "after";
+  word?: { token: string; index: number; total: number };
+  time?: number;
+};
+export type SpokenScene = { words: SpokenWord[]; lead: number };
+// Cues closer than this share of a scene are thinned: a dense passage keeps its first sound.
+export const CUE_SPACING = 0.03;
 
 const sounds: { kind: StorySound; pattern: RegExp }[] = [
   { kind: "click", pattern: /(?:щёлк|щелк|клац|повернул[аи]?\s+ключ|провернул[аи]?\s+ключ)/iu },
@@ -60,18 +74,31 @@ export function sceneSoundCues(text: string, prefix = "", anchors?: SoundAnchor[
     (value.match(/\S+/gu)?.length ?? 0) + (value.match(/[,;:—.!?…]/gu)?.length ?? 0) * 0.55;
   const total = weight(prefix) + weight(text);
   if (total <= 0) return [];
-  if (anchors) {
+  if (anchors?.length) {
     const cues: SoundCue[] = [];
+    const lead = speechTokens(prefix).length;
+    const spokenTotal = lead + speechTokens(text).length;
     const ordered = groundedSoundAnchors(text, anchors).sort(
       (a, b) => text.indexOf(a.anchor) - text.indexOf(b.anchor),
     );
     for (const cue of ordered) {
-      const progress =
-        (weight(prefix) + weight(text.slice(0, text.indexOf(cue.anchor) + cue.anchor.length))) /
-        total;
-      if (progress > 0.86 || cues.some((previous) => Math.abs(previous.progress - progress) < 0.1))
-        continue;
-      cues.push({ id: cues.length, kind: cue.kind, progress });
+      const from = text.indexOf(cue.anchor);
+      const at = cue.when === "at";
+      const upTo = text.slice(0, at ? from : from + cue.anchor.length);
+      const progress = (weight(prefix) + weight(upTo)) / total;
+      if (cues.some((previous) => Math.abs(previous.progress - progress) < CUE_SPACING)) continue;
+      const tokens = speechTokens(text.slice(0, from + cue.anchor.length));
+      const first = speechTokens(text.slice(0, from)).length;
+      const index = at ? first : tokens.length - 1;
+      const token = at ? speechTokens(cue.anchor)[0] : tokens.at(-1);
+      cues.push({
+        id: cues.length,
+        kind: cue.kind,
+        progress,
+        ...(cue.count && cue.count > 1 ? { count: cue.count } : {}),
+        ...(at ? { when: "at" as const } : {}),
+        ...(token && index >= 0 ? { word: { token, index: lead + index, total: spokenTotal } } : {}),
+      });
     }
     return cues;
   }
@@ -101,6 +128,20 @@ export function sceneSoundCues(text: string, prefix = "", anchors?: SoundAnchor[
   return cues;
 }
 
+// Place cues on the recording's own clock: exact word boundaries when timings exist,
+// the phrase-level share of the scene otherwise. Never presented as word-accurate then.
+export function timedSoundCues(cues: SoundCue[], duration: number, spoken?: SpokenScene) {
+  if (!Number.isFinite(duration) || duration <= 0) return [];
+  return cues.map((cue) => {
+    let time = cue.progress * duration;
+    if (spoken?.words.length && cue.word) {
+      const word = spoken.words[spokenIndex(spoken.words, cue.word.token, cue.word.index, cue.word.total)];
+      if (word) time = (cue.when === "at" ? word[1] : word[2] + 60) / 1000 - spoken.lead;
+    }
+    return { ...cue, time: Math.min(duration, Math.max(0, time)) };
+  });
+}
+
 export function crossedSoundCues(
   cues: SoundCue[],
   previous: number,
@@ -111,12 +152,15 @@ export function crossedSoundCues(
   if (!Number.isFinite(duration) || duration <= 0 || current <= previous) return [];
   // Never burst skipped cues after seeking or play effects over the last quiet words.
   if (current - previous > 1.5) return [];
+  // Protect the real ending: the farewell of the story, and the last breath of any scene.
+  const guard = finalScene ? 12 : 0.6;
   return cues.filter((cue) => {
-    const time = cue.progress * duration;
-    return time > previous && time <= current && (!finalScene || time < duration - 12);
+    const time = cue.time ?? cue.progress * duration;
+    return time > previous && time <= current && time < duration - guard;
   });
 }
 
-export function soundscapeGain(speaking: boolean, ending = 1) {
-  return (speaking ? 0.035 : 0.16) * Math.max(0, Math.min(1, ending));
+// Music under the voice, in a real pause between phrases, and with no narration at all.
+export function soundscapeGain(speaking: boolean, ending = 1, breath = false) {
+  return (speaking ? (breath ? 0.08 : 0.035) : 0.16) * Math.max(0, Math.min(1, ending));
 }

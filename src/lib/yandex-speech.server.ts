@@ -4,7 +4,9 @@ import {
   sphereSpeechText,
   SPHERE_SPEECH_ROLE,
   type NarrationPosition,
+  type SpeechBeat,
 } from "./voice-delivery";
+import type { SpokenWord } from "./spoken-words";
 
 // Credentials are resolved only in authenticated request execution, never at import time.
 export const YANDEX_SPHERE_VOICE = "alexander";
@@ -25,13 +27,33 @@ export class SpeechKitError extends Error {
 }
 
 const frameSchema = z.object({
-  result: z.object({ audioChunk: z.object({ data: z.string() }).optional() }).optional(),
+  result: z
+    .object({
+      audioChunk: z.object({ data: z.string() }).optional(),
+      // Free word timings on the recording's clock; optional and never required for speech.
+      wordTimings: z
+        .array(
+          z.object({
+            word: z.string(),
+            startMs: z.coerce.number(),
+            lengthMs: z.coerce.number(),
+          }),
+        )
+        .optional()
+        .catch(undefined),
+    })
+    .optional(),
   error: z.unknown().optional(),
 });
 
-export function speechKitRequest(text: string, narration: boolean, position?: NarrationPosition) {
+export function speechKitRequest(
+  text: string,
+  narration: boolean,
+  position?: NarrationPosition,
+  beats?: SpeechBeat[],
+) {
   return {
-    text: sphereSpeechText(text, narration, position),
+    text: sphereSpeechText(text, narration, position, beats),
     hints: [
       { voice: YANDEX_SPHERE_VOICE },
       { role: SPHERE_SPEECH_ROLE },
@@ -44,10 +66,22 @@ export function speechKitRequest(text: string, narration: boolean, position?: Na
   };
 }
 
-export async function synthesizeSphereSpeech(
+type SpeechOptions = {
+  narration?: boolean;
+  signal?: AbortSignal;
+  position?: NarrationPosition;
+  beats?: SpeechBeat[];
+};
+
+export async function synthesizeSphereSpeech(text: string, options: SpeechOptions = {}) {
+  return (await synthesizeSphereSpeechTimed(text, options)).audio;
+}
+
+// One paid request returns the recording and, when the provider reports them, its word timings.
+export async function synthesizeSphereSpeechTimed(
   text: string,
-  options: { narration?: boolean; signal?: AbortSignal; position?: NarrationPosition } = {},
-): Promise<Blob> {
+  options: SpeechOptions = {},
+): Promise<{ audio: Blob; words: SpokenWord[] }> {
   const key = process.env["YANDEX_API_KEY"];
   const folder = process.env["YANDEX_FOLDER_ID"];
   if (!key || !folder) throw new SpeechKitError("not_started");
@@ -62,7 +96,9 @@ export async function synthesizeSphereSpeech(
         "x-folder-id": folder,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(speechKitRequest(text, options.narration === true, options.position)),
+      body: JSON.stringify(
+        speechKitRequest(text, options.narration === true, options.position, options.beats),
+      ),
       ...(options.signal ? { signal: options.signal } : {}),
       redirect: "manual",
     });
@@ -76,16 +112,20 @@ export async function synthesizeSphereSpeech(
   }
   try {
     const chunks: Uint8Array<ArrayBuffer>[] = [];
+    const words: SpokenWord[] = [];
     for (const line of (await response.text()).split(/\r?\n/u)) {
       if (!line.trim()) continue;
       const frame = frameSchema.parse(JSON.parse(line));
       if (frame.error) throw new SpeechKitError("unknown");
       const encoded = frame.result?.audioChunk?.data;
       if (encoded) chunks.push(Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0)));
+      for (const timing of frame.result?.wordTimings ?? [])
+        if (Number.isFinite(timing.startMs) && Number.isFinite(timing.lengthMs))
+          words.push([timing.word, timing.startMs, timing.startMs + timing.lengthMs]);
     }
     const audio = new Blob(chunks, { type: "audio/mpeg" });
     if (!audio.size) throw new SpeechKitError("unknown");
-    return audio;
+    return { audio, words };
   } catch {
     throw new SpeechKitError("unknown");
   }

@@ -10,6 +10,10 @@ export const SPHERE_SETTLING_SPEED = 0.93;
 export const SPHERE_SPEECH_ROLE = "good";
 
 export type NarrationPosition = { scene: number; sceneCount: number };
+// Room after the sentence containing `anchor` for a sound that answers the action
+// (three knocks, a key turning). Directing only: prose and anchors stay untouched.
+export type SpeechBeat = { anchor: string; ms: number };
+const SENTENCE_BOUNDARY = /([.!?…]+[»”"]?)(\s+)(?=\S)/gu;
 
 export function sphereSpeechSpeed(narration: boolean, position?: NarrationPosition) {
   if (!narration) return SPHERE_DIALOGUE_SPEED;
@@ -23,7 +27,12 @@ export function sphereSpeechSpeed(narration: boolean, position?: NarrationPositi
 
 // Provider-only directing. Never persist this text or use it for sound anchors.
 // Internal breathing space is bounded; scene edges remain free of added silence.
-export function sphereSpeechText(text: string, narration: boolean, position?: NarrationPosition) {
+export function sphereSpeechText(
+  text: string,
+  narration: boolean,
+  position?: NarrationPosition,
+  beats?: SpeechBeat[],
+) {
   const plain = cleanSpeechHesitations(text)
     .replace(/sil<\[\d+\]>|<\[(?:tiny|small|medium|large|huge|accented)\]>/gu, "")
     .replace(/(?:\.{3,}|…)(?=[»”"]?(?:\s|$))/gu, ".")
@@ -33,9 +42,21 @@ export function sphereSpeechText(text: string, narration: boolean, position?: Na
   void narration;
   void position;
   let budget = Math.min(8000, Math.max(1500, plain.split(/\s+/u).length * 40));
+  // Boundary numbers are counted on the cleaned prose, which pronunciation hints
+  // do not re-punctuate, so a beat lands after the sentence that holds its anchor.
+  const beatAt = new Map<number, number>();
+  for (const beat of beats ?? []) {
+    const at = plain.indexOf(beat.anchor);
+    if (at < 0) continue;
+    const before = plain.slice(0, at + beat.anchor.length);
+    const index = before.match(SENTENCE_BOUNDARY)?.length ?? 0;
+    beatAt.set(index, Math.max(beatAt.get(index) ?? 0, Math.min(1600, Math.max(0, beat.ms))));
+  }
+  let boundaryIndex = -1;
   const directed = pronounced.replace(
-    /([.!?…]+[»”"]?)(\s+)(?=\S)/gu,
+    SENTENCE_BOUNDARY,
     (boundary: string, punctuation: string, space: string, offset: number) => {
+      boundaryIndex++;
       const prefix = pronounced.slice(0, offset + punctuation.length);
       // Keep author attribution connected to direct speech and skip abbreviations.
       const following = pronounced.slice(offset + boundary.length);
@@ -45,7 +66,10 @@ export function sphereSpeechText(text: string, narration: boolean, position?: Na
       )
         return boundary;
       const paragraph = /\n\s*\n/u.test(space) || (/\n/u.test(space) && /^—/u.test(following));
-      const pause = paragraph ? 600 : /[!?]/u.test(punctuation) ? 450 : 320;
+      const pause = Math.max(
+        paragraph ? 600 : /[!?]/u.test(punctuation) ? 450 : 320,
+        beatAt.get(boundaryIndex) ?? 0,
+      );
       if (budget < pause) return boundary;
       budget -= pause;
       return `${punctuation}${space}sil<[${pause}]> `;

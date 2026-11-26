@@ -10,6 +10,23 @@ export class AudioBusMock {
     };
     return node;
   }
+  createBiquadFilter() {
+    return {
+      type: "lowpass",
+      frequency: { value: 0, setTargetAtTime: vi.fn() },
+      gain: { value: 0, setTargetAtTime: vi.fn() },
+      Q: { value: 0 },
+      connect: vi.fn((target: unknown) => target),
+      disconnect: vi.fn(),
+    };
+  }
+  createDelay() {
+    return {
+      delayTime: { value: 0 },
+      connect: vi.fn((target: unknown) => target),
+      disconnect: vi.fn(),
+    };
+  }
   createDynamicsCompressor() {
     return {
       threshold: { value: 0 },

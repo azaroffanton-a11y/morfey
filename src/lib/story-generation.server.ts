@@ -142,13 +142,14 @@ export async function generateOwnedStory(
     const parsed: GeneratedStory = {
       ...metadata,
       title: draft.title,
-      scenes: draft.scenes.map((scene, index) => ({
-        ...scene,
-        soundCues: groundedSoundAnchors(
-          scene.text,
-          sceneSounds?.find((entry) => entry.scene === index)?.cues ?? [],
-        ),
-      })),
+      scenes: draft.scenes.map((scene, index) => {
+        const score = sceneSounds?.find((entry) => entry.scene === index);
+        return {
+          ...scene,
+          soundCues: groundedSoundAnchors(scene.text, score?.cues ?? []),
+          ...(score?.ambience ? { ambience: score.ambience } : {}),
+        };
+      }),
     };
     const { next, storyId } = mergeStory(world, parsed);
     const audioStatus = await audioTask;

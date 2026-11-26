@@ -3,9 +3,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { getNarrationSegment } from "@/lib/sphere-story.functions";
 import { buildTimeline } from "@/lib/audio-engine";
 import type { Story } from "@/lib/types";
-import { narrationPlaybackBuffer } from "@/lib/speech-playback";
+import { narrationPlaybackBuffer, trimmedLead } from "@/lib/speech-playback";
 import { prefetchNarrationScenes } from "@/lib/narration-prefetch";
 import { acquireAudio, type AudioLease } from "@/lib/shared-audio";
+import { readSpokenWords } from "@/lib/spoken-words";
+import type { SpokenScene } from "@/lib/story-soundscape";
 
 type Status = "idle" | "buffering" | "playing" | "paused" | "ended" | "error";
 type Slot = {
@@ -27,6 +29,8 @@ export function useStoryNarration() {
   const cache = useRef(new Map<string, Promise<{ url: string }>>());
   const decoded = useRef(new Map<string, Promise<AudioBuffer>>());
   const downloads = useRef(new Map<string, Promise<ArrayBuffer>>());
+  // Word timings found inside each recording, on the trimmed playback clock.
+  const spoken = useRef(new Map<string, SpokenScene>());
   const preparations = useRef(new Map<string, Promise<void>>());
   const preparationRevision = useRef(0);
   const preparationStory = useRef<string | null>(null);
@@ -78,9 +82,12 @@ export function useStoryNarration() {
     const ctx = context.current;
     if (!ctx) return Promise.reject(new Error("Звук не готов."));
     const pending = download(story, index).then(async (bytes) => {
+      const words = readSpokenWords(bytes);
       const data = await ctx.decodeAudioData(bytes.slice(0));
       if (!data.duration) throw new Error("Пустая запись голоса.");
-      return narrationPlaybackBuffer(ctx, data, index === story.scenes.length - 1);
+      const ready = narrationPlaybackBuffer(ctx, data, index === story.scenes.length - 1);
+      if (words.length) spoken.current.set(key, { words, lead: trimmedLead(ready) });
+      return ready;
     });
     decoded.current.set(key, pending);
     return pending;
@@ -451,6 +458,7 @@ export function useStoryNarration() {
       context.current = null;
       analyser.current = null;
       decoded.current.clear();
+      spoken.current.clear();
       downloads.current.clear();
       preparations.current.clear();
     };
@@ -458,6 +466,7 @@ export function useStoryNarration() {
   return {
     audioRef,
     positionRef,
+    spokenRef: spoken,
     level,
     status,
     scene,

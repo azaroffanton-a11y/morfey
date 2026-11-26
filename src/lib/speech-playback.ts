@@ -39,6 +39,10 @@ export function normalizeSpeechBuffer(buffer: AudioBuffer): number {
   return gain;
 }
 
+// Seconds removed from the start of a narration buffer, to keep word timings on its clock.
+const leads = new WeakMap<AudioBuffer, number>();
+export const trimmedLead = (buffer: AudioBuffer) => leads.get(buffer) ?? 0;
+
 export function narrationPlaybackBuffer(ctx: AudioContext, buffer: AudioBuffer, final: boolean) {
   normalizeSpeechBuffer(buffer);
   if (!buffer.numberOfChannels || !buffer.length) return buffer;
@@ -65,5 +69,6 @@ export function narrationPlaybackBuffer(ctx: AudioContext, buffer: AudioBuffer, 
   const trimmed = ctx.createBuffer(buffer.numberOfChannels, length, buffer.sampleRate);
   for (let channel = 0; channel < buffer.numberOfChannels; channel++)
     trimmed.copyToChannel(buffer.getChannelData(channel).subarray(begin, begin + length), channel);
+  leads.set(trimmed, begin / buffer.sampleRate);
   return trimmed;
 }

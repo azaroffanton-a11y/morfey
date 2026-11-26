@@ -1,8 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { SPHERE_NARRATION_BUCKET } from "./sphere-story";
-import { SpeechKitError, synthesizeSphereSpeech } from "./yandex-speech.server";
-import type { NarrationPosition } from "./voice-delivery";
+import { SpeechKitError, synthesizeSphereSpeechTimed } from "./yandex-speech.server";
+import type { NarrationPosition, SpeechBeat } from "./voice-delivery";
+import { withSpokenWords } from "./spoken-words";
 
 // Only called after authenticated ownership checks and a durable job/scene claim.
 export async function prepareNarrationAudio(
@@ -11,16 +12,24 @@ export async function prepareNarrationAudio(
   text: string,
   _runId: string,
   position?: NarrationPosition,
+  beats?: SpeechBeat[],
 ): Promise<"ready" | "error" | "unknown"> {
   try {
-    const blob = await synthesizeSphereSpeech(text, {
+    const { audio: blob, words } = await synthesizeSphereSpeechTimed(text, {
       narration: true,
       ...(position ? { position } : {}),
+      ...(beats?.length ? { beats } : {}),
     });
     if (!blob.size) throw new Error("Empty narration");
+    // Word timings travel inside the recording as metadata; without them it is stored as is.
+    const recording = words.length
+      ? new Blob([withSpokenWords(new Uint8Array(await blob.arrayBuffer()), words)], {
+          type: "audio/mpeg",
+        })
+      : blob;
     const { error } = await admin.storage
       .from(SPHERE_NARRATION_BUCKET)
-      .upload(path, blob, { contentType: "audio/mpeg", upsert: false });
+      .upload(path, recording, { contentType: "audio/mpeg", upsert: false });
     if (error) throw new Error("Narration upload failed");
     return "ready";
   } catch (failure) {
