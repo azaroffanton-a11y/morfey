@@ -15,7 +15,7 @@ vi.mock("@/integrations/supabase/client.server", () => {
   };
   return { supabaseAdmin: { from: vi.fn(() => chain) } };
 });
-function result(tags: { category: string; text: string; evidence?: string }[]) {
+function result(tags: { kind: string; text: string; evidence?: string }[]) {
   return {
     choices: [
       {
@@ -33,18 +33,42 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 describe("knowledge extraction", () => {
-  it("offers the extraction model only the fact and interest categories", async () => {
+  it("a liked toy is saved as a fact and only a theme as an interest", async () => {
+    mocks.generate.mockResolvedValue(
+      result([
+        { kind: "thing", text: "Машинки на пульте управления" },
+        { kind: "theme", text: "Я люблю космос" },
+      ]),
+    );
+    const tags = await extractKnowledge(
+      "Ребёнок: Мне нравятся больше всего... Машинки на пульте управления\nРебёнок: Я люблю космос",
+      createSeed(),
+    );
+    expect(tags.map((t) => [t.category, t.text])).toEqual([
+      ["fact", "Машинки на пульте управления"],
+      ["interest", "Я люблю космос"],
+    ]);
+  });
+  it("a parent command keeps its own category whatever the detail is", async () => {
+    mocks.generate.mockResolvedValue(result([{ kind: "thing", text: "поезда" }]));
+    const tags = await extractKnowledge("поезда", createSeed(), {
+      label: "Добавить интерес",
+      category: "interest",
+    });
+    expect(tags.map((t) => t.category)).toEqual(["interest"]);
+  });
+  it("asks the extraction model what a detail is, not which tab it belongs to", async () => {
     mocks.generate.mockResolvedValue(result([]));
     await extractKnowledge("У меня есть собака Бим.", createSeed());
     const prompt = String(mocks.generate.mock.calls[0]?.[0]?.messages?.[0]?.content);
-    expect(prompt).toContain("fact|interest");
+    expect(prompt).toContain("person|pet|thing|place|activity|skill|trait|theme");
     expect(prompt).not.toMatch(/character|location|artifact/);
   });
   it("does not allow a parent fact command to add invented universe characters", async () => {
     mocks.generate.mockResolvedValue(
       result([
-        { category: "fact", text: "Любимая игрушка — белая машинка" },
-        { category: "character", text: "Робот Бип" },
+        { kind: "thing", text: "Любимая игрушка — белая машинка" },
+        { kind: "character", text: "Робот Бип" },
       ]),
     );
     const tags = await extractKnowledge("Любимая игрушка — белая машинка", createSeed(), {
@@ -62,9 +86,9 @@ describe("knowledge extraction", () => {
     ];
     mocks.generate.mockResolvedValue(
       result([
-        { category: "interest", text: "космос", evidence: "Я люблю космос." },
+        { kind: "theme", text: "космос", evidence: "Я люблю космос." },
         {
-          category: "character",
+          kind: "character",
           text: "Друг Робот Бип",
           evidence: "Пусть моим другом будет Робот Бип.",
         },
@@ -88,7 +112,7 @@ describe("knowledge extraction", () => {
       },
     ];
     mocks.generate.mockResolvedValue(
-      result([{ category: "fact", text: "Любимая игрушка — белая машинка" }]),
+      result([{ kind: "thing", text: "Любимая игрушка — белая машинка" }]),
     );
     expect(await extractKnowledge("Ребёнок: машинка белая", world)).toEqual([]);
   });

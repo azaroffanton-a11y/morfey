@@ -13,3 +13,4 @@
 
 - Resolve accepted proposals across bounded current-call clarifications; there is no fallback imagery catalog. Why: the consented theme must survive follow-up questions, and fiction never proves biography.
 - Keep the microphone track closed while Sphere speech is queued or playing plus a short tail, with a bounded maximum; nudge the Live model once when a finished caller turn stays unanswered and nothing else is answering. Why: speaker echo must not interrupt the Sphere mid-thought, and a short answer must never end in mutual silence.
+- Extraction reports what each remembered detail is (`knowledgeKind`) and code maps it to a category; only themes are interests, a parent command overrides. No word lists. Why: affection words must not turn real possessions into story themes.
