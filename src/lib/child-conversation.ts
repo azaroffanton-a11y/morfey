@@ -97,11 +97,11 @@ export function conversationDirection(history: RecentVoiceDialogue[], seed: stri
   const directions = chooseConversationTopics(history, seed)
     .map((topic) => topic.focus)
     .join("; ");
-  return `Подсказка направлений — стороны жизни ребёнка, о которых вы давно не говорили: ${directions}. Это не список вопросов и не обязательное начало: когда тема исчерпана, ребёнок ответил «не знаю» или заскучал, переходи к одной из них своим живым вопросом о его настоящей жизни. Слова ребёнка важнее подсказки; не возвращай его к отвергнутой теме. recentDialogue — история для разнообразия: по ней видно, о чём уже спрашивали, а не то, что нужно продолжать, и не биография из слов Сферы. Не повторяй недавние вопросы и не переспрашивай уже известное; новое о ребёнке узнавай из его собственных рассказов, а не допросом.`;
+  return `Подсказка направлений — стороны жизни ребёнка, о которых вы давно не говорили: ${directions}. Это не список вопросов и не обязательное начало: когда ребёнок пришёл без своей темы или вопрос оказался трудным, загляни в одну из них лёгким вопросом о его сегодняшнем дне, на который просто ответить, и первым скажи своё. Слова ребёнка важнее подсказки; не возвращай его к отвергнутой теме. recentDialogue — история для разнообразия: по ней видно, о чём уже спрашивали, а не то, что нужно продолжать, и не биография из слов Сферы. Не повторяй недавние вопросы и не переспрашивай уже известное; новое о ребёнке приходит из его собственных рассказов, а не из расспросов.`;
 }
 
 export const SPHERE_OPENING =
-  "Поздоровайся тепло по-русски одной цельной репликой и закончи одним вопросом: если есть к чему вернуться по правилам возвращения к прошлому, спроси об этом, иначе задай простой новый вопрос. Если ребёнок сразу просит сказку, пропусти вопросы.";
+  "Поздоровайся тепло по-русски одной короткой репликой с одним лёгким вопросом: если ребёнок недавно рассказал о своём состоянии или ожидании, спроси, как с этим теперь, иначе — простое о сегодняшнем вечере. Если он сразу просит сказку, пропусти вопросы.";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -124,6 +124,31 @@ export function interruptsReply(
     return true;
   return end > replyStartMs;
 }
+// The talk before a story is short. Counted in code, because a voice model asked to
+// "offer a story in time" kept asking questions for eleven minutes.
+export const STORY_OFFER_AFTER_TURNS = 4;
+export const STORY_OFFER_CUE =
+  "Разговор уже достаточно длинный. Если ребёнок ещё не просил сказку, больше не расспрашивай: в следующей реплике коротко откликнись на его слова и пригласи в сказку по правилам приглашения, спросив, хочет ли он её послушать.";
+const unsure = /^(?:\P{L})*(?:(?:ну|я|даже|пока)\s+)*не\s*знаю(?:\P{L})*$/iu;
+
+// True once the Sphere should stop asking and invite the child into a story: the child
+// has answered enough times, or twice could not answer. A story already on the table
+// (offered or asked for) needs no cue.
+export function storyOfferDue(lines: DialogueLine[]) {
+  const turns: DialogueLine[] = [];
+  for (const line of lines) {
+    const last = turns.at(-1);
+    if (last?.role === line.role) last.text += line.text;
+    else turns.push({ ...line });
+  }
+  if (turns.some((turn) => /сказк/iu.test(turn.text))) return false;
+  const answers = turns.filter((turn) => turn.role === "user" && /\p{L}/u.test(turn.text));
+  return (
+    answers.length >= STORY_OFFER_AFTER_TURNS ||
+    answers.filter((turn) => unsure.test(turn.text)).length >= 2
+  );
+}
+
 // A child's finished short answer must never be met with mutual silence.
 export const UNANSWERED_TURN_MS = 4500;
 export const UNANSWERED_TURN_NUDGE =
