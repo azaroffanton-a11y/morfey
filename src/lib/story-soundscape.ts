@@ -130,12 +130,26 @@ export function sceneSoundCues(text: string, prefix = "", anchors?: SoundAnchor[
 
 // Place cues on the recording's own clock: exact word boundaries when timings exist,
 // the phrase-level share of the scene otherwise. Never presented as word-accurate then.
-export function timedSoundCues(cues: SoundCue[], duration: number, spoken?: SpokenScene) {
+// `unspokenLead` is the number of title words the cues counted but the recording omits.
+export function timedSoundCues(
+  cues: SoundCue[],
+  duration: number,
+  spoken?: SpokenScene,
+  unspokenLead = 0,
+) {
   if (!Number.isFinite(duration) || duration <= 0) return [];
   return cues.map((cue) => {
     let time = cue.progress * duration;
     if (spoken?.words.length && cue.word) {
-      const word = spoken.words[spokenIndex(spoken.words, cue.word.token, cue.word.index, cue.word.total)];
+      const word =
+        spoken.words[
+          spokenIndex(
+            spoken.words,
+            cue.word.token,
+            Math.max(0, cue.word.index - unspokenLead),
+            Math.max(1, cue.word.total - unspokenLead),
+          )
+        ];
       if (word) time = (cue.when === "at" ? word[1] : word[2] + 60) / 1000 - spoken.lead;
     }
     return { ...cue, time: Math.min(duration, Math.max(0, time)) };

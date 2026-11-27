@@ -88,11 +88,15 @@ describe("Sphere story confirmation", () => {
     expect(
       narrationText(
         {
-          title: "Красные ворота",
           scenes: [{ text: "Петя открыл дверь." }, { text: "За дверью шумел лес." }],
         },
         1,
       ),
     ).toBe("За дверью шумел лес.");
+  });
+  it("never speaks the story title before the first scene", () => {
+    expect(
+      narrationText({ scenes: [{ text: "Петя открыл дверь." }, { text: "За дверью шумел лес." }] }, 0),
+    ).toBe("Петя открыл дверь.");
   });
 });

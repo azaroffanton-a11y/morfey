@@ -95,27 +95,53 @@ describe("fast story preparation", () => {
       { scene: 0, sceneCount: 7 },
     );
   });
-  it("repairs a fully delivered 741-word draft once, instead of rejecting the real edge case", async () => {
+  it("repairs a 640-word draft once and keeps the edit even when it arrives without scene markers", async () => {
     const short =
       "# Сказка\n" +
       Array.from(
         { length: 7 },
         (_, i) =>
-          `## Часть ${i + 1}\n${Array(i === 0 ? 105 : 106)
+          `## Часть ${i + 1}\n${Array(i === 0 ? 94 : 91)
+            .fill("слово")
+            .join(" ")}`,
+      ).join("\n");
+    const unmarked =
+      "# Сказка\n\n" +
+      Array.from({ length: 21 }, () => Array(45).fill("слово").join(" ")).join("\n\n");
+    mocks.prose
+      .mockResolvedValueOnce({ stop_reason: "end_turn", content: [{ type: "text", text: short }] })
+      .mockResolvedValueOnce({
+        stop_reason: "end_turn",
+        content: [{ type: "text", text: unmarked }],
+      });
+    await generateOwnedStory(owner, { requestId: "request" });
+    expect(mocks.prose).toHaveBeenCalledTimes(2);
+    expect(mocks.prose.mock.calls[1]?.[0].messages[0].content).toContain("## Короткое название");
+    expect(mocks.audio).toHaveBeenCalledTimes(1);
+    // The first recording starts with the prose itself, never with the title.
+    expect(mocks.audio.mock.calls[0]?.[2]).not.toContain("Сказка");
+    const save = mocks.rpc.mock.calls.find(
+      ([name]) => name === "finish_sphere_story_with_narration",
+    );
+    expect(save?.[1].p_audio_status).toBe("ready");
+    expect(save?.[1].p_world.stories[0].scenes).toHaveLength(7);
+  });
+  it("accepts a complete 710-word draft without a second full-story model call", async () => {
+    const draft =
+      "# Сказка\n" +
+      Array.from(
+        { length: 7 },
+        (_, i) =>
+          `## Часть ${i + 1}\n${Array(i === 0 ? 104 : 101)
             .fill("слово")
             .join(" ")}`,
       ).join("\n");
     mocks.prose.mockResolvedValueOnce({
       stop_reason: "end_turn",
-      content: [{ type: "text", text: short }],
+      content: [{ type: "text", text: draft }],
     });
     await generateOwnedStory(owner, { requestId: "request" });
-    expect(mocks.prose).toHaveBeenCalledTimes(2);
-    expect(mocks.audio).toHaveBeenCalledTimes(1);
-    expect(mocks.rpc).toHaveBeenCalledWith(
-      "finish_sphere_story_with_narration",
-      expect.objectContaining({ p_audio_status: "ready" }),
-    );
+    expect(mocks.prose).toHaveBeenCalledTimes(1);
   });
   it("accepts 999 words without a second full-story model call and preserves original scenes", async () => {
     await generateOwnedStory(owner, { requestId: "request", runId: "request" });

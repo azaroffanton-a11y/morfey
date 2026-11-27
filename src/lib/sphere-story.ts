@@ -73,8 +73,9 @@ export function currentStoryChoice(text: string) {
   return text.slice(marker.index).trim();
 }
 
-export function narrationText(story: { title: string; scenes: { text: string }[] }, scene: number) {
+// The title is for the journal only: narration starts straight with the first scene.
+export function narrationText(story: { scenes: { text: string }[] }, scene: number) {
   const part = story.scenes[scene];
   if (!part) throw new Error("Эта часть сказки не найдена.");
-  return `${scene === 0 ? `${story.title}.\n\n` : ""}${part.text}`;
+  return part.text;
 }

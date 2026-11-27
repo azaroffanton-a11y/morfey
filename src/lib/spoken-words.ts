@@ -32,6 +32,12 @@ export function spokenIndex(words: SpokenWord[], token: string, index: number, t
   return guess;
 }
 
+// Older recordings open with the story title; newer ones start with the prose itself.
+export function spokenStartsWith(words: SpokenWord[], text: string) {
+  const tokens = speechTokens(text).slice(0, 3);
+  return tokens.length > 0 && tokens.every((token, at) => plain(words[at]?.[0] ?? "") === plain(token));
+}
+
 // Real silences between words, in seconds, for letting the music breathe.
 export function speechGaps(words: SpokenWord[], lead = 0, minimum = 0.7) {
   const gaps: { from: number; to: number }[] = [];

@@ -40,12 +40,26 @@ describe("Personal story rules", () => {
       listeningLevel: "simplified",
     });
   });
-  it("accepts complete 750–1250-word stories, including the rejected 999-word case", () => {
-    expect(parseProse(prose(750, 6)).scenes).toHaveLength(6);
+  it("accepts complete 700–1250-word stories, including the rejected 999-word case", () => {
+    expect(parseProse(prose(700, 6)).scenes).toHaveLength(6);
     expect(parseProse(prose(1250, 8)).scenes).toHaveLength(8);
     expect(parseProse(prose(999, 7)).scenes).toHaveLength(7);
-    expect(() => parseProse(prose(749, 7))).toThrow();
+    expect(() => parseProse(prose(699, 7))).toThrow();
     expect(() => parseProse(prose(1251, 7))).toThrow();
+  });
+  it("keeps a finished story whose scene markers are missing or use three hashes", () => {
+    const paragraph = (words: number) => Array(words).fill("сказка").join(" ");
+    const unmarked = `# Железный фигурист\n\n${Array.from({ length: 21 }, () => paragraph(40)).join("\n\n")}`;
+    const story = parseProse(unmarked);
+    expect(story.title).toBe("Железный фигурист");
+    expect(story.scenes).toHaveLength(7);
+    expect(story.scenes.every((scene) => scene.text.split("\n\n").length === 3)).toBe(true);
+    expect(story.scenes.map((scene) => scene.text).join("\n\n")).toBe(
+      unmarked.split("\n\n").slice(1).join("\n\n"),
+    );
+    expect(parseProse(prose(900, 7).replaceAll("## ", "### ")).scenes).toHaveLength(7);
+    expect(() => parseProse(`# Название\n\n${paragraph(900)}`)).toThrow();
+    expect(() => parseProse(paragraph(900))).toThrow();
   });
   it("still requires 6–8 complete scenes", () => {
     expect(() => parseProse(prose(1100, 5))).toThrow();

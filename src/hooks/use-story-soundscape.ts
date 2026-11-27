@@ -7,7 +7,7 @@ import {
   type SoundCue,
   type SpokenScene,
 } from "@/lib/story-soundscape";
-import { speechGaps } from "@/lib/spoken-words";
+import { speechGaps, speechTokens, spokenStartsWith } from "@/lib/spoken-words";
 import type { StoryAmbience, StorySound } from "@/lib/story-sounds";
 import type { Story } from "@/lib/types";
 
@@ -140,7 +140,11 @@ export function useStorySoundscape(options: SoundscapeOptions) {
       const timingKey = `${nextKey}:${duration > 0 ? 1 : 0}:${scene ? 1 : 0}`;
       if (timedFor !== timingKey) {
         timedFor = timingKey;
-        timed = timedSoundCues(value.cues, duration, scene);
+        // Recordings made before titles stopped being narrated still open with the title.
+        const title = value.scene === 0 ? (value.story?.title ?? "") : "";
+        const unspoken =
+          scene && title && !spokenStartsWith(scene.words, title) ? speechTokens(title).length : 0;
+        timed = timedSoundCues(value.cues, duration, scene, unspoken);
         gaps = scene ? speechGaps(scene.words, scene.lead) : [];
       }
       if (now - lastDuck > 100) {

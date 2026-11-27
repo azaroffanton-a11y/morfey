@@ -3,6 +3,7 @@ import {
   readSpokenWords,
   speechGaps,
   spokenIndex,
+  spokenStartsWith,
   withSpokenWords,
   type SpokenWord,
 } from "./spoken-words";
@@ -60,6 +61,18 @@ describe("sounds on the recording's own clock", () => {
     expect(knock?.time).toBeCloseTo(2.758, 3);
     // "at" starts together with the first word of the quote.
     expect(ring?.time).toBeCloseTo(3.934, 3);
+  });
+  it("places sounds identically when the recording no longer opens with the title", () => {
+    const title = "Тайна медного вентиля.";
+    const titled = sceneSoundCues(text, title, [
+      { kind: "knock_metal", anchor: "три раза постучал по медному вентилю", count: 3 },
+      { kind: "ring", anchor: "внутри зазвенело", when: "at" },
+    ]);
+    expect(spokenStartsWith(words, title)).toBe(false);
+    const [knock, ring] = timedSoundCues(titled, 6, { words, lead: 0.1 }, 3);
+    expect(knock?.time).toBeCloseTo(2.758, 3);
+    expect(ring?.time).toBeCloseTo(3.934, 3);
+    expect(spokenStartsWith(words, words.map((word) => word[0]).join(" "))).toBe(true);
   });
   it("falls back to the phrase-level position without timings", () => {
     const [knock] = timedSoundCues(cues, 6);
