@@ -8,6 +8,7 @@ import { appendVoiceLine, type VoiceLine } from "./journal";
 import { z } from "zod";
 import {
   conversationDirection,
+  daysAgo,
   SPHERE_OPENING,
   UNANSWERED_TURN_MS,
   UNANSWERED_TURN_NUDGE,
@@ -793,6 +794,7 @@ export function bindLiveConnection(
       await persist("interrupted");
       return;
     }
+    const now = Date.now();
     const recentContext = JSON.stringify({
       child: memory.child
         ? {
@@ -802,9 +804,10 @@ export function bindLiveConnection(
         : null,
       currentKnowledge: memory.currentKnowledge
         ? {
-            childFacts: memory.currentKnowledge.childFacts.map(({ text, category }) => ({
+            childFacts: memory.currentKnowledge.childFacts.map(({ text, category, source }) => ({
               text,
               category,
+              source,
             })),
             removed: memory.currentKnowledge.removed.map(({ text }) => text),
           }
@@ -812,11 +815,14 @@ export function bindLiveConnection(
       parentNotes: memory.parentNotes
         .slice(-3)
         .map((note) => ({ ...note, statement: note.statement.slice(0, 450) })),
-      voiceNotes: memory.voiceNotes
-        .slice(-3)
-        .map((note) => ({ ...note, statements: note.statements.slice(0, 450) })),
+      voiceNotes: memory.voiceNotes.slice(-5).map((note) => ({
+        ...note,
+        daysAgo: daysAgo(note.date, now),
+        statements: note.statements.slice(0, 600),
+      })),
       recentDialogue: memory.recentDialogue.slice(-3).map((call) => ({
         date: call.date,
+        daysAgo: daysAgo(call.date, now),
         source: call.source,
         lines: call.lines.slice(-4).map((line) => ({ ...line, text: line.text.slice(0, 250) })),
       })),

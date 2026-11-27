@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  daysAgo,
+  SPHERE_OPENING,
   interruptsReply,
   chooseConversationTopic,
   storyHandoff,
@@ -81,5 +83,24 @@ describe("late caller transcripts", () => {
     expect(interruptsReply({ start_ms: 13000, end_ms: 14000 }, 12500)).toBe(true);
     expect(interruptsReply({ start_ms: 9000, end_ms: 11800 }, undefined)).toBe(true);
     expect(interruptsReply({}, 12500)).toBe(true);
+  });
+});
+
+describe("returning to earlier conversations", () => {
+  const now = Date.parse("2026-11-27T18:00:00Z");
+
+  it("reports how long ago a conversation was in whole days", () => {
+    expect(daysAgo("2026-11-27T17:00:00Z", now)).toBe(0);
+    expect(daysAgo("2026-11-26T19:00:00Z", now)).toBe(1);
+    expect(daysAgo("2026-11-17T18:00:00Z", now)).toBe(10);
+  });
+
+  it("never reports a negative or guessed age", () => {
+    expect(daysAgo("2026-11-28T18:00:00Z", now)).toBe(0);
+    expect(daysAgo("not a date", now)).toBeNull();
+  });
+
+  it("keeps the opening within the provider's instruction limit", () => {
+    expect(new TextEncoder().encode(SPHERE_OPENING).length).toBeLessThanOrEqual(480);
   });
 });

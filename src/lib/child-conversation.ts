@@ -86,11 +86,19 @@ export function chooseConversationTopic(history: RecentVoiceDialogue[], seed: st
 
 export function conversationDirection(history: RecentVoiceDialogue[], seed: string) {
   const selected = chooseConversationTopic(history, seed);
-  return `Необязательная подсказка, если разговору нужно новое направление: ${selected.focus}. Не обязана становиться первым вопросом. Слова ребёнка важнее подсказки; не возвращай его к отвергнутой теме. recentDialogue — история для разнообразия, не биография из слов Сферы. Не повторяй недавние вопросы и уже известное; новое о ребёнке узнавай из его собственных рассказов, а не допросом.`;
+  return `Необязательная подсказка, если разговору нужно новое направление: ${selected.focus}. Не обязана становиться первым вопросом. Слова ребёнка важнее подсказки; не возвращай его к отвергнутой теме. recentDialogue — история для разнообразия, не биография из слов Сферы. Не повторяй недавние вопросы и не переспрашивай уже известное; новое о ребёнке узнавай из его собственных рассказов, а не допросом.`;
 }
 
 export const SPHERE_OPENING =
-  "Поздоровайся тепло по-русски одной цельной репликой и закончи её одним простым новым вопросом или приглашением, чтобы было понятно, что теперь слово за ребёнком; не повторяй известное. Если ребёнок сразу просит сказку, пропусти вопросы.";
+  "Поздоровайся тепло по-русски одной цельной репликой и закончи одним вопросом: если есть к чему вернуться по правилам возвращения к прошлому, спроси об этом, иначе задай простой новый вопрос. Если ребёнок сразу просит сказку, пропусти вопросы.";
+
+// Elapsed whole days since an earlier conversation, computed in code: the voice model
+// must not do date arithmetic or guess how long ago something was said.
+export function daysAgo(date: string, now: number) {
+  const then = Date.parse(date);
+  if (!Number.isFinite(then) || !Number.isFinite(now)) return null;
+  return Math.max(0, Math.round((now - then) / 86_400_000));
+}
 export const HANDOFF_SAFETY_MS = 90_000;
 
 // Caller transcripts arrive late and interleaved with the reply they caused. Words the
