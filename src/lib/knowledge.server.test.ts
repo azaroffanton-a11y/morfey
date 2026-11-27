@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
-import { captureVoiceKnowledge, extractKnowledge } from "./knowledge.server";
+import { captureVoiceKnowledge, extractKnowledge, extractMemory } from "./knowledge.server";
 const mocks = vi.hoisted(() => ({ generate: vi.fn(), claim: vi.fn() }));
 vi.mock("@lovable.dev/ai-gateway", () => ({ generateChatCompletion: mocks.generate }));
 vi.mock("@/integrations/supabase/client.server", () => {
@@ -33,20 +33,80 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 describe("knowledge extraction", () => {
+  it("keeps today's film viewing as context and Future as an independent interest", async () => {
+    const event = "Сегодня я смотрел фильм назад в будущее";
+    mocks.generate.mockResolvedValue({
+      choices: [
+        {
+          finish_reason: "stop",
+          message: {
+            content: JSON.stringify({
+              knowledgeTags: [{ kind: "theme", text: "Будущее", evidence: "Будущее" }],
+              contextNotes: [{ text: event, evidence: event }],
+            }),
+          },
+        },
+      ],
+    });
+    const memory = await extractMemory(`${event}\nБудущее`, null, undefined, undefined, [
+      event,
+      "Будущее",
+    ]);
+    expect(memory.tags.map(({ category, text }) => ({ category, text }))).toEqual([
+      { category: "interest", text: "Будущее" },
+    ]);
+    expect(memory.contextNotes).toEqual([{ text: event, evidence: event }]);
+  });
+  it("recovery remains context and never enters the lasting tags", async () => {
+    mocks.generate.mockResolvedValue({
+      choices: [
+        {
+          finish_reason: "stop",
+          message: {
+            content: JSON.stringify({
+              knowledgeTags: [],
+              contextNotes: [{ text: "Выздоровел", evidence: "Я уже выздоровел" }],
+            }),
+          },
+        },
+      ],
+    });
+    const memory = await extractMemory("Я уже выздоровел", null);
+    expect(memory.tags).toEqual([]);
+    expect(memory.contextNotes).toEqual([{ text: "Выздоровел", evidence: "Я уже выздоровел" }]);
+  });
+  it("rejects context supported only by a Sphere statement", async () => {
+    mocks.generate.mockResolvedValue({
+      choices: [
+        {
+          finish_reason: "stop",
+          message: {
+            content: JSON.stringify({
+              knowledgeTags: [],
+              contextNotes: [{ text: "Выздоровел", evidence: "Ты выздоровел" }],
+            }),
+          },
+        },
+      ],
+    });
+    expect(
+      (await extractMemory("Сфера: Ты выздоровел\nРебёнок: Привет", null)).contextNotes,
+    ).toEqual([]);
+  });
   it("a liked toy is saved as a fact and only a theme as an interest", async () => {
     mocks.generate.mockResolvedValue(
       result([
         { kind: "thing", text: "Машинки на пульте управления" },
-        { kind: "theme", text: "Я люблю космос" },
+        { kind: "theme", text: "Космос", evidence: "Я люблю космос" },
       ]),
     );
     const tags = await extractKnowledge(
       "Ребёнок: Мне нравятся больше всего... Машинки на пульте управления\nРебёнок: Я люблю космос",
-      createSeed(),
+      null,
     );
     expect(tags.map((t) => [t.category, t.text])).toEqual([
       ["fact", "Машинки на пульте управления"],
-      ["interest", "Я люблю космос"],
+      ["interest", "Космос"],
     ]);
   });
   it("a parent command keeps its own category whatever the detail is", async () => {
@@ -126,9 +186,7 @@ describe("knowledge extraction", () => {
         choices: [{ finish_reason: "stop", message: { content } }],
       });
       const saved = await extractKnowledge("Ребёнок: мне понравился поезд", null);
-      expect(saved.map((t) => [t.category, t.text])).toEqual([
-        ["interest", "Поезда"],
-      ]);
+      expect(saved.map((t) => [t.category, t.text])).toEqual([["interest", "Поезда"]]);
     }
   });
   it("does not run another model call when the voice session is already claimed", async () => {

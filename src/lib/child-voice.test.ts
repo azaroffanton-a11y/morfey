@@ -2,6 +2,31 @@ import { describe, expect, it } from "vitest";
 import { voiceContext, voiceStartSchema } from "./child-voice";
 
 describe("private caller memory", () => {
+  it("restores only the extracted event, not the lasting interest, as dated callback context", () => {
+    const event = "Сегодня я смотрел фильм назад в будущее";
+    expect(
+      voiceContext([
+        {
+          id: "call",
+          created_at: "2026-11-27T22:20:00Z",
+          caller_text: `${event}\nБудущее`,
+          context_notes: [{ text: event, evidence: event }],
+        },
+      ]),
+    ).toEqual([{ date: "2026-11-27T22:20:00Z", statements: event, source: "caller_report" }]);
+  });
+  it("does not revive the whole dialogue when extraction found no episodic context", () => {
+    expect(
+      voiceContext([
+        {
+          id: "call",
+          created_at: "2026-11-27",
+          caller_text: "Будущее",
+          context_notes: [],
+        },
+      ]),
+    ).toEqual([]);
+  });
   it("keeps original real-life statements and later corrections separately from fictional memory", () => {
     const notes = voiceContext([
       { id: "1", created_at: "2026-11-24T16:00:00Z", caller_text: "У дедушки красные ворота." },

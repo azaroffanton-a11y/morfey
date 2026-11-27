@@ -1,0 +1,2 @@
+ALTER TABLE public.child_voice_sessions ADD COLUMN context_notes jsonb;
+COMMENT ON COLUMN public.child_voice_sessions.context_notes IS 'Server-extracted episodic caller context with exact evidence; NULL means legacy/unprocessed, [] means processed with no events. Original transcript and caller_text remain unchanged.';

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SPHERE_VOICE_DELIVERY } from "./voice-delivery";
+import { groundedContextNotes } from "./episodic-context";
 
 export const voiceStartSchema = z
   .object({
@@ -13,18 +14,38 @@ export const voiceStartSchema = z
   })
   .strict();
 
-export type VoiceNote = { id: string; caller_text: string; created_at: string };
+export type VoiceNote = {
+  id: string;
+  caller_text: string;
+  created_at: string;
+  context_notes?: unknown;
+};
 
 // Only caller statements are sources. Fiction, uncertain recognition and corrections
 // remain visible as original language, never rewritten into unquestionable facts.
 export function voiceContext(notes: VoiceNote[]) {
   return notes
     .filter((note) => note.caller_text.trim())
-    .map((note) => ({
-      date: note.created_at,
-      statements: note.caller_text,
-      source: "caller_report" as const,
-    }));
+    .flatMap((note) => {
+      if (note.context_notes != null) {
+        const notes = Array.isArray(note.context_notes)
+          ? groundedContextNotes(note.context_notes, [note.caller_text])
+          : [];
+        // A processed empty result must not fall back to the full conversation.
+        return notes.map((context) => ({
+          date: note.created_at,
+          statements: context.evidence,
+          source: "caller_report" as const,
+        }));
+      }
+      return [
+        {
+          date: note.created_at,
+          statements: note.caller_text,
+          source: "caller_report" as const,
+        },
+      ];
+    });
 }
 
 export const VOICE_CONTEXT_RULES = `Слова из voiceNotes — исходные реплики ребёнка или присутствующего взрослого, а не доказанная биография. Возможны фантазия, игры и ошибки распознавания. Используй только явные реальные сведения; неоднозначное уточняй, не выдумывай. Более поздние исправления и запреты родителя выше любых этих реплик и профиля. Не считай свои предложения и сказки реальными событиями. Не собирай адрес, школу, контакты, пароли или другие чувствительные сведения.`;

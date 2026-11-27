@@ -18,7 +18,7 @@ export async function readVoiceNotes(
   for (let start = 0; ; start += 500) {
     const { data, error } = await client
       .from("child_voice_sessions")
-      .select("id,caller_text,created_at")
+      .select("id,caller_text,created_at,context_notes")
       .eq("user_id", owner)
       .order("created_at")
       .order("id")

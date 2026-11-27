@@ -80,6 +80,7 @@ export type Database = {
       child_voice_sessions: {
         Row: {
           caller_text: string
+          context_notes: Json | null
           created_at: string
           finalized: boolean
           id: string
@@ -92,6 +93,7 @@ export type Database = {
         }
         Insert: {
           caller_text?: string
+          context_notes?: Json | null
           created_at?: string
           finalized?: boolean
           id: string
@@ -104,6 +106,7 @@ export type Database = {
         }
         Update: {
           caller_text?: string
+          context_notes?: Json | null
           created_at?: string
           finalized?: boolean
           id?: string
@@ -547,6 +550,10 @@ export type Database = {
       reset_universe: { Args: never; Returns: undefined }
       save_voice_knowledge: {
         Args: { p_run: string; p_tags: Json }
+        Returns: undefined
+      }
+      save_voice_memory: {
+        Args: { p_context_notes: Json; p_run: string; p_tags: Json }
         Returns: undefined
       }
       update_voice_dialogue: {

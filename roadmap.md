@@ -189,3 +189,8 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 - [x] Lock microphone through preparation even beyond the speech guard; write under bridge speech, duck continuous music for reminders, drain the current line into narration, skip failed reminders without paid retry.
 - [x] Regression verification: 268 tests pass; real delegated model correctly distinguishes 8/8 varied requests, acceptances, ordinary yes, questions, quotes and refusals (0.7–1.9s in this sample). Authenticated mobile Sphere renders without errors or overflow; changed-code lint has no errors (three pre-existing hook warnings).
 - [ ] Full live browser/device dialogue → bridge → new spoken story: blocked by sandbox Chromium WebRTC producing zero ICE candidates. Actual microphone capture succeeds but network gathering never completes; no family story was generated or changed by the check. Final phone listening/transport acceptance remains an owner-device check, not a guaranteed 10/10 result.
+
+# Episodic context and lasting knowledge — current request
+- [x] Separate semantic knowledgeTags/contextNotes in one extraction; preserve original caller evidence and reject unsupported titles without quote fallback.
+- [x] Store context on the existing owner-scoped session; read it for callbacks with legacy compatibility, never as interests.
+- [x] 280 regression tests pass; six real semantic cases pass, actual capture/atomic persistence/owner readback and same-evening interests pass; «Будущее» appears in the knowledge sheet after reload while the film-viewing event stays only in journal/context. Existing family tags untouched. Live microphone conversation not repeated for this memory-only change.
