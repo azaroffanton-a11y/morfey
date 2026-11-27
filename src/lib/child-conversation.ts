@@ -101,7 +101,7 @@ export function conversationDirection(history: RecentVoiceDialogue[], seed: stri
 }
 
 export const SPHERE_OPENING =
-  "Поздоровайся тепло по-русски одной короткой репликой с одним лёгким вопросом: если ребёнок недавно рассказал о своём состоянии или ожидании, спроси, как с этим теперь, иначе — простое о сегодняшнем вечере. Если он сразу просит сказку, пропусти вопросы.";
+  "Поздоровайся по-русски одной тёплой короткой репликой с одним лёгким вопросом: о недавно рассказанном состоянии или ожидании ребёнка, иначе — чем он сегодня занимался. Не о погоде, вечере и настроении. Просит сказку — без вопросов.";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -113,8 +113,8 @@ export function daysAgo(date: string, now: number) {
 export const HANDOFF_SAFETY_MS = 90_000;
 
 // Caller transcripts arrive late and interleaved with the reply they caused. Words the
-// child finished before the reply began must not cut that reply's beginning off; only
-// speech after it is a real interruption. Unknown timing keeps the interruption.
+// child finished before the reply began belong to that reply; only speech after it opens
+// a new turn, which drops reply text not yet voiced. Sounding speech is never cut.
 export function interruptsReply(
   caller: { start_ms?: number | null; end_ms?: number | null },
   replyStartMs: number | undefined,

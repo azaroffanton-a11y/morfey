@@ -54,12 +54,10 @@ export async function runSphereStory(owner: Owner, requestId: string) {
     .maybeSingle();
   if (error || !data) throw new Error("Подтверждённая просьба о сказке не найдена.");
   if (data.story_id && data.status === "saved") return { storyId: data.story_id };
+  // Another connection is already writing it: the caller keeps watching the request.
+  if (data.status === "running") return { running: true as const };
   if (data.status !== "pending")
-    throw new Error(
-      data.status === "running"
-        ? "Сказка уже создаётся. Повторный запуск не нужен."
-        : "Эта попытка завершена. Начните новый разговор, когда будете готовы.",
-    );
+    throw new Error("Эта попытка завершена. Начните новый разговор, когда будете готовы.");
   const { brief } = decodeStoryRequest(data.confirmed_text);
   return generateOwnedStory(owner, { requestId, runId: requestId, ...(brief ? { brief } : {}) });
 }

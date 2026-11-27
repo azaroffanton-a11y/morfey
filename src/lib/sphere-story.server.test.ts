@@ -90,7 +90,7 @@ describe("shared durable narration preparation", () => {
       data: { status: "running", story_id: null, confirmed_text: "Да." },
       error: null,
     });
-    await expect(runSphereStory(owner, "call-id")).rejects.toThrow("Повторный запуск не нужен");
+    expect(await runSphereStory(owner, "call-id")).toEqual({ running: true });
     expect(mocks.story).not.toHaveBeenCalled();
   });
   it("reads back a scene already claimed by another tab without another paid request", async () => {

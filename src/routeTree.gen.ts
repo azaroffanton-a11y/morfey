@@ -20,6 +20,7 @@ import { Route as AuthenticatedParentRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedUniverseRouteImport } from './routes/_authenticated/universe'
 import { Route as ApiParentChatRouteImport } from './routes/api/parent-chat'
+import { Route as ApiSphereStoryRouteImport } from './routes/api/sphere-story'
 import { Route as AuthenticatedStoryIdRouteImport } from './routes/_authenticated/story.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -76,6 +77,11 @@ const ApiParentChatRoute = ApiParentChatRouteImport.update({
   path: '/api/parent-chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSphereStoryRoute = ApiSphereStoryRouteImport.update({
+  id: '/api/sphere-story',
+  path: '/api/sphere-story',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedStoryIdRoute = AuthenticatedStoryIdRouteImport.update({
   id: '/story/$id',
   path: '/story/$id',
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/universe': typeof AuthenticatedUniverseRoute
   '/api/parent-chat': typeof ApiParentChatRoute
+  '/api/sphere-story': typeof ApiSphereStoryRoute
   '/story/$id': typeof AuthenticatedStoryIdRoute
 }
 export interface FileRoutesByTo {
@@ -106,6 +113,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/universe': typeof AuthenticatedUniverseRoute
   '/api/parent-chat': typeof ApiParentChatRoute
+  '/api/sphere-story': typeof ApiSphereStoryRoute
   '/story/$id': typeof AuthenticatedStoryIdRoute
 }
 export interface FileRoutesById {
@@ -121,6 +129,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/universe': typeof AuthenticatedUniverseRoute
   '/api/parent-chat': typeof ApiParentChatRoute
+  '/api/sphere-story': typeof ApiSphereStoryRoute
   '/_authenticated/story/$id': typeof AuthenticatedStoryIdRoute
 }
 export interface FileRouteTypes {
@@ -136,6 +145,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/universe'
     | '/api/parent-chat'
+    | '/api/sphere-story'
     | '/story/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/universe'
     | '/api/parent-chat'
+    | '/api/sphere-story'
     | '/story/$id'
   id:
     | '__root__'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/universe'
     | '/api/parent-chat'
+    | '/api/sphere-story'
     | '/_authenticated/story/$id'
   fileRoutesById: FileRoutesById
 }
@@ -172,6 +184,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiParentChatRoute: typeof ApiParentChatRoute
+  ApiSphereStoryRoute: typeof ApiSphereStoryRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -253,6 +266,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiParentChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/sphere-story': {
+      id: '/api/sphere-story'
+      path: '/api/sphere-story'
+      fullPath: '/api/sphere-story'
+      preLoaderRoute: typeof ApiSphereStoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/story/$id': {
       id: '/_authenticated/story/$id'
       path: '/story/$id'
@@ -292,6 +312,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiParentChatRoute: ApiParentChatRoute,
+  ApiSphereStoryRoute: ApiSphereStoryRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

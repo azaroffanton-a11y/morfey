@@ -281,4 +281,53 @@ describe("trusted relay speech queue", () => {
     expect(events.at(-1)).toMatchObject({ revision: 1, final: true });
     queue.close();
   });
+  it("always finishes speech that has begun: a caller turn and the story bridge never cut it", async () => {
+    vi.useFakeTimers();
+    synthesize.mockImplementation(async () => new Blob(["audio"]));
+    const events: { type?: string; handoff?: boolean; sequence?: number }[] = [];
+    const queue = createLiveSpeechQueue(
+      (e) => events.push(e),
+      () => {},
+    );
+    queue.append("Я слышал, что ты строил мост из кубиков. Он был длин");
+    queue.discardUnvoiced();
+    queue.handoff("Устраивайся, я начинаю складывать сказку.");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(events.some((event) => event.type === "app.speech.interrupted")).toBe(false);
+    const chunks = events.filter((event) => event.type === "app.speech.chunk");
+    expect(chunks.map((event) => event.handoff)).toEqual([false, true]);
+    expect(synthesize.mock.calls.map((call) => call[0])).toEqual([
+      "Я слышал, что ты строил мост из кубиков.",
+      "Устраивайся, я начинаю складывать сказку.",
+    ]);
+    queue.close();
+  });
+  it("voices nothing new while the story decision is pending, then speaks or drops it whole", async () => {
+    vi.useFakeTimers();
+    synthesize.mockImplementation(async () => new Blob(["audio"]));
+    const events: { type?: string; handoff?: boolean }[] = [];
+    const queue = createLiveSpeechQueue(
+      (e) => events.push(e),
+      () => {},
+    );
+    queue.hold();
+    queue.append("А про кого будет сказка?");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(synthesize).toHaveBeenCalledTimes(1);
+    expect(events).toEqual([]);
+    queue.release();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(events.map((event) => event.type)).toEqual(["app.speech.pending", "app.speech.chunk"]);
+    events.length = 0;
+    queue.hold();
+    queue.append("А про кого будет сказка?");
+    await vi.advanceTimersByTimeAsync(2000);
+    queue.handoff("Устраивайся, я начинаю складывать сказку.");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(events.map((event) => [event.type, event.handoff])).toEqual([
+      ["app.speech.pending", true],
+      ["app.speech.chunk", true],
+    ]);
+    queue.close();
+  });
 });

@@ -59,7 +59,6 @@ type Transcript = {
   text: string;
   start_ms: number;
   end_ms: number;
-  listeningSound: boolean;
 };
 type ProviderEvent = LiveEvent<LiveConfig["liveModel"]>;
 type DelegationEvent = Extract<ProviderEvent, { type: "session.delegation.created" }>;
@@ -129,11 +128,6 @@ export function handleLiveRequest(request: Request): Response {
 }
 
 const conversationInstructions = `${SPHERE_CONVERSATION}\n${KNOWLEDGE_RULES}`;
-
-function isListeningSound(text: string) {
-  const normalized = text.toLowerCase().replace(/[\s\p{Pd}]/gu, "");
-  return /^(?:m+hm+|uhhuh|угу|мгм|мм)[.,!]*$/.test(normalized);
-}
 
 async function answerQuestion(
   messages: ResponsesInputItem[],
@@ -482,19 +476,19 @@ export function bindLiveConnection(
     task = controller;
     const taskRevision = revision;
     // A stable snapshot makes semantic evidence and durable request refer to one turn.
-    const lines = transcripts
-      .filter((line) => !line.listeningSound)
-      .slice(-64)
-      .map(({ role, text }) => ({ role, text }));
+    const lines = transcripts.slice(-64).map(({ role, text }) => ({ role, text }));
     try {
       if (kind === "intent") {
         assessedRevision = taskRevision; // Never replay an unknown model outcome.
+        // Nothing new is voiced until the decision is known, so a bridge never has to
+        // cut a sentence short.
+        speech.hold();
         const decision = await assessStoryIntent(lines, controller.signal, runID);
         if (closing || controller.signal.aborted || taskRevision !== revision) return;
         if (!storyConfirmation(lines, decision)) return;
         updatePreparingMusic(true); // Locks capture before any persistence/brief work.
         clearTimeout(silenceTimer);
-        speech.interrupt();
+        speech.discardUnvoiced();
         await persist();
         await persistence;
         if (closing || controller.signal.aborted) return;
@@ -581,6 +575,7 @@ export function bindLiveConnection(
       }
     } finally {
       if (task === controller) task = undefined;
+      speech.release();
       scheduleDelegation();
     }
   }
@@ -664,7 +659,6 @@ export function bindLiveConnection(
         if (preparingMusic || requestedStory) return;
         if (!event.delta || seenTranscriptEvents.has(event.event_id)) return;
         seenTranscriptEvents.add(event.event_id);
-        const listeningSound = role === "user" && Boolean(task) && isListeningSound(event.delta);
         const previous = [...transcripts].reverse().find((entry) => entry.role === role);
         appendVoiceLine(
           journalLines,
@@ -678,20 +672,20 @@ export function bindLiveConnection(
           text: event.delta,
           start_ms: event.start_ms ?? 0,
           end_ms: event.end_ms ?? 0,
-          listeningSound,
         });
         clearTimeout(memoryTimer);
         memoryTimer = setTimeout(
           () => execution.waitUntil(persist(closing ? "interrupted" : "active")),
           600,
         );
-        if (listeningSound || closing) return;
+        if (closing) return;
         if (role === "user") watchUnansweredTurn();
         else clearTimeout(silenceTimer);
         if (role === "assistant") replyStartMs ??= event.start_ms || undefined;
         if (role === "user") {
+          // A new caller turn drops only reply text nobody has heard yet.
           if (interruptsReply(event, replyStartMs)) {
-            speech.interrupt();
+            speech.discardUnvoiced();
             replyStartMs = undefined;
           }
           revision++;

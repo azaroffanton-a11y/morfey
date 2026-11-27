@@ -21,6 +21,9 @@ vi.mock("./live-speech.server", () => ({
     append: vi.fn(),
     handoff: mocks.handoff,
     interrupt: mocks.interrupt,
+    hold: vi.fn(),
+    release: vi.fn(),
+    discardUnvoiced: vi.fn(),
     close: vi.fn(),
   }),
 }));

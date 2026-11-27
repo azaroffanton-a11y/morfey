@@ -34,10 +34,10 @@ vi.mock("@/components/ParentLock", () => ({ ParentLock: () => null }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 vi.mock("@/lib/sphere-story.functions", () => ({
   loadSphereStory: vi.fn(),
-  startSphereStory: mocks.generate,
   saveSpherePlayback: mocks.save,
   getWaitingSpeech: vi.fn(async () => ({ audio: null })),
 }));
+vi.mock("@/lib/story-wait", () => ({ awaitSphereStory: mocks.generate }));
 vi.mock("@/lib/universe.functions", () => ({ loadUniverse: mocks.refresh }));
 vi.mock("@/hooks/use-live-voice", () => ({
   useLiveVoice: (options: { onEvent: (event: LiveEvent) => void }) => {

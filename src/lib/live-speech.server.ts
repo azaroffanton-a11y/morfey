@@ -31,8 +31,14 @@ export function createLiveSpeechQueue(
     version: number;
     id: number;
     signal: AbortSignal;
+    dropped: boolean;
     resolve: (data: string | null) => void;
   }[] = [];
+  // While the relay decides whether the caller asked for a story, new reply pieces are
+  // synthesized silently: neither announced nor delivered until the decision settles.
+  let gate: Promise<void> = Promise.resolve();
+  let openGate: (() => void) | undefined;
+  const held: { job: (typeof jobs)[number]; announce: () => void }[] = [];
   let abort = new AbortController();
   let closed = false;
   let spoken = false;
@@ -40,7 +46,7 @@ export function createLiveSpeechQueue(
     while (!closed && active < 2 && jobs.length) {
       const job = jobs.shift();
       if (!job) return;
-      if (job.version !== revision) {
+      if (job.version !== revision || job.dropped) {
         job.resolve(null);
         continue;
       }
@@ -54,10 +60,11 @@ export function createLiveSpeechQueue(
           job.resolve(await speechBase64(audio));
         } catch (error) {
           job.resolve(null);
-          if (!closed && job.version === revision) {
+          if (!closed && job.version === revision && !job.dropped) {
             // Do not keep spending on a reply whose first audio is unavailable.
             // Abort queued work; an unknown paid result is never replayed.
             interrupt();
+            if (job.handoff) emit({ type: "app.speech.handoff.skipped" });
             emit({
               type: "app.error",
               error: {
@@ -80,20 +87,35 @@ export function createLiveSpeechQueue(
     const signal = abort.signal;
     const id = ++sequence;
     spoken = true;
-    emit({
-      type: "app.speech.pending",
-      revision: version,
-      sequence: id,
+    const announce = () =>
+      emit({
+        type: "app.speech.pending",
+        revision: version,
+        sequence: id,
+        handoff,
+        handover: handoff || handsOver(text, tail),
+      });
+    const job = {
+      text,
       handoff,
-      handover: handoff || handsOver(text, tail),
-    });
+      version,
+      id,
+      signal,
+      dropped: false,
+      resolve: (_: string | null) => {},
+    };
     const audio = new Promise<string | null>((resolve) => {
-      jobs.push({ text, handoff, version, id, signal, resolve });
+      job.resolve = resolve;
+      jobs.push(job);
     });
+    const decided = gate;
+    if (openGate) held.push({ job, announce });
+    else announce();
     delivery = delivery.then(async () => {
-      if (closed || version !== revision) return;
+      await decided;
+      if (closed || version !== revision || job.dropped) return;
       const data = await audio;
-      if (!data || closed || version !== revision) return;
+      if (!data || closed || version !== revision || job.dropped) return;
       // Small wire frames avoid control-socket backpressure for longer replies.
       for (let offset = 0; offset < data.length; offset += 32000) {
         emit({
@@ -168,28 +190,55 @@ export function createLiveSpeechQueue(
     const opener = !spoken && !text.includes("?") && text.trim().length < SPEECH_OPENER_CHARS;
     timer = setTimeout(() => flush(), opener ? SPEECH_OPENER_HOLD_MS : SPEECH_COALESCE_MS);
   }
+  function hold() {
+    if (openGate) return;
+    gate = new Promise((resolve) => {
+      openGate = resolve;
+    });
+  }
+  function release() {
+    held.splice(0).forEach(({ announce }) => announce());
+    openGate?.();
+    openGate = undefined;
+  }
+  // Speech that has been announced always plays to its end. Only text the child has
+  // not heard yet is dropped: the unfinished tail and silently held pieces.
+  function discardUnvoiced() {
+    clearTimeout(timer);
+    pending = "";
+    spoken = false;
+    held.splice(0).forEach(({ job }) => {
+      job.dropped = true;
+    });
+    release();
+  }
+  // Teardown and synthesis failure only; a caller turn or a story never cuts speech.
   function interrupt() {
     clearTimeout(timer);
     pending = "";
     spoken = false;
     revision++;
-    jobs.splice(0).forEach((job) => job.resolve(null));
+    held.length = 0;
+    release();
+    const lostHandoff = jobs.splice(0).filter((job) => (job.resolve(null), job.handoff)).length;
+    if (lostHandoff && !closed) emit({ type: "app.speech.handoff.skipped" });
     delivery = Promise.resolve();
     abort.abort();
     abort = new AbortController();
     emit({ type: "app.speech.interrupted", revision });
   }
   function close() {
-    interrupt();
     closed = true;
-  }
-  function handoff(text: string) {
     interrupt();
+  }
+  // The bridge is queued behind what is already sounding, never over it.
+  function handoff(text: string) {
+    discardUnvoiced();
     if (!cleanSpeechHesitations(text)) {
       emit({ type: "app.speech.handoff.skipped" });
       return;
     }
     enqueue(text, true);
   }
-  return { append, interrupt, close, handoff };
+  return { append, interrupt, close, handoff, hold, release, discardUnvoiced };
 }

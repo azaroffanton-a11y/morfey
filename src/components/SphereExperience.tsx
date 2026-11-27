@@ -11,11 +11,8 @@ import { useThinkingSpeech } from "@/hooks/use-thinking-speech";
 import { useStorySoundscape } from "@/hooks/use-story-soundscape";
 import { supabase } from "@/integrations/supabase/client";
 import { SPHERE_LABELS, createHoldGate } from "@/lib/sphere-state";
-import {
-  loadSphereStory,
-  saveSpherePlayback,
-  startSphereStory,
-} from "@/lib/sphere-story.functions";
+import { loadSphereStory, saveSpherePlayback } from "@/lib/sphere-story.functions";
+import { awaitSphereStory } from "@/lib/story-wait";
 import { loadUniverse } from "@/lib/universe.functions";
 import { replaceUniverse, useUniverse } from "@/lib/store";
 import type { Story } from "@/lib/types";
@@ -33,7 +30,6 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
   const { user, ready } = useAccount();
   const reducedMotion = useReducedMotion();
   const world = useUniverse();
-  const generate = useServerFn(startSphereStory);
   const refresh = useServerFn(loadUniverse);
   const restore = useServerFn(loadSphereStory);
   const save = useServerFn(saveSpherePlayback);
@@ -204,7 +200,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     }
     setNotice(null);
     try {
-      const result = await generate({ data: { requestId: id } });
+      const result = await awaitSphereStory(id, restore);
       const cloud = await refresh();
       if (cloud) replaceUniverse(cloud);
       if (!live.current || my !== version.current) {

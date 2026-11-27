@@ -60,7 +60,7 @@ export function prepareStoryBrief(
 }
 
 // Server-created envelope in the existing private text field; original consent is retained.
-// No client can supply authoritative briefs through startSphereStory's strict request schema.
+// No client can supply authoritative briefs: the story route accepts a request id only.
 export function encodeStoryRequest(brief: StoryBrief) {
   return JSON.stringify(
     storedRequestSchema.parse({
