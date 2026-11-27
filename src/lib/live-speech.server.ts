@@ -4,7 +4,7 @@ import { cleanSpeechHesitations } from "./speech-cleanup";
 export const SPEECH_COALESCE_MS = 380;
 // A short opening statement is held briefly so it is spoken together with the
 // thought that follows it, not as a lone phrase followed by silence.
-export const SPEECH_OPENER_HOLD_MS = 1200;
+export const SPEECH_OPENER_HOLD_MS = 700;
 export const SPEECH_OPENER_CHARS = 40;
 
 // A reply hands the word over only when its spoken part ends with a question
@@ -111,8 +111,8 @@ export function createLiveSpeechQueue(
   }
   // A quiet network is NOT the end of a thought. Retain unfinished tails,
   // decimals, abbreviations and ellipses until real closing punctuation arrives.
-  function closedEnd() {
-    let end = 0;
+  function closedEnds() {
+    const ends: number[] = [];
     for (const match of pending.matchAll(/[.!?]+[»”"']?(?=\s|$)/gu)) {
       const stop = match.index + match[0].length;
       if (
@@ -121,9 +121,24 @@ export function createLiveSpeechQueue(
           /(?:^|\s)(?:[А-ЯЁ]|т|д|г|ул|им|стр|рис|др)\.$/u.test(pending.slice(0, stop)))
       )
         continue;
-      end = stop;
+      ends.push(stop);
     }
-    return end;
+    return ends;
+  }
+  const closedEnd = () => closedEnds().at(-1) ?? 0;
+  // The first full sentence of a reply is spoken as soon as the next one has begun,
+  // instead of waiting for the whole reply: the rest is synthesized while it plays.
+  function speakFirstSentence() {
+    if (spoken) return;
+    const end = closedEnds().find(
+      (stop) =>
+        pending.slice(0, stop).trim().length >= SPEECH_OPENER_CHARS &&
+        /\S/u.test(pending.slice(stop)),
+    );
+    if (!end) return;
+    const text = pending.slice(0, end);
+    pending = pending.slice(end);
+    enqueue(text, false, pending);
   }
   function flush() {
     clearTimeout(timer);
@@ -137,6 +152,7 @@ export function createLiveSpeechQueue(
     if (closed) return;
     pending += delta;
     clearTimeout(timer);
+    speakFirstSentence();
     const end = closedEnd();
     if (!end) return;
     // Coalescing window only; it never forces incomplete text to speech. Wide enough

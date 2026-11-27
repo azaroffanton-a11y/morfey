@@ -24,3 +24,23 @@ describe("empty openers", () => {
     expect(cleanSpeechHesitations("Оля пришла. Окно открыто.")).toBe("Оля пришла. Окно открыто.");
   });
 });
+
+describe("empty exclamations", () => {
+  it("drops «ого», «огу» and similar openers wherever a sentence starts", () => {
+    expect(cleanSpeechHesitations("Ого, большой поезд — это прямо событие.")).toBe(
+      "Большой поезд — это прямо событие.",
+    );
+    expect(cleanSpeechHesitations("Ого! Большой поезд. Огу, понятно.")).toBe(
+      "Большой поезд. Понятно.",
+    );
+    expect(cleanSpeechHesitations("Ух ты, какой поезд! Вау — целый состав.")).toBe(
+      "Какой поезд! Целый состав.",
+    );
+    expect(cleanSpeechHesitations("Ого!")).toBe("");
+  });
+  it("keeps real words that only begin the same way", () => {
+    expect(cleanSpeechHesitations("Огород зарос. Охотник ушёл. Ухо болит.")).toBe(
+      "Огород зарос. Охотник ушёл. Ухо болит.",
+    );
+  });
+});

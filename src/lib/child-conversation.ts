@@ -86,12 +86,25 @@ export function chooseConversationTopic(history: RecentVoiceDialogue[], seed: st
 
 export function conversationDirection(history: RecentVoiceDialogue[], seed: string) {
   const selected = chooseConversationTopic(history, seed);
-  return `Необязательная подсказка, если разговору нужно новое направление: ${selected.focus}. Не обязана становиться первым вопросом. Слова ребёнка важнее подсказки; не возвращай его к отвергнутой теме. recentDialogue — история для разнообразия, не биография из слов Сферы. Не повторяй недавние вопросы и уже известное, не требуй нового факта в каждом разговоре.`;
+  return `Необязательная подсказка, если разговору нужно новое направление: ${selected.focus}. Не обязана становиться первым вопросом. Слова ребёнка важнее подсказки; не возвращай его к отвергнутой теме. recentDialogue — история для разнообразия, не биография из слов Сферы. Не повторяй недавние вопросы и уже известное; новое о ребёнке узнавай из его собственных рассказов, а не допросом.`;
 }
 
 export const SPHERE_OPENING =
   "Поздоровайся тепло по-русски одной цельной репликой и закончи её одним простым новым вопросом или приглашением, чтобы было понятно, что теперь слово за ребёнком; не повторяй известное. Если ребёнок сразу просит сказку, пропусти вопросы.";
 export const HANDOFF_SAFETY_MS = 90_000;
+
+// Caller transcripts arrive late and interleaved with the reply they caused. Words the
+// child finished before the reply began must not cut that reply's beginning off; only
+// speech after it is a real interruption. Unknown timing keeps the interruption.
+export function interruptsReply(
+  caller: { start_ms?: number | null; end_ms?: number | null },
+  replyStartMs: number | undefined,
+) {
+  const end = caller.end_ms || caller.start_ms;
+  if (replyStartMs === undefined || !end || !Number.isFinite(end) || !(replyStartMs > 0))
+    return true;
+  return end > replyStartMs;
+}
 // A child's finished short answer must never be met with mutual silence.
 export const UNANSWERED_TURN_MS = 4500;
 export const UNANSWERED_TURN_NUDGE =

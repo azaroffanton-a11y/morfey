@@ -56,7 +56,7 @@ describe("Yandex dialogue playback", () => {
       handoff: true,
     });
     await vi.waitFor(() => expect(nodes).toHaveLength(1));
-    expect(nodes[0]?.start).toHaveBeenCalledWith(0.16);
+    expect(nodes[0]?.start).toHaveBeenCalledWith(0.06);
     expect(events).not.toContainEqual({ type: "app.speech.handoff.completed" });
     player.receive({
       type: "app.speech.pending",
@@ -72,7 +72,7 @@ describe("Yandex dialogue playback", () => {
       handoff: false,
     });
     await vi.waitFor(() => expect(nodes).toHaveLength(2));
-    expect(nodes[1]?.start).toHaveBeenCalledWith(4.46);
+    expect(nodes[1]?.start.mock.calls[0]?.[0]).toBeCloseTo(4.36);
     nodes[0]?.onended?.();
     expect(events).toContainEqual({ type: "app.speech.handoff.completed" });
     player.close();
@@ -97,18 +97,18 @@ describe("Yandex dialogue playback", () => {
 
 describe("listening only after the Sphere finishes", () => {
   const idle = { muted: false, speechBusy: false, sinceSpeechMs: 10_000, guardedMs: 0 };
-  it("keeps the microphone closed while the Sphere speaks and for 350ms after", () => {
+  it("keeps the microphone closed while the Sphere speaks and for 220ms after", () => {
     expect(microphoneOpen({ ...idle, speechBusy: true, sinceSpeechMs: 0, guardedMs: 2000 })).toBe(
       false,
     );
-    expect(microphoneOpen({ ...idle, sinceSpeechMs: 349 })).toBe(false);
-    expect(microphoneOpen({ ...idle, sinceSpeechMs: 350 })).toBe(true);
+    expect(microphoneOpen({ ...idle, sinceSpeechMs: 219 })).toBe(false);
+    expect(microphoneOpen({ ...idle, sinceSpeechMs: 220 })).toBe(true);
   });
-  it("waits 2200ms for the rest of a reply that has not handed the word over", () => {
+  it("waits 900ms for the rest of a reply that has not handed the word over", () => {
     const state = { muted: false, speechBusy: false, guardedMs: 3000, handedOver: false };
-    expect(microphoneOpen({ ...state, sinceSpeechMs: 2199 })).toBe(false);
-    expect(microphoneOpen({ ...state, sinceSpeechMs: 2200 })).toBe(true);
-    expect(microphoneOpen({ ...state, handedOver: true, sinceSpeechMs: 350 })).toBe(true);
+    expect(microphoneOpen({ ...state, sinceSpeechMs: 899 })).toBe(false);
+    expect(microphoneOpen({ ...state, sinceSpeechMs: 900 })).toBe(true);
+    expect(microphoneOpen({ ...state, handedOver: true, sinceSpeechMs: 220 })).toBe(true);
   });
   it("never opens a parent-muted microphone and never stays closed past 45 seconds", () => {
     expect(microphoneOpen({ ...idle, muted: true })).toBe(false);

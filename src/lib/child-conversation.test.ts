@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  interruptsReply,
   chooseConversationTopic,
   storyHandoff,
   storyWaitingLines,
@@ -69,5 +70,16 @@ describe("conversation diversity and story bridge", () => {
     const kept = storyWaitingLines(lines);
     expect(kept).toHaveLength(8);
     expect(kept.join(" ")).not.toMatch(/угу/iu);
+  });
+});
+
+describe("late caller transcripts", () => {
+  it("do not cut off a reply that began after the child stopped speaking", () => {
+    expect(interruptsReply({ start_ms: 9000, end_ms: 11800 }, 12500)).toBe(false);
+  });
+  it("interrupt when the child speaks after the reply began or timing is unknown", () => {
+    expect(interruptsReply({ start_ms: 13000, end_ms: 14000 }, 12500)).toBe(true);
+    expect(interruptsReply({ start_ms: 9000, end_ms: 11800 }, undefined)).toBe(true);
+    expect(interruptsReply({}, 12500)).toBe(true);
   });
 });

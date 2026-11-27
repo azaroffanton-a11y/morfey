@@ -44,6 +44,32 @@ describe("trusted relay speech queue", () => {
     expect(synthesize.mock.calls[0]?.[0]).toBe("Привет.");
     queue.close();
   });
+  it("speaks the first full sentence at once and the rest of the reply together", async () => {
+    vi.useFakeTimers();
+    const events: { type?: string; handover?: boolean }[] = [];
+    const queue = createLiveSpeechQueue(
+      (e) => events.push(e),
+      () => {},
+    );
+    queue.append("Большой поезд на станции слышно издалека, даже рельсы гудят.");
+    expect(synthesize).not.toHaveBeenCalled();
+    queue.append(" Он везёт");
+    expect(synthesize).toHaveBeenCalledTimes(1);
+    expect(synthesize.mock.calls[0]?.[0]).toBe(
+      "Большой поезд на станции слышно издалека, даже рельсы гудят.",
+    );
+    queue.append(" вагоны. А что тебе в нём запомнилось больше всего?");
+    await vi.advanceTimersByTimeAsync(380);
+    expect(synthesize).toHaveBeenCalledTimes(2);
+    expect(synthesize.mock.calls[1]?.[0]).toBe(
+      "Он везёт вагоны. А что тебе в нём запомнилось больше всего?",
+    );
+    expect(events.filter((e) => e.type === "app.speech.pending").map((e) => e.handover)).toEqual([
+      false,
+      true,
+    ]);
+    queue.close();
+  });
   it("holds a short opening statement so it is spoken with the thought that follows", async () => {
     vi.useFakeTimers();
     const queue = createLiveSpeechQueue(
