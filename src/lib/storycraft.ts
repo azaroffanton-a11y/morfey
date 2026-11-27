@@ -6,34 +6,47 @@ export function countWords(text: string): number {
   return text.match(/[\p{L}\p{N}]+(?:[-’'][\p{L}\p{N}]+)*/gu)?.length ?? 0;
 }
 
-// The author drafts a short plan before the title; listeners never receive it.
+// The author drafts a short plan before the story; listeners never receive it.
 export function storyText(raw: string): string {
-  const start = raw.search(/^#\s+\S/m);
-  return start < 0 ? raw : raw.slice(start);
+  const start = raw.search(/^#{1,3}\s+\S/m);
+  if (start >= 0) return raw.slice(start);
+  // No heading at all: the plan is the leading block that opens with the line «План».
+  const plan = /^\s*[*_]*План[*_]*:?[ \t]*\n[\s\S]*?\n\s*\n/u.exec(raw);
+  return plan ? raw.slice(plan[0].length) : raw;
 }
 
-// Lowest word count accepted without an editorial pass; shared by the parser and the server.
-export const MIN_STORY_WORDS = 700;
-export const MAX_STORY_WORDS = 1250;
+const FALLBACK_TITLE = "Сказка на ночь";
+// Listening length of one scene when the author gave no scene markers.
+const SCENE_WORDS = 140;
+const MAX_UNMARKED_SCENES = 7;
 
-// A finished story must never be lost to formatting: prose that arrives without scene
-// markers is divided at paragraph borders into scenes of similar length.
-function scenesByParagraphs(body: string) {
+type Scene = { title: string; text: string; sfx: string };
+
+// A finished story is never lost to formatting: prose that arrives without usable scene
+// markers is divided at paragraph borders (sentence borders when there are too few
+// paragraphs) into scenes of similar length. Every word is kept, in order.
+function scenesByParagraphs(body: string): Scene[] {
   const paragraphs = body
     .split(/\n\s*\n/)
     .map((paragraph) => paragraph.trim())
     .filter(Boolean);
-  const count = Math.min(7, paragraphs.length);
-  if (count < 6) return [];
-  const sizes = paragraphs.map(countWords);
-  const total = sizes.reduce((sum, size) => sum + size, 0);
+  const total = countWords(body);
+  const wanted = Math.min(MAX_UNMARKED_SCENES, Math.max(1, Math.round(total / SCENE_WORDS)));
+  const bySentence = paragraphs.length < wanted;
+  const units = bySentence
+    ? paragraphs.flatMap((paragraph) => paragraph.match(/[^.!?…]+(?:[.!?…]+["»”)]*\s*|$)/gu) ?? [])
+        .map((sentence) => sentence.trim())
+        .filter(Boolean)
+    : paragraphs;
+  const count = Math.min(wanted, units.length);
+  const sizes = units.map(countWords);
   const scenes: string[][] = [];
   let current: string[] = [];
   let told = 0;
-  paragraphs.forEach((paragraph, index) => {
-    current.push(paragraph);
+  units.forEach((unit, index) => {
+    current.push(unit);
     told += sizes[index] ?? 0;
-    const left = paragraphs.length - index - 1;
+    const left = units.length - index - 1;
     const open = count - scenes.length - 1;
     if (open > 0 && (left === open || told >= (total * (scenes.length + 1)) / count)) {
       scenes.push(current);
@@ -43,38 +56,33 @@ function scenesByParagraphs(body: string) {
   if (current.length) scenes.push(current);
   return scenes.map((parts, index) => ({
     title: `Часть ${index + 1}`,
-    text: parts.join("\n\n"),
+    text: parts.join(bySentence ? " " : "\n\n"),
     sfx: "wind",
   }));
 }
 
-export function parseProse(text: string, validateLength = true) {
-  const parts = text.trim().split(/^#{2,3}\s+/m);
+// Accepts whatever the author delivered: any length and any number of scenes. The only
+// failure is a reply with no story text at all.
+export function parseProse(text: string) {
+  const parts = text.trim().split(/^#{2,3}[ \t]+/m);
   const head = parts.shift() ?? "";
-  const marked = parts.length > 0;
-  const headline = /^#\s+/.test(head) || marked ? (head.split("\n")[0] ?? "") : "";
-  const title = headline.replace(/^#\s*/, "").trim();
-  const scenes = marked
-    ? parts.map((part) => {
-        const newline = part.indexOf("\n");
-        if (newline < 1) throw new Error("Не распознана сцена");
-        return {
-          title: part.slice(0, newline).trim(),
-          text: part.slice(newline + 1).trim(),
-          sfx: "wind",
-        };
-      })
-    : scenesByParagraphs(head.slice(headline.length));
-  const words = countWords(scenes.map((s) => s.text).join("\n"));
-  if (
-    !title ||
-    scenes.length < 6 ||
-    scenes.length > 8 ||
-    scenes.some((s) => !s.text) ||
-    (validateLength && (words < MIN_STORY_WORDS || words > MAX_STORY_WORDS))
-  ) {
-    throw new Error(`Текст не прошёл проверку объёма: ${words} слов, ${scenes.length} сцен`);
-  }
+  const headline = /^#\s+/.test(head) ? (head.split("\n")[0] ?? "") : "";
+  const title = headline.replace(/^#\s*/, "").trim() || FALLBACK_TITLE;
+  const marked: Scene[] = parts
+    .map((part) => {
+      const newline = part.indexOf("\n");
+      return newline < 0
+        ? { title: part.trim(), text: "", sfx: "wind" }
+        : { title: part.slice(0, newline).trim(), text: part.slice(newline + 1).trim(), sfx: "wind" };
+    })
+    .filter((scene) => scene.text);
+  const scenes =
+    marked.length > 1
+      ? marked
+      : scenesByParagraphs(
+          marked[0]?.text ?? head.slice(headline.length).replace(/^#{1,3}[ \t]+.*$/gm, ""),
+        );
+  if (!scenes.length) throw new Error("Пустой текст сказки");
   return { title, scenes };
 }
 
@@ -139,7 +147,7 @@ export const STORYCRAFT_SYSTEM = `Ты русский детский писат�
 
 Безопасность и тон. Там, где ребёнку нужна помощь — у воды, на высоте, у огня, электричества и движущихся механизмов, на дороге, — рядом понятный взрослый. Не поощряй тайные ночные уходы из дома, опасные опыты, самостоятельное вождение и походы с незнакомыми людьми; безопасный способ сделай частью приключения, без нравоучений. Не оскорбляй героя и не хвали его за послушание, не выводи мораль. Без страшных угроз и безысходности. Звуки называй настоящие и слышимые. Подача — живой доверительный рассказ.
 
-Объём и ритм. Цель 950–1050 слов, не считая строк заголовков; 6–8 сцен, обычно семь, каждая по 135–150 слов: три-четыре полных абзаца действия, реплик и проверок. Сцена короче ста слов — недописанная: добавь в неё шаг сюжета, а не описание. Законченный сюжет за один проход, без повторов ради объёма. Первые две сцены быстрые: зацепка, странность, первая весёлая проба. Середина — поиск, препятствие, ошибка и растущий азарт. Решающая сцена — щелчок разгадки и радость от сработавшего чуда. Последние две сцены замедляются после решающего действия: без новых правил, угроз и путешествий. Покажи понятное возвращение и что стало со спутниками и находками. От приключения может остаться маленький настоящий след или секрет, если он заработан сюжетом; это не обязательно. Варьируй последний образ: не заканчивай каждую сказку кроватью.
+Объём и ритм. Не считай слова: объём задаёт сюжет. Обычно семь сцен, по одной на шаг истории — обычная жизнь и зацепка, первая странность, запуск чуда и проба, неверная догадка и тупик, находка героя, решающее действие, спокойное возвращение; сцен может быть на одну-две меньше или больше, если так честнее для этой истории. Каждая сцена — три-четыре полных абзаца действия, реплик и проверок, в ней обязательно случается шаг сюжета; сцена из одного-двух абзацев недописана: добавь в неё действие, а не описание. Вся сказка звучит семь-десять минут. Законченный сюжет за один проход, без повторов и воды ради объёма. Первые две сцены быстрые: зацепка, странность, первая весёлая проба. Середина — поиск, препятствие, ошибка и растущий азарт. Решающая сцена — щелчок разгадки и радость от сработавшего чуда. Последние две сцены замедляются после решающего действия: без новых правил, угроз и путешествий. Покажи понятное возвращение и что стало со спутниками и находками. От приключения может остаться маленький настоящий след или секрет, если он заработан сюжетом; это не обязательно. Варьируй последний образ: не заканчивай каждую сказку кроватью.
 
 Эпилог. Последний абзац — самостоятельные 20–30 слов: спокойный зримый кадр именно этой истории после полной развязки: что делает герой, где лежит находка, что слышно рядом. Без обобщений и красивых слов о чуде, без новой загадки, морали, оценки ребёнка, требования уснуть или вернуться завтра.
 

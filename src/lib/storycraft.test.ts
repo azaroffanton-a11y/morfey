@@ -40,30 +40,53 @@ describe("Personal story rules", () => {
       listeningLevel: "simplified",
     });
   });
-  it("accepts complete 700–1250-word stories, including the rejected 999-word case", () => {
-    expect(parseProse(prose(700, 6)).scenes).toHaveLength(6);
-    expect(parseProse(prose(1250, 8)).scenes).toHaveLength(8);
-    expect(parseProse(prose(999, 7)).scenes).toHaveLength(7);
-    expect(() => parseProse(prose(699, 7))).toThrow();
-    expect(() => parseProse(prose(1251, 7))).toThrow();
+  it("accepts a complete story of any length and scene count", () => {
+    for (const [words, scenes] of [
+      [520, 5],
+      [640, 6],
+      [999, 7],
+      [1400, 8],
+      [1100, 9],
+      [300, 4],
+    ] as const) {
+      const story = parseProse(prose(words, scenes));
+      expect(story.scenes).toHaveLength(scenes);
+      expect(story.scenes.every((scene) => scene.text)).toBe(true);
+    }
   });
   it("keeps a finished story whose scene markers are missing or use three hashes", () => {
     const paragraph = (words: number) => Array(words).fill("сказка").join(" ");
     const unmarked = `# Железный фигурист\n\n${Array.from({ length: 21 }, () => paragraph(40)).join("\n\n")}`;
     const story = parseProse(unmarked);
     expect(story.title).toBe("Железный фигурист");
-    expect(story.scenes).toHaveLength(7);
-    expect(story.scenes.every((scene) => scene.text.split("\n\n").length === 3)).toBe(true);
+    expect(story.scenes).toHaveLength(6);
     expect(story.scenes.map((scene) => scene.text).join("\n\n")).toBe(
       unmarked.split("\n\n").slice(1).join("\n\n"),
     );
     expect(parseProse(prose(900, 7).replaceAll("## ", "### ")).scenes).toHaveLength(7);
-    expect(() => parseProse(`# Название\n\n${paragraph(900)}`)).toThrow();
-    expect(() => parseProse(paragraph(900))).toThrow();
   });
-  it("still requires 6–8 complete scenes", () => {
-    expect(() => parseProse(prose(1100, 5))).toThrow();
-    expect(() => parseProse(prose(1100, 9))).toThrow();
+  it("never loses a story to a missing title, a single block of text or an empty scene", () => {
+    const sentences = Array.from({ length: 60 }, (_, i) => `Герой сделал шаг номер ${i} и огляделся.`);
+    const block = parseProse(sentences.join(" "));
+    expect(block.title).toBe("Сказка на ночь");
+    expect(block.scenes.length).toBeGreaterThan(1);
+    expect(block.scenes.map((scene) => scene.text).join(" ")).toBe(sentences.join(" "));
+    const untitled = parseProse("## Утро\nГерой проснулся.\n## Вечер\nГерой уснул.");
+    expect(untitled.title).toBe("Сказка на ночь");
+    expect(untitled.scenes.map((scene) => scene.title)).toEqual(["Утро", "Вечер"]);
+    const hollow = parseProse("# Маяк\n## Утро\nГерой проснулся.\n## Пусто\n\n## Вечер\nГерой уснул.");
+    expect(hollow.scenes.map((scene) => scene.title)).toEqual(["Утро", "Вечер"]);
+    expect(parseProse("# Маяк\n\nКороткая сказка.").scenes).toEqual([
+      { title: "Часть 1", text: "Короткая сказка.", sfx: "wind" },
+    ]);
+  });
+  it("fails only when no story text arrived", () => {
+    expect(() => parseProse("")).toThrow();
+    expect(() => parseProse("# Только название")).toThrow();
+  });
+  it("asks the author for story beats instead of a word count", () => {
+    expect(STORYCRAFT_SYSTEM).toContain("Не считай слова: объём задаёт сюжет");
+    expect(STORYCRAFT_SYSTEM).not.toMatch(/\d+–\d+ слов, не считая/u);
   });
   it("passes character, hobbies and favorite toys and events unchanged", () => {
     expect(
@@ -166,5 +189,7 @@ describe("Personal story rules", () => {
       "# Название\n## Сцена\nТекст",
     );
     expect(storyText("# Название\n## Сцена\nТекст")).toBe("# Название\n## Сцена\nТекст");
+    expect(storyText("План\nразгадка: ключ\n\n## Сцена\nТекст")).toBe("## Сцена\nТекст");
+    expect(storyText("План\nразгадка: ключ\n\nГерой вышел во двор.")).toBe("Герой вышел во двор.");
   });
 });

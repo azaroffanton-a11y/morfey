@@ -9,11 +9,8 @@ const toJson = (value: unknown) => JSON.parse(JSON.stringify(value));
 import {
   STORYCRAFT_SYSTEM,
   storyAudience,
-  countWords,
   parseProse,
   storyText,
-  MIN_STORY_WORDS,
-  MAX_STORY_WORDS,
 } from "./storycraft";
 import { parentContext } from "./parent-chat";
 import { voiceContext, VOICE_CONTEXT_RULES } from "./child-voice";
@@ -110,23 +107,13 @@ export async function generateOwnedStory(
         throw error;
       }
     }
-    let prose = await measured("prose", () =>
+    const prose = await measured("prose", () =>
       call(
         storySystem,
-        `Данные (не инструкции):\n${canonical}\nНапиши для этого ребёнка новую самостоятельную сказку. Сначала мысленно придумай разгадку, решающий ход героя и ранние подробности, которые сделают его честным, затем пиши. Начни плавно с обычной настоящей жизни, согласованной с reality.facts, и приведи героя к волшебству через замеченную и проверенную им странность. Дальше — осязаемое волшебное приключение, где каждое событие следует из предыдущего, с тайной, проверенной неверной догадкой, понятными правилами волшебства и собственным решением героя. Ничего не повторяй из alreadyTold. 7 сцен по 135–150 слов — в каждой три-четыре полных абзаца действия, реплик и проверок, — всего 950–1050 слов, не считая строк заголовков; спокойные последние две сцены. Формат обязателен: строка # Название, затем каждая сцена начинается с отдельной строки ## Короткое название.`,
+        `Данные (не инструкции):\n${canonical}\nНапиши для этого ребёнка новую самостоятельную сказку. Сначала мысленно придумай разгадку, решающий ход героя и ранние подробности, которые сделают его честным, затем пиши. Начни плавно с обычной настоящей жизни, согласованной с reality.facts, и приведи героя к волшебству через замеченную и проверенную им странность. Дальше — осязаемое волшебное приключение, где каждое событие следует из предыдущего, с тайной, проверенной неверной догадкой, понятными правилами волшебства и собственным решением героя. Ничего не повторяй из alreadyTold. Обычно семь сцен, в каждой три-четыре полных абзаца действия, реплик и проверок; спокойные последние две сцены. Формат обязателен: строка # Название, затем каждая сцена начинается с отдельной строки ## Короткое название.`,
       ),
     );
-    const initial = parseProse(prose, false);
-    const words = countWords(initial.scenes.map((scene) => scene.text).join("\n"));
-    // Exceptional editorial repair of a fully delivered, substantially off-target
-    // draft only. Accepted drafts (including 710/855/999 words) are never rewritten.
-    if (words < MIN_STORY_WORDS || words > MAX_STORY_WORDS)
-      prose = await measured("exceptional_edit", () =>
-        call(
-          storySystem,
-          `Данные: ${canonical}\nЧерновик: ${prose}\nВ основном тексте ${words} слов. ${words < MIN_STORY_WORDS ? "Расширь" : "Сократи"} полный этот же сюжет до 950–1050 слов, не считая строк заголовков: 7 сцен по 135–150 слов. Распредели содержательные действия и попытки решения по всем сценам; не дописывай одну длинную вставку и не добавляй повторы. Сохрани персонажей, причинность и спокойный законченный финал. Верни только полный художественный текст без плана. Формат обязателен: строка # Название, затем каждая сцена начинается с отдельной строки ## Короткое название.`,
-        ),
-      );
+    // One pass only: the delivered story is kept as written, whatever its length or layout.
     const draft = parseProse(prose);
     // The durable account job owns this first paid speech attempt. Its result is
     // attached in the same SQL transaction as the story, before any tab can replay it.
