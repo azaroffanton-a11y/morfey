@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { mergeStory, storagePayload, storyWritingContext } from "./world-context";
+import { interestInTurn, mergeStory, storagePayload, storyWritingContext } from "./world-context";
 import { prepareStoryBrief } from "./story-brief";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { COOLDOWN_MS } from "./cooldown";
@@ -17,10 +17,25 @@ describe("story writing context", () => {
   it("contains only real facts, interests, tonight's choice and told stories", () => {
     const world = createSeed();
     const context = storyWritingContext(world);
-    expect(Object.keys(context).sort()).toEqual(["alreadyTold", "currentStory", "reality"]);
+    expect(Object.keys(context).sort()).toEqual([
+      "alreadyTold",
+      "currentStory",
+      "reality",
+      "storyInterest",
+    ]);
     expect(context.alreadyTold.length).toBeLessThanOrEqual(6);
     expect(Object.keys(context.alreadyTold[0] ?? {})).toEqual(["title", "summary"]);
     expect(JSON.stringify(context)).not.toMatch(/characters|locations|artifacts|openThreads/u);
+  });
+  it("takes story themes from interests in turn, never from facts", () => {
+    const interests = ["Космос", "Динозавры", "Корабли"];
+    expect([0, 1, 2, 3].map((told) => interestInTurn(interests, told))).toEqual([
+      "Космос",
+      "Динозавры",
+      "Корабли",
+      "Космос",
+    ]);
+    expect(interestInTurn([], 4)).toBeNull();
   });
   it("does not promote interests into household facts", () => {
     const world = createSeed();

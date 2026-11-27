@@ -4,6 +4,7 @@ import {
   SPHERE_OPENING,
   interruptsReply,
   chooseConversationTopic,
+  chooseConversationTopics,
   storyHandoff,
   storyWaitingLines,
   type RecentVoiceDialogue,
@@ -27,6 +28,12 @@ describe("conversation diversity and story bridge", () => {
     const history = [call("Что ты любишь изобретать?"), call("Что нравится в сказках?")];
     for (const seed of ["one", "two", "three", "four"])
       expect(["making", "stories"]).not.toContain(chooseConversationTopic(history, seed).id);
+  });
+  it("offers three different sides of life to move to, none of them just asked about", () => {
+    const history = [call("Какая у тебя любимая игрушка?")];
+    const offered = chooseConversationTopics(history, "seed").map((topic) => topic.id);
+    expect(new Set(offered).size).toBe(3);
+    expect(offered).not.toContain("play");
   });
   it("caller interests alone do not mark a question as already asked", () => {
     const seed = "one";

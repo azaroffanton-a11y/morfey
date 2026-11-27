@@ -64,7 +64,7 @@ function seedNumber(seed: string) {
   return number;
 }
 
-export function chooseConversationTopic(history: RecentVoiceDialogue[], seed: string) {
+function rankTopics(history: RecentVoiceDialogue[], seed: string) {
   const questions = history.flatMap((call) =>
     call.lines.filter((line) => line.role === "assistant" && line.text.includes("?")),
   );
@@ -79,14 +79,25 @@ export function chooseConversationTopic(history: RecentVoiceDialogue[], seed: st
     tie: (index - start + topics.length) % topics.length,
   }));
   ranked.sort((a, b) => a.rank - b.rank || a.tie - b.tie);
-  const selected = ranked[0];
+  return ranked.map(({ topic }) => topic);
+}
+
+// Sides of the child's life least covered by recent questions, freshest first.
+export function chooseConversationTopics(history: RecentVoiceDialogue[], seed: string, count = 3) {
+  return rankTopics(history, seed).slice(0, count);
+}
+
+export function chooseConversationTopic(history: RecentVoiceDialogue[], seed: string) {
+  const selected = rankTopics(history, seed)[0];
   if (!selected) throw new Error("Conversation topics unavailable");
-  return selected.topic;
+  return selected;
 }
 
 export function conversationDirection(history: RecentVoiceDialogue[], seed: string) {
-  const selected = chooseConversationTopic(history, seed);
-  return `Необязательная подсказка, если разговору нужно новое направление: ${selected.focus}. Не обязана становиться первым вопросом. Слова ребёнка важнее подсказки; не возвращай его к отвергнутой теме. recentDialogue — история для разнообразия, не биография из слов Сферы. Не повторяй недавние вопросы и не переспрашивай уже известное; новое о ребёнке узнавай из его собственных рассказов, а не допросом.`;
+  const directions = chooseConversationTopics(history, seed)
+    .map((topic) => topic.focus)
+    .join("; ");
+  return `Подсказка направлений — стороны жизни ребёнка, о которых вы давно не говорили: ${directions}. Это не список вопросов и не обязательное начало: когда тема исчерпана, ребёнок ответил «не знаю» или заскучал, переходи к одной из них своим живым вопросом о его настоящей жизни. Слова ребёнка важнее подсказки; не возвращай его к отвергнутой теме. recentDialogue — история для разнообразия: по ней видно, о чём уже спрашивали, а не то, что нужно продолжать, и не биография из слов Сферы. Не повторяй недавние вопросы и не переспрашивай уже известное; новое о ребёнке узнавай из его собственных рассказов, а не допросом.`;
 }
 
 export const SPHERE_OPENING =

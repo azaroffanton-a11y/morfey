@@ -7,9 +7,17 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 
 // Everything the writer receives: real-life constraints, tonight's choice and a
 // short list of told stories used only to avoid repetition.
+// Story themes grow from accumulated interests, one in turn per story, so neither the
+// latest conversation nor a single favourite decides every evening.
+export function interestInTurn(interests: string[], told: number) {
+  return interests.length ? (interests[told % interests.length] ?? null) : null;
+}
+
 export function storyWritingContext(world: UniverseState, brief: StoryBrief | null = null) {
+  const reality = childRealityContext(world);
   return {
-    reality: childRealityContext(world),
+    reality,
+    storyInterest: interestInTurn(reality.interests, world.stories.length),
     currentStory: brief
       ? {
           request: brief.request,
