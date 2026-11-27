@@ -163,7 +163,7 @@ describe("Personal story rules", () => {
     expect(STORYCRAFT_SYSTEM).toContain("два-четыре раза за сказку");
     expect(STORYCRAFT_SYSTEM).toContain("Не выдумывай небывалых веществ и свойств");
     expect(STORYCRAFT_SYSTEM).toContain("в решающей сцене герой снова запускает его своими руками");
-    expect(STORYCRAFT_SYSTEM).toContain("затем семь строк по одной фразе");
+    expect(STORYCRAFT_SYSTEM).toContain("затем девять строк по одной фразе");
   });
   it("tells through action and humour instead of poetic contemplation", () => {
     expect(STORYCRAFT_SYSTEM).toContain("фраз, где ничего не происходит, нет");
