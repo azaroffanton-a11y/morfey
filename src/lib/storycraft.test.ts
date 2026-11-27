@@ -17,6 +17,12 @@ const prose = (words: number, scenes: number) =>
         .join(" ")}`,
   ).join("\n");
 describe("Personal story rules", () => {
+  it("keeps real-life facts optional and rotates them and the opening between stories", () => {
+    expect(STORYCRAFT_SYSTEM).toContain("сказка может обойтись без единой вещи из фактов");
+    expect(STORYCRAFT_SYSTEM).toContain("уже звучавшие в alreadyTold, в новой сказке не появляются");
+    expect(STORYCRAFT_SYSTEM).toContain("Это не запрет на обычный быт");
+    expect(STORYCRAFT_SYSTEM).toContain("Не начинай там же и с того же занятия, что сказки из alreadyTold");
+  });
   it("targets 7–10-year-olds without replacing the child's real age", () => {
     expect(storyAudience(7)).toEqual({
       targetAge: { min: 7, max: 10 },

@@ -36,6 +36,7 @@ use the editor.
 - Privileged import and graph writes load the admin client only after authenticated middleware; client inputs never provide owner IDs or authoritative generated context.
 - Only previously owner-marked legacy browser worlds may import into an empty account; unclaimed caches never enter new accounts. Why: fresh registration must not inherit deleted private data.
 
+- Story summaries record the opening place/activity and the real-life items used; storycraft rotates them via `alreadyTold` and allows generic household props without a fact. Why: a lone known possession must not become every story's starting prop.
 - All illustrations follow `ART_STYLE_PROMPT` in `src/lib/art.ts`; any future image generation must reuse it. Why: one consistent storybook look.
 - Storycraft writes prose before extracting metadata; validated original scene text is immutable during extraction, and all canonical memory is retained until explicitly resolved. Why: formatting must not distort prose or erase continuity.
 - World reset uses an authenticated owner-derived SQL transaction with the generation advisory lock and refuses running jobs. Why: reset cannot affect other accounts or race a story save.

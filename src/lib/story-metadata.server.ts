@@ -34,7 +34,7 @@ ambience — окружение, в котором сцена проходит �
         },
         {
           role: "user",
-          content: `Готовая сказка: ${prose}\nСхема JSON: {"summary":"одно-два предложения: где происходило, кого герой встретил, какая была загадка и чем решилась", "genre":"жанр", "mood":"calm|mystery|funny|adventure|wonder", "art":"space|forest|moon|castle|sea", "sceneSounds":[]}. Не возвращай текст сцен.`,
+          content: `Готовая сказка: ${prose}\nСхема JSON: {"summary":"два-три предложения: где и за каким занятием сказка началась и какие настоящие вещи или близкие героя в ней участвовали, где происходило, кого герой встретил, какая была загадка и чем решилась", "genre":"жанр", "mood":"calm|mystery|funny|adventure|wonder", "art":"space|forest|moon|castle|sea", "sceneSounds":[]}. Не возвращай текст сцен.`,
         },
       ],
     },
