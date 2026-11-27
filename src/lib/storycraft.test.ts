@@ -122,6 +122,25 @@ describe("Personal story rules", () => {
     expect(STORYCRAFT_SYSTEM).toContain("в решающей сцене герой снова запускает его своими руками");
     expect(STORYCRAFT_SYSTEM).toContain("затем семь строк по одной фразе");
   });
+  it("tells through action and humour instead of poetic contemplation", () => {
+    expect(STORYCRAFT_SYSTEM).toContain("фраз, где ничего не происходит, нет");
+    expect(STORYCRAFT_SYSTEM).toContain("Не пиши картин настроения, иносказаний");
+    expect(STORYCRAFT_SYSTEM).toContain("Юмор добрый и растёт из самой ситуации");
+  });
+  it("never lets a stated limit be broken quietly", () => {
+    expect(STORYCRAFT_SYSTEM).toContain("никто не нарушает и не обходит их молча");
+    expect(STORYCRAFT_SYSTEM).toContain("Герой побеждает не вопреки правилу, а с его помощью");
+  });
+  it("makes the companion an active partner who never solves the mystery", () => {
+    expect(STORYCRAFT_SYSTEM).toContain("живой напарник, а не молчаливый наблюдатель");
+    expect(STORYCRAFT_SYSTEM).toContain("но не выдают разгадку");
+  });
+  it("leaves the conclusion unspoken", () => {
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "ни герои, ни рассказчик не говорят, чему научило приключение",
+    );
+    expect(STORYCRAFT_SYSTEM).toContain("последний спокойный кадр без слов о выводе");
+  });
   it("drops the author's working plan so only the tale is parsed and narrated", () => {
     expect(storyText("План\nразгадка: ключ\n\n# Название\n## Сцена\nТекст")).toBe(
       "# Название\n## Сцена\nТекст",
