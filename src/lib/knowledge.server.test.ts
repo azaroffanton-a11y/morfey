@@ -116,6 +116,21 @@ describe("knowledge extraction", () => {
     );
     expect(await extractKnowledge("Ребёнок: машинка белая", world)).toEqual([]);
   });
+  it("keeps the tags when the model answers with a bare list or a fenced block", async () => {
+    const tags = [{ kind: "theme", text: "поезда", evidence: "мне понравился поезд" }];
+    for (const content of [
+      JSON.stringify(tags),
+      "```json\n" + JSON.stringify({ tags }) + "\n```",
+    ]) {
+      mocks.generate.mockResolvedValue({
+        choices: [{ finish_reason: "stop", message: { content } }],
+      });
+      const saved = await extractKnowledge("Ребёнок: мне понравился поезд", null);
+      expect(saved.map((t) => [t.category, t.text])).toEqual([
+        ["interest", "мне понравился поезд"],
+      ]);
+    }
+  });
   it("does not run another model call when the voice session is already claimed", async () => {
     mocks.claim.mockResolvedValue({ data: null, error: null });
     const client = createClient<Database>("https://test.invalid", "public-test-key", {

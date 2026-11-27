@@ -70,6 +70,21 @@ describe("trusted relay speech queue", () => {
     ]);
     queue.close();
   });
+  it("speaks a reply that closes with a question at once, but still waits after a lone short one", async () => {
+    vi.useFakeTimers();
+    const queue = createLiveSpeechQueue(
+      () => {},
+      () => {},
+    );
+    queue.append("Привет, Антон! Чем ты сегодня занимался после школы?");
+    expect(synthesize).toHaveBeenCalledTimes(1);
+    queue.interrupt();
+    queue.append("А почему?");
+    expect(synthesize).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(380);
+    expect(synthesize).toHaveBeenCalledTimes(2);
+    queue.close();
+  });
   it("holds a short opening statement so it is spoken with the thought that follows", async () => {
     vi.useFakeTimers();
     const queue = createLiveSpeechQueue(

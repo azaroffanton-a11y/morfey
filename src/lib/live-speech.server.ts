@@ -158,6 +158,13 @@ export function createLiveSpeechQueue(
     // Coalescing window only; it never forces incomplete text to speech. Wide enough
     // that one reply is usually one synthesis with its own intonation and pauses.
     const text = pending.slice(0, end);
+    // A closing question hands the word over: nothing more is coming, so it is spoken
+    // at once. A lone short question still waits, in case the thought continues.
+    if (
+      handsOver(text, pending.slice(end)) &&
+      (spoken || text.trim().length >= SPEECH_OPENER_CHARS)
+    )
+      return flush();
     const opener = !spoken && !text.includes("?") && text.trim().length < SPEECH_OPENER_CHARS;
     timer = setTimeout(() => flush(), opener ? SPEECH_OPENER_HOLD_MS : SPEECH_COALESCE_MS);
   }

@@ -4,6 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { generateOwnedStory } from "./story-generation.server";
 import { prepareStoryBrief } from "./story-brief";
+import { childRealityContext } from "./knowledge";
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
@@ -11,7 +12,9 @@ const mocks = vi.hoisted(() => ({
   metadata: vi.fn(),
   audio: vi.fn(),
   remove: vi.fn(),
+  settle: vi.fn(),
 }));
+vi.mock("./knowledge.server", () => ({ settleVoiceKnowledge: mocks.settle }));
 vi.mock("@lovable.dev/ai-gateway", () => ({
   generateMessage: mocks.prose,
   GatewayError: class extends Error {},
@@ -63,8 +66,22 @@ beforeEach(() => {
   });
   mocks.metadata.mockResolvedValue(metadata);
   mocks.audio.mockResolvedValue("ready");
+  mocks.settle.mockResolvedValue([]);
 });
 describe("fast story preparation", () => {
+  it("saves what the child said in the conversation before the story is written", async () => {
+    const fresh = childRealityContext(createSeed()).interests[0];
+    expect(fresh).toBeTruthy();
+    mocks.settle.mockResolvedValue([fresh]);
+    await generateOwnedStory(owner, { requestId: "request" });
+    expect(mocks.settle).toHaveBeenCalledWith(owner.supabase, "account", "request");
+    expect(mocks.settle.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.prose.mock.invocationCallOrder[0] ?? 0,
+    );
+    const prompt = String(mocks.prose.mock.calls[0]?.[0].messages[0].content);
+    expect(prompt).toContain(`"newInterests":${JSON.stringify([fresh])}`);
+    expect(prompt).toContain(`"storyInterest":${JSON.stringify(fresh)}`);
+  });
   it("gives the writer the chosen theme but never the spoken transition, in one paid prose call", async () => {
     const brief = prepareStoryBrief(
       [{ role: "user", text: "Расскажи сказку про маяк." }],

@@ -6,12 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { GeneratedStory } from "./story-generation";
 const toJson = (value: unknown) => JSON.parse(JSON.stringify(value));
-import {
-  STORYCRAFT_SYSTEM,
-  storyAudience,
-  parseProse,
-  storyText,
-} from "./storycraft";
+import { STORYCRAFT_SYSTEM, storyAudience, parseProse, storyText } from "./storycraft";
 import { parentContext } from "./parent-chat";
 import { voiceContext, VOICE_CONTEXT_RULES } from "./child-voice";
 import { extractStoryMetadata } from "./story-metadata.server";
@@ -54,6 +49,14 @@ export async function generateOwnedStory(
   }
   try {
     // Read only after taking the lock so a reset cannot resurrect an older graph.
+    // What the child said in the conversation that asked for this story is saved first.
+    const requestId = options.requestId;
+    const tonight = requestId
+      ? await measured("knowledge", async () => {
+          const { settleVoiceKnowledge } = await import("./knowledge.server");
+          return settleVoiceKnowledge(context.supabase, context.userId, requestId);
+        })
+      : [];
     const { data: stored, error: readError } = await context.supabase.rpc("read_universe");
     if (readError || !stored) throw new Error("Сначала сохраните профиль ребёнка");
     const world = worldSchema.parse({ ...(stored as object), job: null });
@@ -67,7 +70,7 @@ export async function generateOwnedStory(
     const voiceNotes = voiceContext(voices);
     const { generateMessage, GatewayError } = await import("@lovable.dev/ai-gateway");
     const canonical = JSON.stringify({
-      ...storyWritingContext(world, options.brief ?? null),
+      ...storyWritingContext(world, options.brief ?? null, tonight),
       audience: storyAudience(world.child.age),
       parentNotes,
       voiceNotes,

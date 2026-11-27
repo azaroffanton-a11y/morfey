@@ -85,6 +85,13 @@
       "when": 1795555586127,
       "tag": "0011_atomic_prepared_story_narration",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795793721850,
+      "tag": "0012_voice_knowledge_before_story",
+      "breakpoints": true
     }
   ]
 }

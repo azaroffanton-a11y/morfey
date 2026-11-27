@@ -19,13 +19,27 @@ describe("story writing context", () => {
     const context = storyWritingContext(world);
     expect(Object.keys(context).sort()).toEqual([
       "alreadyTold",
+      "companionInterest",
       "currentStory",
+      "newInterests",
       "reality",
       "storyInterest",
     ]);
     expect(context.alreadyTold.length).toBeLessThanOrEqual(6);
     expect(Object.keys(context.alreadyTold[0] ?? {})).toEqual(["title", "summary"]);
     expect(JSON.stringify(context)).not.toMatch(/characters|locations|artifacts|openThreads/u);
+  });
+  it("puts an interest named in tonight's conversation first and offers an older one beside it", () => {
+    const world = createSeed();
+    const interests = storyWritingContext(world).reality.interests;
+    const fresh = interests.at(-1) ?? "";
+    expect(interests.length).toBeGreaterThan(1);
+    const context = storyWritingContext(world, null, [fresh, "не сохранено"]);
+    expect(context.newInterests).toEqual([fresh]);
+    expect(context.storyInterest).toBe(fresh);
+    expect(context.companionInterest).not.toBe(fresh);
+    expect(interests).toContain(context.companionInterest);
+    expect(storyWritingContext(world).companionInterest).toBeNull();
   });
   it("takes story themes from interests in turn, never from facts", () => {
     const interests = ["Космос", "Динозавры", "Корабли"];

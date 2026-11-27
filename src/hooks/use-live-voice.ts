@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LiveSpeechPlayer, MIC_REOPEN_MS, microphoneOpen } from "@/lib/live-speech-player";
+import {
+  GREETING_GUARD_MS,
+  LiveSpeechPlayer,
+  MIC_REOPEN_MS,
+  microphoneOpen,
+} from "@/lib/live-speech-player";
 import { acquireAudio, beginAudioCapture, type AudioLease } from "@/lib/shared-audio";
 
 export type LiveEvent = {
@@ -89,7 +94,8 @@ export function useLiveVoice(
           return;
         }
         if (event.type === "app.connected") {
-          setPhase("listening");
+          // The Sphere speaks first: it is preparing its greeting, not listening.
+          setPhase("thinking");
           setCall((previous) => ({ ...previous, status: "connected", hasConnected: true }));
         } else if (event.type === "app.stopping") {
           setCall((previous) => ({ ...previous, status: "stopping", playbackBlocked: false }));
@@ -176,6 +182,10 @@ function createLiveVoice(options: LiveOptions) {
   let lastBusy = -Infinity;
   let guardStart = 0;
   let micOpen = true;
+  // Until the greeting is on its way the microphone stays closed, so room noise is not
+  // taken for the caller's turn; bounded, so a lost greeting never leaves the child unheard.
+  let awaitingGreeting = true;
+  let greetingLimit: ReturnType<typeof setTimeout> | undefined;
   let heardInput = false;
   let heardOutput = false;
   const samples = new Uint8Array(256);
@@ -197,7 +207,7 @@ function createLiveVoice(options: LiveOptions) {
       heardInput = false;
     }
     const now = performance.now();
-    const speechBusy = speech.busy || speech.speaking;
+    const speechBusy = speech.busy || speech.speaking || awaitingGreeting;
     if (speechBusy) {
       lastBusy = now;
       guardStart ||= now;
@@ -264,6 +274,7 @@ function createLiveVoice(options: LiveOptions) {
     state = "closed";
     clearInterval(heartbeat);
     clearTimeout(deadline);
+    clearTimeout(greetingLimit);
     cancelGathering?.();
     window.removeEventListener("pagehide", stop);
     stopAudio();
@@ -362,6 +373,9 @@ function createLiveVoice(options: LiveOptions) {
       pulse();
       if (state !== "active") return;
       send({ type: "app.ready" });
+      greetingLimit = setTimeout(() => {
+        awaitingGreeting = false;
+      }, GREETING_GUARD_MS);
       options.onEvent({ type: "app.connected" });
     } else pulse();
   }
@@ -485,6 +499,8 @@ function createLiveVoice(options: LiveOptions) {
         try {
           const event: LiveEvent = JSON.parse(data);
           if (event.type.startsWith("app.speech.")) speech.receive(event);
+          if (event.type === "app.speech.pending" || event.type === "app.greeting.error")
+            awaitingGreeting = false;
           if (event.type === "gateway.session.created") {
             void applyAnswer(event).catch(() => fail("Не удалось подключить голос."));
           } else if (event.type === "session.started") {

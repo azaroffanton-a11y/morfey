@@ -15,6 +15,8 @@ export const MIC_REOPEN_MS = 220;
 // probably still on its way: keep waiting for it instead of listening.
 export const MIC_CONTINUE_MS = 900;
 export const MIC_GUARD_LIMIT_MS = 45_000;
+// How long the microphone waits, closed, for the Sphere's greeting to begin.
+export const GREETING_GUARD_MS = 12_000;
 export function microphoneOpen(state: {
   muted: boolean;
   handedOver?: boolean;

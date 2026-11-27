@@ -13,11 +13,21 @@ export function interestInTurn(interests: string[], told: number) {
   return interests.length ? (interests[told % interests.length] ?? null) : null;
 }
 
-export function storyWritingContext(world: UniverseState, brief: StoryBrief | null = null) {
+// An interest the child named in tonight's conversation goes first; an older one, in
+// its turn, is offered beside it so the two may be combined.
+export function storyWritingContext(
+  world: UniverseState,
+  brief: StoryBrief | null = null,
+  tonight: string[] = [],
+) {
   const reality = childRealityContext(world);
+  const newInterests = tonight.filter((interest) => reality.interests.includes(interest));
+  const earlier = reality.interests.filter((interest) => !newInterests.includes(interest));
   return {
     reality,
-    storyInterest: interestInTurn(reality.interests, world.stories.length),
+    storyInterest: newInterests[0] ?? interestInTurn(reality.interests, world.stories.length),
+    newInterests,
+    companionInterest: newInterests.length ? interestInTurn(earlier, world.stories.length) : null,
     currentStory: brief
       ? {
           request: brief.request,
