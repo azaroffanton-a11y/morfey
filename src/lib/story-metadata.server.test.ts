@@ -58,7 +58,8 @@ describe("inexpensive story metadata", () => {
         },
       ],
     });
-    expect((await extractStoryMetadata("сказка")).sceneSounds).toEqual([]);
+    // The unsupported entry is dropped on its own; the scene and the story survive.
+    expect((await extractStoryMetadata("сказка")).sceneSounds).toEqual([{ scene: 0, cues: [] }]);
     expect(mocks.generate).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { AudioDirector } from "@/lib/audio-engine";
-import { crossedSoundCues, sceneSoundCues } from "@/lib/story-soundscape";
+import {
+  crossedSoundCues,
+  sceneSoundCues,
+  timedSoundCues,
+  type SoundCue,
+  type SpokenScene,
+} from "@/lib/story-soundscape";
+import { speechGaps } from "@/lib/spoken-words";
+import type { StoryAmbience, StorySound } from "@/lib/story-sounds";
 import type { Story } from "@/lib/types";
 
 type SoundscapeOptions = {
@@ -11,6 +19,8 @@ type SoundscapeOptions = {
   speechLevel: { current: number };
   audio: { current: HTMLAudioElement | null };
   position?: { current: { elapsed: number; duration: number } };
+  // Word timings of decoded scenes, keyed `${storyId}:${scene}`; absent for older recordings.
+  spoken?: { current: Map<string, SpokenScene> };
 };
 
 export function useStorySoundscape(options: SoundscapeOptions) {
@@ -65,6 +75,10 @@ export function useStorySoundscape(options: SoundscapeOptions) {
     let lastMood: Story["mood"] | null = null;
     let speechUntil = 0;
     const fired = new Set<number>();
+    let timed: SoundCue[] = [];
+    let timedFor = "";
+    let gaps: { from: number; to: number }[] = [];
+    let preparedFor: string | null = null;
     function measure(now: number) {
       frame = requestAnimationFrame(measure);
       const value = latest.current;
@@ -96,6 +110,18 @@ export function useStorySoundscape(options: SoundscapeOptions) {
         began = now;
         wasActive = true;
       }
+      // Fetch only this story's recordings, once, as soon as the story is known.
+      if (value.story && preparedFor !== value.story.id) {
+        preparedFor = value.story.id;
+        const kinds = new Set<StorySound>();
+        const places = new Set<StoryAmbience>();
+        value.story.scenes.forEach((part, index) => {
+          const prefix = index === 0 ? `${value.story?.title ?? ""}.` : "";
+          for (const cue of sceneSoundCues(part.text, prefix, part.soundCues)) kinds.add(cue.kind);
+          if (part.ambience) places.add(part.ambience);
+        });
+        engine.prepare(kinds, places);
+      }
       if (!engine.music) engine.startMusic(mood);
       else if (lastMood !== mood) engine.setMood(mood);
       lastMood = mood;
@@ -107,22 +133,42 @@ export function useStorySoundscape(options: SoundscapeOptions) {
           : 1;
       // A quick attack / slow release protects speech and opens the bed in genuine pauses.
       if (value.speechLevel.current > 0.055) speechUntil = now + 650;
+      const nextKey = `${value.story?.id ?? "handoff"}:${value.scene}`;
+      const narrating = value.playing && Boolean(value.story);
+      const scene = narrating ? value.spoken?.current.get(nextKey) : undefined;
+      // Timings can arrive after the scene started; place the cues again when they do.
+      const timingKey = `${nextKey}:${duration > 0 ? 1 : 0}:${scene ? 1 : 0}`;
+      if (timedFor !== timingKey) {
+        timedFor = timingKey;
+        timed = timedSoundCues(value.cues, duration, scene);
+        gaps = scene ? speechGaps(scene.words, scene.lead) : [];
+      }
       if (now - lastDuck > 100) {
-        // Decoded narration is known speech, including low-level syllables and punctuation.
-        engine.duck(value.playing || now < speechUntil, ending * Math.min(1, (now - began) / 450));
+        // Decoded narration is known speech, including low-level syllables and punctuation;
+        // only a real, word-timed pause between phrases lets the music breathe a little.
+        const breath = gaps.some((gap) => elapsed > gap.from + 0.12 && elapsed < gap.to - 0.25);
+        engine.duck(
+          value.playing || now < speechUntil,
+          ending * Math.min(1, (now - began) / 450),
+          breath,
+        );
         lastDuck = now;
       }
-      const nextKey = `${value.story?.id ?? "handoff"}:${value.scene}`;
       if (key !== nextKey) {
         key = nextKey;
         previous = elapsed;
         fired.clear();
+        engine.setAmbience(
+          narrating ? (value.story?.scenes[value.scene]?.ambience ?? null) : null,
+        );
       } else if (value.playing && (value.position || (audio && !audio.paused))) {
-        for (const cue of crossedSoundCues(value.cues, previous, elapsed, duration, final)) {
+        for (const cue of crossedSoundCues(timed, previous, elapsed, duration, final)) {
           if (fired.has(cue.id)) continue;
           fired.add(cue.id);
-          engine.sfx(cue.kind);
-          pulse.current = 0.32;
+          const skipped = engine.sfx(cue.kind, cue.count ?? 1);
+          // Anonymous reason only: never the story text or anything about the child.
+          if (skipped) console.debug("sound skipped", { kind: cue.kind, reason: skipped });
+          else pulse.current = 0.32;
         }
         previous = elapsed;
       }

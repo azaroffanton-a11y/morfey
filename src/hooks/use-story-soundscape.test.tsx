@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   duck: vi.fn(),
   sfx: vi.fn(),
   mood: vi.fn(),
+  prepare: vi.fn(),
+  ambience: vi.fn(),
 }));
 vi.mock("@/lib/audio-engine", () => ({
   AudioDirector: class {
@@ -25,6 +27,8 @@ vi.mock("@/lib/audio-engine", () => ({
     quiet = mocks.quiet;
     stop = mocks.stop;
     sfx = mocks.sfx;
+    prepare = mocks.prepare;
+    setAmbience = mocks.ambience;
   },
 }));
 let tick: FrameRequestCallback = () => {};
@@ -66,12 +70,12 @@ describe("Sphere soundscape lifecycle", () => {
       tick(1000);
       tick(1450);
     });
-    expect(mocks.duck).toHaveBeenLastCalledWith(false, 1);
+    expect(mocks.duck).toHaveBeenLastCalledWith(false, 1, false);
     rerender({ ...options, story, preparing: false, playing: true });
     act(() => tick(1600));
     expect(mocks.start).toHaveBeenCalledTimes(1);
     expect(mocks.quiet).not.toHaveBeenCalled();
-    expect(mocks.duck).toHaveBeenLastCalledWith(true, 1);
+    expect(mocks.duck).toHaveBeenLastCalledWith(true, 1, false);
   });
   it("requires a touch unlock and quiets immediately on pause; stops on exit", () => {
     const audio = document.createElement("audio");
@@ -96,7 +100,7 @@ describe("Sphere soundscape lifecycle", () => {
       tick(5100);
     });
     expect(mocks.start).toHaveBeenCalledWith("wonder");
-    expect(mocks.duck).toHaveBeenLastCalledWith(true, 1);
+    expect(mocks.duck).toHaveBeenLastCalledWith(true, 1, false);
     rerender({ ...options, playing: false });
     act(() => tick(5200));
     expect(mocks.quiet).toHaveBeenCalledTimes(1);

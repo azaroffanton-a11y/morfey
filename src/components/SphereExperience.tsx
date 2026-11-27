@@ -112,6 +112,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     speechLevel: mode === "story" ? narration.level : voice.level,
     position: narration.positionRef,
     audio: narration.audioRef,
+    spoken: narration.spokenRef,
   });
   const state =
     mode === "sleep"

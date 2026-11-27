@@ -59,6 +59,7 @@ describe("shared durable narration preparation", () => {
       expect.any(String),
       expect.any(String),
       { scene, sceneCount: story.scenes.length },
+      [], // No counted action in this scene: no extra pause is requested.
     );
   });
   it("reads the server-owned opening from the saved request rather than accepting a client brief", async () => {

@@ -8,7 +8,7 @@ const { speech, upload } = vi.hoisted(() => ({
   upload: vi.fn(),
 }));
 vi.mock("./yandex-speech.server", () => ({
-  synthesizeSphereSpeech: speech,
+  synthesizeSphereSpeechTimed: speech,
   SpeechKitError: class extends Error {},
 }));
 const admin = {
@@ -17,7 +17,7 @@ const admin = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  speech.mockResolvedValue(new Blob(["audio"], { type: "audio/mpeg" }));
+  speech.mockResolvedValue({ audio: new Blob(["audio"], { type: "audio/mpeg" }), words: [] });
   upload.mockResolvedValue({ error: null });
 });
 

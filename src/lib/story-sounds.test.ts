@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { groundedSoundAnchors, STORY_SOUNDS } from "./story-sounds";
+import {
+  extractedSoundsSchema,
+  groundedSoundAnchors,
+  MAX_SCENE_CUES,
+  STORY_AMBIENCES,
+  STORY_SOUNDS,
+} from "./story-sounds";
+import { AMBIENCE_ASSETS, SOUND_ASSETS } from "./sound-assets";
 describe("grounded cinematic events", () => {
   it("does not turn glowing droplets or traces into an audible magical effect", () => {
     expect(
@@ -45,16 +52,98 @@ describe("grounded cinematic events", () => {
       ]),
     ).toEqual([]);
   });
-  it("supports twenty distinct kinds and caps semantic cues at three without duplicate kinds", () => {
-    expect(STORY_SOUNDS).toHaveLength(20);
-    const text = "Страницы шелестят. Сова ухнула. Вода журчит. Огонь трещит.";
+  it("has a recording for every catalog sound and every surrounding", () => {
+    expect(STORY_SOUNDS.length).toBeGreaterThanOrEqual(60);
+    for (const kind of STORY_SOUNDS) expect(SOUND_ASSETS[kind].length, kind).toBeGreaterThan(0);
+    for (const place of STORY_AMBIENCES) expect(AMBIENCE_ASSETS[place]?.period, place).toBeGreaterThan(1);
+    const recordings = STORY_SOUNDS.reduce((sum, kind) => sum + SOUND_ASSETS[kind].length, 0);
+    expect(recordings).toBeGreaterThanOrEqual(200);
+  });
+  it("lets an action that happens again sound again, up to the scene budget", () => {
+    const text = "Он постучал по трубе. Дверь скрипнула. Он снова постучал по трубе.";
     expect(
       groundedSoundAnchors(text, [
-        { kind: "pages", anchor: "Страницы шелестят" },
-        { kind: "owl", anchor: "Сова ухнула" },
-        { kind: "water", anchor: "Вода журчит" },
-        { kind: "fire", anchor: "Огонь трещит" },
+        { kind: "knock_metal", anchor: "Он постучал по трубе" },
+        { kind: "door", anchor: "Дверь скрипнула" },
+        { kind: "knock_metal", anchor: "снова постучал по трубе" },
+      ]).map((cue) => cue.kind),
+    ).toEqual(["knock_metal", "door", "knock_metal"]);
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      kind: "drip" as const,
+      anchor: `капля номер ${i} упала`,
+    }));
+    expect(
+      groundedSoundAnchors(many.map((cue) => `${cue.anchor}.`).join(" "), many),
+    ).toHaveLength(MAX_SCENE_CUES);
+  });
+  it("keeps a sound whose sentence only contains an unrelated negation", () => {
+    expect(
+      groundedSoundAnchors("Он не удержался и постучал по трубе.", [
+        { kind: "knock_metal", anchor: "постучал по трубе" },
       ]),
-    ).toHaveLength(3);
+    ).toHaveLength(1);
+    expect(
+      groundedSoundAnchors("Он не постучал по трубе.", [
+        { kind: "knock_metal", anchor: "не постучал по трубе" },
+      ]),
+    ).toEqual([]);
+  });
+  it("accepts a quote that differs only in case, ё or punctuation and stores the scene's own words", () => {
+    const text = "Тяжёлый люк — со скрипом — открылся. Потом стало тихо.";
+    expect(
+      groundedSoundAnchors(text, [{ kind: "hatch", anchor: "тяжелый люк со скрипом открылся" }]),
+    ).toEqual([{ kind: "hatch", anchor: "Тяжёлый люк — со скрипом — открылся" }]);
+    // Words from two different sentences or invented words never match.
+    expect(
+      groundedSoundAnchors(text, [
+        { kind: "hatch", anchor: "открылся потом стало" },
+        { kind: "hatch", anchor: "люк с грохотом открылся" },
+      ]),
+    ).toEqual([]);
+  });
+  it("never scores what a hero only says, and keeps the narrator's remark inside the line", () => {
+    const text = "Он кивнул.\n\n— Включай мотор, — сказал механик и захлопнул люк. — Включай скорее!";
+    expect(
+      groundedSoundAnchors(text, [
+        { kind: "motor", anchor: "Включай мотор" },
+        { kind: "hatch", anchor: "захлопнул люк" },
+        { kind: "motor", anchor: "Включай скорее" },
+      ]),
+    ).toEqual([{ kind: "hatch", anchor: "захлопнул люк" }]);
+  });
+  it("keeps a repeat count only when the sentence states it", () => {
+    expect(
+      groundedSoundAnchors("Он постучал ногтем по краю. Потом трижды стукнул по трубе.", [
+        { kind: "knock", anchor: "постучал ногтем по краю", count: 3 },
+        { kind: "knock_metal", anchor: "трижды стукнул по трубе", count: 3 },
+      ]),
+    ).toEqual([
+      { kind: "knock", anchor: "постучал ногтем по краю" },
+      { kind: "knock_metal", anchor: "трижды стукнул по трубе", count: 3 },
+    ]);
+  });
+  it("drops one unsupported entry without silencing the rest of the score", () => {
+    expect(
+      extractedSoundsSchema.parse([
+        {
+          scene: 1,
+          ambience: "volcano",
+          cues: [
+            { kind: "explosion", anchor: "Грохот раздался" },
+            { kind: "knock_metal", anchor: "три раза постучал по вентилю", count: 3 },
+            { kind: "drip", anchor: "капля упала", count: 40, when: "sometime" },
+          ],
+        },
+        { scene: "x", cues: [] },
+      ]),
+    ).toEqual([
+      {
+        scene: 1,
+        cues: [
+          { kind: "knock_metal", anchor: "три раза постучал по вентилю", count: 3 },
+          { kind: "drip", anchor: "капля упала" },
+        ],
+      },
+    ]);
   });
 });
