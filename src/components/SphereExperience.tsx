@@ -128,7 +128,10 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
           : voice.status === "connecting"
             ? "thinking"
             : voice.status === "connected"
-              ? voice.phase
+              ? // Consent was heard: the Sphere is preparing the story, not listening.
+                transitionMusic && voice.phase === "listening"
+                ? "thinking"
+                : voice.phase
               : "resting";
   const error =
     notice ?? narration.error ?? (mode === "idle" || mode === "handoff" ? voice.error : null);

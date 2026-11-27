@@ -4,6 +4,7 @@ import {
   SPHERE_OPENING,
   STORY_OFFER_CUE,
   storyOfferDue,
+  nextVoiceTask,
   interruptsReply,
   chooseConversationTopic,
   chooseConversationTopics,
@@ -183,5 +184,24 @@ describe("a short talk that leads to a story", () => {
 
   it("keeps the cue within the provider's instruction limit", () => {
     expect(new TextEncoder().encode(STORY_OFFER_CUE).length).toBeLessThanOrEqual(480);
+  });
+});
+
+describe("nextVoiceTask", () => {
+  const idle = { consented: false, storyRequested: false, storyFailed: false, delegations: 0 };
+  it("starts the story on verified consent without a Live handoff", () => {
+    expect(nextVoiceTask({ ...idle, consented: true })).toBe("story");
+    expect(nextVoiceTask({ ...idle, consented: true, delegations: 1 })).toBe("story");
+  });
+  it("never starts a second story or repeats a failed attempt on the same words", () => {
+    expect(nextVoiceTask({ ...idle, consented: true, storyRequested: true })).toBeNull();
+    expect(nextVoiceTask({ ...idle, consented: true, storyFailed: true })).toBeNull();
+    expect(nextVoiceTask({ ...idle, consented: true, storyFailed: true, delegations: 1 })).toBe(
+      "delegation",
+    );
+  });
+  it("does nothing without consent or a handoff", () => {
+    expect(nextVoiceTask(idle)).toBeNull();
+    expect(nextVoiceTask({ ...idle, delegations: 2 })).toBe("delegation");
   });
 });

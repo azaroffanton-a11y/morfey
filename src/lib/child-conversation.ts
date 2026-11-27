@@ -154,6 +154,18 @@ export const UNANSWERED_TURN_MS = 4500;
 export const UNANSWERED_TURN_NUDGE =
   "Ребёнок закончил говорить и ждёт твоего ответа. Сразу откликнись на его последние слова одной цельной репликой и закончи её вопросом или приглашением.";
 
+// One owner for the step from conversation to story. Verified consent starts the
+// story task by itself; a Live handoff is needed only for other backend work.
+export function nextVoiceTask(state: {
+  consented: boolean;
+  storyRequested: boolean;
+  storyFailed: boolean;
+  delegations: number;
+}): "story" | "delegation" | null {
+  if (state.consented && !state.storyRequested && !state.storyFailed) return "story";
+  return state.delegations > 0 ? "delegation" : null;
+}
+
 // Aggregate provider deltas before following the current proposal across clarifications.
 // Never search old calls, cross a refusal or turn a Sphere proposal into a child fact.
 export function acceptedStoryOffer(lines: DialogueLine[]) {

@@ -14,6 +14,7 @@ import {
   storyOfferDue,
   UNANSWERED_TURN_MS,
   UNANSWERED_TURN_NUDGE,
+  nextVoiceTask,
   interruptsReply,
 } from "./child-conversation";
 import { encodeStoryRequest, prepareStoryBrief } from "./story-brief";
@@ -148,10 +149,14 @@ async function answerQuestion(
     waiting: string[],
     memory: Awaited<ReturnType<typeof readVoiceContext>>,
   ) => Promise<{ requestId: string; handoff: string }>,
+  // Server-verified consent on the words this request consumes.
+  consented: () => boolean,
 ) {
   signal.throwIfAborted();
   const memory = await context();
   consumeInput();
+  // Consent is decided by the relay, not by a model: the transition is then mandatory.
+  const storyOnly = consented();
   const stream = await streamResponse(
     {
       model: liveSettings.backendModel,
@@ -191,6 +196,9 @@ recentDialogue — только реальные прошлые реплики �
           strict: true,
         },
       ],
+      ...(storyOnly
+        ? { tool_choice: { type: "function" as const, name: "prepare_sphere_story" } }
+        : {}),
     },
     {
       signal,
@@ -315,7 +323,14 @@ export function bindLiveConnection(
     clearTimeout(silenceTimer);
     silenceTimer = setTimeout(() => {
       // Only when nothing is already answering: no backend task, handoff or story.
-      if (closing || task || pendingDelegations.length || requestedStory || !greetingRequested)
+      if (
+        closing ||
+        task ||
+        pendingDelegations.length ||
+        requestedStory ||
+        preparingMusic ||
+        !greetingRequested
+      )
         return;
       if (transcripts.at(-1)?.role !== "user") return;
       sendGateway({
@@ -331,7 +346,21 @@ export function bindLiveConnection(
   let requestedStory: string | undefined;
   let offerCued = false;
   let storyHandedOff = false;
+  // The revision whose story transition failed; it is not attempted again until
+  // the caller says something new.
+  let storyFailedRevision: number | undefined;
+  // "Preparing" is the relay's own state: consent verified in code starts the music
+  // and the story task together, whether or not the Live model hands the turn over.
   let preparingMusic = false;
+  const consented = () =>
+    Boolean(auth) && storyConfirmation(transcripts, latestCallerRequest(transcripts).text);
+  const voiceTask = () =>
+    nextVoiceTask({
+      consented: consented(),
+      storyRequested: Boolean(requestedStory),
+      storyFailed: storyFailedRevision === revision,
+      delegations: pendingDelegations.length,
+    });
   function updatePreparingMusic(on: boolean) {
     if (preparingMusic === on) return;
     preparingMusic = on;
@@ -501,11 +530,11 @@ export function bindLiveConnection(
 
   function scheduleDelegation() {
     clearTimeout(restartTimer);
-    if (closing || storyHandedOff || task || pendingDelegations.length === 0) return;
+    if (closing || storyHandedOff || task || !voiceTask()) return;
     restartTimer = setTimeout(() => void runDelegation(), 300);
   }
 
-  function deliverResult(delegationID: string, answer: string) {
+  function deliverResult(delegationID: string | null, answer: string) {
     if (closing) return;
     if (!gateway) return stop();
     try {
@@ -527,27 +556,28 @@ export function bindLiveConnection(
           content,
         });
       }
-      completedDelegation = pendingDelegations.shift();
+      if (delegationID && pendingDelegations[0]?.event.delegation?.id === delegationID)
+        completedDelegation = pendingDelegations.shift();
     } catch {
       stop();
     }
   }
 
   async function runDelegation() {
-    const pending = pendingDelegations[0];
-    const event = pending?.event;
-    const id = event?.delegation?.id;
-    if (!pending || !event || !id || !sessionID || closing || task) return;
+    const kind = voiceTask();
+    // A consented story needs no handoff from the Live model; other work does.
+    const id = pendingDelegations[0]?.event.delegation?.id ?? null;
+    if (!kind || (kind === "delegation" && !id) || !sessionID || closing || task) return;
     if (!transcripts.some(({ role, text }) => role === "user" && text.trim())) return;
     const controller = new AbortController();
     task = controller;
     let taskRevision = revision;
-    if (auth && storyConfirmation(transcripts, latestCallerRequest(transcripts).text))
-      updatePreparingMusic(true);
+    let storyAttempt = kind === "story";
+    if (storyAttempt) updatePreparingMusic(true);
     try {
       const answer = await answerQuestion(
         backendMessages,
-        { runID, sessionID, delegationID: id },
+        { runID, sessionID, delegationID: id ?? "relay" },
         controller.signal,
         () => {
           const updates = transcripts.slice(transcriptCursor);
@@ -599,6 +629,7 @@ export function bindLiveConnection(
           requestedStory = data.id;
           return { requestId: data.id, handoff: brief.handoff };
         },
+        () => (storyAttempt = consented()),
       );
       if (closing || controller.signal.aborted) return;
       if (taskRevision !== revision && !requestedStory) return;
@@ -623,9 +654,12 @@ export function bindLiveConnection(
           "The backend attempt failed. Completed tool results remain valid; verify uncertain external actions before any retry.",
       });
       if (taskRevision !== revision) return;
+      if (storyAttempt) storyFailedRevision = revision;
       deliverResult(id, safeVoiceError(error));
     } finally {
-      if (!requestedStory) updatePreparingMusic(false);
+      // Withdrawn or failed consent returns to conversation; a still-valid one retries
+      // with the caller's newer words.
+      if (!requestedStory) updatePreparingMusic(voiceTask() === "story");
       if (task === controller) task = undefined;
       scheduleDelegation();
     }
@@ -756,10 +790,7 @@ export function bindLiveConnection(
               content: STORY_OFFER_CUE,
             });
           }
-          if (!requestedStory && auth)
-            updatePreparingMusic(
-              storyConfirmation(transcripts, latestCallerRequest(transcripts).text),
-            );
+          if (!requestedStory) updatePreparingMusic(voiceTask() === "story");
           const offset = completedDelegation?.event.offset_ms;
           // Live has no transcript watermark; completed handoffs can receive late context.
           if (
@@ -782,7 +813,9 @@ export function bindLiveConnection(
               delegation_id: pendingDelegations[0]?.event.delegation?.id,
             });
           }
-        } else if (!requestedStory) speech.append(event.delta);
+        } else if (!requestedStory && !preparingMusic) speech.append(event.delta);
+        // While the transition is being prepared the relay's own handoff is the only
+        // speech: whatever the Live model improvises meanwhile is not voiced.
         scheduleDelegation();
       } else if (event.type === "session.delegation.created") {
         const id = event.delegation?.id;
