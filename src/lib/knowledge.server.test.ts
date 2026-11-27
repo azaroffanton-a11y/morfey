@@ -127,7 +127,7 @@ describe("knowledge extraction", () => {
       });
       const saved = await extractKnowledge("Ребёнок: мне понравился поезд", null);
       expect(saved.map((t) => [t.category, t.text])).toEqual([
-        ["interest", "мне понравился поезд"],
+        ["interest", "Поезда"],
       ]);
     }
   });

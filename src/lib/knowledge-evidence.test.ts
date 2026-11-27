@@ -98,4 +98,51 @@ describe("real-life evidence rather than invented biography", () => {
       )?.text,
     ).toBe("Собаки нет.");
   });
+  it("saves a tidy interest name built from the child's own words", () => {
+    expect(
+      groundedKnowledgeTag(
+        {
+          category: "interest",
+          text: "морские маяки",
+          evidence: "мне очень нравится про морской маяк слушать",
+        },
+        ["Ну, мне очень нравится про морской маяк слушать, да."],
+        true,
+      ),
+    ).toEqual({ category: "interest", text: "Морские маяки" });
+  });
+  it("saves a tidy fact that keeps the child's negation", () => {
+    expect(
+      groundedKnowledgeTag(
+        { category: "fact", text: "Нет собаки", evidence: "у нас вообще-то нет собаки" },
+        ["А у нас вообще-то нет собаки."],
+        true,
+      )?.text,
+    ).toBe("Нет собаки");
+  });
+  it("drops a one-word answer fragment the child never turned into a theme", () => {
+    expect(
+      groundedKnowledgeTag(
+        { category: "interest", text: "Морские маяки", evidence: "Морской" },
+        ["Морской"],
+        true,
+      ),
+    ).toBeNull();
+    expect(
+      groundedKnowledgeTag(
+        { category: "interest", text: "Путешествия на поезде", evidence: "Поехать" },
+        ["Поехать"],
+        true,
+      ),
+    ).toBeNull();
+  });
+  it("keeps a one-word interest the child named", () => {
+    expect(
+      groundedKnowledgeTag(
+        { category: "interest", text: "Динозавры", evidence: "Динозавров" },
+        ["Динозавров"],
+        true,
+      )?.text,
+    ).toBe("Динозавры");
+  });
 });
