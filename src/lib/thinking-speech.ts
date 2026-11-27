@@ -60,14 +60,18 @@ export class ThinkingSpeechPlayer {
     let next = 0;
     const live = () => this.active && this.revision === version;
     const schedule = (delay: number) => {
-      if (!live()) return;
+      if (!live() || next >= 8) return;
       void this.load(next, loader); // Fetch ahead so the pause stays short.
       this.timer = setTimeout(() => void speak(), delay);
     };
     const speak = async () => {
       const buffer = await this.load(next++, loader);
       const ctx = this.ctx;
-      if (!live() || !buffer || !ctx || !this.meter) return;
+      if (!live()) return;
+      if (!buffer || !ctx || !this.meter) {
+        schedule(WAITING_GAP); // A failed line is skipped, not the rest of the bridge.
+        return;
+      }
       try {
         await ctx.resume();
         if (!live() || ctx.state !== "running") return;
@@ -86,7 +90,9 @@ export class ThinkingSpeechPlayer {
         };
         source.start();
       } catch {
-        /* Music keeps playing; silence is acceptable. */
+        this.source?.disconnect();
+        this.source = null;
+        schedule(WAITING_GAP);
       }
     };
     const samples = new Uint8Array(256);

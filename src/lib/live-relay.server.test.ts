@@ -1,0 +1,189 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { bindLiveConnection, type LiveSocket } from "./live-relay.server";
+import type { StoryIntent } from "./sphere-story";
+
+const mocks = vi.hoisted(() => ({
+  assess: vi.fn(),
+  authenticate: vi.fn(),
+  memory: vi.fn(),
+  connect: vi.fn(),
+  handoff: vi.fn(),
+  interrupt: vi.fn(),
+  upsert: vi.fn(),
+  rpc: vi.fn(),
+}));
+vi.mock("./parent-chat.server", () => ({ authenticateParentRequest: mocks.authenticate }));
+vi.mock("./child-voice.server", () => ({ readVoiceContext: mocks.memory }));
+vi.mock("./story-intent.server", () => ({ assessStoryIntent: mocks.assess }));
+vi.mock("./knowledge.server", () => ({ captureVoiceKnowledge: vi.fn() }));
+vi.mock("./live-speech.server", () => ({
+  createLiveSpeechQueue: () => ({
+    append: vi.fn(),
+    handoff: mocks.handoff,
+    interrupt: mocks.interrupt,
+    close: vi.fn(),
+  }),
+}));
+vi.mock("@lovable.dev/ai-gateway", () => ({
+  connectLive: mocks.connect,
+  streamResponse: vi.fn(),
+  GatewayError: class extends Error {},
+}));
+const chain = {
+  select: () => chain,
+  eq: () => chain,
+  maybeSingle: async () => ({ data: { id: "durable-request", status: "pending" }, error: null }),
+  update: () => chain,
+  then: (resolve: (value: { error: null }) => void) => resolve({ error: null }),
+  upsert: mocks.upsert,
+};
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: () => chain } }));
+
+let push: (event: object) => void;
+let end: () => void;
+let input: (data: unknown) => void;
+let events: { type: string; [key: string]: unknown }[];
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+  events = [];
+  const queue: object[] = [];
+  let wake = () => {};
+  let closed = false;
+  push = (event) => {
+    queue.push(event);
+    wake();
+  };
+  end = () => {
+    closed = true;
+    wake();
+  };
+  mocks.connect.mockResolvedValue({
+    send: vi.fn(async () => {}),
+    close: vi.fn(async () => {
+      end();
+    }),
+    async *[Symbol.asyncIterator]() {
+      while (!closed) {
+        if (!queue.length)
+          await new Promise<void>((resolve) => {
+            wake = resolve;
+          });
+        const next = queue.shift();
+        if (next) yield next;
+      }
+    },
+  });
+  mocks.authenticate.mockResolvedValue({
+    userId: "account",
+    client: { rpc: mocks.rpc, from: () => chain },
+  });
+  mocks.rpc.mockResolvedValue({ error: null });
+  mocks.upsert.mockResolvedValue({ error: null });
+  mocks.memory.mockResolvedValue({
+    recentDialogue: [],
+    recentTransitions: [],
+    voiceNotes: [],
+    parentNotes: [],
+    child: null,
+  });
+  const browser: LiveSocket = {
+    readyState: 1,
+    send: (data) => events.push(JSON.parse(data)),
+    close: vi.fn(),
+    onMessage: (handler) => {
+      input = handler;
+    },
+    onClose: vi.fn(),
+    onError: vi.fn(),
+  };
+  bindLiveConnection(
+    browser,
+    { liveModel: "openai/gpt-live-1", backendModel: "openai/gpt-5.6-terra" },
+    {
+      waitUntil: (task) => {
+        void task.catch(() => {});
+      },
+    },
+  );
+  input(JSON.stringify({ type: "app.start", sdp: "offer", token: "a".repeat(30) }));
+  await vi.advanceTimersByTimeAsync(0);
+  push({ type: "gateway.session.created", session: { id: "session" } });
+  await vi.advanceTimersByTimeAsync(0);
+});
+afterEach(async () => {
+  input(JSON.stringify({ type: "session.close" }));
+  end();
+  await vi.advanceTimersByTimeAsync(0);
+  vi.useRealTimers();
+});
+
+function caller(text: string, id: string) {
+  push({
+    type: "session.input_transcript.delta",
+    event_id: id,
+    delta: text,
+    start_ms: 1000,
+    end_ms: 2000,
+  });
+}
+const verdict = (confirmation: string): StoryIntent => ({
+  intent: "prepare",
+  confirmation,
+  offerTurns: [],
+  handoff: "Сказка уже собирается. Устраивайся поудобнее, я рядом.",
+  waiting: ["Я ещё думаю, сказка только просыпается."],
+});
+
+describe("single semantic conversation-to-story orchestrator", () => {
+  it("starts one durable request without a Live tool call, before bridge speech", async () => {
+    mocks.assess.mockResolvedValue(verdict("Начинай, я слушаю"));
+    mocks.handoff.mockImplementation(() => {
+      expect(events.some((event) => event.type === "app.story.requested")).toBe(true);
+    });
+    caller("Начинай, я слушаю", "one");
+    await vi.advanceTimersByTimeAsync(400);
+    expect(mocks.assess).toHaveBeenCalledTimes(1);
+    expect(mocks.upsert).toHaveBeenCalledTimes(1);
+    expect(events.filter((event) => event.type === "app.story.preparing")).toHaveLength(1);
+    expect(events.filter((event) => event.type === "app.story.requested")).toHaveLength(1);
+    expect(mocks.handoff).toHaveBeenCalledTimes(1);
+    caller("шорох", "late");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(mocks.assess).toHaveBeenCalledTimes(1);
+    expect(mocks.upsert).toHaveBeenCalledTimes(1);
+  });
+  it("does not start music or write a request for an ordinary yes", async () => {
+    mocks.assess.mockResolvedValue({ ...verdict("Да"), intent: "continue" });
+    caller("Да", "yes");
+    await vi.advanceTimersByTimeAsync(400);
+    expect(mocks.upsert).not.toHaveBeenCalled();
+    expect(events.some((event) => event.type === "app.story.preparing")).toBe(false);
+  });
+  it("rejects a stale decision when a correction arrives during assessment", async () => {
+    let resolve: (value: StoryIntent) => void = () => {};
+    mocks.assess.mockImplementationOnce(
+      () =>
+        new Promise<StoryIntent>((done) => {
+          resolve = done;
+        }),
+    );
+    mocks.assess.mockResolvedValue({ ...verdict("Давай Не хочу"), intent: "continue" });
+    caller("Давай", "first");
+    await vi.advanceTimersByTimeAsync(400);
+    caller(" Не хочу", "correction");
+    await vi.advanceTimersByTimeAsync(0);
+    resolve(verdict("Давай"));
+    await vi.advanceTimersByTimeAsync(400);
+    expect(mocks.upsert).not.toHaveBeenCalled();
+    expect(mocks.assess).toHaveBeenCalledTimes(2);
+  });
+  it("never automatically repeats an unknown model outcome", async () => {
+    mocks.assess.mockRejectedValue(new Error("Unknown outcome"));
+    caller("Расскажи сказку", "request");
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(mocks.assess).toHaveBeenCalledTimes(1);
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+});

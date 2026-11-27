@@ -3,7 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { narrationSegment, runSphereStory } from "./sphere-story.server";
-import { encodeStoryRequest, prepareStoryBrief } from "./story-brief";
+import { encodeStoryRequest } from "./story-brief";
+import { confirmedBrief as prepareStoryBrief } from "@/test/story-intent-fixture";
 
 const mocks = vi.hoisted(() => ({
   read: vi.fn(),

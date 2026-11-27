@@ -171,6 +171,7 @@ function createLiveVoice(options: LiveOptions) {
   let answerReceived = false;
   let finalized = false;
   let muted = false;
+  let preparingStory = false;
   let analysis: AudioContext | undefined;
   let analysisLease: AudioLease | undefined;
   let micSource: MediaStreamAudioSourceNode | undefined;
@@ -181,7 +182,7 @@ function createLiveVoice(options: LiveOptions) {
   let lastSpeech = 0;
   let lastBusy = -Infinity;
   let guardStart = 0;
-  let micOpen = true;
+  let micOpen = false;
   // Until the greeting is on its way the microphone stays closed, so room noise is not
   // taken for the caller's turn; bounded, so a lost greeting never leaves the child unheard.
   let awaitingGreeting = true;
@@ -214,6 +215,7 @@ function createLiveVoice(options: LiveOptions) {
     }
     const open = microphoneOpen({
       muted,
+      preparingStory,
       handedOver: speech.handedOver,
       speechBusy,
       sinceSpeechMs: now - lastBusy,
@@ -227,7 +229,7 @@ function createLiveVoice(options: LiveOptions) {
       });
     }
     if (speech.speaking || (now - lastSpeech < MIC_REOPEN_MS && heardOutput)) phase = "speaking";
-    else if (speech.busy || (!open && !muted)) phase = "thinking";
+    else if (preparingStory || speech.busy || (!open && !muted)) phase = "thinking";
     else if (input > 0.018) {
       heardInput = true;
       heardOutput = false;
@@ -304,9 +306,9 @@ function createLiveVoice(options: LiveOptions) {
   function setMuted(value: boolean) {
     if (state !== "starting" && state !== "active") return false;
     muted = value;
-    micOpen = !muted;
+    micOpen = !muted && !preparingStory && !awaitingGreeting && !speech.busy;
     microphone?.getAudioTracks().forEach((track) => {
-      track.enabled = !muted;
+      track.enabled = micOpen;
     });
     return true;
   }
@@ -445,12 +447,13 @@ function createLiveVoice(options: LiveOptions) {
         micAnalyser.fftSize = 256;
         micSource = analysis.createMediaStreamSource(stream);
         micSource.connect(micAnalyser);
-        animation = requestAnimationFrame(measure);
       }
+      // Capture gating must work even when optional visual/audio analysis is unavailable.
+      animation = requestAnimationFrame(measure);
       const connection = new RTCPeerConnection();
       peer = connection;
       for (const track of stream.getAudioTracks()) {
-        track.enabled = !muted;
+        track.enabled = micOpen;
         track.addEventListener("ended", stop);
         connection.addTrack(track, stream);
       }
@@ -498,6 +501,16 @@ function createLiveVoice(options: LiveOptions) {
       socket.onmessage = ({ data }) => {
         try {
           const event: LiveEvent = JSON.parse(data);
+          if (event.type === "app.story.preparing" || event.type === "app.story.requested") {
+            preparingStory = true;
+            micOpen = false;
+            microphone?.getAudioTracks().forEach((track) => {
+              track.enabled = false;
+            });
+          } else if (event.type === "app.story.preparing.cancelled") {
+            preparingStory = false;
+            // The regular speech/tail gate decides when listening resumes.
+          }
           if (event.type.startsWith("app.speech.")) speech.receive(event);
           if (event.type === "app.speech.pending" || event.type === "app.greeting.error")
             awaitingGreeting = false;

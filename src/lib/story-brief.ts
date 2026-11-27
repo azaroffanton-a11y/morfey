@@ -1,6 +1,11 @@
 import { z } from "zod";
-import { latestCallerRequest, storyConfirmation, type DialogueLine } from "./sphere-story";
-import { acceptedStoryOffer, storyHandoff, storyWaitingLines } from "./child-conversation";
+import {
+  latestCallerRequest,
+  storyConfirmation,
+  type DialogueLine,
+  type StoryIntent,
+} from "./sphere-story";
+import { storyHandoff, storyWaitingLines } from "./child-conversation";
 
 export const storyBriefSchema = z
   .object({
@@ -32,15 +37,15 @@ export function prepareStoryBrief(
   waiting: string[] = [],
   // Earlier Sphere speech, used only to avoid repeating the same wording.
   previousSpeech: string[] = [],
+  decision: StoryIntent,
 ): StoryBrief {
   const { text } = latestCallerRequest(lines);
-  if (!storyConfirmation(lines, text)) throw new Error("Story needs current confirmation");
-  // Only a bare acceptance adopts an offer; a direct request overrides previous topics.
-  const acceptedOffer = /^(?:да|давай|хочу|ага|конечно|можно|готов|готова)[.!?,\s]*$/iu.test(
-    text.trim(),
-  )
-    ? acceptedStoryOffer(lines)
-    : "";
+  if (!storyConfirmation(lines, decision)) throw new Error("Story needs current confirmation");
+  const acceptedOffer = [...new Set(decision.offerTurns)]
+    .sort((a, b) => a - b)
+    .map((index) => lines[index]?.text.trim() ?? "")
+    .join("\n")
+    .slice(-8000);
   return storyBriefSchema.parse({
     source: "confirmed_dialogue",
     request: text,

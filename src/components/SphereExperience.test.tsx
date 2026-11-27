@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   voicePhase: "listening" as "speaking" | "listening" | "thinking",
   soundOptions: null as { preparing: boolean } | null,
   narrationStatus: "playing" as "playing" | "paused" | "ended" | "idle",
+  thinkingFor: null as string | null,
+  finishThinking: vi.fn(async () => {}),
 }));
 vi.mock("@tanstack/react-router", () => ({
   ClientOnly: () => null,
@@ -79,6 +81,17 @@ vi.mock("@/hooks/use-story-soundscape", () => ({
     };
   },
 }));
+vi.mock("@/hooks/use-thinking-speech", () => ({
+  useThinkingSpeech: (request: string | null) => {
+    mocks.thinkingFor = request;
+    return {
+      unlock: mocks.unlock,
+      stop: vi.fn(),
+      finish: mocks.finishThinking,
+      level: { current: 0 },
+    };
+  },
+}));
 const story: Story = {
   id: "existing-story",
   title: "Сказка",
@@ -108,6 +121,8 @@ beforeEach(() => {
   mocks.narrationStatus = "playing";
   mocks.voicePhase = "listening";
   mocks.onEvent = null;
+  mocks.thinkingFor = null;
+  mocks.finishThinking.mockResolvedValue(undefined);
   mocks.refresh.mockResolvedValue({ stories: [story] });
 });
 afterEach(() => {
@@ -209,6 +224,52 @@ describe("Sphere story completion", () => {
     expect(mocks.save).toHaveBeenCalledWith({
       data: { storyId: story.id, scene: 0, elapsed: 0, finished: true, playbackOutcome: "stopped" },
     });
+  });
+  it("continues into the ready story if the bridge voice closes, without waiting 90 seconds", async () => {
+    mocks.narrationStatus = "idle";
+    mocks.generate.mockResolvedValue({ storyId: story.id });
+    render(<SphereExperience />);
+    await act(async () =>
+      mocks.onEvent?.({ type: "app.story.requested", requestId: "closed-bridge" }),
+    );
+    expect(mocks.startNarration).not.toHaveBeenCalled();
+    await act(async () => mocks.onEvent?.({ type: "app.closed" }));
+    expect(mocks.startNarration).toHaveBeenCalledWith(story);
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
+  });
+  it("writes under the bridge, speaks reminders while waiting, and drains the current reminder before narration", async () => {
+    mocks.narrationStatus = "idle";
+    let resolveStory: (value: { storyId: string }) => void = () => {};
+    let finishLine: () => void = () => {};
+    mocks.generate.mockReturnValue(
+      new Promise<{ storyId: string }>((resolve) => {
+        resolveStory = resolve;
+      }),
+    );
+    mocks.finishThinking.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishLine = resolve;
+      }),
+    );
+    render(<SphereExperience />);
+    act(() => mocks.onEvent?.({ type: "app.story.preparing" }));
+    act(() =>
+      mocks.onEvent?.({ type: "app.story.requested", requestId: "whole-chain", hasHandoff: true }),
+    );
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
+    expect(mocks.thinkingFor).toBeNull(); // Never two voices during the initial bridge.
+    expect(mocks.soundOptions?.preparing).toBe(true);
+    await act(async () => mocks.onEvent?.({ type: "app.speech.handoff.completed" }));
+    expect(mocks.thinkingFor).toBe("whole-chain");
+    expect(mocks.soundOptions?.preparing).toBe(true);
+    await act(async () => resolveStory({ storyId: story.id }));
+    expect(mocks.prepareNarration).toHaveBeenCalledWith(story);
+    expect(mocks.finishThinking).toHaveBeenCalledTimes(1);
+    expect(mocks.startNarration).not.toHaveBeenCalled();
+    await act(async () => finishLine());
+    expect(mocks.startNarration).toHaveBeenCalledWith(story);
+    expect(mocks.thinkingFor).toBeNull();
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
   });
   it("stops the voice on completion and wakes only on a fresh touch, not by resuming the ended story", async () => {
     const { rerender } = render(<SphereExperience restored={restored} />);

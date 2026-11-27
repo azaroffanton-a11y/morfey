@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { generateOwnedStory } from "./story-generation.server";
-import { prepareStoryBrief } from "./story-brief";
+import { confirmedBrief as prepareStoryBrief } from "@/test/story-intent-fixture";
 import { childRealityContext } from "./knowledge";
 
 const mocks = vi.hoisted(() => ({

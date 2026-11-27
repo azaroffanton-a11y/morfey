@@ -101,7 +101,21 @@ describe("spoken reminders while the story is being written", () => {
     }
     await vi.advanceTimersByTimeAsync(60_000);
     expect(nodes).toHaveLength(2);
-    expect(load.mock.calls.map(([index]) => index)).toEqual([0, 1, 2]);
+    expect(load.mock.calls.map(([index]) => index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    player.close();
+  });
+  it("skips one failed recording and still speaks later reminders without retry", async () => {
+    const load = vi.fn(async (index: number) => {
+      if (index === 0) throw new Error("Unknown speech outcome");
+      return index === 1 ? new Uint8Array([1]).buffer : null;
+    });
+    const player = new ThinkingSpeechPlayer();
+    player.unlock();
+    player.start(load);
+    await vi.advanceTimersByTimeAsync(WAITING_FIRST_DELAY + WAITING_GAP);
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0]?.start).toHaveBeenCalledTimes(1);
+    expect(load.mock.calls.map(([index]) => index)).toEqual([0, 1]);
     player.close();
   });
 });

@@ -80,9 +80,15 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       if (event.type === "app.memory.error")
         setNotice(event.error?.message ?? "Разговор не сохранён.");
       if (event.type === "app.story.preparing") setTransitionMusic(true);
-      if (event.type === "app.story.preparing.cancelled" || event.type === "app.closed")
-        setTransitionMusic(false);
-      if (event.type === "app.speech.handoff.completed") finishHandoff.current();
+      if (event.type === "app.story.error")
+        setNotice(event.error?.message ?? "Не удалось начать сказку.");
+      if (event.type === "app.story.preparing.cancelled") setTransitionMusic(false);
+      if (
+        event.type === "app.speech.handoff.completed" ||
+        event.type === "app.speech.handoff.skipped" ||
+        event.type === "app.closed"
+      )
+        finishHandoff.current();
       if (
         event.type === "app.story.requested" &&
         typeof event["requestId"] === "string" &&
@@ -90,6 +96,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       ) {
         pending.current = event["requestId"];
         request.current = event["requestId"];
+        // The mode now owns the continuous music; don't latch it through story pause/end.
         setTransitionMusic(false);
         waitingGreeting.current = event["hasHandoff"] !== false;
         setMode(waitingGreeting.current ? "handoff" : "creating");
@@ -109,7 +116,8 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       mode === "creating" ||
       (mode === "story" && narration.status === "buffering"),
     playing: mode === "story" && narration.status === "playing",
-    speechLevel: mode === "story" ? narration.level : voice.level,
+    speechLevel:
+      mode === "story" ? narration.level : mode === "creating" ? thinking.level : voice.level,
     position: narration.positionRef,
     audio: narration.audioRef,
     spoken: narration.spokenRef,

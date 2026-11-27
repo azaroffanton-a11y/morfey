@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { decodeStoryRequest, encodeStoryRequest, prepareStoryBrief } from "./story-brief";
+import { decodeStoryRequest, encodeStoryRequest } from "./story-brief";
+import { confirmedBrief as prepareStoryBrief } from "@/test/story-intent-fixture";
 
 const soft =
   "Хорошо, сказка будет. Я начинаю собирать её по звёздочке. Устраивайся поудобнее под одеялом.";
@@ -18,6 +19,9 @@ describe("consent, chosen theme and a soft transition", () => {
         { role: "user", text: " Давай" },
       ],
       soft,
+      [],
+      [],
+      [0, 3],
     );
     expect(brief.acceptedOffer).toContain("необычном механизме");
     expect(decodeStoryRequest(encodeStoryRequest(brief)).brief).toEqual(brief);
@@ -31,6 +35,9 @@ describe("consent, chosen theme and a soft transition", () => {
         { role: "user", text: "Да" },
       ],
       "",
+      [],
+      [],
+      [2],
     );
     expect(brief.acceptedOffer).toBe("Хочешь другую сказку?");
   });
@@ -53,6 +60,10 @@ describe("consent, chosen theme and a soft transition", () => {
           { role: "user", text: "Не хочу сегодня." },
         ],
         soft,
+        [],
+        [],
+        [],
+        "continue",
       ),
     ).toThrow("current confirmation");
   });

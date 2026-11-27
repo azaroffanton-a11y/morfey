@@ -33,44 +33,26 @@ export function latestCallerRequest(lines: DialogueLine[]) {
   return { text, offer };
 }
 
-export function storyConfirmation(lines: DialogueLine[], confirmation: string): boolean {
-  const { text, offer } = latestCallerRequest(lines);
-  if (!text.trim()) return false;
-  if (confirmation.trim() !== text.trim()) return false;
-  const normalized = currentStoryChoice(text).toLowerCase().trim();
-  // JavaScript's \b is ASCII-only; Russian boundaries use explicit whitespace.
-  if (
-    /(?:^|[\s,.!?])(?:нет|не надо|не хочу|не рассказывай|потом|позже|отмена)(?:$|[\s,.!?])/u.test(
-      normalized,
-    )
-  )
-    return false;
-  if (
-    /(?:^|[.!?]\s*)(?:расскажи|расскажите|давай|хочу|можешь|можно|пожалуйста|сфера)[\s,].*сказк/u.test(
-      normalized,
-    )
-  )
-    return true;
-  const offered = /(?:рассказать|расскажу|послушать|начнём|начнем|хочешь|готов).*сказк/iu.test(
-    offer,
-  );
-  return Boolean(
-    offered && /^(?:да|давай|хочу|ага|конечно|можно|готов|готова)[.!?,\s]*$/u.test(normalized),
-  );
-}
+export const storyIntentSchema = z
+  .object({
+    intent: z.enum(["continue", "prepare"]),
+    confirmation: z.string().max(8000),
+    offerTurns: z.array(z.number().int().min(0)).max(32),
+    handoff: z.string().max(1600),
+    waiting: z.array(z.string().max(400)).max(8),
+  })
+  .strict();
+export type StoryIntent = z.infer<typeof storyIntentSchema>;
 
-export function currentStoryChoice(text: string) {
-  // Provider transcripts often omit punctuation. A later direct request can
-  // replace a refused topic, but a refusal AFTER that request still cancels it.
-  const markers = [
-    ...text.matchAll(/(?:^|[\s.!?])(?:расскажи|расскажите)[\s,]+(?:пожалуйста[\s,]+)?сказк/giu),
-  ];
-  const marker = markers.at(-1);
-  if (!marker || marker.index === undefined) return text;
-  const before = text.slice(0, marker.index).trim();
-  if (/(?:не|не надо|не нужно|не хочу|не стоит)$/iu.test(before) || /[«"“]/u.test(before))
-    return text;
-  return text.slice(marker.index).trim();
+// Meaning is assessed server-side by the model; code verifies evidence, not language.
+export function storyConfirmation(lines: DialogueLine[], decision: StoryIntent): boolean {
+  const { text } = latestCallerRequest(lines);
+  return (
+    decision.intent === "prepare" &&
+    Boolean(text.trim()) &&
+    decision.confirmation.trim() === text.trim() &&
+    decision.offerTurns.every((index) => lines[index]?.role === "assistant")
+  );
 }
 
 // The title is for the journal only: narration starts straight with the first scene.

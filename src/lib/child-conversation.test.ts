@@ -2,9 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   daysAgo,
   SPHERE_OPENING,
-  STORY_OFFER_CUE,
-  storyOfferDue,
-  nextVoiceTask,
   interruptsReply,
   chooseConversationTopic,
   chooseConversationTopics,
@@ -112,96 +109,5 @@ describe("returning to earlier conversations", () => {
 
   it("keeps the opening within the provider's instruction limit", () => {
     expect(new TextEncoder().encode(SPHERE_OPENING).length).toBeLessThanOrEqual(480);
-  });
-});
-
-describe("a short talk that leads to a story", () => {
-  const talk = (...texts: string[]) =>
-    texts.map((text, index) => ({
-      role: index % 2 ? ("user" as const) : ("assistant" as const),
-      text,
-    }));
-
-  it("keeps listening while the child has answered fewer than four times", () => {
-    expect(
-      storyOfferDue(talk("Привет! Как вечер?", "Хорошо.", "Чем занимался?", "Строил базу.")),
-    ).toBe(false);
-  });
-
-  it("asks for a story invitation after the fourth answer", () => {
-    expect(
-      storyOfferDue(
-        talk(
-          "Привет!",
-          "Привет.",
-          "Чем занимался?",
-          "Строил.",
-          "Из чего?",
-          "Из одеяла.",
-          "А кто там?",
-          "Я.",
-        ),
-      ),
-    ).toBe(true);
-  });
-
-  it("stops the questions after a second «не знаю»", () => {
-    expect(
-      storyOfferDue(talk("Привет! Что нового?", "Не знаю.", "А что рядом?", "Ну не знаю")),
-    ).toBe(true);
-    expect(storyOfferDue(talk("Привет! Что нового?", "Не знаю.", "А что рядом?", "Подушка."))).toBe(
-      false,
-    );
-  });
-
-  it("counts an answer split into several transcript pieces once", () => {
-    const lines = [
-      { role: "assistant" as const, text: "Привет!" },
-      { role: "user" as const, text: "Я сегодня " },
-      { role: "user" as const, text: "строил " },
-      { role: "user" as const, text: "базу " },
-      { role: "user" as const, text: "из одеяла." },
-    ];
-    expect(storyOfferDue(lines)).toBe(false);
-  });
-
-  it("stays quiet once a story was offered or asked for", () => {
-    const long = talk(
-      "Привет!",
-      "Привет.",
-      "Чем занят?",
-      "Играю.",
-      "Во что?",
-      "В базу.",
-      "Хочешь сказку про базу?",
-      "Нет.",
-    );
-    expect(storyOfferDue(long)).toBe(false);
-    expect(storyOfferDue([...long, ...talk("А что ещё?", "Не знаю.", "Ладно.", "Не знаю.")])).toBe(
-      false,
-    );
-  });
-
-  it("keeps the cue within the provider's instruction limit", () => {
-    expect(new TextEncoder().encode(STORY_OFFER_CUE).length).toBeLessThanOrEqual(480);
-  });
-});
-
-describe("nextVoiceTask", () => {
-  const idle = { consented: false, storyRequested: false, storyFailed: false, delegations: 0 };
-  it("starts the story on verified consent without a Live handoff", () => {
-    expect(nextVoiceTask({ ...idle, consented: true })).toBe("story");
-    expect(nextVoiceTask({ ...idle, consented: true, delegations: 1 })).toBe("story");
-  });
-  it("never starts a second story or repeats a failed attempt on the same words", () => {
-    expect(nextVoiceTask({ ...idle, consented: true, storyRequested: true })).toBeNull();
-    expect(nextVoiceTask({ ...idle, consented: true, storyFailed: true })).toBeNull();
-    expect(nextVoiceTask({ ...idle, consented: true, storyFailed: true, delegations: 1 })).toBe(
-      "delegation",
-    );
-  });
-  it("does nothing without consent or a handoff", () => {
-    expect(nextVoiceTask(idle)).toBeNull();
-    expect(nextVoiceTask({ ...idle, delegations: 2 })).toBe("delegation");
   });
 });

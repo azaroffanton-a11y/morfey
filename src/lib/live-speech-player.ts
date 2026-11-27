@@ -19,12 +19,13 @@ export const MIC_GUARD_LIMIT_MS = 45_000;
 export const GREETING_GUARD_MS = 12_000;
 export function microphoneOpen(state: {
   muted: boolean;
+  preparingStory?: boolean;
   handedOver?: boolean;
   speechBusy: boolean;
   sinceSpeechMs: number;
   guardedMs: number;
 }) {
-  if (state.muted) return false;
+  if (state.muted || state.preparingStory) return false;
   if (state.guardedMs > MIC_GUARD_LIMIT_MS) return true;
   const wait = state.handedOver === false ? MIC_CONTINUE_MS : MIC_REOPEN_MS;
   return !state.speechBusy && state.sinceSpeechMs >= wait;

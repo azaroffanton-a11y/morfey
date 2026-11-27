@@ -182,3 +182,10 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 - [x] Storycraft: hero starts magic by hand, real materials only, magic returns in the decisive scene; plan gains a seventh line. Control tale checked.
 - [x] Dialogue: hold short opening statements, mark handover per spoken piece, wait for the rest of a reply before listening.
 - [ ] Owner listening check on a phone: pause after short Sphere phrases and a fresh story.
+
+# Living dialogue and reliable semantic handoff — current request
+- [x] Replace keyword consent and offer adoption with one semantic, transcript-grounded relay decision; exact caller evidence and referenced provider offer turns are checked, durable requests deduplicate writes.
+- [x] Remove scripted reply/turn quotas and the old offer counter; retain easy questions, honest callbacks, contextual memory and interest-led crossovers.
+- [x] Lock microphone through preparation even beyond the speech guard; write under bridge speech, duck continuous music for reminders, drain the current line into narration, skip failed reminders without paid retry.
+- [x] Regression verification: 268 tests pass; real delegated model correctly distinguishes 8/8 varied requests, acceptances, ordinary yes, questions, quotes and refusals (0.7–1.9s in this sample). Authenticated mobile Sphere renders without errors or overflow; changed-code lint has no errors (three pre-existing hook warnings).
+- [ ] Full live browser/device dialogue → bridge → new spoken story: blocked by sandbox Chromium WebRTC producing zero ICE candidates. Actual microphone capture succeeds but network gathering never completes; no family story was generated or changed by the check. Final phone listening/transport acceptance remains an owner-device check, not a guaranteed 10/10 result.

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { interestInTurn, mergeStory, storagePayload, storyWritingContext } from "./world-context";
-import { prepareStoryBrief } from "./story-brief";
+import { confirmedBrief as prepareStoryBrief } from "@/test/story-intent-fixture";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { COOLDOWN_MS } from "./cooldown";
 import type { GeneratedStory } from "./story-generation";

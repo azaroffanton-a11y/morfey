@@ -97,6 +97,10 @@ describe("Yandex dialogue playback", () => {
 
 describe("listening only after the Sphere finishes", () => {
   const idle = { muted: false, speechBusy: false, sinceSpeechMs: 10_000, guardedMs: 0 };
+  it("never reopens capture during preparation even after the speech guard expires", () => {
+    expect(microphoneOpen({ ...idle, preparingStory: true, guardedMs: 90_000 })).toBe(false);
+    expect(microphoneOpen({ ...idle, preparingStory: false, guardedMs: 90_000 })).toBe(true);
+  });
   it("keeps the microphone closed while the Sphere speaks and for 220ms after", () => {
     expect(microphoneOpen({ ...idle, speechBusy: true, sinceSpeechMs: 0, guardedMs: 2000 })).toBe(
       false,
