@@ -5,12 +5,12 @@ import { SphereExperience } from "@/components/SphereExperience";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Моя вселенная — живая Сфера" },
+      { title: "Сфера — разговоры и сказки для ребёнка" },
       {
         name: "description",
         content: "Тихий вечерний мир ребёнка: живая Сфера, тёплый голос и персональные сказки.",
       },
-      { property: "og:title", content: "Моя вселенная — живая Сфера" },
+      { property: "og:title", content: "Сфера — разговоры и сказки для ребёнка" },
       {
         property: "og:description",
         content: "Одно прикосновение — начало вашего сказочного вечера.",

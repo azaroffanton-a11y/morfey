@@ -1,3 +1,7 @@
+# Home-screen «Сфера» — 28 Nov 2026
+- [x] Manifest-only installation with fullscreen preference and standalone fallback, iOS home-screen metadata, actual Sphere/graphite-star icons and matching favicon. Three tests pass; phone browser verifies manifest, every icon, iOS tags and no runtime errors or app-shell worker; build OK.
+- [ ] Physical-device installation acceptance: install from the published app on iOS/Android and check OS chrome; requires a real phone and publishing this update.
+
 # Introduction polish — 28 Nov 2026
 - [x] Two short step marks, no button arrows, symmetric stable single-line tags, shared journal fades in introduction and settings, full-screen custom-interest Dialog. Verified actual test-account introduction save and profile readback, dismissed draft, clipping, 320/402/1280px widths and identical settings/journal masks; 14 regressions pass, build OK.
 
