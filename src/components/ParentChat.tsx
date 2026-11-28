@@ -30,17 +30,12 @@ import { KnowledgeSheet } from "@/components/KnowledgeSheet";
 import { AccountSettingsSheet } from "@/components/AccountSettingsSheet";
 import { StoryMessage } from "@/components/StoryMessage";
 import { COMMANDS, type ParentCommand } from "@/lib/knowledge";
-import { AnimatePresence, motion, useDragControls, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MemoryText, highlightChildren } from "@/components/MemoryText";
 import { buildJournal, journalDays, journalWindow, memoryTerms } from "@/lib/journal";
 import { supabase } from "@/integrations/supabase/client";
 import { cancelParentResponse, loadParentChat } from "@/lib/parent-chat.functions";
-import {
-  dayLabel,
-  messageText,
-  parentMetadataSchema,
-  type ParentMessage,
-} from "@/lib/parent-chat";
+import { dayLabel, messageText, parentMetadataSchema, type ParentMessage } from "@/lib/parent-chat";
 
 type History = Awaited<ReturnType<typeof loadParentChat>>;
 
@@ -83,7 +78,6 @@ export function ParentChat({ owner, history }: { owner: string; history: History
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const router = useRouter();
-  const drag = useDragControls();
   const [leaving, setLeaving] = useState(false);
   const [opened] = useState(() => Date.now());
   const terms = useMemo(() => memoryTerms(world), [world]);
@@ -105,6 +99,21 @@ export function ParentChat({ owner, history }: { owner: string; history: History
   const [command, setCommand] = useState<ParentCommand | null>(null);
   const [showCommands, setShowCommands] = useState(false);
   const reduced = useReducedMotion();
+  useEffect(() => {
+    const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const screen = document.querySelector<HTMLElement>(".parent-screen");
+    const context = document.createElement("canvas").getContext("2d");
+    if (!theme || !screen || !context) return;
+    const previous = theme.content;
+    context.fillStyle = getComputedStyle(screen).backgroundColor;
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+    if (r === undefined || g === undefined || b === undefined) return;
+    theme.content = `#${[r, g, b].map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+    return () => {
+      theme.content = previous;
+    };
+  }, []);
   const [toolError, setToolError] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
   const transport = useMemo(
@@ -256,14 +265,6 @@ export function ParentChat({ owner, history }: { owner: string; history: History
       onAnimationComplete={() => {
         if (leaving) void navigate({ to: "/dashboard" });
       }}
-      drag={reduced ? false : "y"}
-      dragControls={drag}
-      dragListener={false}
-      dragConstraints={{ top: 0, bottom: 0 }}
-      dragElastic={{ top: 0, bottom: 0.7 }}
-      onDragEnd={(_, info) => {
-        if (info.offset.y > 110 || info.velocity.y > 600) close();
-      }}
       onClickCapture={(event) => {
         if (reduced || !(event.target instanceof Element)) return;
         if (!event.target.closest("button, a")) return;
@@ -274,20 +275,9 @@ export function ParentChat({ owner, history }: { owner: string; history: History
         }
       }}
     >
-      <div className="journal-sky" aria-hidden="true">
-        {Array.from({ length: 14 }, (_, index) => (
-          <i key={index} />
-        ))}
-      </div>
-      <header
-        className="parent-header"
-        onPointerDown={(event) => {
-          if (event.target instanceof Element && !event.target.closest("button")) drag.start(event);
-        }}
-      >
+      <header className="parent-header">
         <h1 className="sr-only">История общения со Сферой</h1>
         <KnowledgeSheet world={world} />
-        <span className="parent-grabber" aria-hidden="true" />
         <div className="parent-header-right">
           <AccountSettingsSheet />
           <Button
@@ -322,53 +312,52 @@ export function ParentChat({ owner, history }: { owner: string; history: History
                 <time dateTime={day.date}>{dayLabel(day.date)}</time>
               </div>
               {day.entries.map((item) => (
-              <Message
-                key={item.id}
-                from={item.author === "sphere" ? "assistant" : "user"}
-                className={`parent-message journal-${item.author} ${item.kind === "event" ? "journal-event" : ""} ${Date.parse(item.date) > opened ? "journal-fresh" : ""}`}
-                data-entry-kind={item.kind}
-                data-entry-id={item.id}
-              >
-                <MessageContent className="parent-message-content">
-                <span className="parent-message-author">
-                  {item.author === "child"
-                    ? world.child.name.trim() || "Ребёнок"
-                    : item.author === "parent"
-                      ? "Родитель"
-                      : "Сфера"}
-                </span>
-                  {item.kind === "story" ? (
-                    <StoryMessage text={item.text} terms={terms} />
-                  ) : item.message?.role === "assistant" ? (
-                    <MessageResponse
-                      key={JSON.stringify(terms)}
-                      components={markdownComponents}
-                      isAnimating={status === "streaming" && item.id === messages.at(-1)?.id}
-                    >
-                      {item.text}
-                    </MessageResponse>
-                  ) : (
-                    <p className="whitespace-pre-wrap">
-                      <MemoryText text={item.text.trim()} terms={terms} />
-                    </p>
-                  )}
-                </MessageContent>
-                <MessageActions className="parent-message-actions">
-                  <time dateTime={item.date}>
-                    {new Intl.DateTimeFormat("ru-RU", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    }).format(new Date(item.date))}
-                  </time>
-                </MessageActions>
-              </Message>
+                <Message
+                  key={item.id}
+                  from={item.author === "sphere" ? "assistant" : "user"}
+                  className={`parent-message journal-${item.author} ${item.kind === "event" ? "journal-event" : ""} ${Date.parse(item.date) > opened ? "journal-fresh" : ""}`}
+                  data-entry-kind={item.kind}
+                  data-entry-id={item.id}
+                >
+                  <MessageContent className="parent-message-content">
+                    {item.author !== "sphere" && (
+                      <span className="parent-message-author">
+                        {item.author === "child"
+                          ? world.child.name.trim() || "Ребёнок"
+                          : "Родитель"}
+                      </span>
+                    )}
+                    {item.kind === "story" ? (
+                      <StoryMessage text={item.text} terms={terms} />
+                    ) : item.message?.role === "assistant" ? (
+                      <MessageResponse
+                        key={JSON.stringify(terms)}
+                        components={markdownComponents}
+                        isAnimating={status === "streaming" && item.id === messages.at(-1)?.id}
+                      >
+                        {item.text}
+                      </MessageResponse>
+                    ) : (
+                      <p className="whitespace-pre-wrap">
+                        <MemoryText text={item.text.trim()} terms={terms} />
+                      </p>
+                    )}
+                  </MessageContent>
+                  <MessageActions className="parent-message-actions">
+                    <time dateTime={item.date}>
+                      {new Intl.DateTimeFormat("ru-RU", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      }).format(new Date(item.date))}
+                    </time>
+                  </MessageActions>
+                </Message>
               ))}
             </section>
           ))}
           {(showThinking || activeRequest) && (
             <Message from="assistant" className="parent-message journal-sphere">
               <MessageContent className="parent-message-content">
-                <span className="parent-message-author">Сфера</span>
                 <Shimmer className="parent-thinking">Думаю…</Shimmer>
               </MessageContent>
             </Message>
@@ -489,18 +478,30 @@ export function ParentChat({ owner, history }: { owner: string; history: History
               aria-label="Сообщение Сфере"
               maxLength={command ? 5800 : 6000}
             />
-            <PromptInputFooter className="parent-composer-footer">
-              <PromptInputSubmit
-                className="parent-submit"
-                status={status}
-                disabled={stopping || Boolean(activeRequest) || (!busy && !draft.trim())}
-                onStop={() => void stopResponse()}
-                aria-label={busy ? "Остановить ответ" : "Отправить сообщение"}
-                title={busy ? "Остановить ответ" : "Отправить сообщение"}
-              >
-                {busy ? <Square /> : <ArrowUp />}
-              </PromptInputSubmit>
-            </PromptInputFooter>
+            <AnimatePresence initial={false}>
+              {(Boolean(draft.trim()) || busy) && (
+                <motion.div
+                  className="parent-submit-reveal"
+                  initial={{ width: 0, opacity: 0, scale: 0.8 }}
+                  animate={{ width: 43, opacity: 1, scale: 1 }}
+                  exit={{ width: 0, opacity: 0, scale: 0.8 }}
+                  transition={{ duration: reduced ? 0 : 0.18, ease: "easeOut" }}
+                >
+                  <PromptInputFooter className="parent-composer-footer">
+                    <PromptInputSubmit
+                      className="parent-submit"
+                      status={status}
+                      disabled={stopping || Boolean(activeRequest) || (!busy && !draft.trim())}
+                      onStop={() => void stopResponse()}
+                      aria-label={busy ? "Остановить ответ" : "Отправить сообщение"}
+                      title={busy ? "Остановить ответ" : "Отправить сообщение"}
+                    >
+                      {busy ? <Square /> : <ArrowUp />}
+                    </PromptInputSubmit>
+                  </PromptInputFooter>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </PromptInput>
       </footer>

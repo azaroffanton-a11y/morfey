@@ -105,40 +105,27 @@
   --chat-surface: oklch(0.23 0.008 270 / 0.72);
   --chat-user: oklch(0.28 0.018 175);
   --chat-user-text: oklch(0.93 0.01 95);
-  --journal-child-bg: color-mix(in oklab, var(--sphere-rose) 15%, var(--background));
-  --journal-child-accent: color-mix(in oklab, var(--sphere-rose) 48%, var(--foreground));
-  --journal-parent-bg: color-mix(in oklab, var(--sphere-indigo) 23%, var(--background));
-  --journal-parent-accent: color-mix(in oklab, var(--primary-glow) 65%, var(--foreground));
-  --journal-sphere-bg: color-mix(in oklab, var(--sphere-violet) 5%, transparent);
-  --journal-sphere-text: color-mix(in oklab, var(--foreground) 88%, var(--sphere-cyan));
-  --journal-sphere-accent: color-mix(in oklab, var(--sphere-cyan) 65%, var(--foreground));
-  --journal-day-surface: color-mix(in oklab, var(--background) 93%, var(--foreground));
-  --journal-glass: color-mix(in oklab, var(--background) 82%, transparent);
-  --journal-glass-shadow: 0 10px 36px color-mix(in oklab, var(--background) 70%, transparent);
-  --journal-star: color-mix(in oklab, var(--sphere-cyan) 45%, var(--foreground));
-  --journal-nebula: linear-gradient(
-    125deg,
-    transparent 10%,
-    color-mix(in oklab, var(--sphere-violet) 4%, transparent) 36%,
-    color-mix(in oklab, var(--sphere-cyan) 2%, transparent) 62%,
-    transparent 86%
+  --journal-background: color-mix(
+    in srgb,
+    oklch(from var(--sphere-control-surface) l c h / 1) 4.5%,
+    var(--background)
   );
-  --journal-nebula-mask: linear-gradient(
-    to bottom,
-    transparent 14%,
-    var(--foreground) 40%,
-    var(--foreground) 58%,
-    transparent 86%
-  );
-  --journal-send: radial-gradient(
-    circle at 28% 20%,
-    var(--sphere-cyan),
-    var(--sphere-indigo) 55%,
-    var(--sphere-violet)
-  );
-  --journal-focus-shadow:
-    0 0 22px color-mix(in oklab, var(--sphere-cyan) 7%, transparent),
-    0 8px 26px color-mix(in oklab, var(--sphere-violet) 7%, transparent);
+  --journal-surface: oklch(0.22 0.007 270);
+  --journal-surface-hover: oklch(0.265 0.008 270);
+  --journal-line: oklch(0.72 0.008 270 / 0.09);
+  --journal-muted: oklch(0.68 0.008 270);
+  --journal-child-bg: oklch(0.245 0.007 80);
+  --journal-child-accent: oklch(0.74 0.014 80);
+  --journal-parent-bg: oklch(0.275 0.014 255);
+  --journal-parent-accent: oklch(0.76 0.017 255);
+  --journal-sphere-text: oklch(0.9 0.006 270);
+  --journal-sphere-accent: var(--journal-muted);
+  --journal-day-surface: var(--journal-surface);
+  --journal-glass: var(--journal-surface);
+  --journal-glass-shadow: 0 8px 24px color-mix(in oklab, var(--background) 18%, transparent);
+  --journal-send: var(--foreground);
+  --journal-send-ink: var(--journal-background);
+  --journal-focus-shadow: 0 0 0 1px var(--journal-line);
   --memory-fact-ink: color-mix(in oklab, var(--sphere-cyan) 58%, var(--foreground));
   --memory-interest-ink: color-mix(in oklab, var(--sphere-rose) 35%, var(--foreground));
   --memory-fact-surface: linear-gradient(
@@ -1029,8 +1016,16 @@
   font-weight: 500;
 }
 
-/* One journal, three quiet voices. */
+/* The parent's quiet full page, separate from the living Sphere sky. */
+body:has(.parent-screen) {
+  background: var(--journal-background);
+}
 .parent-screen {
+  --memory-fact-ink: oklch(0.82 0.028 210);
+  --memory-interest-ink: oklch(0.82 0.025 345);
+  --memory-fact-surface: oklch(0.68 0.028 210 / 0.13);
+  --memory-interest-surface: oklch(0.68 0.025 345 / 0.13);
+  --muted-foreground: var(--journal-muted);
   position: relative;
   isolation: isolate;
   height: 100svh;
@@ -1038,7 +1033,7 @@
   min-height: 300px;
   display: flex;
   flex-direction: column;
-  background: var(--background);
+  background: var(--journal-background);
   color: var(--chat-text);
   overflow: hidden;
 }
@@ -1052,134 +1047,16 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: calc(max(8px, env(safe-area-inset-top)) + 16px) 18px 6px;
-  touch-action: none;
+  padding: max(16px, env(safe-area-inset-top)) 18px 6px;
   user-select: none;
-}
-.parent-grabber {
-  position: absolute;
-  top: max(8px, env(safe-area-inset-top));
-  left: 50%;
-  width: 36px;
-  height: 4px;
-  margin-left: -18px;
-  border-radius: 999px;
-  background: var(--sphere-control-hover);
-}
-.journal-sky {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-.journal-sky::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--journal-nebula);
-  mask-image: var(--journal-nebula-mask);
-}
-.journal-sky i {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  border-radius: 50%;
-  background: var(--journal-star);
-  animation: journal-twinkle 11s ease-in-out infinite;
-}
-.journal-sky i:nth-child(1) {
-  top: 20%;
-  left: 8%;
-  animation-delay: -2s;
-}
-.journal-sky i:nth-child(2) {
-  top: 34%;
-  left: 88%;
-  animation-delay: -8s;
-}
-.journal-sky i:nth-child(3) {
-  top: 58%;
-  left: 4%;
-  animation-delay: -4s;
-}
-.journal-sky i:nth-child(4) {
-  top: 75%;
-  left: 94%;
-  animation-delay: -10s;
-}
-.journal-sky i:nth-child(5) {
-  top: 28%;
-  left: 72%;
-  animation-delay: -6s;
-}
-.journal-sky i:nth-child(6) {
-  top: 68%;
-  left: 19%;
-  animation-delay: -1s;
-}
-.journal-sky i:nth-child(7) {
-  top: 43%;
-  left: 96%;
-  animation-delay: -5s;
-}
-.journal-sky i:nth-child(8) {
-  top: 83%;
-  left: 64%;
-  animation-delay: -9s;
-}
-.journal-sky i:nth-child(9) {
-  top: 16%;
-  left: 52%;
-  animation-delay: -7s;
-}
-.journal-sky i:nth-child(10) {
-  top: 53%;
-  left: 81%;
-  animation-delay: -3s;
-}
-.journal-sky i:nth-child(11) {
-  top: 38%;
-  left: 28%;
-  animation-delay: -12s;
-}
-.journal-sky i:nth-child(12) {
-  top: 72%;
-  left: 45%;
-  animation-delay: -14s;
-}
-.journal-sky i:nth-child(13) {
-  top: 61%;
-  left: 59%;
-  animation-delay: -16s;
-}
-.journal-sky i:nth-child(14) {
-  top: 47%;
-  left: 12%;
-  animation-delay: -18s;
-}
-@keyframes journal-twinkle {
-  0%,
-  100% {
-    opacity: 0.12;
-  }
-  31% {
-    opacity: 0.16;
-  }
-  43% {
-    opacity: 0.62;
-  }
-  57% {
-    opacity: 0.2;
-  }
 }
 .parent-header-button {
   width: 46px;
   height: 46px;
   border: 0;
   border-radius: 999px;
-  background: var(--sphere-control-surface);
-  color: var(--sphere-status-ink);
-  backdrop-filter: blur(16px);
+  background: var(--journal-surface);
+  color: var(--journal-muted);
   padding: 0;
   transition:
     transform 0.35s var(--sphere-ease),
@@ -1196,7 +1073,7 @@
   stroke-width: 1.6;
 }
 .parent-header-button:hover {
-  background: var(--sphere-control-hover);
+  background: var(--journal-surface-hover);
   color: var(--foreground);
 }
 .profile-trigger {
@@ -1238,10 +1115,16 @@
   width: 100%;
   --fade-mask: linear-gradient(
     to bottom,
-    transparent,
-    var(--foreground) 12px,
-    var(--foreground) calc(100% - 28px),
-    transparent
+    transparent 0,
+    color-mix(in srgb, var(--foreground) 12%, transparent) 12px,
+    color-mix(in srgb, var(--foreground) 42%, transparent) 28px,
+    color-mix(in srgb, var(--foreground) 78%, transparent) 44px,
+    var(--foreground) 64px,
+    var(--foreground) calc(100% - 64px),
+    color-mix(in srgb, var(--foreground) 78%, transparent) calc(100% - 44px),
+    color-mix(in srgb, var(--foreground) 42%, transparent) calc(100% - 28px),
+    color-mix(in srgb, var(--foreground) 12%, transparent) calc(100% - 12px),
+    transparent 100%
   );
 }
 .parent-transcript {
@@ -1249,7 +1132,7 @@
   max-width: 760px;
   margin: auto;
   min-height: 100%;
-  padding: 6px 22px 32px;
+  padding: 6px 22px 68px;
   gap: 30px;
 }
 .parent-empty {
@@ -1303,7 +1186,8 @@
   padding: 6px 14px;
   border-radius: 999px;
   background: var(--journal-day-surface);
-  color: var(--sphere-status-ink);
+  color: var(--journal-muted);
+  border: 1px solid var(--journal-line);
   font-size: 12px;
   line-height: 1.4;
 }
@@ -1336,6 +1220,7 @@
   color: var(--journal-sphere-text);
 }
 .journal-child .parent-message-content {
+  border: 1px solid var(--journal-line);
   background: var(--journal-child-bg);
   color: var(--chat-text);
 }
@@ -1349,9 +1234,6 @@
 }
 .journal-child .parent-message-author {
   color: var(--journal-child-accent);
-}
-.journal-sphere .parent-message-author {
-  color: var(--journal-sphere-accent);
 }
 .journal-parent .parent-message-author {
   color: var(--journal-parent-accent);
@@ -1491,7 +1373,7 @@
   padding: 7px 12px;
   white-space: nowrap;
   gap: 5px;
-  background: var(--sphere-control-surface);
+  background: var(--journal-surface);
   color: var(--journal-sphere-accent);
   border: 0;
 }
@@ -1503,7 +1385,6 @@
   flex-direction: column;
   border: 0;
   background: var(--journal-glass);
-  backdrop-filter: blur(24px);
   border-radius: 28px;
   height: auto;
   box-shadow: var(--journal-glass-shadow);
@@ -1513,7 +1394,7 @@
     background 0.45s ease;
 }
 .parent-composer [data-slot="input-group"]:focus-within {
-  background: var(--sphere-control-hover);
+  background: var(--journal-surface-hover);
   box-shadow: var(--journal-focus-shadow);
   --tw-ring-shadow: none;
 }
@@ -1552,6 +1433,11 @@
   padding: 3px 3px 3px 2px;
   flex-shrink: 0;
 }
+.parent-submit-reveal {
+  flex-shrink: 0;
+  overflow: hidden;
+  transform-origin: right center;
+}
 .parent-submit {
   width: 36px;
   height: 36px;
@@ -1559,7 +1445,7 @@
   min-height: 36px;
   border-radius: 50%;
   background: var(--journal-send);
-  color: var(--primary-foreground);
+  color: var(--journal-send-ink);
   padding: 0;
   border: 0;
   transition:
@@ -1583,7 +1469,7 @@
   width: fit-content;
   margin: 10px 14px 0;
   border-radius: 8px;
-  background: color-mix(in oklab, var(--primary) 22%, transparent);
+  background: var(--journal-surface-hover);
   padding-left: 10px;
   font-size: 11px;
   color: var(--foreground);
@@ -1610,7 +1496,6 @@
   background: var(--journal-glass);
   color: var(--foreground);
   border: 0;
-  backdrop-filter: blur(24px);
 }
 
 /* Floating sheets retain the journal beneath them. */

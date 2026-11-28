@@ -1,3 +1,8 @@
+# Minimal parent journal — 28 Nov 2026
+- [x] Remove the grabber/header drag and sky; retain full-page enter/close transitions.
+- [x] Match the resting parent-button background, update restrained surfaces and inline accents, soften both scroll fades and remove Sphere author labels.
+- [x] Show a solid send control only with nonblank input, retain the existing Stop behavior while streaming; verified real owner history, empty/whitespace/text input, 40→80 entries, phone/desktop/320px and return to Sphere without errors. No messages sent or account data changed; 20 regressions passed. Physical system-area appearance remains the existing phone-only acceptance check.
+
 # Sphere-led redesign — step 2, parent journal
 - [x] Unify the parent header, journal, composer and transitions with the main Sphere palette and seamless night background; keep existing account tools.
 - [x] Keep stories as collapsed Sphere messages without cards, images or playback; distinguish confirmed facts and interests inline with restrained interactive accents.
