@@ -1,3 +1,8 @@
+# Deeper night sky around the Sphere — 28 Nov 2026
+- [x] Three depths of independently twinkling stars, occasional shooting stars, a faint drifting nebula kept away from the top and bottom screen edges, stars bent toward the glass limb and a slight depth shift under a finger; the sky warms a little during a story.
+- [x] Shader frames at rest, during a story and with a shooting star drew without errors; the top and bottom tenth of a phone screen measured as the plain page colour apart from single stars. Signed-in phone and desktop screens rendered without runtime errors.
+- [ ] Physical phone smoothness and the look of the system areas on iOS/Android remain unverified: need checking in the family's phone preview.
+
 # Fairy-tale Sphere effects — 28 Nov 2026
 - [x] Drifting stardust layers, spectral crystal limb, soft shafts from the core, wide breathing haze around the ball, light and dust drawn toward a finger or cursor, and a few rarely flaring stars across the screen background.
 - [x] Phone and desktop screens rendered without shader or runtime errors; backdrop colour unchanged away from the ball.

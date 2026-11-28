@@ -64,11 +64,75 @@ const fragmentShader = `
     return vec2((exp(-dd) + exp(-dd / 10.0) * .12) * twinkle * step(keep, seed), seed);
   }
 
-  // A few distant stars around the ball: mostly faint, each flaring rarely and on its own.
+  float vnoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+
+  // One occasional shooting star: a short tapering trail that swells and melts away.
+  // Each cycle picks its own moment, place and heading, and some cycles stay empty.
+  float meteor(vec2 s, float period, float salt) {
+    const float dur = .95;
+    float n = floor(time / period);
+    float h1 = hash(vec2(n, salt));
+    float h2 = hash(vec2(n + 3.7, salt * 1.9));
+    float h3 = hash(vec2(salt, n + 9.1));
+    float h4 = hash(vec2(n + 5.3, salt + 2.1));
+    float t = time - n * period - .6 - h1 * (period - dur - .8);
+    if (t < 0.0 || t > dur || h3 < .25) return 0.0;
+    float k = t / dur;
+    vec2 from = (vec2(.12 + .76 * h2, .52 + .36 * h4) - vec2(.5, .54)) * resolution / radius;
+    vec2 dir = normalize(vec2((h3 > .62 ? 1.0 : -1.0) * (.7 + .5 * h4), -(.35 + .45 * h2)));
+    vec2 q = s - from - dir * 2.4 * t;
+    float along = dot(q, -dir);
+    float across = dot(q, vec2(-dir.y, dir.x));
+    float len = .08 + .7 * smoothstep(0.0, .3, k);
+    float tail = step(0.0, along) * clamp(1.0 - along / len, 0.0, 1.0);
+    float w = mix(.004, .013, tail);
+    float light = tail * tail * exp(-across * across / (w * w)) * .8 + exp(-dot(q, q) / .0004);
+    return light * smoothstep(0.0, .15, k) * (1.0 - smoothstep(.5, 1.0, k));
+  }
+
+  // The sky behind the ball: three depths of stars that flare rarely and each on its own,
+  // a barely visible drifting nebula and an occasional shooting star. The nebula lives in
+  // a middle band and is exactly zero toward the top and bottom of the screen, so the
+  // phone's system areas keep the plain page colour.
   vec3 backdrop(vec2 s) {
-    vec2 st = sparkle(s * 3.1 + 7.3, time * .55, .87, .02, 0.0, 9.0);
-    float gate = smoothstep(1.05, 1.3, length(s)) * (1.0 - sleeping * .4);
-    return mix(palette(st.y * 3.0), pearl, .7) * st.x * gate * .9;
+    float v = gl_FragCoord.y / resolution.y;
+    float len = length(s);
+    // The glass bends the sky around it: stars close to the limb are drawn toward it.
+    vec2 b = s * (1.0 - .16 * exp(-max(len - 1.0, 0.0) * 3.5));
+    // Layers shift by different amounts under a finger: near stars move more than far ones.
+    vec2 lean = touch * touchGain;
+    float calm = 1.0 - sleeping * .4;
+    float gate = smoothstep(1.03, 1.24, len);
+    float edge = smoothstep(0.0, .035, v) * (1.0 - smoothstep(.965, 1.0, v));
+
+    vec2 dust = sparkle(b * 5.3 + 3.7 + lean * .02, time * .4, .86, .034, 0.0, 4.0);
+    vec2 mid = sparkle(b * 3.1 + 7.3 + lean * .045, time * .55, .81, .02, 0.0, 9.0);
+    vec2 near = sparkle(b * 1.7 + 21.7 + lean * .08, time * .7, .82, .0135, 0.0, 12.0);
+    vec3 col = mix(palette(dust.y * 5.0), pearl, .55) * dust.x * .34;
+    col += mix(palette(mid.y * 3.0), pearl, .7) * mid.x * .9;
+    col += mix(palette(near.y * 7.0 + .2), pearl, .6) * near.x * 1.25;
+    float fall = meteor(s, 13.0, 1.3) + meteor(s, 21.0, 4.7);
+    col += mix(pearl, palette(floor(time / 13.0) * .37), .22) * fall * .85;
+    col *= gate * edge * calm;
+
+    vec2 np = b * .42 + vec2(time * .006, -time * .004);
+    float density = vnoise(np) * .6 + vnoise(np * 2.1 + 5.2) * .3 + vnoise(np * 4.3 - 2.7) * .1;
+    // Ragged, slow fade so the cloud never ends in a straight line; zero outside 10%..90%.
+    float ragged = (vnoise(np * 1.7 + 3.1) - .5) * .12;
+    float band = smoothstep(.16, .44, v + ragged) * (1.0 - smoothstep(.56, .84, v + ragged));
+    band *= band;
+    float cloud = smoothstep(.4, .8, density) * band * smoothstep(1.0, 1.3, len);
+    float hue = vnoise(np * .6 + 11.3) * 1.2 + time * .003 + storytelling * .12;
+    vec3 nebula = palette(hue) * cloud * (.036 + .014 * storytelling) * (1.0 - sleeping * .5);
+    // Dither only where the cloud is, so the faint gradient never bands and bare sky stays exact.
+    nebula += (hash(gl_FragCoord.xy + 17.0) - .5) / 255.0 * min(1.0, cloud * 20.0);
+    return col + max(nebula, 0.0);
   }
 
   // Broad northern-light curtains: drifting folds with a luminous lower veil,
@@ -96,7 +160,7 @@ const fragmentShader = `
     p0 /= scale;
     float r = length(p0);
     if (r > 2.3) {
-      gl_FragColor = vec4(sky, max(sky.r, max(sky.g, sky.b)));
+      gl_FragColor = vec4(sky, 0.0);
       return;
     }
 
@@ -229,7 +293,10 @@ const fragmentShader = `
     col = mix(col, (col * .35 + sleepColor * dot(col, vec3(.3)) * .9) * .55, sleeping);
     col *= .82 + .18 * (1.0 - storytelling * .45);
     col = 1.0 - exp(-col * 1.35);
-    col *= smoothstep(2.3, 1.4, r);
+    col *= smoothstep(2.1, 1.3, r);
+    // The ball's haze also ends before the top and bottom of the screen.
+    float vy = gl_FragCoord.y / resolution.y;
+    col *= mix(smoothstep(.1, .18, vy) * (1.0 - smoothstep(.82, .9, vy)), 1.0, inside);
 
     // Smoked glass body keeps the ball tangible where no light passes.
     float bodyAlpha = inside * (.58 + .25 * fres);
@@ -238,9 +305,9 @@ const fragmentShader = `
     // Dither the faint haze so the dark gradient never bands; the bare backdrop stays untouched.
     float lightLevel = max(col.r, max(col.g, col.b));
     col = max(col + (hash(gl_FragCoord.xy) - .5) / 255.0 * min(1.0, lightLevel * 40.0), 0.0);
-    col += sky;
-    float alpha = clamp(max(max(col.r, max(col.g, col.b)) * 1.15, bodyAlpha), 0.0, 1.0);
-    gl_FragColor = vec4(col, alpha);
+    float alpha = clamp(max(max(col.r, max(col.g, col.b)) * 1.15 * inside, bodyAlpha), 0.0, 1.0);
+    // Haze and sky are pure added light: they never darken the page colour underneath.
+    gl_FragColor = vec4(col + sky, alpha);
   }
 `;
 
