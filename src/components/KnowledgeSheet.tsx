@@ -1,20 +1,18 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { UserRound, Trash2, Check, X } from "lucide-react";
+import { UserRound, Trash2, Check, X, House, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { memoryTags, type KnowledgeTag } from "@/lib/knowledge";
 import { saveKnowledge } from "@/lib/knowledge.functions";
 import type { UniverseState } from "@/lib/types";
 
 type Category = KnowledgeTag["category"];
 const tabs = [
-  { id: "fact", label: "Факты" },
-  { id: "interest", label: "Интересы" },
+  { id: "fact", label: "Факты", icon: House },
+  { id: "interest", label: "Интересы", icon: Heart },
 ] as const;
 
 export function KnowledgeSheet({ world }: { world: UniverseState }) {
@@ -31,10 +29,19 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
   const spring = reduced
     ? { duration: 0 }
     : { type: "spring" as const, stiffness: 360, damping: 38, mass: 0.9 };
-  function edit(tag: KnowledgeTag) {
+  const origin = useRef<HTMLElement | null>(null);
+  const changed = editing !== null && Boolean(text.trim()) && text.trim() !== editing.text;
+  function edit(tag: KnowledgeTag, from: HTMLElement) {
+    origin.current = from;
     setEditing(tag);
     setText(tag.text);
     setError("");
+  }
+  function closeEditor() {
+    if (busy) return;
+    setEditing(null);
+    setError("");
+    origin.current?.focus();
   }
   async function persist(change: { deleted?: boolean; category?: Category } = {}) {
     if (!editing || !text.trim() || busy) return;
@@ -85,7 +92,16 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
       <AnimatePresence>
         {open && (
           <Dialog.Portal forceMount>
-            <Dialog.Content forceMount asChild aria-describedby={undefined}>
+            <Dialog.Content
+              forceMount
+              asChild
+              aria-describedby={undefined}
+              onEscapeKeyDown={(event) => {
+                if (!editing) return;
+                event.preventDefault();
+                closeEditor();
+              }}
+            >
               <motion.div
                 className="memory-screen"
                 initial={{ opacity: 0, y: reduced ? 0 : 28 }}
@@ -95,14 +111,42 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
               >
                 <header className="parent-header">
                   <span aria-hidden="true" />
-                  <Dialog.Title className="parent-header-date">Память</Dialog.Title>
+                  <Dialog.Title className="sr-only">Факты и интересы</Dialog.Title>
+                  <div className="memory-toggle" role="tablist" aria-label="Факты и интересы">
+                    <motion.span
+                      aria-hidden="true"
+                      className="memory-toggle-thumb"
+                      initial={false}
+                      animate={{ x: tab === "fact" ? 0 : 46 }}
+                      transition={spring}
+                    />
+                    {tabs.map((t) => (
+                      <Button
+                        key={t.id}
+                        variant="sphere"
+                        size="icon"
+                        role="tab"
+                        aria-selected={tab === t.id}
+                        aria-controls={`memory-${t.id}`}
+                        aria-label={t.label}
+                        title={t.label}
+                        className="memory-toggle-option"
+                        onClick={() => {
+                          if (tab !== t.id) navigator.vibrate?.(10);
+                          setTab(t.id);
+                        }}
+                      >
+                        <t.icon />
+                      </Button>
+                    ))}
+                  </div>
                   <div className="parent-header-right">
                     <Dialog.Close asChild>
                       <Button
                         variant="sphere"
                         size="icon"
                         className="parent-header-button"
-                        aria-label="Закрыть память"
+                        aria-label="Закрыть"
                         title="Закрыть"
                       >
                         <X />
@@ -110,35 +154,11 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
                     </Dialog.Close>
                   </div>
                 </header>
-                <div className="memory-tabs" role="tablist" aria-label="Память">
-                  {tabs.map((t) => (
-                    <Button
-                      key={t.id}
-                      variant="sphere"
-                      role="tab"
-                      aria-selected={tab === t.id}
-                      aria-controls={`memory-${t.id}`}
-                      className="memory-tab"
-                      onClick={() => {
-                        setTab(t.id);
-                        setEditing(null);
-                      }}
-                    >
-                      {tab === t.id && (
-                        <motion.span
-                          layoutId="memory-tab"
-                          className="memory-tab-active"
-                          transition={spring}
-                        />
-                      )}
-                      {t.label}
-                    </Button>
-                  ))}
-                </div>
                 <div
                   className="memory-scroll edge-fade no-scrollbar"
                   role="tabpanel"
                   id={`memory-${tab}`}
+                  aria-label={tab === "fact" ? "Факты" : "Интересы"}
                 >
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
@@ -157,84 +177,13 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
                           animate={{ opacity: 1, scale: 1, y: 0 }}
                           transition={{ ...spring, delay: reduced ? 0 : Math.min(i * 0.025, 0.3) }}
                         >
-                          <Popover
-                            open={editing?.key === tag.key}
-                            onOpenChange={(value) => {
-                              if (busy) return;
-                              if (value) edit(tag);
-                              else setEditing(null);
-                            }}
+                          <Button
+                            variant="sphere"
+                            className={`memory-tag memory-tag-${tab}`}
+                            onClick={(event) => edit(tag, event.currentTarget)}
                           >
-                            <PopoverTrigger asChild>
-                              <Button variant="sphere" className={`memory-tag memory-tag-${tab}`}>
-                                {tag.text}
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent
-                              className="memory-editor"
-                              side="bottom"
-                              sideOffset={8}
-                              collisionPadding={16}
-                            >
-                              <form
-                                onSubmit={(e) => {
-                                  e.preventDefault();
-                                  void persist();
-                                }}
-                              >
-                                <Input
-                                  aria-label={tab === "fact" ? "Текст факта" : "Текст интереса"}
-                                  value={text}
-                                  maxLength={300}
-                                  autoFocus
-                                  onChange={(e) => setText(e.target.value)}
-                                />
-                                {error && (
-                                  <p role="alert" className="form-error">
-                                    {error}
-                                  </p>
-                                )}
-                                <div className="memory-editor-actions">
-                                  <Button
-                                    type="button"
-                                    variant="sphere"
-                                    size="icon"
-                                    disabled={busy}
-                                    className="memory-editor-delete"
-                                    aria-label="Удалить"
-                                    title="Удалить"
-                                    onClick={() => void persist({ deleted: true })}
-                                  >
-                                    <Trash2 />
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    variant="sphere"
-                                    disabled={busy || !text.trim()}
-                                    className="memory-editor-move"
-                                    onClick={() =>
-                                      void persist({
-                                        category: tab === "fact" ? "interest" : "fact",
-                                      })
-                                    }
-                                  >
-                                    {tab === "fact" ? "В интересы" : "В факты"}
-                                  </Button>
-                                  <Button
-                                    type="submit"
-                                    variant="sphere"
-                                    size="icon"
-                                    disabled={busy || !text.trim()}
-                                    className="memory-editor-save"
-                                    aria-label="Сохранить"
-                                    title="Сохранить"
-                                  >
-                                    <Check />
-                                  </Button>
-                                </div>
-                              </form>
-                            </PopoverContent>
-                          </Popover>
+                            {tag.text}
+                          </Button>
                         </motion.div>
                       ))}
                       {tags.length === 0 && (
@@ -247,6 +196,102 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
                     </motion.div>
                   </AnimatePresence>
                 </div>
+                <AnimatePresence>
+                  {editing && (
+                    <motion.div
+                      className="memory-edit"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: reduced ? 0 : 0.22, ease: "easeOut" }}
+                      onClick={(event) => {
+                        if (event.target === event.currentTarget) closeEditor();
+                      }}
+                    >
+                      <form
+                        className="memory-edit-form"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          if (changed) void persist();
+                          else closeEditor();
+                        }}
+                      >
+                        <div className="memory-edit-field">
+                          <textarea
+                            aria-label={tab === "fact" ? "Текст факта" : "Текст интереса"}
+                            value={text}
+                            maxLength={300}
+                            rows={1}
+                            autoFocus
+                            onFocus={(event) => {
+                              const end = event.currentTarget.value.length;
+                              event.currentTarget.setSelectionRange(end, end);
+                            }}
+                            onChange={(event) => setText(event.target.value)}
+                            onKeyDown={(event) => {
+                              if (event.key !== "Enter" || event.shiftKey) return;
+                              event.preventDefault();
+                              event.currentTarget.form?.requestSubmit();
+                            }}
+                          />
+                          <AnimatePresence initial={false}>
+                            {changed && (
+                              <motion.div
+                                className="parent-submit-reveal"
+                                initial={{ width: 0, opacity: 0, scale: 0.8 }}
+                                animate={{ width: 43, opacity: 1, scale: 1 }}
+                                exit={{ width: 0, opacity: 0, scale: 0.8 }}
+                                transition={{ duration: reduced ? 0 : 0.18, ease: "easeOut" }}
+                              >
+                                <Button
+                                  type="submit"
+                                  variant="sphere"
+                                  size="icon"
+                                  disabled={busy}
+                                  className="parent-submit"
+                                  aria-label="Сохранить"
+                                  title="Сохранить"
+                                >
+                                  <Check />
+                                </Button>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+                        {error && (
+                          <p role="alert" className="form-error">
+                            {error}
+                          </p>
+                        )}
+                        <div className="memory-edit-actions">
+                          <Button
+                            type="button"
+                            variant="sphere"
+                            size="icon"
+                            disabled={busy}
+                            className="memory-edit-delete"
+                            aria-label="Удалить"
+                            title="Удалить"
+                            onClick={() => void persist({ deleted: true })}
+                          >
+                            <Trash2 />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="sphere"
+                            disabled={busy || !text.trim()}
+                            className="memory-edit-move"
+                            onClick={() =>
+                              void persist({ category: tab === "fact" ? "interest" : "fact" })
+                            }
+                          >
+                            {tab === "fact" ? "В интересы" : "В факты"}
+                          </Button>
+                        </div>
+                      </form>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </motion.div>
             </Dialog.Content>
           </Dialog.Portal>

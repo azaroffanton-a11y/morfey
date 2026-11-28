@@ -128,8 +128,6 @@
   --journal-send: var(--foreground);
   --journal-send-ink: var(--journal-background);
   --journal-focus-shadow: 0 0 0 1px var(--journal-line);
-  --journal-popover: color-mix(in oklab, var(--journal-surface-hover) 92%, var(--foreground));
-  --journal-popover-shadow: 0 18px 48px color-mix(in oklab, var(--background) 70%, transparent);
   --memory-fact-ink: color-mix(in oklab, var(--sphere-cyan) 58%, var(--foreground));
   --memory-interest-ink: color-mix(in oklab, var(--sphere-rose) 35%, var(--foreground));
   --memory-fact-surface: linear-gradient(
@@ -1732,34 +1730,45 @@ body:has(.parent-screen) {
   font-size: var(--journal-font-main);
   outline: none;
 }
-.memory-tabs {
-  flex-shrink: 0;
-  display: flex;
-  justify-content: center;
-  gap: 4px;
-  padding: 14px 18px 0;
-}
-.memory-tab {
+.memory-toggle {
   position: relative;
-  isolation: isolate;
-  height: 42px;
-  padding: 0 20px;
+  justify-self: center;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
   border-radius: 999px;
-  font-size: var(--journal-font-main);
-  font-weight: 400;
+  background: var(--journal-surface);
+}
+.memory-toggle-option {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  width: 44px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
   color: var(--journal-muted);
   transition: color 0.3s ease;
 }
-.memory-tab:hover,
-.memory-tab[aria-selected="true"] {
+.memory-toggle-option:hover,
+.memory-toggle-option[aria-selected="true"] {
+  background: transparent;
   color: var(--chat-text);
 }
-.memory-tab-active {
+.memory-toggle-option svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.6;
+}
+.memory-toggle-thumb {
   position: absolute;
-  inset: 0;
-  z-index: -1;
+  top: 4px;
+  left: 4px;
+  width: 44px;
+  height: 38px;
   border-radius: 999px;
-  background: var(--journal-surface);
+  background: color-mix(in oklab, var(--journal-surface-hover) 88%, var(--foreground));
 }
 .memory-scroll {
   flex: 1;
@@ -1818,81 +1827,106 @@ body:has(.parent-screen) {
   font-size: var(--journal-font-main);
   line-height: 1.6;
 }
-.memory-editor {
-  width: min(320px, calc(100vw - 32px));
-  padding: 10px;
-  border: 0;
-  border-radius: 22px;
-  background: var(--journal-popover);
-  box-shadow: var(--journal-popover-shadow);
-  color: var(--chat-text);
-}
-.memory-editor input {
-  height: 46px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 14px;
+.memory-edit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 18px;
   background: var(--journal-background);
-  color: var(--chat-text);
-  font-size: var(--journal-font-main);
-  box-shadow: none;
-  outline: none;
 }
-.memory-editor input:focus-visible {
+.memory-edit-form {
+  width: 100%;
+  max-width: 520px;
+}
+.memory-edit-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 28px;
+  background: var(--journal-glass);
+  box-shadow: var(--journal-glass-shadow);
+  transition:
+    box-shadow 0.45s var(--sphere-ease),
+    background 0.45s ease;
+}
+.memory-edit-field:focus-within {
+  background: var(--journal-surface-hover);
   box-shadow: var(--journal-focus-shadow);
 }
-.memory-editor .form-error {
-  margin: 8px 6px 0;
+.memory-edit-field textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  max-height: 168px;
+  padding: 9px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--journal-font-main);
+  line-height: 1.5;
+  field-sizing: content;
+  resize: none;
+}
+.memory-edit-field .parent-submit {
+  margin: 3px;
+}
+.memory-edit-field .parent-submit svg {
+  width: 17px;
+  height: 17px;
+}
+.memory-edit .form-error {
+  margin: 10px 18px 0;
   font-size: var(--journal-font-secondary);
 }
-.memory-editor-actions {
+.memory-edit-actions {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-top: 8px;
+  margin-top: 10px;
+  padding-left: 6px;
 }
-.memory-editor-actions button {
-  height: 38px;
+.memory-edit-actions button {
+  height: 40px;
+  border: 0;
   border-radius: 999px;
   color: var(--journal-muted);
   font-size: var(--journal-font-secondary);
   font-weight: 400;
   transition:
     transform 0.35s var(--sphere-ease),
-    color 0.3s ease,
-    background 0.3s ease;
+    color 0.3s ease;
 }
-.memory-editor-actions button:active {
+.memory-edit-actions button:active {
   transform: scale(0.92);
 }
-.memory-editor-actions svg {
+.memory-edit-actions svg {
   width: 17px;
   height: 17px;
   stroke-width: 1.6;
 }
-.memory-editor-delete,
-.memory-editor-save {
-  width: 38px;
+.memory-edit-delete {
+  width: 40px;
   padding: 0;
 }
-.memory-editor-delete:hover {
+.memory-edit-delete:hover {
   color: var(--destructive);
 }
-.memory-editor-move {
-  padding: 0 10px;
+.memory-edit-move {
+  padding: 0 12px;
 }
-.memory-editor-move:hover {
+.memory-edit-move:hover {
   color: var(--chat-text);
-}
-.memory-editor-actions .memory-editor-save {
-  margin-left: auto;
-  background: var(--journal-send);
-  color: var(--journal-send-ink);
 }
 .memory-screen :is(h1, h2, h3) {
   font-family: var(--font-sans);
   font-weight: 400;
 }
-.memory-editor input::selection {
+.memory-edit-field textarea::selection {
   background: color-mix(in oklab, var(--foreground) 22%, transparent);
 }
