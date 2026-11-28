@@ -1,3 +1,6 @@
+# Two-size journal typography — 28 Nov 2026
+- [x] Dim author names and use the secondary size; standardize journal text to 16px main and 12px secondary tokens, including header, dates, timestamps, events and commands. Actual owner history and commands checked on phone/desktop: computed text sizes only 12px/16px, no errors; 18 regressions pass, build OK.
+
 # Header date — 28 Nov 2026
 - [x] Move the visible day into the exact center of the header as dim plain text without a pill; update on history scroll. Real owner history and today/yesterday change verified at phone/320px/desktop sizes without errors; 18 regressions pass, build OK.
 

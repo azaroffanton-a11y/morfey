@@ -114,10 +114,12 @@
   --journal-surface-hover: oklch(0.265 0.008 270);
   --journal-line: oklch(0.72 0.008 270 / 0.09);
   --journal-muted: oklch(0.68 0.008 270);
+  --journal-font-main: 16px;
+  --journal-font-secondary: 12px;
   --journal-child-bg: color-mix(in oklab, var(--journal-surface) 96%, var(--sphere-pearl));
-  --journal-child-accent: color-mix(in oklab, var(--foreground) 88%, var(--sphere-pearl));
+  --journal-child-accent: color-mix(in oklab, var(--journal-muted) 94%, var(--sphere-pearl));
   --journal-parent-bg: color-mix(in oklab, var(--journal-surface-hover) 96%, var(--sphere-mist));
-  --journal-parent-accent: color-mix(in oklab, var(--foreground) 88%, var(--sphere-mist));
+  --journal-parent-accent: color-mix(in oklab, var(--journal-muted) 94%, var(--sphere-mist));
   --journal-sphere-text: oklch(0.9 0.006 270);
   --journal-sphere-accent: var(--journal-muted);
   --journal-day-surface: var(--journal-surface);
@@ -1026,6 +1028,7 @@ body:has(.parent-screen) {
   --memory-fact-surface: oklch(0.68 0.028 210 / 0.13);
   --memory-interest-surface: oklch(0.68 0.025 345 / 0.13);
   --muted-foreground: var(--journal-muted);
+  font-size: var(--journal-font-main);
   position: relative;
   isolation: isolate;
   height: 100svh;
@@ -1083,7 +1086,7 @@ body:has(.parent-screen) {
   min-width: 0;
   padding: 0 20px 0 16px;
   gap: 10px;
-  font-size: 14px;
+  font-size: var(--journal-font-secondary);
   font-weight: 400;
 }
 .parent-header-right {
@@ -1143,10 +1146,10 @@ body:has(.parent-screen) {
 .parent-empty h2 {
   font-family: var(--font-sans);
   font-weight: 400;
-  font-size: 28px;
+  font-size: var(--journal-font-main);
 }
 .parent-empty p {
-  font-size: 14px;
+  font-size: var(--journal-font-secondary);
   color: var(--muted-foreground);
 }
 .parent-conversation > div {
@@ -1179,7 +1182,7 @@ body:has(.parent-screen) {
   min-width: 0;
   text-align: center;
   color: var(--journal-muted);
-  font-size: 12px;
+  font-size: var(--journal-font-secondary);
   line-height: 1.4;
 }
 @media (max-width: 380px) {
@@ -1201,13 +1204,13 @@ body:has(.parent-screen) {
 }
 .parent-message-author {
   display: block;
-  font-size: 16px;
+  font-size: var(--journal-font-secondary);
   line-height: 1.5;
   font-weight: 500;
   color: var(--muted-foreground);
 }
 .parent-message .parent-message-content {
-  font-size: 16px;
+  font-size: var(--journal-font-main);
   line-height: 1.6;
   overflow-wrap: anywhere;
   gap: 2px;
@@ -1232,7 +1235,7 @@ body:has(.parent-screen) {
 }
 .journal-event .parent-message-content {
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--journal-font-secondary);
 }
 .journal-child .parent-message-author {
   color: var(--journal-child-accent);
@@ -1295,14 +1298,14 @@ body:has(.parent-screen) {
   align-items: center;
   gap: 7px;
   color: var(--memory-fact-ink);
-  font-size: 11px;
+  font-size: var(--journal-font-secondary);
 }
 .memory-detail-interest .memory-detail-label {
   color: var(--memory-interest-ink);
 }
 .memory-detail p {
   margin-top: 9px;
-  font-size: 14px;
+  font-size: var(--journal-font-secondary);
   line-height: 1.6;
 }
 .memory-highlight-child {
@@ -1317,14 +1320,17 @@ body:has(.parent-screen) {
   color: var(--muted-foreground);
 }
 .parent-message-actions time {
-  font-size: 11px;
+  font-size: var(--journal-font-secondary);
   opacity: 0.7;
 }
 .parent-message.is-user .parent-message-actions {
   justify-content: flex-end;
 }
 .parent-thinking {
-  font-size: 16px;
+  font-size: var(--journal-font-main);
+}
+.parent-message-content :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, code) {
+  font-size: inherit;
 }
 .parent-message-content pre {
   max-width: 100%;
@@ -1343,7 +1349,7 @@ body:has(.parent-screen) {
 .story-expand {
   height: 40px;
   padding: 8px 0 0;
-  font-size: 12px;
+  font-size: var(--journal-font-secondary);
   color: var(--journal-sphere-accent);
   opacity: 0.75;
   font-weight: 500;
@@ -1370,7 +1376,7 @@ body:has(.parent-screen) {
 }
 .parent-command {
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--journal-font-secondary);
   min-height: 33px;
   padding: 7px 12px;
   white-space: nowrap;
@@ -1420,7 +1426,7 @@ body:has(.parent-screen) {
   width: 100%;
   min-height: 42px;
   max-height: 126px;
-  font-size: 16px;
+  font-size: var(--journal-font-main);
   line-height: 1.5;
   padding: 10px 4px;
   color: var(--foreground);
@@ -1473,7 +1479,7 @@ body:has(.parent-screen) {
   border-radius: 8px;
   background: var(--journal-surface-hover);
   padding-left: 10px;
-  font-size: 11px;
+  font-size: var(--journal-font-secondary);
   color: var(--foreground);
 }
 .composer-command button {
@@ -1486,7 +1492,7 @@ body:has(.parent-screen) {
   align-items: center;
   gap: 10px;
   padding: 0 4px 10px;
-  font-size: 12px;
+  font-size: var(--journal-font-secondary);
   line-height: 1.6;
   color: var(--muted-foreground);
 }
