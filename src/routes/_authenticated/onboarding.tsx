@@ -3,7 +3,8 @@ import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, Minus, Plus } from "lucide-react";
+import { X, Check, Minus, Plus } from "lucide-react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TagLabel } from "@/components/TagLabel";
@@ -112,7 +113,7 @@ function Introduction() {
               else void navigate({ to: "/auth" });
             }}
           >
-            <ArrowLeft />
+            <X />
           </Button>
           <div
             className="intro-progress"
@@ -122,13 +123,10 @@ function Introduction() {
             aria-valuemax={2}
             aria-valuenow={step + 1}
           >
-            <motion.span
-              initial={false}
-              animate={{ width: step ? "100%" : "50%" }}
-              transition={spring}
-            />
+            {[0, 1].map((index) => (
+              <span key={index} data-active={index === step ? "" : undefined} />
+            ))}
           </div>
-          <span className="intro-count">{step + 1} / 2</span>
         </header>
         <h1 className="sr-only">Знакомство со Сферой</h1>
         <AnimatePresence mode="wait" initial={false}>
@@ -224,7 +222,7 @@ function Introduction() {
                 </p>
               </form>
             ) : (
-              <div className="intro-interests no-scrollbar">
+              <div className="intro-interests edge-fade no-scrollbar">
                 <div className="interest-cloud">
                   {[...interests, ...selected.filter((i) => !interests.includes(i))].map(
                     (value) => (
@@ -236,9 +234,7 @@ function Introduction() {
                           title={value}
                           onClick={() => toggle(value)}
                         >
-                          <span className="intro-tag-check" aria-hidden="true">
-                            {selected.includes(value) && <Check />}
-                          </span>
+                          <Check className="intro-tag-check" aria-hidden="true" />
                           <TagLabel text={value} />
                         </Button>
                       </motion.div>
@@ -255,41 +251,7 @@ function Introduction() {
                     Свой интерес
                   </Button>
                 </div>
-                <AnimatePresence>
-                  {customOpen && (
-                    <motion.form
-                      className="custom-interest auth-form"
-                      initial={{ opacity: 0, y: reduced ? 0 : 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={spring}
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        addCustom();
-                      }}
-                    >
-                      <Input
-                        placeholder="Свой интерес"
-                        aria-label="Свой интерес"
-                        autoFocus
-                        maxLength={100}
-                        value={custom}
-                        onChange={(e) => setCustom(e.target.value)}
-                      />
-                      <Button
-                        variant="sphere"
-                        className="intro-custom-save"
-                        size="icon"
-                        type="submit"
-                        disabled={!custom.trim()}
-                        aria-label="Добавить свой интерес"
-                        title="Добавить свой интерес"
-                      >
-                        <Check />
-                      </Button>
-                    </motion.form>
-                  )}
-                </AnimatePresence>
+
               </div>
             )}
           </motion.section>
@@ -309,10 +271,67 @@ function Introduction() {
             onClick={step === 1 ? () => void finish() : undefined}
           >
             {busy ? "Сохраняю…" : step === 0 ? "Продолжить" : "Познакомиться со Сферой"}
-            <ArrowRight />
           </Button>
         </footer>
       </div>
+      <Dialog.Root open={customOpen} onOpenChange={(open) => {
+        setCustomOpen(open);
+        if (!open) setCustom("");
+      }}>
+        <AnimatePresence>
+          {customOpen && (
+            <Dialog.Portal forceMount>
+              <Dialog.Content forceMount asChild>
+                <motion.div
+                  className="memory-edit intro-custom-editor"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reduced ? 0 : 0.22 }}
+                  onClick={(event) => {
+                    if (event.target === event.currentTarget) {
+                      setCustomOpen(false);
+                      setCustom("");
+                    }
+                  }}
+                >
+                  <Dialog.Close asChild>
+                    <Button variant="sphere" size="icon" className="parent-header-button intro-editor-close" aria-label="Закрыть" title="Закрыть">
+                      <X />
+                    </Button>
+                  </Dialog.Close>
+                  <form className="memory-edit-form" onSubmit={(event) => {
+                    event.preventDefault();
+                    addCustom();
+                  }}>
+                    <Dialog.Title className="sr-only">Свой интерес</Dialog.Title>
+                    <Dialog.Description className="sr-only">Добавить интерес ребёнка</Dialog.Description>
+                    <div className="memory-edit-field">
+                      <textarea
+                        placeholder="Свой интерес"
+                        aria-label="Свой интерес"
+                        maxLength={100}
+                        rows={1}
+                        value={custom}
+                        onChange={(event) => setCustom(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" && !event.shiftKey) {
+                            event.preventDefault();
+                            addCustom();
+                          }
+                        }}
+                      />
+                      <Button variant="sphere" className="parent-submit" size="icon" type="submit" disabled={!custom.trim()} aria-label="Добавить свой интерес" title="Добавить свой интерес">
+                        <Check />
+                      </Button>
+                    </div>
+                  </form>
+                </motion.div>
+              </Dialog.Content>
+            </Dialog.Portal>
+          )}
+        </AnimatePresence>
+      </Dialog.Root>
     </main>
   );
 }

@@ -1,3 +1,6 @@
+# Introduction polish — 28 Nov 2026
+- [x] Two short step marks, no button arrows, symmetric stable single-line tags, shared journal fades in introduction and settings, full-screen custom-interest Dialog. Verified actual test-account introduction save and profile readback, dismissed draft, clipping, 320/402/1280px widths and identical settings/journal masks; 14 regressions pass, build OK.
+
 # Sphere-led redesign — step 3, child memory — 28 Nov 2026
 - [x] Full-page memory in the journal's minimal style: dim centered title, round close, text tabs, borderless fact/interest tags in the bubble shades, inline popover editor (text, delete, move, save), no add button, name and age left out. Owner's real tags checked on phone and desktop without saving: only 12px/16px text, popover closes alone on Escape, return to journal, no errors; knowledge tests pass.
 - [x] Step 4: full-page minimal settings, name/age through existing owner-scoped identity mutations and centered editors; confirmation guards checked without deleting owner data. Original profile values saved and read after reload, phone/320px/desktop layout, typography and sign-out checked; 24 tests pass.

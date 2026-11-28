@@ -945,7 +945,9 @@ body:has(.parent-screen) {
   width: 100%;
 }
 .parent-conversation,
-.memory-scroll {
+.memory-scroll,
+.settings-scroll,
+.intro-interests {
   --fade-mask: linear-gradient(
     to bottom,
     transparent 0,
@@ -2141,22 +2143,21 @@ body:has(.auth-screen) {
   min-height: 44px;
 }
 .intro-progress {
-  height: 3px;
-  flex: 1;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--journal-surface);
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: auto;
+  padding-right: 44px;
 }
 .intro-progress span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--journal-muted);
+  width: 28px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--journal-surface);
+  transition: background 0.3s ease;
 }
-.intro-count {
-  min-width: 30px;
-  color: var(--journal-muted);
-  font-size: var(--journal-font-secondary);
+.intro-progress span[data-active] {
+  background: var(--journal-muted);
 }
 .intro-body {
   flex: 1;
@@ -2214,8 +2215,7 @@ body:has(.auth-screen) {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 4px 0 24px;
-  mask-image: linear-gradient(to bottom, transparent, var(--foreground) 12px, var(--foreground) calc(100% - 24px), transparent);
+  padding: 64px 0;
 }
 .interest-cloud {
   display: flex;
@@ -2225,45 +2225,38 @@ body:has(.auth-screen) {
   gap: 10px 8px;
 }
 .interest-cloud > div {
+  min-width: 0;
   max-width: 100%;
 }
 .intro-screen .interest-tag {
-  gap: 6px;
-  padding-left: 12px;
+  position: relative;
+  padding: 10px 36px;
+  height: 44px;
+  min-width: 0;
 }
 .intro-screen .interest-tag[aria-pressed="true"] {
   background: var(--journal-send);
   color: var(--journal-send-ink);
 }
-.intro-tag-check {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.intro-screen .intro-tag-check {
+  position: absolute;
+  right: 16px;
+  top: 14px;
   width: 16px;
   height: 16px;
-  flex-shrink: 0;
+  opacity: 0;
 }
-.intro-screen .custom-interest {
-  position: relative;
-  display: flex;
-  margin-top: 24px;
+.intro-screen .interest-tag[aria-pressed="true"] .intro-tag-check {
+  opacity: 1;
 }
-.intro-screen .custom-interest input {
-  min-width: 0;
-  padding-right: 58px;
+.intro-custom-editor {
+  position: fixed;
+  z-index: 50;
 }
-.intro-custom-save {
+.intro-editor-close {
   position: absolute;
-  right: 8px;
-  top: 8px;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--journal-send);
-  color: var(--journal-send-ink);
-}
-.intro-custom-save:hover {
-  background: var(--journal-send);
+  top: max(24px, env(safe-area-inset-top));
+  right: 24px;
 }
 .intro-footer {
   padding-top: 28px;
