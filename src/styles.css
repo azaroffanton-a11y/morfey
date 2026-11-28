@@ -94,6 +94,7 @@
   --sphere-control-hover: oklch(0.72 0.018 275 / 0.085);
   --sphere-status-ink: oklch(0.65 0.012 270);
   --sphere-cyan: oklch(0.78 0.135 205);
+  --sphere-indigo: oklch(0.56 0.235 268);
   --sphere-violet: oklch(0.63 0.18 295);
   --sphere-rose: oklch(0.68 0.19 350);
   --sphere-core: oklch(0.95 0.018 95);

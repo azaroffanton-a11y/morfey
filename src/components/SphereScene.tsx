@@ -26,31 +26,35 @@ const fragmentShader = `
   uniform vec3 gold;
   uniform vec3 mist;
   uniform vec3 sleepColor;
+  uniform vec3 indigo;
 
   const float PI = 3.14159265;
   mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 
   // Cyclic walk through the brand hues; neighbours blend, opposites never mix to grey.
   vec3 palette(float h) {
-    h = fract(h) * 3.0;
-    vec3 c = h < 1.0 ? mix(jade, mist, h) : h < 2.0 ? mix(mist, gold, h - 1.0) : mix(gold, jade, h - 2.0);
+    h = fract(h) * 4.0;
+    vec3 c = h < 1.0 ? mix(jade, indigo, h) : h < 2.0 ? mix(indigo, mist, h - 1.0)
+      : h < 3.0 ? mix(mist, gold, h - 2.0) : mix(gold, jade, h - 3.0);
     // Deepen the hue so additive overlaps stay coloured instead of washing out.
-    return max(mix(vec3(dot(c, vec3(.333))), c, 1.6), 0.0);
+    return max(mix(vec3(dot(c, vec3(.333))), c, 1.5), 0.0);
   }
 
-  // A translucent petal rooted in the core: a soft sheet of light with no contour,
-  // brighter along one edge and toward its tip so it reads as a curved surface.
-  float petal(vec2 q, float angle, float len, float width, float bend) {
+  // A translucent silk petal rooted in the core. No contour: one edge is a bright
+  // crest that falls off across the sheet, so it reads as a folded surface.
+  // Returns light, position along the petal and position across it.
+  vec3 petal(vec2 q, float angle, float len, float width, float bend) {
     q = rot(-angle) * q;
     float t = q.x / len;
     float along = clamp(t, 0.0, 1.0);
     q.y += bend * sin(along * PI) * len;
     float w = width * pow(sin(along * PI), .55);
     float dd = abs(q.y) - w;
-    float body = smoothstep(.07, -.17, dd);
-    float ends = smoothstep(-.06, .14, t) * smoothstep(1.1, .78, t);
-    float sheen = mix(.22, 1.0, smoothstep(-w, w, q.y));
-    return body * ends * sheen * (.5 + .5 * along);
+    float body = smoothstep(.018, -.05, dd);
+    float ends = smoothstep(-.02, .1, t) * smoothstep(1.04, .86, t);
+    float across = clamp((q.y + w) / max(2.0 * w, 1e-3), 0.0, 1.0);
+    float sheen = mix(.1, 1.0, pow(across, 1.7));
+    return vec3(body * ends * sheen * (.45 + .55 * along), along, across);
   }
 
   void main() {
@@ -61,16 +65,17 @@ const fragmentShader = `
     float r = length(p0);
     if (r > 1.7) discard;
 
-    // True ball: height of the front hemisphere under this pixel.
-    float inside = smoothstep(1.0, .982, r);
+    // True ball: height of the front hemisphere under this pixel, with a crisp edge.
+    float inside = smoothstep(1.0, 1.0 - 3.0 / radius, r);
     float z = sqrt(max(0.0, 1.0 - r * r));
     vec3 n = vec3(p0, z);
     float ang = atan(p0.y, p0.x);
+    float fres = pow(1.0 - z, 3.0);
 
     // Looking into glass: the interior bulges toward the viewer and compresses at the limb.
-    vec2 p = p0 * (1.0 + .4 * (1.0 - z));
-    p += .06 * (1.0 + energy * 1.2) * vec2(sin(p.y * 2.6 + flow * .55), cos(p.x * 2.3 - flow * .47));
-    p += .028 * vec2(sin(p.y * 5.1 - flow * .8 + 1.7), cos(p.x * 4.7 + flow * .7));
+    vec2 p = p0 * (1.0 + .55 * (1.0 - z));
+    p += .05 * (1.0 + energy * 1.2) * vec2(sin(p.y * 2.6 + flow * .55), cos(p.x * 2.3 - flow * .47));
+    p += .022 * vec2(sin(p.y * 5.1 - flow * .8 + 1.7), cos(p.x * 4.7 + flow * .7));
     float d = length(p);
     // Thinking twists the petals into a slow vortex.
     p = rot(thinking * (.9 * d + .5 * sin(flow * .3) * (1.0 - smoothstep(0.0, 1.2, d)))) * p;
@@ -86,10 +91,10 @@ const fragmentShader = `
     for (int i = 0; i < 3; i++) {
       float f = float(i);
       float a = f * 2.094 - spin * .6 + .6 * sin(flow * .11 + f * 2.1);
-      vec2 c = vec2(cos(a), sin(a)) * (.44 + .12 * sin(flow * .17 + f * 1.3)) * open;
+      vec2 c = vec2(cos(a), sin(a)) * (.46 + .12 * sin(flow * .17 + f * 1.3)) * open;
       vec2 q = pd - c;
-      col += palette(f / 3.0 + .5 + flow * .013 + mood * storytelling * .15)
-        * exp(-dot(q, q) * 3.0) * .34;
+      col += palette(f / 3.0 + .45 + flow * .013 + mood * storytelling * .15)
+        * exp(-dot(q, q) * 3.8) * .2;
     }
 
     // Five flowing petals, additive, so overlaps bloom into new hues.
@@ -97,43 +102,53 @@ const fragmentShader = `
       float f = float(i);
       float a = f * 1.2566 + spin + .5 * sin(flow * .19 + f * 1.7);
       float len = (1.04 + .16 * sin(flow * .31 + f * 2.3)) * open;
-      float width = (.36 + .09 * sin(flow * .27 + f * 1.3)) * broad
+      float width = (.34 + .09 * sin(flow * .27 + f * 1.3)) * broad
         + energy * .03 * sin(flow * 4.0 + f * 2.0);
       float bend = .3 * sin(flow * .23 + f * 1.1) + thinking * .18;
-      float b = petal(p, a, len, max(width, .08), bend);
-      float hue = f / 5.0 + flow * .017 + d * .22 + .1 * sin(flow * .09 + f * 2.4)
-        + speaking * .1 + mood * storytelling * .15;
+      vec3 pt = petal(p, a, len, max(width, .08), bend);
+      float b = pt.x;
+      // The hue travels along and across each sheet, so one petal holds a whole gradient.
+      float hue = f / 5.0 + flow * .021 + pt.y * .34 + pt.z * .2
+        + .1 * sin(flow * .09 + f * 2.4) + speaking * .1 + mood * storytelling * .15;
       vec3 tint = palette(hue);
-      tint = mix(tint, mist, thinking * .35);
-      tint = mix(tint, jade, listening * .35);
-      col += tint * b * (1.05 + energy * .4);
-      col += pearl * b * b * .07;
+      tint = mix(tint, mist, thinking * .3);
+      tint = mix(tint, jade, listening * .3);
+      col += tint * b * (1.25 + energy * .4);
+      col += pearl * b * b * b * .16;
     }
 
     // Voice moves through the light as soft swells of density, never as rings.
     col *= 1.0 + speaking * (.08 + energy * .45) * sin(d * 7.0 - flow * 2.6);
     col *= 1.0 + eventPulse * .6 * exp(-pow(d - (1.0 - eventPulse) * .9, 2.0) * 7.0);
 
-    // Volume: light is fullest facing the viewer and sinks toward the limb.
-    col *= mix(.5, 1.0, z) * inside;
+    // Volume: light is fullest facing the viewer and sinks toward the limb,
+    // then flares where a petal reaches the glass wall, tying petals and shell together.
+    col *= mix(.4, 1.0, z);
+    col += col * fres * 2.6;
+    col *= inside;
 
-    // White-hot core shining through the petals.
+    // Small white-hot core shining through the petals.
     float coreGain = .8 + speaking * energy * .7 + thinking * .15 + listening * energy * .35
       + .08 * sin(breath * 2.0);
-    col += pearl * exp(-r * r * 60.0) * coreGain * 1.7 * inside;
-    col += mix(pearl, jade, .4) * exp(-r * r * 7.0) * coreGain * .4 * inside;
+    col += pearl * exp(-r * r * 130.0) * coreGain * 1.7 * inside;
+    col += mix(pearl, jade, .5) * exp(-r * r * 16.0) * coreGain * .26 * inside;
 
-    // Glass shell: fresnel edge light, a broad soft sheen and a restrained aura.
-    float fres = pow(1.0 - z, 2.2);
-    vec3 rimTint = palette(ang / 6.2832 + flow * .015 + .08);
+    // Glass shell: a thin bright limb of uneven optical thickness, fresnel edge light,
+    // a sharp highlight, a bounce reflection and a restrained aura.
+    vec3 rimTint = mix(jade, palette(ang / 6.2832 + flow * .015 + .05), .5);
     float lit = .5 + .5 * dot(normalize(p0 + 1e-4), normalize(vec2(-.6, .8)));
-    float rimW = .4 + .6 * pow(lit, 1.5) + .3 * pow(1.0 - lit, 3.0);
-    float rimGain = .55 + energy * .25 + listening * .15;
-    col += rimTint * fres * rimW * rimGain * inside;
-    col += mix(rimTint, pearl, .35) * exp(-pow((r - .965) / .04, 2.0)) * rimW * .17 * inside;
-    col += pearl * pow(max(dot(n, normalize(vec3(-.5, .62, .6))), 0.0), 14.0) * .06 * inside;
-    col += rimTint * exp(-max(r - 1.0, 0.0) * 7.5) * (1.0 - inside) * rimW
-      * (.09 + energy * .07 + listening * .04);
+    float rimW = .45 + .55 * pow(lit, 1.5) + .4 * pow(1.0 - lit, 3.0);
+    float film = (.5 + .5 * sin(ang * 2.0 + flow * .12)) * (.5 + .5 * sin(ang * 3.0 - flow * .09 + 1.3));
+    float rimGain = .6 + energy * .25 + listening * .15;
+    col += rimTint * pow(1.0 - z, mix(4.2, 1.5, film)) * rimW * rimGain * (.6 + .5 * film) * inside;
+    col += mix(rimTint, pearl, .3) * exp(-pow((r - .98) / mix(.008, .017, film), 2.0))
+      * rimW * rimGain * (.45 + 1.1 * film) * inside;
+    vec3 keyLight = normalize(vec3(-.5, .62, .6));
+    col += pearl * pow(max(dot(n, keyLight), 0.0), 110.0) * .32 * inside;
+    col += pearl * pow(max(dot(n, keyLight), 0.0), 9.0) * .018 * inside;
+    col += mist * pow(max(dot(n, normalize(vec3(.6, -.66, .3))), 0.0), 5.0) * fres * .8 * inside;
+    col += rimTint * exp(-max(r - 1.0, 0.0) * 9.0) * (1.0 - inside) * rimW
+      * (.07 + energy * .07 + listening * .04);
 
     col = mix(col, (col * .35 + sleepColor * dot(col, vec3(.3)) * .9) * .55, sleeping);
     col *= .82 + .18 * (1.0 - storytelling * .45);
@@ -141,8 +156,8 @@ const fragmentShader = `
     col *= smoothstep(1.7, 1.25, r);
 
     // Smoked glass body keeps the ball tangible where no light passes.
-    float bodyAlpha = inside * (.5 + .25 * fres);
-    vec3 body = (sleepColor * .2 + mist * .03) * (.3 + .7 * z);
+    float bodyAlpha = inside * (.58 + .25 * fres);
+    vec3 body = (sleepColor * .16 + indigo * .035) * (.25 + .75 * z);
     col += body * bodyAlpha * (1.0 - max(col.r, max(col.g, col.b)));
     float alpha = clamp(max(max(col.r, max(col.g, col.b)) * 1.15, bodyAlpha), 0.0, 1.0);
     gl_FragColor = vec4(col, alpha);
@@ -221,6 +236,7 @@ export default function SphereScene({
       gold: { value: tokenColor(host, "--sphere-rose") },
       mist: { value: tokenColor(host, "--sphere-violet") },
       sleepColor: { value: tokenColor(host, "--sphere-dream") },
+      indigo: { value: tokenColor(host, "--sphere-indigo") },
     };
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
