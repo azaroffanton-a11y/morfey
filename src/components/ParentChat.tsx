@@ -1,8 +1,8 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { ClientOnly, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, RotateCcw, Square, Plus, X } from "lucide-react";
 import { useStickToBottomContext } from "use-stick-to-bottom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -38,6 +38,22 @@ import { cancelParentResponse, loadParentChat } from "@/lib/parent-chat.function
 import { dayLabel, messageText, parentMetadataSchema, type ParentMessage } from "@/lib/parent-chat";
 
 type History = Awaited<ReturnType<typeof loadParentChat>>;
+
+const SphereScene = lazy(() => import("@/components/SphereScene"));
+
+function JournalSphere() {
+  const level = useRef(0);
+  const pulse = useRef(0);
+  return (
+    <div className="parent-mini-sphere" aria-hidden="true">
+      <ClientOnly>
+        <Suspense fallback={null}>
+          <SphereScene state="resting" level={level} pulse={pulse} compact />
+        </Suspense>
+      </ClientOnly>
+    </div>
+  );
+}
 
 function JournalDate({ onDate }: { onDate: (date: string) => void }) {
   const { scrollRef } = useStickToBottomContext();
@@ -335,7 +351,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
         <ConversationContent className="parent-transcript">
           {timeline.length === 0 && (
             <ConversationEmptyState className="parent-empty">
-              <span className="parent-emblem parent-emblem-large" aria-hidden="true" />
+              <JournalSphere />
               <h2>Я рядом.</h2>
               <p>О чём поговорим?</p>
             </ConversationEmptyState>

@@ -9,6 +9,7 @@ const vertexShader = `
 const fragmentShader = `
   precision highp float;
   uniform vec2 resolution;
+  uniform float compact;
   uniform float radius;
   uniform float spin;
   uniform float flow;
@@ -152,8 +153,8 @@ const fragmentShader = `
   }
 
   void main() {
-    vec2 s0 = (gl_FragCoord.xy - resolution * vec2(.5, .54)) / radius;
-    vec3 sky = backdrop(s0);
+    vec2 s0 = (gl_FragCoord.xy - resolution * vec2(.5, mix(.54, .5, compact))) / radius;
+    vec3 sky = compact > .5 ? vec3(0.0) : backdrop(s0);
     vec2 p0 = s0;
     float scale = 1.0 + listening * .05 - thinking * .04 - sleeping * .1
       + mix(.022, .01, sleeping) * sin(breath) + energy * (.03 + speaking * .04);
@@ -329,12 +330,14 @@ export default function SphereScene({
   pulse,
   storytelling = false,
   mood = "calm",
+  compact = false,
 }: {
   state: SphereState;
   level: { current: number };
   pulse: { current: number };
   storytelling?: boolean;
   mood?: string;
+  compact?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const currentState = useRef(state);
@@ -366,6 +369,7 @@ export default function SphereScene({
     renderer.domElement.setAttribute("aria-hidden", "true");
     const uniforms = {
       resolution: { value: new THREE.Vector2() },
+      compact: { value: compact ? 1 : 0 },
       radius: { value: 150 },
       spin: { value: 0 },
       flow: { value: 0 },
@@ -411,7 +415,7 @@ export default function SphereScene({
       renderer.getDrawingBufferSize(uniforms.resolution.value);
       const button = host.parentElement?.querySelector(".sphere-touch");
       uniforms.radius.value =
-        ((button?.getBoundingClientRect().width ?? 300) / 2) * renderer.getPixelRatio();
+        ((compact ? host.parentElement?.getBoundingClientRect().width ?? 60 : button?.getBoundingClientRect().width ?? 300) / 2) * renderer.getPixelRatio();
     }
     const observer = new ResizeObserver(resize);
     observer.observe(host);
@@ -504,7 +508,7 @@ export default function SphereScene({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, []);
+  }, [compact]);
 
   return (
     <div ref={root} className="sphere-scene" data-state={state} aria-hidden="true">

@@ -939,6 +939,20 @@ body:has(.parent-screen) {
   margin-bottom: 22px;
   opacity: 0.65;
 }
+.parent-mini-sphere {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  margin-bottom: 22px;
+  --sphere-size: 60px;
+}
+.parent-mini-sphere .sphere-scene {
+  inset: -24px;
+}
+.parent-mini-sphere .sphere-fallback {
+  top: 50%;
+}
 .parent-conversation {
   flex: 1;
   min-height: 0;
