@@ -3,8 +3,7 @@
 export const SPEECH_RMS_TARGET = 0.19;
 export const SPEECH_PEAK_LIMIT = 0.95;
 
-export function normalizeSpeechBuffer(buffer: AudioBuffer): number {
-  if (!buffer.numberOfChannels || !buffer.length) return 1;
+function measureSpeech(buffer: AudioBuffer) {
   let peak = 0;
   let energy = 0;
   let active = 0;
@@ -26,17 +25,65 @@ export function normalizeSpeechBuffer(buffer: AudioBuffer): number {
       }
     }
   }
+  return { peak, energy, active };
+}
+
+function scale(buffer: AudioBuffer, gain: number) {
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    const samples = buffer.getChannelData(channel);
+    for (let i = 0; i < samples.length; i++) samples[i] = (samples[i] ?? 0) * gain;
+  }
+}
+
+export function normalizeSpeechBuffer(buffer: AudioBuffer): number {
+  if (!buffer.numberOfChannels || !buffer.length) return 1;
+  const { peak, energy, active } = measureSpeech(buffer);
   if (!active || !peak) return 1;
   const gain = Math.min(
     8,
     SPEECH_RMS_TARGET / Math.sqrt(energy / active),
     SPEECH_PEAK_LIMIT / peak,
   );
-  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-    const samples = buffer.getChannelData(channel);
-    for (let i = 0; i < samples.length; i++) samples[i] = (samples[i] ?? 0) * gain;
-  }
+  scale(buffer, gain);
   return gain;
+}
+
+// Each side of a separately synthesized reply piece, so a splice never clicks.
+export const SPEECH_EDGE_FADE_SECONDS = 0.006;
+
+// One level for a whole conversation. A reply arrives as separately synthesized pieces;
+// levelling each on its own few syllables made neighbouring phrases jump in loudness.
+// The gain follows all active speech heard so far, so it settles and then barely moves.
+export class SpeechLeveler {
+  private energy = 0;
+  private active = 0;
+  apply(buffer: AudioBuffer): number {
+    if (!buffer.numberOfChannels || !buffer.length) return 1;
+    const { peak, energy, active } = measureSpeech(buffer);
+    if (!active || !peak) return 1;
+    this.energy += energy;
+    this.active += active;
+    const gain = Math.min(
+      8,
+      SPEECH_RMS_TARGET / Math.sqrt(this.energy / this.active),
+      SPEECH_PEAK_LIMIT / peak,
+    );
+    scale(buffer, gain);
+    const fade = Math.min(
+      Math.round(buffer.sampleRate * SPEECH_EDGE_FADE_SECONDS),
+      Math.floor(buffer.length / 2),
+    );
+    for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+      const samples = buffer.getChannelData(channel);
+      for (let i = 0; i < fade; i++) {
+        const level = i / fade;
+        samples[i] = (samples[i] ?? 0) * level;
+        const tail = samples.length - 1 - i;
+        samples[tail] = (samples[tail] ?? 0) * level;
+      }
+    }
+    return gain;
+  }
 }
 
 // Seconds removed from the start of a narration buffer, to keep word timings on its clock.

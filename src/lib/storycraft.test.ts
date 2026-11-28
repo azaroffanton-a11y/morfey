@@ -5,6 +5,8 @@ import {
   storyAudience,
   STORYCRAFT_SYSTEM,
   storyText,
+  metadataSchema,
+  openingSummary,
 } from "./storycraft";
 
 const prose = (words: number, scenes: number) =>
@@ -19,9 +21,13 @@ const prose = (words: number, scenes: number) =>
 describe("Personal story rules", () => {
   it("keeps real-life facts optional and rotates them and the opening between stories", () => {
     expect(STORYCRAFT_SYSTEM).toContain("сказка может обойтись без единой вещи из фактов");
-    expect(STORYCRAFT_SYSTEM).toContain("уже звучавшие в alreadyTold, в новой сказке не появляются");
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "уже звучавшие в alreadyTold, в новой сказке не появляются",
+    );
     expect(STORYCRAFT_SYSTEM).toContain("Это не запрет на обычный быт");
-    expect(STORYCRAFT_SYSTEM).toContain("Не начинай там же и с того же занятия, что сказки из alreadyTold");
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "Не начинай там же и с того же занятия, что сказки из alreadyTold",
+    );
   });
   it("targets 7–10-year-olds without replacing the child's real age", () => {
     expect(storyAudience(7)).toEqual({
@@ -66,7 +72,10 @@ describe("Personal story rules", () => {
     expect(parseProse(prose(900, 7).replaceAll("## ", "### ")).scenes).toHaveLength(7);
   });
   it("never loses a story to a missing title, a single block of text or an empty scene", () => {
-    const sentences = Array.from({ length: 60 }, (_, i) => `Герой сделал шаг номер ${i} и огляделся.`);
+    const sentences = Array.from(
+      { length: 60 },
+      (_, i) => `Герой сделал шаг номер ${i} и огляделся.`,
+    );
     const block = parseProse(sentences.join(" "));
     expect(block.title).toBe("Сказка на ночь");
     expect(block.scenes.length).toBeGreaterThan(1);
@@ -74,7 +83,9 @@ describe("Personal story rules", () => {
     const untitled = parseProse("## Утро\nГерой проснулся.\n## Вечер\nГерой уснул.");
     expect(untitled.title).toBe("Сказка на ночь");
     expect(untitled.scenes.map((scene) => scene.title)).toEqual(["Утро", "Вечер"]);
-    const hollow = parseProse("# Маяк\n## Утро\nГерой проснулся.\n## Пусто\n\n## Вечер\nГерой уснул.");
+    const hollow = parseProse(
+      "# Маяк\n## Утро\nГерой проснулся.\n## Пусто\n\n## Вечер\nГерой уснул.",
+    );
     expect(hollow.scenes.map((scene) => scene.title)).toEqual(["Утро", "Вечер"]);
     expect(parseProse("# Маяк\n\nКороткая сказка.").scenes).toEqual([
       { title: "Часть 1", text: "Короткая сказка.", sfx: "wind" },
@@ -142,18 +153,26 @@ describe("Personal story rules", () => {
   });
   it("introduces an unconfirmed adult in the scene without invented prior acquaintance", () => {
     expect(STORYCRAFT_SYSTEM).toContain("Покажи само знакомство в сцене");
-    expect(STORYCRAFT_SYSTEM).toContain("Не называй неподтверждённого человека давним соседом, знакомым семьи или прежним дарителем");
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "Не называй неподтверждённого человека давним соседом, знакомым семьи или прежним дарителем",
+    );
     expect(STORYCRAFT_SYSTEM).toContain("Не выдумывай прошлых встреч, подарков, обещаний и услуг");
   });
   it("considers confirmed family first without inventing their skills or belongings", () => {
-    expect(STORYCRAFT_SYSTEM).toContain("сначала рассмотри подтверждённых близких и допустимых маму или папу");
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "сначала рассмотри подтверждённых близких и допустимых маму или папу",
+    );
     expect(STORYCRAFT_SYSTEM).toContain("не делай семью обязательной частью сюжета");
-    expect(STORYCRAFT_SYSTEM).toContain("Само наличие близкого не подтверждает его профессию, умения, инструменты или владение прибором");
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "Само наличие близкого не подтверждает его профессию, умения, инструменты или владение прибором",
+    );
   });
   it("shows the handover of an unknown object instead of inventing an earlier family gift", () => {
     expect(STORYCRAFT_SYSTEM).toContain("Если вещь передаёт взрослый, покажи передачу сейчас");
     expect(STORYCRAFT_SYSTEM).toContain("ни от постороннего, ни от подтверждённого близкого");
-    expect(STORYCRAFT_SYSTEM).toContain("Подтверждённое родство не подтверждает происхождение вещи");
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "Подтверждённое родство не подтверждает происхождение вещи",
+    );
   });
   it("asks for a gradual real-life opening and a self-contained new story", () => {
     expect(STORYCRAFT_SYSTEM).toContain("Не переноси героя в волшебное место за две-три фразы");
@@ -206,5 +225,24 @@ describe("Personal story rules", () => {
     expect(storyText("# Название\n## Сцена\nТекст")).toBe("# Название\n## Сцена\nТекст");
     expect(storyText("План\nразгадка: ключ\n\n## Сцена\nТекст")).toBe("## Сцена\nТекст");
     expect(storyText("План\nразгадка: ключ\n\nГерой вышел во двор.")).toBe("Герой вышел во двор.");
+  });
+  it("starts the tale at its title even when the working plan carries its own heading", () => {
+    expect(storyText("## План\nразгадка: ключ\n\n# Название\n## Сцена\nТекст")).toBe(
+      "# Название\n## Сцена\nТекст",
+    );
+  });
+  it("never rejects a story description over an unexpected label", () => {
+    const parsed = metadataSchema.parse({
+      summary: "Антон находит старый приёмник.",
+      genre: "сказка",
+      mood: "mystery",
+      art: "retro",
+    });
+    expect(parsed.art).toBe("moon");
+    expect(parsed.mood).toBe("mystery");
+    expect(metadataSchema.parse({}).summary).toBe("");
+    expect(openingSummary([{ text: "Герой вышел во двор. Там было тихо." }])).toBe(
+      "Герой вышел во двор. Там было тихо.",
+    );
   });
 });

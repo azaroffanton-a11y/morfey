@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeSpeechBuffer, narrationPlaybackBuffer } from "./speech-playback";
+import { normalizeSpeechBuffer, narrationPlaybackBuffer, SpeechLeveler } from "./speech-playback";
 
 function recording(amplitude: number, silence = 0) {
   const samples = Float32Array.from({ length: 2000 }, (_, i) =>
@@ -48,5 +48,16 @@ describe("matching audible voice level", () => {
     const ctx = { createBuffer } as unknown as AudioContext;
     const final = narrationPlaybackBuffer(ctx, buffer, true);
     expect(final.length).toBe(1650); // Max 350 ms leading trim, no final trailing trim.
+  });
+  it("keeps one level across a reply instead of re-levelling a short quiet piece", () => {
+    const leveler = new SpeechLeveler();
+    const long = recording(0.1);
+    const first = leveler.apply(long);
+    const short = recording(0.05);
+    const second = leveler.apply(short);
+    // On its own the quiet piece would be doubled; within the call the level barely moves.
+    expect(second / first).toBeLessThan(1.3);
+    expect(Math.abs(short.getChannelData(0)[1000] ?? 0)).toBeLessThan(0.13);
+    expect(Math.abs(short.getChannelData(0)[0] ?? 1)).toBe(0); // Soft edge, no click at the splice.
   });
 });

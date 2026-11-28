@@ -3,7 +3,7 @@ import { authenticateParentRequest } from "./parent-chat.server";
 import { readVoiceContext } from "./child-voice.server";
 import { SPHERE_CONVERSATION, VOICE_CONTEXT_RULES, voiceStartSchema } from "./child-voice";
 import { GatewayError } from "@lovable.dev/ai-gateway";
-import { storyConfirmation, SPHERE_VOICE } from "./sphere-story";
+import { dialogueTurns, storyConfirmation, SPHERE_VOICE } from "./sphere-story";
 import { appendVoiceLine, dropUnheardSpeech, type VoiceLine } from "./journal";
 import {
   conversationDirection,
@@ -479,7 +479,7 @@ export function bindLiveConnection(
     task = controller;
     const taskRevision = revision;
     // A stable snapshot makes semantic evidence and durable request refer to one turn.
-    const lines = transcripts.slice(-64).map(({ role, text }) => ({ role, text }));
+    const lines = dialogueTurns(transcripts).slice(-40);
     try {
       if (kind === "intent") {
         assessedRevision = taskRevision; // Never replay an unknown model outcome.
@@ -775,9 +775,11 @@ export function bindLiveConnection(
             removed: memory.currentKnowledge.removed.map(({ text }) => text),
           }
         : null,
-      parentNotes: memory.parentNotes
-        .slice(-3)
-        .map((note) => ({ ...note, statement: note.statement.slice(0, 450) })),
+      parentNotes: memory.parentNotes.slice(-3).map((note) => ({
+        ...note,
+        daysAgo: note.date ? daysAgo(note.date, now) : null,
+        statement: note.statement.slice(0, 450),
+      })),
       voiceNotes: memory.voiceNotes.slice(-5).map((note) => ({
         ...note,
         daysAgo: daysAgo(note.date, now),

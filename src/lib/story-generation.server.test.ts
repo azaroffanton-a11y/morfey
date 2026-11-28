@@ -246,4 +246,18 @@ describe("fast story preparation", () => {
     expect(save?.[1].p_world.stories[0].scenes[0].text).toBe(Array(142).fill("слово").join(" "));
     expect(mocks.metadata).toHaveBeenCalledTimes(1);
   });
+  it("saves the written story when its description cannot be extracted", async () => {
+    mocks.metadata.mockRejectedValue(new Error("Invalid enum value"));
+    await expect(generateOwnedStory(owner, { requestId: "request" })).resolves.toEqual({
+      storyId: expect.any(String),
+    });
+    const save = mocks.rpc.mock.calls.find(
+      ([name]) => name === "finish_sphere_story_with_narration",
+    );
+    const saved = save?.[1].p_world.stories[0];
+    expect(saved.title).toBe("Сказка");
+    expect(saved.summary.length).toBeGreaterThan(0);
+    expect(mocks.prose).toHaveBeenCalledTimes(1);
+    expect(mocks.metadata).toHaveBeenCalledTimes(1);
+  });
 });

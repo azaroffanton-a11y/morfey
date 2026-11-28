@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   narrationText,
+  dialogueTurns,
+  storyIntentSchema,
   storyConfirmation,
   storyRequestSchema,
   type StoryIntent,
@@ -63,5 +65,22 @@ describe("semantic story evidence", () => {
     expect(narrationText({ scenes: [{ text: "Петя открыл дверь." }] }, 0)).toBe(
       "Петя открыл дверь.",
     );
+  });
+  it("accepts consent to a long offer that arrived word by word", () => {
+    const offer = Array.from({ length: 53 }, (_, i) => ` слово${i}`);
+    const turns = dialogueTurns([
+      { role: "user", text: " Давай" },
+      ...offer.map((text) => ({ role: "assistant" as const, text })),
+      { role: "user", text: " Хо" },
+      { role: "user", text: "чу" },
+    ]);
+    expect(turns).toHaveLength(3);
+    expect(turns[2]).toEqual({ role: "user", text: "Хочу" });
+    const decision = storyIntentSchema.parse({ ...prepare("Хочу", [1]) });
+    expect(storyConfirmation(turns, decision)).toBe(true);
+    // Even a decision citing many replies is judged by evidence, not by a count.
+    const many = storyIntentSchema.parse(prepare("Хочу", Array(40).fill(1)));
+    expect(storyConfirmation(turns, many)).toBe(true);
+    expect(storyConfirmation(turns, prepare("Хочу", [2]))).toBe(false);
   });
 });

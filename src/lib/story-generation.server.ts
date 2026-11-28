@@ -6,7 +6,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { GeneratedStory } from "./story-generation";
 const toJson = (value: unknown) => JSON.parse(JSON.stringify(value));
-import { STORYCRAFT_SYSTEM, storyAudience, parseProse, storyText } from "./storycraft";
+import {
+  STORYCRAFT_SYSTEM,
+  storyAudience,
+  parseProse,
+  storyText,
+  metadataSchema,
+  openingSummary,
+} from "./storycraft";
 import { parentContext } from "./parent-chat";
 import { voiceContext, VOICE_CONTEXT_RULES } from "./child-voice";
 import { extractStoryMetadata } from "./story-metadata.server";
@@ -188,15 +195,26 @@ export async function generateOwnedStory(
           { scene: 0, sceneCount: draft.scenes.length },
         ),
       ).catch(() => "unknown");
+    // The written story is the result; its description and sound score are extras.
+    // Any failure there (never replayed) saves the story with neutral values.
     const extracted = await measured("metadata", () =>
       extractStoryMetadata(prose, {
         ...(options.signal ? { signal: options.signal } : {}),
         ...(options.runId ? { runId: options.runId } : {}),
       }),
-    );
+    ).catch((error: unknown) => {
+      if (options.signal?.aborted) throw error;
+      console.error(
+        "Story metadata unavailable, saving the story without it",
+        jobId,
+        error instanceof Error ? error.message : "unknown",
+      );
+      return metadataSchema.parse({});
+    });
     const { sceneSounds, ...metadata } = extracted;
     const parsed: GeneratedStory = {
       ...metadata,
+      summary: metadata.summary.trim() || openingSummary(draft.scenes),
       title: draft.title,
       scenes: draft.scenes.map((scene, index) => {
         const score = sceneSounds?.find((entry) => entry.scene === index);

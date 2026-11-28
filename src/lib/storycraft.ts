@@ -8,7 +8,10 @@ export function countWords(text: string): number {
 
 // The author drafts a short plan before the story; listeners never receive it.
 export function storyText(raw: string): string {
-  const start = raw.search(/^#{1,3}\s+\S/m);
+  // The tale opens with its title; a heading inside the working plan is not a scene.
+  const title = raw.search(/^#[ \t]+\S/m);
+  if (title >= 0) return raw.slice(title);
+  const start = raw.search(/^#{2,3}\s+\S/m);
   if (start >= 0) return raw.slice(start);
   // No heading at all: the plan is the leading block that opens with the line «План».
   const plan = /^\s*[*_]*План[*_]*:?[ \t]*\n[\s\S]*?\n\s*\n/u.exec(raw);
@@ -34,7 +37,8 @@ function scenesByParagraphs(body: string): Scene[] {
   const wanted = Math.min(MAX_UNMARKED_SCENES, Math.max(1, Math.round(total / SCENE_WORDS)));
   const bySentence = paragraphs.length < wanted;
   const units = bySentence
-    ? paragraphs.flatMap((paragraph) => paragraph.match(/[^.!?…]+(?:[.!?…]+["»”)]*\s*|$)/gu) ?? [])
+    ? paragraphs
+        .flatMap((paragraph) => paragraph.match(/[^.!?…]+(?:[.!?…]+["»”)]*\s*|$)/gu) ?? [])
         .map((sentence) => sentence.trim())
         .filter(Boolean)
     : paragraphs;
@@ -73,7 +77,11 @@ export function parseProse(text: string) {
       const newline = part.indexOf("\n");
       return newline < 0
         ? { title: part.trim(), text: "", sfx: "wind" }
-        : { title: part.slice(0, newline).trim(), text: part.slice(newline + 1).trim(), sfx: "wind" };
+        : {
+            title: part.slice(0, newline).trim(),
+            text: part.slice(newline + 1).trim(),
+            sfx: "wind",
+          };
     })
     .filter((scene) => scene.text);
   const scenes =
@@ -155,10 +163,21 @@ export const STORYCRAFT_SYSTEM = `Ты русский детский писат�
 
 Ответ. Сначала короткий рабочий план, который слушатель не услышит: строка «План», затем девять строк по одной фразе — чего добивается герой и что пойдёт не так при неудаче; правило волшебства: действие рук, которым герой его запускает, отклик предмета, побочный эффект и предел; напарник: кто он, откуда взялся и что поэтому знает, чего хочет сам и что делает рядом с героем; раннее открытие героя и сцена, где слушатель его встречает; неверная догадка и смешная или наглядная проверка, которая её опровергает; какой след даёт чудо и что герой вычисляет по нему сам; препятствие в развязке: что физически мешает и почему силой его не взять; разгадка тайны и решающая придумка героя — как раннее открытие помогает честно, по правилу, справиться с препятствием и пределом волшебства; последний спокойный кадр без слов о выводе. План подчиняется всем правилам выше: тайна и развязка не строятся на выдуманных близких, их прошлом, вещах и привычках. Всё, что названо в плане, обязано быть в тексте, и ранняя подробность должна стоять в первой трети. Затем художественный текст: строка # Название, после неё каждая сцена обязательно начинается с отдельной строки ## Короткое название. Название и заголовки сцен вслух не читаются: первая сцена сама вводит слушателя в историю. Без JSON, комментариев и оценки.`;
 
+// Descriptive extras of a finished story. Every field degrades to a neutral value on its
+// own: an unexpected label must never cost the listener the story itself.
 export const metadataSchema = z.object({
-  summary: z.string(),
-  genre: z.string(),
-  mood: z.enum(["calm", "mystery", "funny", "adventure", "wonder"]),
-  art: z.enum(["space", "forest", "moon", "castle", "sea"]),
+  summary: z.string().catch(""),
+  genre: z.string().catch(""),
+  mood: z.enum(["calm", "mystery", "funny", "adventure", "wonder"]).catch("wonder"),
+  art: z.enum(["space", "forest", "moon", "castle", "sea"]).catch("moon"),
   sceneSounds: extractedSoundsSchema.catch([]).optional(),
 });
+
+// Stands in for a missing summary so the next stories still know how this one began.
+export function openingSummary(scenes: { text: string }[], limit = 320) {
+  const opening = (scenes[0]?.text ?? "").replace(/\s+/g, " ").trim();
+  if (opening.length <= limit) return opening;
+  const cut = opening.slice(0, limit);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+  return end > 0 ? cut.slice(0, end + 1) : cut;
+}

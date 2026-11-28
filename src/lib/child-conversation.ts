@@ -101,7 +101,7 @@ export function conversationDirection(history: RecentVoiceDialogue[], seed: stri
 }
 
 export const SPHERE_OPENING =
-  "Поздоровайся по-русски одной тёплой короткой репликой с одним лёгким вопросом: о недавно рассказанном состоянии или ожидании ребёнка, иначе — чем он сегодня занимался. Не о погоде, вечере и настроении. Просит сказку — без вопросов.";
+  "Поздоровайся по-русски одной тёплой короткой репликой с одним лёгким вопросом: о свежей новости ребёнка из его рассказов или parentNotes, иначе — чем он сегодня занимался. Не о погоде, вечере и настроении. Просит сказку — без вопросов.";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.

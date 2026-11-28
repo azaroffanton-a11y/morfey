@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { storyText } from "./storycraft";
 
 // A scene becomes immutable only after the next complete scene heading arrives.
 // Never expose the author's working plan, a title, or a partially written sentence.
-export function firstClosedScene(raw: string) {
+export function firstClosedScene(streamed: string) {
+  const raw = storyText(streamed);
   const headings = [...raw.matchAll(/^#{2,3}[ \t]+([^\n]+)\n/gm)];
   const first = headings[0];
   const next = headings[1];

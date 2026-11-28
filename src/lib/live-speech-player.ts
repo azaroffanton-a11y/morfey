@@ -1,6 +1,6 @@
 // Decoded speech uses the common speech bus, never createMediaElementSource.
 // The inaudible Live track remains negotiated only for recognition/control/delegation.
-import { normalizeSpeechBuffer } from "./speech-playback";
+import { SpeechLeveler } from "./speech-playback";
 import { acquireAudio, type AudioLease } from "./shared-audio";
 
 // Separately synthesized sentences of one reply get the same breathing pause as
@@ -36,6 +36,8 @@ export class LiveSpeechPlayer {
   private audio: AudioLease | null = null;
   private meter: AnalyserNode | null = null;
   private revision = 0;
+  // Kept across interruptions: it is the same voice for the whole call.
+  private leveler = new SpeechLeveler();
   // Whether the latest announced piece of the reply ended by handing the word over.
   handedOver = true;
   private chunks = new Map<number, string>();
@@ -101,7 +103,7 @@ export class LiveSpeechPlayer {
         const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
         const buffer = await ctx.decodeAudioData(bytes.buffer);
         if (revision !== this.revision) return;
-        normalizeSpeechBuffer(buffer);
+        this.leveler.apply(buffer);
         this.pending.delete(id);
         if (ctx.state !== "running") {
           this.blockedBuffers.push({ buffer, handoff });

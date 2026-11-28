@@ -122,12 +122,13 @@ export function acquireAudio(): AudioLease {
       const speech = context.createGain();
       const ambience = context.createGain();
       const compressor = context.createDynamicsCompressor();
-      // Gentle peak control, not automatic gain recovery or a timbre effect.
-      compressor.threshold.value = -9;
-      compressor.knee.value = 6;
-      compressor.ratio.value = 2;
-      compressor.attack.value = 0.018;
-      compressor.release.value = 0.18;
+      // A peak guard only. Levelled speech sits well below the threshold, so the gain
+      // is not ridden up and down on every syllable (audible as a jerky, dipping voice).
+      compressor.threshold.value = -5;
+      compressor.knee.value = 4;
+      compressor.ratio.value = 3;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.25;
       const extras: AudioNode[] = [];
       const voice = voiceTone(context, speech, extras);
       voice.connect(compressor).connect(context.destination);

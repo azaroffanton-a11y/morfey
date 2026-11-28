@@ -33,11 +33,26 @@ export function latestCallerRequest(lines: DialogueLine[]) {
   return { text, offer };
 }
 
+// The provider delivers speech word by word. Decisions are made over whole turns, so an
+// index names a reply, not a fragment of one.
+export function dialogueTurns(lines: DialogueLine[]): DialogueLine[] {
+  const turns: DialogueLine[] = [];
+  for (const line of lines) {
+    const last = turns.at(-1);
+    if (last && last.role === line.role) last.text += line.text;
+    else turns.push({ role: line.role, text: line.text });
+  }
+  return turns
+    .map((turn) => ({ role: turn.role, text: turn.text.trim() }))
+    .filter((turn) => turn.text);
+}
+
 export const storyIntentSchema = z
   .object({
     intent: z.enum(["continue", "prepare"]),
     confirmation: z.string().max(8000),
-    offerTurns: z.array(z.number().int().min(0)).max(32),
+    // Bounded by the dialogue itself: storyConfirmation checks every index.
+    offerTurns: z.array(z.number().int().min(0)),
     handoff: z.string().max(1600),
     waiting: z.array(z.string().max(400)).max(8),
   })
