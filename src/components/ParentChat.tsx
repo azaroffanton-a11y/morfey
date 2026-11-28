@@ -39,6 +39,34 @@ import { dayLabel, messageText, parentMetadataSchema, type ParentMessage } from 
 
 type History = Awaited<ReturnType<typeof loadParentChat>>;
 
+function JournalDate({ onDate }: { onDate: (date: string) => void }) {
+  const { scrollRef } = useStickToBottomContext();
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const update = () => {
+      const sections = Array.from(scroller.querySelectorAll<HTMLElement>('[data-journal-date]'));
+      const line = scroller.getBoundingClientRect().top + 64;
+      const atBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 4;
+      const active = atBottom
+        ? sections.at(-1)
+        : sections.find((section) => section.getBoundingClientRect().bottom > line);
+      const date = active?.dataset['journalDate'];
+      if (date) onDate(date);
+    };
+    update();
+    scroller.addEventListener('scroll', update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(scroller);
+    if (scroller.firstElementChild) observer.observe(scroller.firstElementChild);
+    return () => {
+      scroller.removeEventListener('scroll', update);
+      observer.disconnect();
+    };
+  });
+  return null;
+}
+
 // Earlier entries join the top as the reader nears it; the lines on screen stay where they are.
 function EarlierEntries({
   first,
@@ -237,6 +265,8 @@ export function ParentChat({ owner, history }: { owner: string; history: History
   }, [anchor, first]);
   const showEarlier = useCallback(() => setAnchor(earlier), [earlier]);
   const days = journalDays(page.visible);
+  const [visibleDate, setVisibleDate] = useState<string | null>(null);
+  const headerDate = visibleDate ?? days.at(-1)?.date;
   useEffect(() => {
     void router.preloadRoute({ to: "/dashboard" });
   }, [router]);
@@ -278,6 +308,9 @@ export function ParentChat({ owner, history }: { owner: string; history: History
       <header className="parent-header">
         <h1 className="sr-only">История общения со Сферой</h1>
         <KnowledgeSheet world={world} />
+        <time className="parent-header-date" dateTime={headerDate}>
+          {headerDate ? dayLabel(headerDate) : "Сегодня"}
+        </time>
         <div className="parent-header-right">
           <AccountSettingsSheet />
           <Button
@@ -298,6 +331,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
         initial="instant"
       >
         <EarlierEntries first={first} more={page.start > 0} onMore={showEarlier} />
+        <JournalDate onDate={setVisibleDate} />
         <ConversationContent className="parent-transcript">
           {timeline.length === 0 && (
             <ConversationEmptyState className="parent-empty">
@@ -307,10 +341,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
             </ConversationEmptyState>
           )}
           {days.map((day) => (
-            <section key={day.key} className="journal-day">
-              <div className="parent-day">
-                <time dateTime={day.date}>{dayLabel(day.date)}</time>
-              </div>
+            <section key={day.key} className="journal-day" data-journal-date={day.date}>
               {day.entries.map((item) => (
                 <Message
                   key={item.id}

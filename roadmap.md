@@ -1,3 +1,6 @@
+# Header date — 28 Nov 2026
+- [x] Move the visible day into the exact center of the header as dim plain text without a pill; update on history scroll. Real owner history and today/yesterday change verified at phone/320px/desktop sizes without errors; 18 regressions pass, build OK.
+
 # Borderless parent journal polish — 28 Nov 2026
 - [x] Remove bubble/day borders, align authors left, harmonize graphite shades with the controls, match header ink to composer text and keep day tags below the full upper fade. Authenticated actual child/parent history, phone/desktop rendering and input checked without sending; 18 regressions pass, build OK.
 

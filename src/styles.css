@@ -1044,9 +1044,9 @@ body:has(.parent-screen) {
   margin: 0 auto;
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   padding: max(16px, env(safe-area-inset-top)) 18px 6px;
   user-select: none;
 }
@@ -1174,22 +1174,23 @@ body:has(.parent-screen) {
 .journal-event .parent-message-author {
   display: none;
 }
-.parent-day {
-  position: sticky;
-  top: 64px;
-  z-index: 3;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-.parent-day time {
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--journal-day-surface);
+.parent-header-date {
+  justify-self: center;
+  min-width: 0;
+  text-align: center;
   color: var(--journal-muted);
-  border: 0;
   font-size: 12px;
   line-height: 1.4;
+}
+@media (max-width: 380px) {
+  .parent-header-right .parent-header-button {
+    width: 40px;
+    height: 40px;
+  }
+  .profile-trigger {
+    padding: 0 10px;
+    gap: 6px;
+  }
 }
 .parent-message {
   max-width: 100%;
