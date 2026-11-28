@@ -3,7 +3,9 @@
 - [x] Step 4: full-page minimal settings, name/age through existing owner-scoped identity mutations and centered editors; confirmation guards checked without deleting owner data. Original profile values saved and read after reload, phone/320px/desktop layout, typography and sign-out checked; 24 tests pass.
 - [x] Settings polish: no story-deletion row, no header word, name and age as pills; clearing the journal also removes stories and narration (owner's answer). Checked signed in on phone/320px/desktop: editors, age save and restore, confirmation guards, sign-out; the destructive clear itself was not run on owner data.
 - [x] Step 5a: email-only sign-in page and password reset in the parent pages' matte style, three animated feature blocks under the form; Google sign-in disabled for the project (owner's answer). Checked signed out on phone/desktop: modes, wrong-password notice, show password, features, no overflow, only 12/16/20px text. Real sign-up and reset e-mails were not sent.
-- [ ] Step 5b: introduction (onboarding) screens in the same style — waits on the owner's go-ahead.
+- [x] Step 5b: matte two-step introduction with shared 12/16/20px typography, form/tag tokens, age controls, spring transitions and a scrollable interest area between a fixed header/footer. Verified actual test-account save and reload: name/age, selected/custom interests, deselection, age 13 rejection, back/forward preservation; 320px/phone/desktop without overflow.
+- [x] Final redesign pass: Sphere and stars visible on graphite on phone/desktop, long-press opens journal, settings/editor/memory/return work; registration carousel dots, sign-in/forgot without presentation and password-reset page checked without sending emails. No runtime errors; 27 regressions pass, build OK.
+- [ ] Final physical-device acceptance: iOS/Android safe areas, keyboard, haptics and GPU smoothness require the family phone; browser checks cannot verify them.
 
 # Two-size journal typography — 28 Nov 2026
 - [x] Dim author names and use the secondary size; standardize journal text to 16px main and 12px secondary tokens, including header, dates, timestamps, events and commands. Actual owner history and commands checked on phone/desktop: computed text sizes only 12px/16px, no errors; 18 regressions pass, build OK.
@@ -267,5 +269,5 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 - [x] Journal data and route warm up during the lock hold; history reads run in parallel; only the latest 40 entries render, earlier ones join on scroll with position kept.
 - [x] Sheet enter/leave spring, pull-down dismiss, header capsule + round settings/close, sticky day tag, bubble-less Sphere messages, right-side child/parent bubbles with names inside, one font and size.
 - [ ] Owner-device acceptance: opening speed, iOS keyboard behaviour and haptics on a real phone (sandbox renders the Sphere in software, so timings here are not representative).
-- [ ] Redesign step 3 «Созвездие памяти» (knowledge sheet), then steps 4 (settings) and 5 (sign-in/onboarding): waiting for the owner's go-ahead after this polish.
+- [x] Redesign steps 3–5 are implemented above; introduction verification is tracked in Step 5b.
 

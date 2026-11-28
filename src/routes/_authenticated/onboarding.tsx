@@ -3,9 +3,10 @@ import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TagLabel } from "@/components/TagLabel";
 import { completeIntroduction } from "@/lib/knowledge.functions";
 import { cloudWorldQuery } from "@/lib/cloud-world";
 const interests = [
@@ -56,10 +57,16 @@ function Introduction() {
   const save = useServerFn(completeIntroduction);
   const query = useQueryClient();
   const navigate = useNavigate();
+  const validAge = Number.isInteger(Number(age)) && Number(age) >= 2 && Number(age) <= 12;
+  const validProfile = Boolean(name.trim()) && validAge;
+  const spring = reduced
+    ? { duration: 0 }
+    : { type: "spring" as const, stiffness: 260, damping: 30 };
   function toggle(value: string) {
     setSelected((s) =>
       s.includes(value) ? s.filter((t) => t !== value) : s.length < 30 ? [...s, value] : s,
     );
+    navigator.vibrate?.(10);
   }
   function addCustom() {
     if (custom.trim() && selected.length < 30) {
@@ -69,13 +76,13 @@ function Introduction() {
     }
   }
   async function finish() {
-    if (busy) return;
+    if (busy || !validProfile) return;
     setBusy(true);
     setError("");
     try {
       await save({
         data: {
-          name,
+          name: name.trim(),
           age: Number(age),
           interests: [...new Set([...selected, ...(custom.trim() ? [custom.trim()] : [])])],
         },
@@ -89,57 +96,69 @@ function Introduction() {
     }
   }
   return (
-    <main className="intro-screen app-screen">
-      <div className="app-atmosphere" aria-hidden="true" />
+    <main className="intro-screen auth-screen">
       <div className="intro-inner">
         <header className="intro-header">
           <Button
-            variant="ghost"
+            variant="sphere"
             size="icon"
+            className="parent-header-button"
             aria-label="Назад"
+            title="Назад"
             disabled={busy}
-            onClick={() => (step ? setStep(0) : void navigate({ to: "/auth" }))}
+            onClick={() => {
+              setError("");
+              if (step) setStep(0);
+              else void navigate({ to: "/auth" });
+            }}
           >
-            <ArrowLeft size={21} />
+            <ArrowLeft />
           </Button>
-          <div className="intro-progress" aria-label={`Шаг ${step + 1} из 2`}>
+          <div
+            className="intro-progress"
+            role="progressbar"
+            aria-label="Знакомство"
+            aria-valuemin={0}
+            aria-valuemax={2}
+            aria-valuenow={step + 1}
+          >
             <motion.span
               initial={false}
               animate={{ width: step ? "100%" : "50%" }}
-              transition={{ duration: reduced ? 0 : 0.65 }}
+              transition={spring}
             />
           </div>
           <span className="intro-count">{step + 1} / 2</span>
         </header>
-        <AnimatePresence mode="wait">
+        <h1 className="sr-only">Знакомство со Сферой</h1>
+        <AnimatePresence mode="wait" initial={false}>
           <motion.section
             key={step}
             className="intro-body"
-            initial={{
-              opacity: 0,
-              y: reduced ? 0 : 24,
-              scale: reduced ? 1 : 0.97,
-              filter: reduced ? "none" : "blur(8px)",
-            }}
-            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-            exit={{ opacity: 0, y: reduced ? 0 : -18, filter: reduced ? "none" : "blur(6px)" }}
-            transition={{ duration: reduced ? 0 : 0.5, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ opacity: 0, y: reduced ? 0 : 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: reduced ? 0 : -12 }}
+            transition={spring}
           >
             <div className="intro-title">
-              <p className="eyebrow">ДАВАЙТЕ ПОЗНАКОМИМСЯ</p>
-              <h1>
+              <h2 className="journal-section-title">{step === 0 ? "Ваш ребёнок" : "Интересы"}</h2>
+              <p className="journal-section-note">
                 {step === 0
-                  ? "Как зовут\nвашего ребёнка?"
-                  : `Что любит\n${name.trim() || "ваш ребёнок"}?`}
-              </h1>
+                  ? "Имя сделает общение личным, а возраст поможет Сфере подобрать понятные и увлекательные сказки."
+                  : `Что любит ${name.trim()}? Первые темы для сказок — дальше Сфера узнает больше в беседах, а вы сможете дополнить их в чате.`}
+              </p>
             </div>
             {step === 0 ? (
               <form
                 id="intro-form"
-                className="intro-fields"
+                className="intro-fields auth-form"
+                noValidate
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (name.trim() && Number(age) >= 2 && Number(age) <= 12) setStep(1);
+                  if (validProfile) {
+                    setError("");
+                    setStep(1);
+                  }
                 }}
               >
                 <Input
@@ -151,78 +170,126 @@ function Introduction() {
                   autoComplete="off"
                   required
                 />
-                <Input
-                  type="number"
-                  inputMode="numeric"
-                  placeholder="Возраст"
-                  aria-label="Возраст ребёнка"
-                  value={age}
-                  onChange={(e) => setAge(e.target.value)}
-                  min={2}
-                  max={12}
-                  required
-                />
+                <div className="intro-age-field">
+                  <Button
+                    variant="sphere"
+                    size="icon"
+                    type="button"
+                    aria-label="Уменьшить возраст"
+                    title="Уменьшить возраст"
+                    disabled={!validAge || Number(age) <= 2}
+                    onClick={() => {
+                      setAge(String(Number(age) - 1));
+                      setError("");
+                    }}
+                  >
+                    <Minus />
+                  </Button>
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    placeholder="Возраст"
+                    aria-label="Возраст ребёнка"
+                    aria-describedby="intro-age-note"
+                    value={age}
+                    onChange={(e) => {
+                      setAge(e.target.value);
+                      setError("");
+                    }}
+                    onBlur={() => {
+                      if (age && !validAge)
+                        setError("Укажите возраст от 2 до 12 лет, целым числом.");
+                    }}
+                    min={2}
+                    max={12}
+                    required
+                  />
+                  <Button
+                    variant="sphere"
+                    size="icon"
+                    type="button"
+                    aria-label="Увеличить возраст"
+                    title="Увеличить возраст"
+                    disabled={Boolean(age) && (!validAge || Number(age) >= 12)}
+                    onClick={() => {
+                      setAge(String(age ? Number(age) + 1 : 2));
+                      setError("");
+                    }}
+                  >
+                    <Plus />
+                  </Button>
+                </div>
+                <p id="intro-age-note" className="intro-field-note">
+                  От 2 до 12 лет
+                </p>
               </form>
             ) : (
-              <div className="intro-interests edge-fade no-scrollbar">
+              <div className="intro-interests no-scrollbar">
                 <div className="interest-cloud">
                   {[...interests, ...selected.filter((i) => !interests.includes(i))].map(
-                    (value, i) => (
-                      <motion.div
-                        key={value}
-                        initial={{ opacity: 0, y: reduced ? 0 : 18, scale: reduced ? 1 : 0.8 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        transition={{
-                          type: "spring",
-                          stiffness: 180,
-                          damping: 21,
-                          delay: reduced ? 0 : Math.min(i * 0.045, 0.45),
-                        }}
-                      >
+                    (value) => (
+                      <motion.div key={value} layout transition={spring}>
                         <Button
-                          variant="tag"
-                          className="interest-tag"
+                          variant="sphere"
+                          className="memory-tag memory-tag-interest interest-tag"
                           aria-pressed={selected.includes(value)}
+                          title={value}
                           onClick={() => toggle(value)}
                         >
-                          {selected.includes(value) && <Check size={15} />}
-                          {value}
+                          <span className="intro-tag-check" aria-hidden="true">
+                            {selected.includes(value) && <Check />}
+                          </span>
+                          <TagLabel text={value} />
                         </Button>
                       </motion.div>
                     ),
                   )}
-                  <Button variant="tag" onClick={() => setCustomOpen(true)}>
-                    <Plus size={17} />
+                  <Button
+                    variant="sphere"
+                    className="memory-tag memory-tag-interest"
+                    disabled={selected.length >= 30}
+                    onClick={() => setCustomOpen((v) => !v)}
+                    aria-expanded={customOpen}
+                  >
+                    <Plus />
                     Свой интерес
                   </Button>
                 </div>
-                {customOpen && (
-                  <form
-                    className="custom-interest"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      addCustom();
-                    }}
-                  >
-                    <Input
-                      placeholder="Свой интерес"
-                      aria-label="Свой интерес"
-                      autoFocus
-                      maxLength={100}
-                      value={custom}
-                      onChange={(e) => setCustom(e.target.value)}
-                    />
-                    <Button
-                      variant="app"
-                      size="icon"
-                      type="submit"
-                      disabled={!custom.trim()}
-                      aria-label="Добавить свой интерес"
+                <AnimatePresence>
+                  {customOpen && (
+                    <motion.form
+                      className="custom-interest auth-form"
+                      initial={{ opacity: 0, y: reduced ? 0 : 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={spring}
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        addCustom();
+                      }}
                     >
-                      <Plus />
-                    </Button>
-                  </form>
-                )}
+                      <Input
+                        placeholder="Свой интерес"
+                        aria-label="Свой интерес"
+                        autoFocus
+                        maxLength={100}
+                        value={custom}
+                        onChange={(e) => setCustom(e.target.value)}
+                      />
+                      <Button
+                        variant="sphere"
+                        className="intro-custom-save"
+                        size="icon"
+                        type="submit"
+                        disabled={!custom.trim()}
+                        aria-label="Добавить свой интерес"
+                        title="Добавить свой интерес"
+                      >
+                        <Check />
+                      </Button>
+                    </motion.form>
+                  )}
+                </AnimatePresence>
               </div>
             )}
           </motion.section>
@@ -234,21 +301,15 @@ function Introduction() {
             </p>
           )}
           <Button
-            variant="app"
-            className="app-primary"
+            variant="sphere"
+            className="auth-submit"
             type={step === 0 ? "submit" : "button"}
             form={step === 0 ? "intro-form" : undefined}
-            disabled={
-              busy ||
-              !name.trim() ||
-              !Number.isInteger(Number(age)) ||
-              Number(age) < 2 ||
-              Number(age) > 12
-            }
+            disabled={busy || !validProfile}
             onClick={step === 1 ? () => void finish() : undefined}
           >
             {busy ? "Сохраняю…" : step === 0 ? "Продолжить" : "Познакомиться со Сферой"}
-            <ArrowRight size={19} />
+            <ArrowRight />
           </Button>
         </footer>
       </div>

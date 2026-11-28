@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { UserRound, Trash2, Check, X, House, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TagLabel } from "@/components/TagLabel";
 import { memoryTags, type KnowledgeTag } from "@/lib/knowledge";
 import { saveKnowledge } from "@/lib/knowledge.functions";
 import type { UniverseState } from "@/lib/types";
@@ -26,26 +27,6 @@ const tabs = [
     empty: "Пока нет интересов.",
   },
 ] as const;
-
-/** One line of tag text; marks itself when the text does not fit, so only then it fades out. */
-function TagLabel({ text }: { text: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [clipped, setClipped] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => setClipped(el.scrollWidth > el.clientWidth + 1);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [text]);
-  return (
-    <span ref={ref} className="memory-tag-label" data-clipped={clipped ? "" : undefined}>
-      {text}
-    </span>
-  );
-}
 
 export function KnowledgeSheet({ world }: { world: UniverseState }) {
   const [open, setOpen] = useState(false);
