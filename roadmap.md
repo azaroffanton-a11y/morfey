@@ -1,7 +1,3 @@
-# Bubble Sphere — 28 Nov 2026
-- [x] Hair-thin limb, two floating film sheets with voice ripple, dark centre instead of the white core, petals drifting around it, stardust during stories.
-- [ ] Not verified on a real phone GPU: motion smoothness and brightness.
-
 # Sharper glass Sphere — 28 Nov 2026
 - [x] Crisp glass limb of uneven thickness, sharp highlight, darker smoked body, smaller core, tighter silk petals with gradients along and across; indigo token joins the palette.
 - [ ] Not verified on a real phone GPU: motion smoothness and brightness.
