@@ -105,13 +105,51 @@
   --chat-surface: oklch(0.23 0.008 270 / 0.72);
   --chat-user: oklch(0.28 0.018 175);
   --chat-user-text: oklch(0.93 0.01 95);
-  --journal-child-bg: oklch(0.205 0.022 85);
-  --journal-child-accent: oklch(0.79 0.07 85);
-  --journal-parent-bg: var(--primary);
-  --journal-parent-accent: oklch(0.72 0.105 263);
-  --journal-sphere-bg: oklch(0.91 0.006 270);
-  --journal-sphere-text: oklch(0.23 0.009 270);
-  --journal-sphere-accent: oklch(0.69 0.009 270);
+  --journal-child-bg: color-mix(in oklab, var(--sphere-rose) 7%, transparent);
+  --journal-child-accent: color-mix(in oklab, var(--sphere-rose) 48%, var(--foreground));
+  --journal-parent-bg: color-mix(in oklab, var(--sphere-indigo) 23%, var(--background));
+  --journal-parent-accent: color-mix(in oklab, var(--primary-glow) 65%, var(--foreground));
+  --journal-sphere-bg: color-mix(in oklab, var(--sphere-violet) 5%, transparent);
+  --journal-sphere-text: color-mix(in oklab, var(--foreground) 88%, var(--sphere-cyan));
+  --journal-sphere-accent: color-mix(in oklab, var(--sphere-cyan) 65%, var(--foreground));
+  --journal-glass: color-mix(in oklab, var(--background) 82%, transparent);
+  --journal-glass-shadow: 0 10px 36px color-mix(in oklab, var(--background) 70%, transparent);
+  --journal-star: color-mix(in oklab, var(--sphere-cyan) 45%, var(--foreground));
+  --journal-nebula: linear-gradient(
+    125deg,
+    transparent 10%,
+    color-mix(in oklab, var(--sphere-violet) 4%, transparent) 36%,
+    color-mix(in oklab, var(--sphere-cyan) 2%, transparent) 62%,
+    transparent 86%
+  );
+  --journal-nebula-mask: linear-gradient(
+    to bottom,
+    transparent 14%,
+    var(--foreground) 40%,
+    var(--foreground) 58%,
+    transparent 86%
+  );
+  --journal-send: radial-gradient(
+    circle at 28% 20%,
+    var(--sphere-cyan),
+    var(--sphere-indigo) 55%,
+    var(--sphere-violet)
+  );
+  --journal-focus-shadow:
+    0 0 22px color-mix(in oklab, var(--sphere-cyan) 7%, transparent),
+    0 8px 26px color-mix(in oklab, var(--sphere-violet) 7%, transparent);
+  --memory-fact-ink: color-mix(in oklab, var(--sphere-cyan) 58%, var(--foreground));
+  --memory-interest-ink: color-mix(in oklab, var(--sphere-rose) 35%, var(--foreground));
+  --memory-fact-surface: linear-gradient(
+    110deg,
+    color-mix(in oklab, var(--sphere-cyan) 12%, transparent),
+    color-mix(in oklab, var(--sphere-indigo) 9%, transparent)
+  );
+  --memory-interest-surface: linear-gradient(
+    110deg,
+    color-mix(in oklab, var(--sphere-violet) 15%, transparent),
+    color-mix(in oklab, var(--sphere-rose) 10%, transparent)
+  );
   --memory-child-bg: oklch(0.68 0.11 78 / 0.28);
   --memory-world-bg: oklch(0.64 0.1 175 / 0.25);
   --chat-text: var(--foreground);
@@ -1008,18 +1046,139 @@
   width: 100%;
   max-width: 820px;
   margin: 0 auto;
+  flex-shrink: 0;
+  padding: max(16px, env(safe-area-inset-top)) 18px 8px;
+}
+.parent-nav-island {
   display: grid;
   grid-template-columns: 76px minmax(0, 1fr) 88px;
   align-items: center;
-  flex-shrink: 0;
-  padding: max(18px, env(safe-area-inset-top)) 22px 12px;
+  min-height: 68px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--journal-glass);
+  backdrop-filter: blur(24px);
+  box-shadow: var(--journal-glass-shadow);
+}
+.journal-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.journal-sky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--journal-nebula);
+  mask-image: var(--journal-nebula-mask);
+}
+.journal-sky i {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  border-radius: 50%;
+  background: var(--journal-star);
+  animation: journal-twinkle 11s ease-in-out infinite;
+}
+.journal-sky i:nth-child(1) {
+  top: 20%;
+  left: 8%;
+  animation-delay: -2s;
+}
+.journal-sky i:nth-child(2) {
+  top: 34%;
+  left: 88%;
+  animation-delay: -8s;
+}
+.journal-sky i:nth-child(3) {
+  top: 58%;
+  left: 4%;
+  animation-delay: -4s;
+}
+.journal-sky i:nth-child(4) {
+  top: 75%;
+  left: 94%;
+  animation-delay: -10s;
+}
+.journal-sky i:nth-child(5) {
+  top: 28%;
+  left: 72%;
+  animation-delay: -6s;
+}
+.journal-sky i:nth-child(6) {
+  top: 68%;
+  left: 19%;
+  animation-delay: -1s;
+}
+.journal-sky i:nth-child(7) {
+  top: 43%;
+  left: 96%;
+  animation-delay: -5s;
+}
+.journal-sky i:nth-child(8) {
+  top: 83%;
+  left: 64%;
+  animation-delay: -9s;
+}
+.journal-sky i:nth-child(9) {
+  top: 16%;
+  left: 52%;
+  animation-delay: -7s;
+}
+.journal-sky i:nth-child(10) {
+  top: 53%;
+  left: 81%;
+  animation-delay: -3s;
+}
+.journal-sky i:nth-child(11) {
+  top: 38%;
+  left: 28%;
+  animation-delay: -12s;
+}
+.journal-sky i:nth-child(12) {
+  top: 72%;
+  left: 45%;
+  animation-delay: -14s;
+}
+.journal-sky i:nth-child(13) {
+  top: 61%;
+  left: 59%;
+  animation-delay: -16s;
+}
+.journal-sky i:nth-child(14) {
+  top: 47%;
+  left: 12%;
+  animation-delay: -18s;
+}
+@keyframes journal-twinkle {
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+  31% {
+    opacity: 0.16;
+  }
+  43% {
+    opacity: 0.62;
+  }
+  57% {
+    opacity: 0.2;
+  }
 }
 .parent-header-button {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  color: var(--muted-foreground);
+  color: var(--journal-sphere-accent);
   padding: 0;
+  transition:
+    transform 0.35s var(--sphere-ease),
+    background 0.3s ease,
+    color 0.3s ease;
+}
+.parent-header-button:active {
+  transform: scale(0.92);
 }
 .parent-header-button svg {
   width: 20px;
@@ -1031,10 +1190,11 @@
   color: var(--foreground);
 }
 .profile-trigger {
-  width: 52px;
-  border: 1px solid var(--border);
+  width: 44px;
+  height: 44px;
+  border: 0;
   border-radius: 999px;
-  background: var(--chat-surface);
+  background: var(--sphere-control-surface);
 }
 .parent-header-right {
   display: flex;
@@ -1046,21 +1206,32 @@
   text-align: center;
 }
 .parent-heading h1 {
-  font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 25px;
+  line-height: 1.1;
   font-weight: 500;
+}
+.parent-heading .parent-emblem {
+  width: 15px;
+  height: 15px;
 }
 .parent-heading span {
   display: block;
   color: var(--muted-foreground);
-  font-size: 10px;
-  margin-top: 2px;
+  font-size: 11px;
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .parent-emblem {
   display: block;
   border-radius: 50%;
-  background: var(--chat-emblem);
+  background: var(--journal-send);
 }
 .parent-emblem-large {
   width: 60px;
@@ -1078,8 +1249,8 @@
   max-width: 760px;
   margin: auto;
   min-height: 100%;
-  padding: 30px 24px 40px;
-  gap: 20px;
+  padding: 24px 22px 32px;
+  gap: 24px;
 }
 .parent-empty {
   flex: 1;
@@ -1105,7 +1276,7 @@
   font-size: 10px;
 }
 .parent-message {
-  max-width: 88%;
+  max-width: 92%;
   gap: 6px;
   animation: message-arrive 0.45s var(--sphere-ease) both;
 }
@@ -1122,8 +1293,8 @@
   font-size: 14px;
   line-height: 1.8;
   overflow-wrap: anywhere;
-  padding: 13px 17px;
-  border-radius: 22px 22px 22px 7px;
+  padding: 12px 15px;
+  border-radius: 20px 20px 20px 6px;
   width: fit-content;
   box-shadow: none;
 }
@@ -1138,7 +1309,13 @@
 .journal-parent .parent-message-content {
   background: var(--journal-parent-bg);
   color: var(--primary-foreground);
-  border-radius: 22px 22px 7px 22px;
+  border-radius: 20px 20px 6px 20px;
+}
+.journal-event .parent-message-content {
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  padding-block: 3px;
 }
 .journal-child .parent-message-author {
   color: var(--journal-child-accent);
@@ -1152,11 +1329,68 @@
 }
 .memory-highlight {
   display: inline;
-  color: inherit;
-  padding: 2px 5px;
+  height: auto;
+  min-height: 0;
+  font: inherit;
+  line-height: inherit;
+  font-weight: 500;
+  white-space: normal;
+  vertical-align: baseline;
+  color: var(--memory-fact-ink);
+  padding: 1px 4px 2px;
+  margin-inline: 1px;
+  border: 0;
   border-radius: 6px;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+  transition:
+    color 0.3s ease,
+    filter 0.3s ease;
+  cursor: pointer;
+}
+.memory-highlight-fact {
+  color: var(--memory-fact-ink);
+  background: var(--memory-fact-surface);
+}
+.memory-highlight-interest {
+  color: var(--memory-interest-ink);
+  background: var(--memory-interest-surface);
+}
+.memory-highlight:hover,
+.memory-highlight[data-state="open"] {
+  filter: brightness(1.15);
+  color: var(--foreground);
+}
+.memory-highlight:focus-visible {
+  outline: 1px solid var(--sphere-cyan);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+.memory-detail {
+  width: min(240px, calc(100vw - 40px));
+  border: 0;
+  border-radius: 8px;
+  padding: 16px 18px;
+  background: var(--journal-glass);
+  backdrop-filter: blur(32px);
+  box-shadow: var(--journal-glass-shadow);
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+.memory-detail-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--memory-fact-ink);
+  font-size: 11px;
+}
+.memory-detail-interest .memory-detail-label {
+  color: var(--memory-interest-ink);
+}
+.memory-detail p {
+  margin-top: 9px;
+  font-size: 14px;
+  line-height: 1.6;
 }
 .memory-highlight-child {
   background: var(--memory-child-bg);
@@ -1195,10 +1429,10 @@
   margin: 0;
 }
 .story-expand {
-  height: 34px;
+  height: 40px;
   padding: 8px 0 0;
   font-size: 12px;
-  color: inherit;
+  color: var(--journal-sphere-accent);
   opacity: 0.75;
   font-weight: 500;
   gap: 6px;
@@ -1212,7 +1446,7 @@
   width: 100%;
   max-width: 760px;
   margin: auto;
-  padding: 4px 18px max(20px, env(safe-area-inset-bottom));
+  padding: 4px 18px max(16px, env(safe-area-inset-bottom));
 }
 .parent-command-list {
   display: flex;
@@ -1229,23 +1463,30 @@
   padding: 7px 12px;
   white-space: nowrap;
   gap: 5px;
-  background: color-mix(in oklab, var(--secondary) 50%, transparent);
-  color: var(--muted-foreground);
-  border-color: color-mix(in oklab, var(--border) 65%, transparent);
+  background: var(--sphere-control-surface);
+  color: var(--journal-sphere-accent);
+  border: 0;
+}
+.parent-command:active {
+  transform: scale(0.96);
 }
 .parent-composer [data-slot="input-group"] {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border);
-  background: var(--chat-surface);
+  border: 0;
+  background: var(--journal-glass);
+  backdrop-filter: blur(24px);
   border-radius: 28px;
   height: auto;
-  box-shadow: none;
+  box-shadow: var(--journal-glass-shadow);
   overflow: hidden;
+  transition:
+    box-shadow 0.45s var(--sphere-ease),
+    background 0.45s ease;
 }
 .parent-composer [data-slot="input-group"]:focus-within {
-  border-color: color-mix(in oklab, var(--primary-glow) 40%, var(--border));
-  box-shadow: none;
+  background: var(--sphere-control-hover);
+  box-shadow: var(--journal-focus-shadow);
   --tw-ring-shadow: none;
 }
 .composer-row {
@@ -1289,12 +1530,21 @@
   min-width: 36px;
   min-height: 36px;
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--journal-send);
   color: var(--primary-foreground);
   padding: 0;
+  border: 0;
+  transition:
+    transform 0.35s var(--sphere-ease),
+    opacity 0.3s ease,
+    filter 0.3s ease;
 }
 .parent-submit:hover {
-  background: var(--primary-glow);
+  background: var(--journal-send);
+  filter: brightness(1.12);
+}
+.parent-submit:active {
+  transform: scale(0.9);
 }
 .parent-submit:disabled {
   opacity: 0.3;
@@ -1329,9 +1579,10 @@
   flex: 1;
 }
 .parent-scroll-button {
-  background: var(--secondary);
+  background: var(--journal-glass);
   color: var(--foreground);
-  border-color: var(--border);
+  border: 0;
+  backdrop-filter: blur(24px);
 }
 
 /* Floating sheets retain the journal beneath them. */

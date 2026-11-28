@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,12 +7,14 @@ import type { MemoryTerm } from "@/lib/journal";
 export function StoryMessage({ text, terms }: { text: string; terms: MemoryTerm[] }) {
   const [expanded, setExpanded] = useState(false);
   const reduced = useReducedMotion();
+  const contentId = useId();
   return (
     <div className="story-text-message">
       <motion.div
         initial={false}
-        animate={{ height: expanded ? "auto" : 230 }}
-        transition={{ duration: reduced ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
+        id={contentId}
+        animate={{ height: expanded ? "auto" : 156 }}
+        transition={{ duration: reduced ? 0 : 0.45, ease: [0.16, 1, 0.3, 1] }}
         className={`story-prose ${expanded ? "" : "story-prose-collapsed"}`}
       >
         <p className="whitespace-pre-wrap">
@@ -23,6 +25,7 @@ export function StoryMessage({ text, terms }: { text: string; terms: MemoryTerm[
         variant="ghost"
         className="story-expand"
         aria-expanded={expanded}
+        aria-controls={contentId}
         onClick={() => setExpanded(!expanded)}
       >
         {expanded ? "Свернуть" : "Раскрыть"}

@@ -128,39 +128,52 @@ export function buildJournal(
   );
 }
 
-export type MemoryTerm = { text: string; kind: "child" | "world" };
+export type MemoryTerm = {
+  text: string;
+  kind: "child" | "world";
+  category?: "fact" | "interest";
+};
 export function memoryTerms(world: UniverseState): MemoryTerm[] {
   const terms: MemoryTerm[] = [];
   const seen = new Set<string>();
-  const add = (text: string, kind: MemoryTerm["kind"]) => {
+  const add = (text: string, category: "fact" | "interest") => {
     const clean = text.trim();
     const key = clean.toLocaleLowerCase("ru");
     if (clean.length < 3 || seen.has(key)) return;
     seen.add(key);
-    terms.push({ text: clean, kind });
+    terms.push({ text: clean, kind: "child", category });
   };
-  for (const tag of knowledgeItems(world)) add(tag.text, "child");
+  for (const tag of knowledgeItems(world)) add(tag.text, tag.category);
   return terms.sort((a, b) => b.text.length - a.text.length);
 }
 
 export function highlightMemory(
   text: string,
   terms: MemoryTerm[],
-): { text: string; kind?: MemoryTerm["kind"] }[] {
+): { text: string; kind?: MemoryTerm["kind"]; category?: MemoryTerm["category"] }[] {
   if (!terms.length) return [{ text }];
   const escaped = terms.map((term) => term.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const pattern = new RegExp(
     `(?<![\\p{L}\\p{N}_])(?:${escaped.join("|")})(?![\\p{L}\\p{N}_])`,
     "giu",
   );
-  const result: { text: string; kind?: MemoryTerm["kind"] }[] = [];
+  const result: { text: string; kind?: MemoryTerm["kind"]; category?: MemoryTerm["category"] }[] =
+    [];
   let cursor = 0;
   for (const match of text.matchAll(pattern)) {
     if (match.index > cursor) result.push({ text: text.slice(cursor, match.index) });
     const term = terms.find(
       (item) => item.text.toLocaleLowerCase("ru") === match[0].toLocaleLowerCase("ru"),
     );
-    result.push(term ? { text: match[0], kind: term.kind } : { text: match[0] });
+    result.push(
+      term
+        ? {
+            text: match[0],
+            kind: term.kind,
+            ...(term.category ? { category: term.category } : {}),
+          }
+        : { text: match[0] },
+    );
     cursor = match.index + match[0].length;
   }
   if (cursor < text.length) result.push({ text: text.slice(cursor) });

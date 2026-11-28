@@ -66,7 +66,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
   const [activeRequest, setActiveRequest] = useState(history.activeRequest);
   const [draft, setDraft] = useState("");
   const [command, setCommand] = useState<ParentCommand | null>(null);
-  const [showCommands, setShowCommands] = useState(true);
+  const [showCommands, setShowCommands] = useState(false);
   const reduced = useReducedMotion();
   const [toolError, setToolError] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
@@ -184,21 +184,41 @@ export function ParentChat({ owner, history }: { owner: string; history: History
     (status === "streaming" && !messageText(messages.at(-1) ?? { parts: [] }).trim());
 
   return (
-    <main className="parent-screen">
-      <div className="app-atmosphere" aria-hidden="true" />
+    <main
+      className="parent-screen"
+      onClickCapture={(event) => {
+        if (reduced || !(event.target instanceof Element)) return;
+        if (!event.target.closest("button, a")) return;
+        try {
+          navigator.vibrate?.(10);
+        } catch {
+          /* Optional tactile feedback never blocks a control. */
+        }
+      }}
+    >
+      <div className="journal-sky" aria-hidden="true">
+        {Array.from({ length: 14 }, (_, index) => (
+          <i key={index} />
+        ))}
+      </div>
       <header className="parent-header">
-        <KnowledgeSheet world={world} />
-        <div className="parent-heading">
-          <h1>Сфера</h1>
-          <span>{dayLabel(new Date().toISOString())}</span>
-        </div>
-        <div className="parent-header-right">
-          <Button variant="sphere" size="icon" asChild className="parent-header-button">
-            <Link to="/dashboard" aria-label="Вернуться к Сфере" title="Вернуться к Сфере">
-              <ArrowLeft size={20} />
-            </Link>
-          </Button>
-          <AccountSettingsSheet />
+        <div className="parent-nav-island">
+          <KnowledgeSheet world={world} />
+          <div className="parent-heading">
+            <h1>
+              <span className="parent-emblem" aria-hidden="true" />
+              Сфера
+            </h1>
+            <span>{world.child.name.trim() || "Ребёнок"}</span>
+          </div>
+          <div className="parent-header-right">
+            <Button variant="sphere" size="icon" asChild className="parent-header-button">
+              <Link to="/dashboard" aria-label="Вернуться к Сфере" title="Вернуться к Сфере">
+                <ArrowLeft size={20} />
+              </Link>
+            </Button>
+            <AccountSettingsSheet />
+          </div>
         </div>
       </header>
       <Conversation className="parent-conversation edge-fade" aria-label="Переписка со Сферой">
@@ -220,7 +240,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
               )}
               <Message
                 from={item.author === "parent" ? "user" : "assistant"}
-                className={`parent-message journal-${item.author}`}
+                className={`parent-message journal-${item.author} ${item.kind === "event" ? "journal-event" : ""}`}
                 data-entry-kind={item.kind}
                 data-entry-id={item.id}
               >
@@ -260,7 +280,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
             </Fragment>
           ))}
           {(showThinking || activeRequest) && (
-            <Message from="assistant" className="parent-message">
+            <Message from="assistant" className="parent-message journal-sphere">
               <span className="parent-message-author">Сфера</span>
               <Shimmer className="parent-thinking">Думаю…</Shimmer>
             </Message>

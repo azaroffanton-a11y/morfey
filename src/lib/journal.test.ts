@@ -126,7 +126,24 @@ describe("unified Sphere journal", () => {
     const text = "Люблю динозавры, но не супердинозавры и не драконы.";
     const parts = highlightMemory(text, memoryTerms(world));
     expect(parts.map((part) => part.text).join("")).toBe(text);
-    expect(parts.filter((part) => part.kind)).toEqual([{ text: "динозавры", kind: "child" }]);
+    expect(parts.filter((part) => part.kind)).toEqual([
+      { text: "динозавры", kind: "child", category: "interest" },
+    ]);
+  });
+  it("carries the saved fact and interest categories into exact inline matches without inventing knowledge", () => {
+    const world = createSeed();
+    world.knowledge = [
+      { key: "fact", text: "Синий самокат", category: "fact", source: "parent", deleted: false },
+      { key: "interest", text: "Космос", category: "interest", source: "parent", deleted: false },
+      { key: "deleted", text: "Драконы", category: "interest", source: "parent", deleted: true },
+    ];
+    const text = "Синий самокат, космос и драконы.";
+    const parts = highlightMemory(text, memoryTerms(world));
+    expect(parts.map((part) => part.text).join("")).toBe(text);
+    expect(parts.filter((part) => part.category)).toEqual([
+      { text: "Синий самокат", kind: "child", category: "fact" },
+      { text: "космос", kind: "child", category: "interest" },
+    ]);
   });
   it("keeps a single spoken word intact when input and output chunks arrive interleaved", () => {
     const lines: VoiceLine[] = [];

@@ -1,3 +1,8 @@
+# Sphere-led redesign — step 2, parent journal
+- [x] Unify the parent header, journal, composer and transitions with the main Sphere palette and seamless night background; keep existing account tools.
+- [x] Keep stories as collapsed Sphere messages without cards, images or playback; distinguish confirmed facts and interests inline with restrained interactive accents.
+- [x] Verified the owner's 434 journal entries and 16 stories, expand/collapse without media, fact/interest popovers, command selection/input without sending, knowledge/settings opening, return to the visible Sphere, reload, mobile/desktop/320px and reduced motion. No private data or paid output changed; 34 relevant regressions pass, build OK. Physical phone vibration remains device-dependent and unverified.
+
 # Deeper night sky around the Sphere — 28 Nov 2026
 - [x] Three depths of independently twinkling stars, occasional shooting stars, a faint drifting nebula kept away from the top and bottom screen edges, stars bent toward the glass limb and a slight depth shift under a finger; the sky warms a little during a story.
 - [x] Shader frames at rest, during a story and with a shooting star drew without errors; the top and bottom tenth of a phone screen measured as the plain page colour apart from single stars. Signed-in phone and desktop screens rendered without runtime errors.
