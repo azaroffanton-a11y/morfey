@@ -1,3 +1,7 @@
+# Abstract ribbon Sphere — 28 Nov 2026
+- [x] Replace the ball with overlapping translucent ribbons, flowing wave lines, tilted orbits, a luminous core and a faint living membrane in the brand hues; each state reshapes size, openness, speed and colour. Voice and audio behaviour untouched.
+- [x] Resting, listening, thinking, speaking, story and sleep rendered on a 402x725 phone screen without runtime errors; real motion on a phone was not watched.
+
 # Sphere redesign, first step — 28 Nov 2026
 - [x] Refresh the full-screen Sphere with luminous flowing petals and distinct listening/thinking/speech/story/sleep motion; preserve voice and audio behavior.
 - [x] Move the borderless parent pill below the Sphere, retain cancellable two-second hold and add supported completion haptics.
