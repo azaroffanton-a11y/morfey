@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ParentLock } from "./ParentLock";
 
 afterEach(() => {
@@ -20,7 +20,7 @@ describe("Parent access haptics", () => {
     vi.advanceTimersByTime(1999);
     expect(vibrate).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1);
+    act(() => vi.advanceTimersByTime(1));
     expect(vibrate).toHaveBeenCalledExactlyOnceWith(15);
     expect(open).toHaveBeenCalledTimes(1);
   });
