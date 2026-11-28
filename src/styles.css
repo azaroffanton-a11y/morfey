@@ -114,10 +114,10 @@
   --journal-surface-hover: oklch(0.265 0.008 270);
   --journal-line: oklch(0.72 0.008 270 / 0.09);
   --journal-muted: oklch(0.68 0.008 270);
-  --journal-child-bg: oklch(0.245 0.007 80);
-  --journal-child-accent: oklch(0.74 0.014 80);
-  --journal-parent-bg: oklch(0.275 0.014 255);
-  --journal-parent-accent: oklch(0.76 0.017 255);
+  --journal-child-bg: color-mix(in oklab, var(--journal-surface) 96%, var(--sphere-pearl));
+  --journal-child-accent: color-mix(in oklab, var(--foreground) 88%, var(--sphere-pearl));
+  --journal-parent-bg: color-mix(in oklab, var(--journal-surface-hover) 96%, var(--sphere-mist));
+  --journal-parent-accent: color-mix(in oklab, var(--foreground) 88%, var(--sphere-mist));
   --journal-sphere-text: oklch(0.9 0.006 270);
   --journal-sphere-accent: var(--journal-muted);
   --journal-day-surface: var(--journal-surface);
@@ -1056,7 +1056,7 @@ body:has(.parent-screen) {
   border: 0;
   border-radius: 999px;
   background: var(--journal-surface);
-  color: var(--journal-muted);
+  color: var(--chat-text);
   padding: 0;
   transition:
     transform 0.35s var(--sphere-ease),
@@ -1132,7 +1132,7 @@ body:has(.parent-screen) {
   max-width: 760px;
   margin: auto;
   min-height: 100%;
-  padding: 6px 22px 68px;
+  padding: 64px 22px 68px;
   gap: 30px;
 }
 .parent-empty {
@@ -1169,14 +1169,14 @@ body:has(.parent-screen) {
   border-radius: 22px 22px 6px 22px;
 }
 .parent-message.is-user .parent-message-author {
-  text-align: right;
+  text-align: left;
 }
 .journal-event .parent-message-author {
   display: none;
 }
 .parent-day {
   position: sticky;
-  top: 12px;
+  top: 64px;
   z-index: 3;
   display: flex;
   justify-content: center;
@@ -1187,7 +1187,7 @@ body:has(.parent-screen) {
   border-radius: 999px;
   background: var(--journal-day-surface);
   color: var(--journal-muted);
-  border: 1px solid var(--journal-line);
+  border: 0;
   font-size: 12px;
   line-height: 1.4;
 }
@@ -1220,13 +1220,14 @@ body:has(.parent-screen) {
   color: var(--journal-sphere-text);
 }
 .journal-child .parent-message-content {
-  border: 1px solid var(--journal-line);
+  border: 0;
   background: var(--journal-child-bg);
   color: var(--chat-text);
 }
 .journal-parent .parent-message-content {
+  border: 0;
   background: var(--journal-parent-bg);
-  color: var(--primary-foreground);
+  color: var(--chat-text);
 }
 .journal-event .parent-message-content {
   color: var(--muted-foreground);

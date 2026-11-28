@@ -1,3 +1,6 @@
+# Borderless parent journal polish — 28 Nov 2026
+- [x] Remove bubble/day borders, align authors left, harmonize graphite shades with the controls, match header ink to composer text and keep day tags below the full upper fade. Authenticated actual child/parent history, phone/desktop rendering and input checked without sending; 18 regressions pass, build OK.
+
 # Minimal parent journal — 28 Nov 2026
 - [x] Remove the grabber/header drag and sky; retain full-page enter/close transitions.
 - [x] Match the resting parent-button background, update restrained surfaces and inline accents, soften both scroll fades and remove Sphere author labels.
