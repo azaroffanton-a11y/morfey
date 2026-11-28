@@ -442,6 +442,8 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
         <Suspense fallback={placeholder}>
           <SphereScene
             state={state}
+            storytelling={mode === "story"}
+            mood={story?.scenes[narration.scene]?.mood ?? story?.mood ?? "calm"}
             level={
               mode === "story" || mode === "handoff" || mode === "creating"
                 ? soundscape.level
@@ -535,19 +537,21 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: reducedMotion ? 0 : -5 }}
             transition={{ duration: reducedMotion ? 0 : 0.5 }}
-            className={state !== "resting" && state !== "sleeping" ? "status-wave" : ""}
+            className="sphere-status-pill"
           >
-            {mode === "creating"
-              ? "Сочиняю"
-              : state === "speaking"
-                ? "Говорю"
-                : state === "listening"
-                  ? "Слушаю"
-                  : state === "thinking"
-                    ? "Думаю"
-                    : state === "sleeping"
-                      ? "Сплю"
-                      : ""}
+            <span className={state !== "resting" && state !== "sleeping" ? "status-wave" : ""}>
+              {mode === "creating"
+                ? "Сочиняю"
+                : state === "speaking"
+                  ? "Говорю"
+                  : state === "listening"
+                    ? "Слушаю"
+                    : state === "thinking"
+                      ? "Думаю"
+                      : state === "sleeping"
+                        ? "Сплю"
+                        : ""}
+            </span>
           </motion.span>
         </AnimatePresence>
       </div>

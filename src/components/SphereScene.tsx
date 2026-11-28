@@ -16,6 +16,8 @@ const fragmentShader = `
   uniform float mode;
   uniform float sleeping;
   uniform float breath;
+  uniform float storytelling;
+  uniform float mood;
   uniform vec3 pearl;
   uniform vec3 jade;
   uniform vec3 gold;
@@ -35,36 +37,41 @@ const fragmentShader = `
   }
   void main() {
     vec2 p = (gl_FragCoord.xy - resolution * vec2(.5,.54)) / radius;
-    float thinking = smoothstep(1.5,2.0,mode)*(1.0-smoothstep(2.3,2.8,mode));
-    float listening = smoothstep(2.5,3.0,mode);
-    float turn = thinking*.12*sin(time*.55);
+    float thinking = max(0.0,1.0-abs(mode-2.0));
+    float listening = max(0.0,1.0-abs(mode-3.0));
+    float speaking = max(0.0,1.0-abs(mode-1.0));
+    float turn = time*(.035+thinking*.2)*(1.0-storytelling*.65);
     p = mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*p;
-    float breathe = 1.0 + mix(.018,.009,sleeping)*sin(breath) + energy*(.026+listening*.045);
+    float angle = atan(p.y,p.x);
+    float breathe = 1.0 + mix(.025,.009,sleeping)*sin(breath) + energy*(.045+listening*.07);
+    breathe += sin(angle*5.0+time*1.4)*energy*.022;
     p /= breathe;
     float d = length(p);
-    float halo = exp(-max(d-1.0,0.0)*11.0)*(.09+energy*.09);
-    vec3 color = mix(jade,gold,.25)*halo;
+    float halo = exp(-max(d-1.0,0.0)*14.0)*(.045+energy*.035);
+    vec3 color = mix(jade,mist,.3)*halo;
     float alpha = halo;
     if(d < 1.0) {
       float z = sqrt(max(0.0,1.0-dot(p,p)));
       vec3 n = vec3(p,z);
-      float flow = time*(.065+mode*.018);
+      float flow = time*(.08+thinking*.17+listening*.025)*(1.0-storytelling*.5);
       vec3 q = n*1.6 + vec3(flow*.35,-flow*.3,flow*.15);
       float warp = fbm(q+vec3(0,0,time*.04));
       float cloud = fbm(q*1.35+warp*1.1);
-      float ribbon = pow(.5+.5*sin((p.y*.75+p.x*.3+cloud*.9+warp*.5)*9.0+flow),4.0);
+      float ribbon = pow(.5+.5*sin((angle*2.0+d*4.0+cloud*3.0)+flow),5.0);
       float light = pow(max(0.0,dot(n,normalize(vec3(-.65,.7,.8)))),2.8);
       float fresnel = pow(1.0-z,3.4);
-      float rim = exp(-abs(d-.986)*95.0);
+      float rim = exp(-abs(d-(.978+.006*sin(angle*7.0+flow*3.0)))*125.0);
       float filaments = smoothstep(.42,.66,cloud)*(.55+.45*light);
-      vec3 body = mix(jade,mist,smoothstep(.38,.7,cloud));
-      body = mix(body,pearl,filaments*.55);
-      body = mix(body,gold,ribbon*.28);
-      color = body*(.13+.3*cloud+.19*light+energy*.15);
-      color += pearl*filaments*.31;
-      color += mix(gold,pearl,.5+.5*p.y)*rim*(.32+.13*energy);
-      color += mix(jade,gold,.5+.5*p.x)*fresnel*.18;
-      color += gold*ribbon*.2*z;
+      float petal = pow(.5+.5*sin(angle*3.0+d*3.5+warp*4.0-flow),3.0)*z;
+      vec3 body = mix(jade,mist,smoothstep(.25,.75,cloud)+thinking*.16);
+      body = mix(body,gold,clamp(ribbon*.65+speaking*energy*.2+storytelling*mood*.16,0.0,.8));
+      color = body*(.1+.28*cloud+.17*light+energy*.18);
+      color += mix(jade,mist,petal)*petal*(.34+listening*.12);
+      color += gold*ribbon*.24*z;
+      color += jade*rim*(.48+.22*energy+listening*.12);
+      color += mist*fresnel*.15;
+      float core = exp(-dot(p-vec2(-.03,.04),p-vec2(-.03,.04))*19.0);
+      color += pearl*core*(.58+speaking*energy*.5+thinking*.1);
       float eventWave = exp(-pow(d - (1.0 - eventPulse * 1.8), 2.0) * 70.0);
       color += mix(jade,gold,.65)*eventWave*eventPulse*.28;
       alpha = 1.0;
@@ -92,10 +99,14 @@ export default function SphereScene({
   state,
   level,
   pulse,
+  storytelling = false,
+  mood = "calm",
 }: {
   state: SphereState;
   level: { current: number };
   pulse: { current: number };
+  storytelling?: boolean;
+  mood?: string;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const currentState = useRef(state);
@@ -104,6 +115,8 @@ export default function SphereScene({
   currentLevel.current = level;
   const currentPulse = useRef(pulse);
   currentPulse.current = pulse;
+  const presentation = useRef({ storytelling, mood });
+  presentation.current = { storytelling, mood };
 
   useEffect(() => {
     const host = root.current;
@@ -132,11 +145,13 @@ export default function SphereScene({
       mode: { value: 0 },
       sleeping: { value: 0 },
       breath: { value: 0 },
-      pearl: { value: tokenColor(host, "--sphere-pearl") },
-      jade: { value: tokenColor(host, "--sphere-jade") },
-      gold: { value: tokenColor(host, "--sphere-gold") },
-      mist: { value: tokenColor(host, "--sphere-mist") },
-      sleepColor: { value: tokenColor(host, "--sphere-sleep-color") },
+      storytelling: { value: 0 },
+      mood: { value: 0 },
+      pearl: { value: tokenColor(host, "--sphere-core") },
+      jade: { value: tokenColor(host, "--sphere-cyan") },
+      gold: { value: tokenColor(host, "--sphere-rose") },
+      mist: { value: tokenColor(host, "--sphere-violet") },
+      sleepColor: { value: tokenColor(host, "--sphere-dream") },
     };
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -190,6 +205,15 @@ export default function SphereScene({
       uniforms.time.value = elapsed;
       uniforms.breath.value = breath;
       uniforms.mode.value += (modes[active] - uniforms.mode.value) * 0.045;
+      uniforms.storytelling.value +=
+        ((presentation.current.storytelling ? 1 : 0) - uniforms.storytelling.value) * 0.035;
+      const moodTarget =
+        presentation.current.mood === "mystery"
+          ? 0.3
+          : presentation.current.mood === "adventure" || presentation.current.mood === "funny"
+            ? 1
+            : 0.1;
+      uniforms.mood.value += (moodTarget - uniforms.mood.value) * 0.025;
       uniforms.energy.value +=
         ((motion.matches || sleeping ? 0 : currentLevel.current.current) - uniforms.energy.value) *
         0.16;

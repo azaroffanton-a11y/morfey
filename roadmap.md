@@ -1,3 +1,9 @@
+# Sphere redesign, first step — 28 Nov 2026
+- [x] Refresh the full-screen Sphere with luminous flowing petals and distinct listening/thinking/speech/story/sleep motion; preserve voice and audio behavior.
+- [x] Move the borderless parent pill below the Sphere, retain cancellable two-second hold and add supported completion haptics.
+- [x] Slightly enlarge status pills with the same faint control surface; preserve crossfades and text-wave effects.
+- [x] Desktop/mobile and reduced-motion rendering, cancelled hold and authenticated owner parent navigation verified without runtime errors or overflow. State visuals checked in an isolated renderer probe without speech generation or account writes; physical vibration depends on device support and was not checked on a phone.
+
 # Maximum current-stack voice improvements — 28 Nov 2026
 - [x] Reduce complete-sentence coalescing from 380 to 180ms, short-opener hold from 700 to 420ms and semantic scheduling from 300 to 180ms; unfinished speech stays unsaid. The current Live contract exposes no input VAD configuration, and Worker fetch owns connection pooling: no unsupported VAD/HTTP2 settings added.
 - [x] Stream one writing pass, synthesize the first scene when the next heading closes it, deliver an owner-signed recording, then promote playback to the saved story without replaying the opening. Preserve durable claims and await paid work.

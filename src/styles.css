@@ -89,6 +89,15 @@
   --sphere-gold: oklch(0.74 0.068 85);
   --sphere-mist: oklch(0.6 0.045 215);
   --sphere-sleep-color: oklch(0.5 0.022 95);
+  --sphere-canvas: oklch(0.105 0.012 275);
+  --sphere-control-surface: oklch(0.72 0.018 275 / 0.045);
+  --sphere-control-hover: oklch(0.72 0.018 275 / 0.085);
+  --sphere-status-ink: oklch(0.65 0.012 270);
+  --sphere-cyan: oklch(0.78 0.135 205);
+  --sphere-violet: oklch(0.63 0.18 295);
+  --sphere-rose: oklch(0.68 0.19 350);
+  --sphere-core: oklch(0.95 0.018 95);
+  --sphere-dream: oklch(0.34 0.075 280);
   --sphere-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --sphere-shadow: 0 28px 100px oklch(0.04 0 0 / 0.7);
   --chat-night: var(--background);
@@ -321,7 +330,7 @@
 }
 
 .sphere-screen {
-  --sphere-size: min(72vw, 340px);
+  --sphere-size: min(72vw, 340px, 43dvh);
   position: relative;
   isolation: isolate;
   width: 100%;
@@ -329,9 +338,12 @@
   height: 100dvh;
   min-height: 360px;
   overflow: hidden;
-  background: var(--background);
+  background: var(--sphere-canvas);
   color: var(--sphere-text);
   animation: sphere-arrive 1.6s var(--sphere-ease) both;
+}
+.sphere-screen .app-atmosphere {
+  background: var(--sphere-canvas);
 }
 .sphere-backdrop {
   position: absolute;
@@ -397,13 +409,13 @@
   background:
     radial-gradient(
       circle at 35% 30%,
-      color-mix(in oklab, var(--sphere-pearl) 25%, transparent),
+      color-mix(in oklab, var(--sphere-core) 40%, transparent),
       transparent 55%
     ),
     radial-gradient(
       circle at 60% 65%,
-      color-mix(in oklab, var(--sphere-jade) 35%, var(--sphere-night)),
-      var(--sphere-night)
+      color-mix(in oklab, var(--sphere-cyan) 35%, var(--sphere-canvas)),
+      var(--sphere-canvas)
     );
   box-shadow: inset 0 0 35px color-mix(in oklab, var(--sphere-gold) 12%, transparent);
   transition: opacity 6s ease-in-out;
@@ -425,14 +437,31 @@
 .sphere-placeholder .sphere-fallback {
   display: block;
 }
-.parent-lock {
+.parent-access {
   position: absolute;
-  right: max(24px, env(safe-area-inset-right));
-  top: max(24px, env(safe-area-inset-top));
+  left: 50%;
+  bottom: max(46px, calc(env(safe-area-inset-bottom) + 24px));
+  transform: translateX(-50%);
   z-index: 5;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.parent-access-hint {
+  font-size: 10px;
+  color: var(--sphere-status-ink);
+  opacity: 0.5;
+}
+.parent-lock {
+  position: relative;
+  min-width: 156px;
+  height: 46px;
+  padding: 0 20px;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 400;
+  border-radius: 999px;
   color: var(--sphere-muted);
   touch-action: none;
   user-select: none;
@@ -443,7 +472,7 @@
 }
 .parent-lock:hover {
   color: var(--sphere-text);
-  background: color-mix(in oklab, var(--sphere-panel) 60%, transparent);
+  background: var(--sphere-control-hover);
 }
 .parent-lock[data-holding="true"] {
   transform: scale(1.15);
@@ -457,7 +486,7 @@
   inset: -12px;
   z-index: -1;
   pointer-events: none;
-  border-radius: 50%;
+  border-radius: inherit;
   background: var(--lock-glow);
   filter: blur(12px);
   opacity: 0;
@@ -532,11 +561,7 @@
 }
 @media (min-width: 768px) {
   .sphere-screen {
-    --sphere-size: 360px;
-  }
-  .parent-lock {
-    top: 32px;
-    right: 36px;
+    --sphere-size: min(360px, 43dvh);
   }
 }
 @media (max-width: 600px) {
@@ -653,15 +678,30 @@
   top: calc(46% + var(--sphere-size) / 2 + 42px);
   left: 0;
   width: 100%;
-  height: 32px;
+  height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  color: var(--muted-foreground);
-  font-size: 12px;
+  color: var(--sphere-status-ink);
+  font-size: 14px;
 }
-.sphere-status span {
+.sphere-status-pill {
+  min-width: 104px;
+  max-width: calc(100% - 48px);
+  height: 40px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sphere-control-surface);
+  text-align: center;
+  line-height: 20px;
+  backdrop-filter: blur(16px);
+}
+.sphere-status-pill:has(> span:empty) {
+  visibility: hidden;
+}
+.sphere-status-pill > span {
   display: block;
   opacity: 0.7;
 }
@@ -687,14 +727,14 @@
   }
 }
 .parent-lock {
-  background: color-mix(in oklab, var(--secondary) 42%, transparent);
-  color: var(--muted-foreground);
-  border: 1px solid color-mix(in oklab, var(--border) 50%, transparent);
+  background: var(--sphere-control-surface);
+  color: var(--sphere-status-ink);
+  border: 0;
   backdrop-filter: blur(16px);
 }
 .parent-lock svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 
 /* Introduction and account access share the same uninterrupted canvas. */
