@@ -40,21 +40,24 @@ const fragmentShader = `
     return max(mix(vec3(dot(c, vec3(.333))), c, 1.5), 0.0);
   }
 
-  // A translucent silk petal rooted in the core. No contour: one edge is a bright
-  // crest that falls off across the sheet, so it reads as a folded surface.
-  // Returns light, position along the petal and position across it.
-  vec3 petal(vec2 q, float angle, float len, float width, float bend) {
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
+
+  // Broad northern-light curtains: drifting folds with a luminous lower veil,
+  // not pointed petals or outlined ribbons. Fine vertical density adds depth.
+  vec3 aurora(vec2 q, float angle, float seed, float width) {
     q = rot(-angle) * q;
-    float t = q.x / len;
-    float along = clamp(t, 0.0, 1.0);
-    q.y += bend * sin(along * PI) * len;
-    float w = width * pow(sin(along * PI), .55);
-    float dd = abs(q.y) - w;
-    float body = smoothstep(.018, -.05, dd);
-    float ends = smoothstep(-.02, .1, t) * smoothstep(1.04, .86, t);
-    float across = clamp((q.y + w) / max(2.0 * w, 1e-3), 0.0, 1.0);
-    float sheen = mix(.1, 1.0, pow(across, 1.7));
-    return vec3(body * ends * sheen * (.45 + .55 * along), along, across);
+    float fold = .26 * sin(q.x * 2.8 + flow * .19 + seed)
+      + .12 * sin(q.x * 5.7 - flow * .24 + seed * 1.7);
+    float height = q.y - fold - .18 * sin(seed + flow * .13);
+    float across = height / width;
+    float sheet = exp(-across * across * 2.8);
+    float veil = exp(-pow((height - width * .38) / (width * 1.8), 2.0)) * .24;
+    float folds = .7 + .18 * sin(q.x * 17.0 + sin(q.x * 5.0 + flow * .2) * 2.5 + seed)
+      + .12 * sin(q.x * 31.0 - flow * .31 + seed * 2.0);
+    float ends = exp(-pow(abs(q.x) / 1.1, 6.0));
+    return vec3((sheet + veil) * folds * ends, q.x * .4 + .5, across * .22 + .5);
   }
 
   void main() {
@@ -77,7 +80,7 @@ const fragmentShader = `
     p += .05 * (1.0 + energy * 1.2) * vec2(sin(p.y * 2.6 + flow * .55), cos(p.x * 2.3 - flow * .47));
     p += .022 * vec2(sin(p.y * 5.1 - flow * .8 + 1.7), cos(p.x * 4.7 + flow * .7));
     float d = length(p);
-    // Thinking twists the petals into a slow vortex.
+    // Thinking twists the aurora into a slow vortex.
     p = rot(thinking * (.9 * d + .5 * sin(flow * .3) * (1.0 - smoothstep(0.0, 1.2, d)))) * p;
 
     float open = 1.0 + listening * .14 + speaking * energy * .26 + storytelling * .06
@@ -86,7 +89,7 @@ const fragmentShader = `
 
     vec3 col = vec3(0.0);
 
-    // Deep, slow colour wash behind the petals: gives the ball an inside.
+    // Deep, slow nebular colour wash behind the aurora.
     vec2 pd = p0 * (1.0 + .18 * (1.0 - z));
     for (int i = 0; i < 3; i++) {
       float f = float(i);
@@ -97,32 +100,48 @@ const fragmentShader = `
         * exp(-dot(q, q) * 3.8) * .2;
     }
 
-    // Five flowing petals, additive, so overlaps bloom into new hues.
-    for (int i = 0; i < 5; i++) {
+    // Four asymmetrical curtains fill the volume without a flower-like centre.
+    for (int i = 0; i < 4; i++) {
       float f = float(i);
-      float a = f * 1.2566 + spin + .5 * sin(flow * .19 + f * 1.7);
-      float len = (1.04 + .16 * sin(flow * .31 + f * 2.3)) * open;
-      float width = (.34 + .09 * sin(flow * .27 + f * 1.3)) * broad
-        + energy * .03 * sin(flow * 4.0 + f * 2.0);
-      float bend = .3 * sin(flow * .23 + f * 1.1) + thinking * .18;
-      vec3 pt = petal(p, a, len, max(width, .08), bend);
+      float a = -.35 + f * .67 + spin * .25 + .22 * sin(flow * .13 + f * 1.7);
+      float width = (.17 + .045 * sin(flow * .21 + f * 1.3)) * broad + energy * .025;
+      vec2 offset = vec2(.12 * sin(f * 2.3 + flow * .11), (f - 1.5) * .18);
+      vec3 pt = aurora(p / open - offset, a, f * 2.4, max(width, .08));
       float b = pt.x;
-      // The hue travels along and across each sheet, so one petal holds a whole gradient.
-      float hue = f / 5.0 + flow * .021 + pt.y * .34 + pt.z * .2
+      // Colour flows through folds, tying each veil to the inner glow and glass.
+      float hue = f / 4.0 + flow * .021 + pt.y * .34 + pt.z * .2
         + .1 * sin(flow * .09 + f * 2.4) + speaking * .1 + mood * storytelling * .15;
       vec3 tint = palette(hue);
       tint = mix(tint, mist, thinking * .3);
       tint = mix(tint, jade, listening * .3);
-      col += tint * b * (1.25 + energy * .4);
-      col += pearl * b * b * b * .16;
+      col += tint * b * (.95 + energy * .4);
+      col += pearl * b * b * b * .07;
     }
+
+    // Sparse stars at different optical depths. Independent, incommensurate
+    // phases give irregular gentle twinkles, never synchronised flashing.
+    vec2 starSpace = p0 * 8.0;
+    vec2 cell = floor(starSpace);
+    float seed = hash(cell);
+    vec2 centre = .2 + .6 * vec2(hash(cell + 13.7), hash(cell + 29.1));
+    vec2 starDelta = (fract(starSpace) - centre) / 8.0;
+    float depth = hash(cell + 47.3);
+    float starSize = mix(.0028, .006, depth);
+    float phase = flow * mix(.6, 1.35, seed) + seed * 61.0;
+    float flicker = .5 + .5 * sin(phase + 1.8 * sin(phase * .43 + depth * 11.0));
+    float twinkle = .12 + .88 * pow(flicker, 5.0);
+    float point = exp(-dot(starDelta, starDelta) / (starSize * starSize));
+    float halo = exp(-dot(starDelta, starDelta) / (starSize * starSize * 10.0)) * .12;
+    float stars = (point + halo) * twinkle * step(.72, seed)
+      * smoothstep(1.0, .82, r) * (1.0 - sleeping * .65);
+    col += mix(palette(seed + flow * .009), pearl, .65) * stars * 1.7;
 
     // Voice moves through the light as soft swells of density, never as rings.
     col *= 1.0 + speaking * (.08 + energy * .45) * sin(d * 7.0 - flow * 2.6);
     col *= 1.0 + eventPulse * .6 * exp(-pow(d - (1.0 - eventPulse) * .9, 2.0) * 7.0);
 
     // Volume: light is fullest facing the viewer and sinks toward the limb,
-    // then flares where a petal reaches the glass wall, tying petals and shell together.
+    // then flares where an aurora curtain reaches the glass wall.
     col *= mix(.4, 1.0, z);
     col += col * fres * 2.6;
     col *= inside;
@@ -293,7 +312,7 @@ export default function SphereScene({
       u.thinking.value += ((active === "thinking" ? 1 : 0) - u.thinking.value) * ease;
       u.speaking.value += ((active === "speaking" ? 1 : 0) - u.speaking.value) * ease;
       if (!motion.matches) {
-        // Integrate phases so a change of state never makes the petals jump.
+        // Integrate phases so a change of state never makes the aurora jump.
         const awake = 1 - u.sleeping.value * 0.8;
         const calm = 1 - u.storytelling.value * 0.5;
         u.spin.value +=
@@ -320,6 +339,7 @@ export default function SphereScene({
         0.16;
       uniforms.eventPulse.value = motion.matches || sleeping ? 0 : currentPulse.current.current;
       renderer.render(scene, camera);
+      host?.setAttribute("data-scene-ready", "true");
     }
     frame = requestAnimationFrame(animate);
     return () => {

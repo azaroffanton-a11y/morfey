@@ -1,3 +1,8 @@
+# Aurora Sphere — 28 Nov 2026
+- [x] Replace pointed petals with flowing northern-light curtains in brand hues; add sparse, independently twinkling stars inside the existing glass sphere.
+- [x] Eight shader states and mobile/desktop rendering verified: round glass silhouette, aurora and stars visible, motion detected, no shader/runtime errors; nine Sphere regressions passed.
+- [ ] Physical phone smoothness remains unverified: needs checking in the family's phone preview.
+
 # Sharper glass Sphere — 28 Nov 2026
 - [x] Crisp glass limb of uneven thickness, sharp highlight, darker smoked body, smaller core, tighter silk petals with gradients along and across; indigo token joins the palette.
 - [ ] Not verified on a real phone GPU: motion smoothness and brightness.
