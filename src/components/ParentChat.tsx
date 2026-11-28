@@ -2,7 +2,16 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { ClientOnly, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { ArrowUp, RotateCcw, Square, Plus, X } from "lucide-react";
 import { useStickToBottomContext } from "use-stick-to-bottom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -61,22 +70,22 @@ function JournalDate({ onDate }: { onDate: (date: string) => void }) {
     const scroller = scrollRef.current;
     if (!scroller) return;
     const update = () => {
-      const sections = Array.from(scroller.querySelectorAll<HTMLElement>('[data-journal-date]'));
+      const sections = Array.from(scroller.querySelectorAll<HTMLElement>("[data-journal-date]"));
       const line = scroller.getBoundingClientRect().top + 64;
       const atBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 4;
       const active = atBottom
         ? sections.at(-1)
         : sections.find((section) => section.getBoundingClientRect().bottom > line);
-      const date = active?.dataset['journalDate'];
+      const date = active?.dataset["journalDate"];
       if (date) onDate(date);
     };
     update();
-    scroller.addEventListener('scroll', update, { passive: true });
+    scroller.addEventListener("scroll", update, { passive: true });
     const observer = new ResizeObserver(update);
     observer.observe(scroller);
     if (scroller.firstElementChild) observer.observe(scroller.firstElementChild);
     return () => {
-      scroller.removeEventListener('scroll', update);
+      scroller.removeEventListener("scroll", update);
       observer.disconnect();
     };
   });
@@ -142,6 +151,39 @@ export function ParentChat({ owner, history }: { owner: string; history: History
   const [draft, setDraft] = useState("");
   const [command, setCommand] = useState<ParentCommand | null>(null);
   const [showCommands, setShowCommands] = useState(false);
+  const chip = useRef<HTMLDivElement>(null);
+  const [indent, setIndent] = useState(0);
+  // The chosen hint sits on the first line; typed text starts right after it.
+  useLayoutEffect(() => {
+    const element = chip.current;
+    if (!command || !element) {
+      setIndent(0);
+      return;
+    }
+    const measure = () => setIndent(Math.ceil(element.getBoundingClientRect().width) + 8);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [command]);
+  // Phones do not shrink the page for the keyboard: follow the visible area instead.
+  useEffect(() => {
+    const view = window.visualViewport;
+    const screen = document.querySelector<HTMLElement>(".parent-screen");
+    if (!view || !screen) return;
+    const follow = () => {
+      if (Math.abs(view.scale - 1) > 0.01) return;
+      screen.style.setProperty("--journal-viewport-height", `${view.height}px`);
+      screen.style.setProperty("--journal-viewport-top", `${view.pageTop}px`);
+    };
+    follow();
+    view.addEventListener("resize", follow);
+    view.addEventListener("scroll", follow);
+    return () => {
+      view.removeEventListener("resize", follow);
+      view.removeEventListener("scroll", follow);
+    };
+  }, []);
   const reduced = useReducedMotion();
   useEffect(() => {
     const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
@@ -465,11 +507,11 @@ export function ParentChat({ owner, history }: { owner: string; history: History
                   disabled={busy || Boolean(activeRequest)}
                   onClick={() => {
                     setCommand(c);
-                    textarea.current?.focus({ preventScroll: true });
+                    setShowCommands(false);
+                    textarea.current?.focus();
                   }}
                   className="parent-command"
                 >
-                  <Plus size={13} />
                   {c.label}
                 </Button>
               ))}
@@ -481,21 +523,6 @@ export function ParentChat({ owner, history }: { owner: string; history: History
           maxFiles={0}
           onSubmit={({ text }) => submit(command ? `${command.label}: ${text}` : text)}
         >
-          {command && (
-            <div className="composer-command">
-              <span>{command.label}</span>
-              <Button
-                variant="ghost"
-                type="button"
-                size="icon"
-                aria-label="Убрать команду"
-                title="Убрать команду"
-                onClick={() => setCommand(null)}
-              >
-                <X size={14} />
-              </Button>
-            </div>
-          )}
           <div className="composer-row">
             <Button
               variant="ghost"
@@ -509,22 +536,59 @@ export function ParentChat({ owner, history }: { owner: string; history: History
             >
               <Plus size={22} />
             </Button>
-            <PromptInputTextarea
-              ref={textarea}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder={
-                command
-                  ? command.category === "fact"
-                    ? "Что важно запомнить?"
-                    : command.category === "interest"
-                      ? "Чем увлекается ребёнок?"
-                      : "Что Сфере стоит знать о ребёнке?"
-                  : "Сообщение Сфере…"
-              }
-              aria-label="Сообщение Сфере"
-              maxLength={command ? 5800 : 6000}
-            />
+            <div
+              className="composer-field"
+              style={{ "--command-indent": `${indent}px` } as React.CSSProperties}
+            >
+              {command && (
+                <div ref={chip} className="composer-command" data-category={command.category}>
+                  <span>{command.label}</span>
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    size="icon"
+                    aria-label="Убрать подсказку"
+                    title="Убрать подсказку"
+                    onClick={() => {
+                      setCommand(null);
+                      textarea.current?.focus();
+                    }}
+                  >
+                    <X size={13} />
+                  </Button>
+                </div>
+              )}
+              <PromptInputTextarea
+                ref={textarea}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onScroll={(event) => {
+                  if (chip.current)
+                    chip.current.style.transform = `translateY(${-event.currentTarget.scrollTop}px)`;
+                }}
+                onKeyDown={(event) => {
+                  const field = event.currentTarget;
+                  if (
+                    command &&
+                    event.key === "Backspace" &&
+                    field.selectionStart === 0 &&
+                    field.selectionEnd === 0
+                  )
+                    setCommand(null);
+                }}
+                placeholder={
+                  command
+                    ? command.category === "fact"
+                      ? "Что важно запомнить?"
+                      : command.category === "interest"
+                        ? "Чем увлекается ребёнок?"
+                        : "Что Сфере стоит знать о ребёнке?"
+                    : "Сообщение Сфере…"
+                }
+                aria-label="Сообщение Сфере"
+                maxLength={command ? 5800 : 6000}
+              />
+            </div>
             <AnimatePresence initial={false}>
               {(Boolean(draft.trim()) || busy) && (
                 <motion.div
@@ -551,6 +615,9 @@ export function ParentChat({ owner, history }: { owner: string; history: History
             </AnimatePresence>
           </div>
         </PromptInput>
+        <p className="parent-composer-note">
+          Важные события, новости ребенка и ваши пожелания уточняйте в чате
+        </p>
       </footer>
     </motion.main>
   );

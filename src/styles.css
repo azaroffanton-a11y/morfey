@@ -855,7 +855,8 @@ body:has(.parent-screen) {
   position: relative;
   isolation: isolate;
   height: 100svh;
-  height: 100dvh;
+  height: var(--journal-viewport-height, 100dvh);
+  top: var(--journal-viewport-top, 0px);
   min-height: 300px;
   display: flex;
   flex-direction: column;
@@ -1224,9 +1225,8 @@ body:has(.parent-screen) {
   flex-shrink: 0;
   font-size: var(--journal-font-secondary);
   min-height: 33px;
-  padding: 7px 12px;
+  padding: 7px 14px;
   white-space: nowrap;
-  gap: 5px;
   background: var(--journal-surface);
   color: var(--journal-sphere-accent);
   border: 0;
@@ -1266,8 +1266,15 @@ body:has(.parent-screen) {
   color: var(--muted-foreground);
   border-radius: 50%;
 }
-.parent-composer textarea {
+.composer-field {
+  position: relative;
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.parent-composer textarea {
+  display: block;
+  text-indent: var(--command-indent, 0px);
   min-width: 0;
   width: 100%;
   min-height: 42px;
@@ -1318,19 +1325,49 @@ body:has(.parent-screen) {
   opacity: 0.3;
 }
 .composer-command {
+  position: absolute;
+  top: 8px;
+  left: 4px;
+  z-index: 1;
   display: flex;
   align-items: center;
-  width: fit-content;
-  margin: 10px 14px 0;
-  border-radius: 8px;
-  background: var(--journal-surface-hover);
-  padding-left: 10px;
+  height: 26px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--foreground) 11%, transparent);
+  padding-left: 11px;
   font-size: var(--journal-font-secondary);
+  line-height: 1;
+  white-space: nowrap;
   color: var(--foreground);
 }
+.composer-command[data-category="fact"] {
+  background: var(--memory-fact-surface);
+  color: var(--memory-fact-ink);
+}
+.composer-command[data-category="interest"] {
+  background: var(--memory-interest-surface);
+  color: var(--memory-interest-ink);
+}
 .composer-command button {
-  width: 28px;
+  width: 26px;
   height: 26px;
+  border-radius: 50%;
+  color: inherit;
+  opacity: 0.7;
+}
+.composer-command button:hover {
+  background: transparent;
+  opacity: 1;
+}
+.parent-composer-note {
+  margin: 0;
+  padding: 10px 12px 0;
+  text-align: center;
+  font-size: var(--journal-font-secondary);
+  line-height: 1.4;
+  color: var(--muted-foreground);
+  opacity: 0.75;
+  text-wrap: balance;
 }
 .parent-chat-error,
 .parent-recovery {
