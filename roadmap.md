@@ -1,4 +1,5 @@
 # Sharper glass Sphere — 28 Nov 2026
+- [x] Replace the petals with aurora curtains, gradient nebulae and twinkling stars inside the glass ball; all states kept.
 - [x] Crisp glass limb of uneven thickness, sharp highlight, darker smoked body, smaller core, tighter silk petals with gradients along and across; indigo token joins the palette.
 - [ ] Not verified on a real phone GPU: motion smoothness and brightness.
 
