@@ -1,3 +1,7 @@
+# Glass-ball Sphere — 28 Nov 2026
+- [x] Replace ribbons, lines and orbits with a volumetric glass ball: contour-free petals, depth wash, white core, fresnel rim; all states kept.
+- [ ] Not verified on a real phone GPU: motion smoothness and brightness.
+
 # Abstract ribbon Sphere — 28 Nov 2026
 - [x] Replace the ball with overlapping translucent ribbons, flowing wave lines, tilted orbits, a luminous core and a faint living membrane in the brand hues; each state reshapes size, openness, speed and colour. Voice and audio behaviour untouched.
 - [x] Resting, listening, thinking, speaking, story and sleep rendered on a 402x725 phone screen without runtime errors; real motion on a phone was not watched.
