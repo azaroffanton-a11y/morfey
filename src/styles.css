@@ -2230,24 +2230,13 @@ body:has(.auth-screen) {
 }
 .intro-screen .interest-tag {
   position: relative;
-  padding: 10px 36px;
+  padding: 10px 18px;
   height: 44px;
   min-width: 0;
 }
 .intro-screen .interest-tag[aria-pressed="true"] {
   background: var(--journal-send);
   color: var(--journal-send-ink);
-}
-.intro-screen .intro-tag-check {
-  position: absolute;
-  right: 16px;
-  top: 14px;
-  width: 16px;
-  height: 16px;
-  opacity: 0;
-}
-.intro-screen .interest-tag[aria-pressed="true"] .intro-tag-check {
-  opacity: 1;
 }
 .intro-custom-editor {
   position: fixed;

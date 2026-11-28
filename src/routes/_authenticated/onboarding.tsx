@@ -234,7 +234,6 @@ function Introduction() {
                           title={value}
                           onClick={() => toggle(value)}
                         >
-                          <Check className="intro-tag-check" aria-hidden="true" />
                           <TagLabel text={value} />
                         </Button>
                       </motion.div>
