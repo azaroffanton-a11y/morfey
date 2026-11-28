@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
@@ -38,33 +37,39 @@ function ResetPassword() {
     }
   }
   return (
-    <main className="reset-screen app-screen">
-      <div className="app-atmosphere" aria-hidden="true" />
-      <div className="reset-inner">
-        <h1 className="text-3xl">Новый пароль</h1>
-        {valid ? (
-          <form onSubmit={submit} className="mt-6 space-y-4">
-            <label className="block">
-              Пароль
+    <main className="auth-screen">
+      <div className="auth-inner auth-inner-centered">
+        <div className="auth-content">
+          <h1 className="sr-only">Моя вселенная</h1>
+          <h2 className="journal-section-title">Новый пароль</h2>
+          <p className="journal-section-note">
+            {valid
+              ? "Придумайте пароль не короче восьми символов."
+              : "Откройте ссылку из письма для восстановления пароля."}
+          </p>
+          {valid && (
+            <form onSubmit={submit} className="auth-form">
               <Input
                 type="password"
+                placeholder="Новый пароль"
+                aria-label="Новый пароль"
                 autoComplete="new-password"
                 required
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
-            </label>
-            <Button variant="app" disabled={busy} className="app-primary">
-              Сохранить пароль
-            </Button>
-          </form>
-        ) : (
-          <p className="mt-4">Откройте ссылку из письма для восстановления пароля.</p>
-        )}
-        <p role="status" className="mt-4">
-          {message}
-        </p>
+              <button disabled={busy} className="auth-submit" type="submit">
+                {busy ? "Подождите…" : "Сохранить пароль"}
+              </button>
+            </form>
+          )}
+          {message && (
+            <p role="status" className="form-error">
+              {message}
+            </p>
+          )}
+        </div>
       </div>
     </main>
   );

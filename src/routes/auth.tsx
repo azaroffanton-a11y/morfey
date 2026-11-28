@@ -1,12 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Orbit } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAccount } from "@/components/AccountSession";
+import { AuthFeatures } from "@/components/AuthFeatures";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
@@ -30,6 +30,7 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [sent, setSent] = useState(false);
   const reduced = useReducedMotion();
   useEffect(() => {
     if (user) void navigate({ to: "/dashboard", replace: true });
@@ -38,12 +39,14 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     setMessage("");
+    setSent(false);
     try {
       if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (error) throw error;
+        setSent(true);
         setMessage("Если аккаунт существует, письмо для смены пароля отправлено.");
       } else if (mode === "signup") {
         const { error } = await supabase.auth.signUp({
@@ -67,71 +70,56 @@ function AuthPage() {
       setBusy(false);
     }
   }
-  async function google() {
-    setBusy(true);
-    setMessage("");
-    try {
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: `${window.location.origin}/auth`,
-      });
-      if (result.error) throw result.error;
-      if (!result.redirected) await navigate({ to: "/dashboard", replace: true });
-    } catch {
-      setMessage("Вход не завершён. Попробуйте ещё раз.");
-    } finally {
-      setBusy(false);
-    }
-  }
   function change(value: typeof mode) {
     setMode(value);
     setMessage("");
     setConfirmed(false);
   }
+  const title = confirmed
+    ? "Письмо уже в пути"
+    : mode === "signup"
+      ? "Создать аккаунт"
+      : mode === "forgot"
+        ? "Восстановить пароль"
+        : "Вход";
+  const note = confirmed
+    ? message
+    : mode === "signup"
+      ? "Аккаунт хранит сказки, беседы со Сферой и всё, что она узнала о ребёнке."
+      : mode === "forgot"
+        ? "Укажите почту аккаунта — пришлём ссылку для нового пароля."
+        : "Войдите по почте, чтобы вернуться к своим сказкам и беседам.";
   return (
-    <main className="auth-screen app-screen">
-      <div className="app-atmosphere" aria-hidden="true" />
+    <main className="auth-screen">
       <div className="auth-inner">
         <header className="auth-header">
-          <Button
-            variant="ghost"
-            size="icon"
+          <button
+            type="button"
+            className="parent-header-button"
             aria-label="Вернуться к Сфере"
             onClick={() => void navigate({ to: "/" })}
           >
-            <ArrowLeft size={21} />
-          </Button>
-          <span>Моя вселенная</span>
-          <Orbit size={20} aria-hidden="true" />
+            <ArrowLeft size={20} />
+          </button>
         </header>
-        <AnimatePresence mode="wait">
+        <h1 className="sr-only">Моя вселенная</h1>
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={mode}
+            key={confirmed ? "confirmed" : mode}
             className="auth-content"
-            initial={{ opacity: 0, y: reduced ? 0 : 20, filter: reduced ? "none" : "blur(6px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={{ opacity: 0, y: reduced ? 0 : -12 }}
-            transition={{ duration: reduced ? 0 : 0.45 }}
+            initial={{ opacity: 0, y: reduced ? 0 : 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: reduced ? 0 : -8 }}
+            transition={{ duration: reduced ? 0 : 0.28 }}
           >
-            <div className="auth-title">
-              <p className="eyebrow">ВАШ ТИХИЙ СКАЗОЧНЫЙ МИР</p>
-              <h1>
-                {mode === "signup"
-                  ? "Давайте\nпознакомимся."
-                  : mode === "forgot"
-                    ? "Вернёмся\nв ваш мир."
-                    : "Рады видеть\nвас снова."}
-              </h1>
-            </div>
+            <h2 className="journal-section-title">{title}</h2>
+            <p className="journal-section-note" role={confirmed ? "status" : undefined}>
+              {note}
+            </p>
             {confirmed ? (
-              <div className="confirmation-state">
-                <MailSymbol />
-                <h2>Письмо уже в пути</h2>
-                <p role="status">{message}</p>
-                <Button variant="app" className="app-primary" onClick={() => change("login")}>
-                  Перейти ко входу
-                  <ArrowRight size={18} />
-                </Button>
-              </div>
+              <button type="button" className="auth-submit" onClick={() => change("login")}>
+                Перейти ко входу
+              </button>
             ) : (
               <>
                 <form onSubmit={submit} className="auth-form">
@@ -156,18 +144,16 @@ function AuthPage() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                       />
-                      <Button
+                      <button
                         type="button"
-                        variant="ghost"
-                        size="icon"
                         aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
                         onClick={() => setShowPassword(!showPassword)}
                       >
                         {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </Button>
+                      </button>
                     </div>
                   )}
-                  <Button variant="app" disabled={busy} className="app-primary" type="submit">
+                  <button disabled={busy} className="auth-submit" type="submit">
                     {busy
                       ? "Подождите…"
                       : mode === "signup"
@@ -175,61 +161,33 @@ function AuthPage() {
                         : mode === "forgot"
                           ? "Отправить письмо"
                           : "Войти"}
-                    <ArrowRight size={18} />
-                  </Button>
+                  </button>
                 </form>
                 {message && (
-                  <p role="status" className="form-error">
+                  <p role="status" className={mode === "forgot" && sent ? "auth-status" : "form-error"}>
                     {message}
                   </p>
-                )}
-                {mode !== "forgot" && (
-                  <>
-                    <div className="auth-divider">
-                      <span />
-                      или
-                      <span />
-                    </div>
-                    <Button
-                      disabled={busy}
-                      onClick={() => void google()}
-                      variant="glass"
-                      className="google-auth app-primary"
-                    >
-                      <span className="google-g" aria-hidden="true">
-                        G
-                      </span>
-                      Продолжить с Google
-                    </Button>
-                  </>
                 )}
               </>
             )}
             <div className="auth-links">
-              <Button
-                variant="link"
+              <button
+                type="button"
                 disabled={busy}
                 onClick={() => change(mode === "login" ? "signup" : "login")}
               >
                 {mode === "login" ? "Создать аккаунт" : "Уже есть аккаунт? Войти"}
-              </Button>
+              </button>
               {mode === "login" && (
-                <Button
-                  variant="link"
-                  className="text-muted-foreground"
-                  onClick={() => change("forgot")}
-                >
+                <button type="button" onClick={() => change("forgot")}>
                   Забыли пароль?
-                </Button>
+                </button>
               )}
             </div>
           </motion.div>
         </AnimatePresence>
-        <p className="auth-note">Маленькое начало большой истории.</p>
+        <AuthFeatures />
       </div>
     </main>
   );
-}
-function MailSymbol() {
-  return <Orbit className="confirmation-symbol" aria-hidden="true" size={36} />;
 }
