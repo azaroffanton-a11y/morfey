@@ -88,7 +88,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "description",
         content: "Персональные сказки на ночь, где ваш ребёнок — главный герой.",
       },
-      { name: "theme-color", content: "#050609" },
+      { name: "theme-color", content: "#0c0d11" },
       { property: "og:title", content: "Моя вселенная — персональные сказки" },
       {
         property: "og:description",

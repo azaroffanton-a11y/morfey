@@ -1,4 +1,5 @@
-import { motion, useReducedMotion } from "motion/react";
+import { useRef, useState } from "react";
+import { useReducedMotion } from "motion/react";
 import storiesArt from "@/assets/auth-feature-stories.webp";
 import dialogueArt from "@/assets/auth-feature-dialogue.webp";
 import parentArt from "@/assets/auth-feature-parent.webp";
@@ -26,31 +27,70 @@ const features = [
 
 const sparks = [0, 1, 2, 3, 4];
 
+/** Swipeable feature slides with dots; the visitor turns them, nothing advances on a timer. */
 export function AuthFeatures() {
   const reduced = useReducedMotion();
+  const track = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  function show(index: number) {
+    const node = track.current;
+    if (!node) return;
+    node.scrollTo({ left: index * node.clientWidth, behavior: reduced ? "auto" : "smooth" });
+  }
   return (
-    <section className="auth-features" aria-label="Возможности">
-      {features.map((feature) => (
-        <motion.article
-          key={feature.id}
-          className="auth-feature"
-          initial={{ opacity: 0, y: reduced ? 0 : 28 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ type: "spring", stiffness: 120, damping: 22 }}
-        >
-          <div className={`auth-art auth-art-${feature.id}`} aria-hidden="true">
-            <span className="auth-art-halo" />
-            <img src={feature.art} alt="" width={640} height={640} loading="lazy" />
-            {feature.id === "dialogue" && <span className="auth-art-orb" />}
-            {sparks.map((spark) => (
-              <span key={spark} className="auth-art-spark" />
-            ))}
-          </div>
-          <h2 className="journal-section-title">{feature.title}</h2>
-          <p className="journal-section-note">{feature.text}</p>
-        </motion.article>
-      ))}
+    <section className="auth-features" aria-label="Возможности" aria-roledescription="карусель">
+      <div
+        ref={track}
+        className="auth-features-track"
+        onScroll={(event) => {
+          const node = event.currentTarget;
+          if (!node.clientWidth) return;
+          const index = Math.round(node.scrollLeft / node.clientWidth);
+          setActive(Math.max(0, Math.min(features.length - 1, index)));
+        }}
+      >
+        {features.map((feature, index) => (
+          <article
+            key={feature.id}
+            className="auth-feature"
+            aria-roledescription="слайд"
+            aria-label={`${index + 1} из ${features.length}`}
+          >
+            <div className={`auth-art auth-art-${feature.id}`} aria-hidden="true">
+              <span className="auth-art-halo" />
+              <img
+                src={feature.art}
+                alt=""
+                width={640}
+                height={640}
+                loading={index === 0 ? "eager" : "lazy"}
+                fetchPriority={index === 0 ? "high" : "auto"}
+                draggable={false}
+              />
+              {feature.id === "dialogue" && <span className="auth-art-orb" />}
+              {sparks.map((spark) => (
+                <span key={spark} className="auth-art-spark" />
+              ))}
+            </div>
+            <h2 className="journal-section-title">{feature.title}</h2>
+            <p className="journal-section-note">{feature.text}</p>
+          </article>
+        ))}
+      </div>
+      <div className="auth-features-dots">
+        {features.map((feature, index) => (
+          <button
+            key={feature.id}
+            type="button"
+            className="auth-features-dot"
+            aria-label={`Показать: ${feature.title}`}
+            aria-current={index === active ? "true" : undefined}
+            onClick={() => show(index)}
+          >
+            <span />
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

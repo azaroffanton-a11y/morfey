@@ -51,7 +51,7 @@
   --radius: 0.5rem;
   --night: oklch(0.12 0.01 270);
   --sky: oklch(0.27 0.025 250);
-  --background: oklch(0.12 0.01 270);
+  --background: color-mix(in srgb, oklch(0.72 0.018 275) 4.5%, var(--night));
   --foreground: oklch(0.95 0.006 270);
   --card: oklch(0.2 0.008 270 / 0.8);
   --card-foreground: var(--foreground);
@@ -102,11 +102,7 @@
   --chat-surface: oklch(0.23 0.008 270 / 0.72);
   --chat-user: oklch(0.28 0.018 175);
   --chat-user-text: oklch(0.93 0.01 95);
-  --journal-background: color-mix(
-    in srgb,
-    oklch(from var(--sphere-control-surface) l c h / 1) 4.5%,
-    var(--background)
-  );
+  --journal-background: var(--background);
   --journal-surface: oklch(0.22 0.007 270);
   --journal-surface-hover: oklch(0.265 0.008 270);
   --journal-line: oklch(0.72 0.008 270 / 0.09);
@@ -546,9 +542,12 @@
   transform: translateX(-50%);
   width: min(320px, calc(100% - 48px));
   text-align: center;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--sphere-muted);
+  font-size: var(--journal-font-secondary);
+  line-height: 1.55;
+  color: var(--journal-danger);
+}
+.sphere-error[role="status"] {
+  color: var(--journal-muted);
 }
 .sphere-parent-sheet {
   background: var(--sphere-panel);
@@ -966,6 +965,10 @@ body:has(.parent-screen) {
   user-select: none;
 }
 .parent-header-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   width: 46px;
   height: 46px;
   border: 0;
@@ -1959,6 +1962,9 @@ body:has(.auth-screen) {
   flex: 0 0 auto;
   margin-top: 40px;
 }
+.auth-screen .auth-content:has(.auth-features) {
+  margin-top: 12px;
+}
 .auth-screen .auth-form {
   margin-top: 28px;
 }
@@ -2048,22 +2054,59 @@ body:has(.auth-screen) {
   color: var(--chat-text);
 }
 .auth-features {
+  margin: -8px -24px 28px;
+}
+.auth-features-track {
   display: flex;
-  flex-direction: column;
-  gap: 56px;
-  margin-top: 64px;
-  padding-bottom: 40px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.auth-features-track::-webkit-scrollbar {
+  display: none;
 }
 .auth-feature {
+  flex: 0 0 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  padding: 12px 24px 0;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.auth-features-dots {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+.auth-features-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 28px;
+  padding: 0;
+}
+.auth-features-dot span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--journal-muted) 38%, transparent);
+  transition:
+    width 0.35s var(--sphere-ease),
+    background 0.3s ease;
+}
+.auth-features-dot[aria-current="true"] span {
+  width: 18px;
+  background: var(--chat-text);
 }
 .auth-art {
   position: relative;
-  width: min(248px, 68vw);
+  width: min(176px, 46vw);
   aspect-ratio: 1;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 .auth-art img {
   position: relative;

@@ -112,6 +112,7 @@ function AuthPage() {
             exit={{ opacity: 0, y: reduced ? 0 : -8 }}
             transition={{ duration: reduced ? 0 : 0.28 }}
           >
+            {mode === "signup" && !confirmed && <AuthFeatures />}
             <h2 className="journal-section-title">{title}</h2>
             <p className="journal-section-note" role={confirmed ? "status" : undefined}>
               {note}
@@ -186,7 +187,6 @@ function AuthPage() {
             </div>
           </motion.div>
         </AnimatePresence>
-        <AuthFeatures />
       </div>
     </main>
   );
