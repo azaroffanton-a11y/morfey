@@ -140,6 +140,21 @@ describe("Personal story rules", () => {
     );
     expect(STORYCRAFT_SYSTEM).toContain("не придумывай им имён, профессий, привычек");
   });
+  it("introduces an unconfirmed adult in the scene without invented prior acquaintance", () => {
+    expect(STORYCRAFT_SYSTEM).toContain("Покажи само знакомство в сцене");
+    expect(STORYCRAFT_SYSTEM).toContain("Не называй неподтверждённого человека давним соседом, знакомым семьи или прежним дарителем");
+    expect(STORYCRAFT_SYSTEM).toContain("Не выдумывай прошлых встреч, подарков, обещаний и услуг");
+  });
+  it("considers confirmed family first without inventing their skills or belongings", () => {
+    expect(STORYCRAFT_SYSTEM).toContain("сначала рассмотри подтверждённых близких и допустимых маму или папу");
+    expect(STORYCRAFT_SYSTEM).toContain("не делай семью обязательной частью сюжета");
+    expect(STORYCRAFT_SYSTEM).toContain("Само наличие близкого не подтверждает его профессию, умения, инструменты или владение прибором");
+  });
+  it("shows the handover of an unknown object instead of inventing an earlier family gift", () => {
+    expect(STORYCRAFT_SYSTEM).toContain("Если вещь передаёт взрослый, покажи передачу сейчас");
+    expect(STORYCRAFT_SYSTEM).toContain("ни от постороннего, ни от подтверждённого близкого");
+    expect(STORYCRAFT_SYSTEM).toContain("Подтверждённое родство не подтверждает происхождение вещи");
+  });
   it("asks for a gradual real-life opening and a self-contained new story", () => {
     expect(STORYCRAFT_SYSTEM).toContain("Не переноси героя в волшебное место за две-три фразы");
     expect(STORYCRAFT_SYSTEM).toContain("Не возвращай прежних героев, места и предметы");
