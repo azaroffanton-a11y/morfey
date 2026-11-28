@@ -27,7 +27,11 @@ describe("story request connection", () => {
     mocks.run.mockResolvedValueOnce({ storyId: "s" });
     const lines = (await (await call(id)).text()).trim().split("\n");
     expect(JSON.parse(lines.at(-1) ?? "")).toEqual({ storyId: "s" });
-    expect(mocks.run).toHaveBeenCalledWith({ supabase: {}, userId: "owner" }, id);
+    expect(mocks.run).toHaveBeenCalledWith(
+      { supabase: {}, userId: "owner" },
+      id,
+      expect.any(Function),
+    );
     mocks.run.mockRejectedValueOnce(new Error("Не удалось завершить сказку."));
     const failed = (await (await call(id)).text()).trim().split("\n");
     expect(JSON.parse(failed.at(-1) ?? "")).toEqual({ error: "Не удалось завершить сказку." });

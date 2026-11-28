@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   toggleNarration: vi.fn(),
   unlock: vi.fn(),
   prepareNarration: vi.fn(async () => {}),
+  seedOpening: vi.fn(),
+  promote: vi.fn(() => true),
   save: vi.fn(async () => {}),
   generate: vi.fn(),
   refresh: vi.fn(),
@@ -67,6 +69,8 @@ vi.mock("@/hooks/use-story-narration", () => ({
     toggle: mocks.toggleNarration,
     unlock: mocks.unlock,
     prepare: mocks.prepareNarration,
+    seedOpening: mocks.seedOpening,
+    promote: mocks.promote,
   }),
 }));
 vi.mock("@/hooks/use-story-soundscape", () => ({

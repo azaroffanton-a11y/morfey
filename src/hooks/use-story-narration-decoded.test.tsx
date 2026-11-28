@@ -19,6 +19,56 @@ afterEach(() => {
 });
 
 describe("decoded narration clock", () => {
+  it("plays an owner-signed opening before the saved story and promotes it without replay", async () => {
+    const nodes: { start: ReturnType<typeof vi.fn>; onended: (() => void) | null }[] = [];
+    class Context extends AudioBusMock {
+      state = "running";
+      currentTime = 0;
+      destination = {};
+      resume = vi.fn(async () => {});
+      close = vi.fn(async () => {});
+      decodeAudioData = vi.fn(async () => ({ duration: 10 }));
+      createAnalyser() {
+        return { connect: vi.fn(), disconnect: vi.fn(), getByteTimeDomainData: vi.fn() };
+      }
+      createBufferSource() {
+        const node = {
+          buffer: null,
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+          stop: vi.fn(),
+          start: vi.fn(),
+          onended: null as (() => void) | null,
+        };
+        nodes.push(node);
+        return node;
+      }
+    }
+    vi.stubGlobal("AudioContext", Context);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(new Uint8Array([1]))),
+    );
+    const early = { id: "early:request", scenes: [{ text: "Начало." }] } as Story;
+    const saved = { id: "saved", scenes: [{ text: "Начало." }, { text: "Конец." }] } as Story;
+    const { result } = renderHook(() => useStoryNarration());
+    act(() => {
+      result.current.seedOpening(early, "https://test.invalid/opening.mp3");
+      result.current.start(early);
+    });
+    await waitFor(() => expect(result.current.status).toBe("playing"));
+    expect(getSegment).not.toHaveBeenCalled();
+    act(() => {
+      expect(result.current.promote(saved)).toBe(true);
+    });
+    await waitFor(() => expect(nodes).toHaveLength(2));
+    expect(getSegment).toHaveBeenCalledTimes(1);
+    expect(nodes[0]?.start).toHaveBeenCalledTimes(1);
+    expect(nodes[1]?.start).toHaveBeenCalledWith(10.015, 0);
+    act(() => nodes[0]?.onended?.());
+    expect(result.current.scene).toBe(1);
+    act(() => result.current.stop());
+  });
   it("prepares every scene before speaking so a slow later scene cannot strand the story", async () => {
     const starts = vi.fn();
     let finishLast: (value: { url: string }) => void = () => {};

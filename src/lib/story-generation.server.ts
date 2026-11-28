@@ -14,10 +14,31 @@ import { prepareNarrationAudio } from "./story-narration.server";
 import { narrationText, SPHERE_NARRATION_BUCKET } from "./sphere-story";
 import { groundedSoundAnchors } from "./story-sounds";
 import type { StoryBrief } from "./story-brief";
+import { firstClosedScene, type EarlyScene } from "./story-stream";
+import { z } from "zod";
+
+// This SDK version exposes Messages streams as unknown. Validate the documented
+// native envelopes at the boundary instead of casting them or bypassing the SDK.
+const messageStreamEvent = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("content_block_delta"),
+    delta: z.object({ type: z.literal("text_delta"), text: z.string() }),
+  }),
+  z.object({
+    type: z.literal("message_delta"),
+    delta: z.object({ stop_reason: z.string().nullable().optional() }),
+  }),
+]);
 
 export async function generateOwnedStory(
   context: { supabase: SupabaseClient<Database>; userId: string },
-  options: { requestId?: string; signal?: AbortSignal; runId?: string; brief?: StoryBrief } = {},
+  options: {
+    requestId?: string;
+    signal?: AbortSignal;
+    runId?: string;
+    brief?: StoryBrief;
+    onFirstScene?: (scene: EarlyScene) => void;
+  } = {},
 ) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: jobId, error: lockError } = options.requestId
@@ -38,7 +59,10 @@ export async function generateOwnedStory(
     );
   const started = Date.now();
   const audioPath = `${context.userId}/${jobId}/0.mp3`;
+  const speechRunId = options.runId ?? jobId;
   let audioTask: Promise<"ready" | "error" | "unknown"> | undefined;
+  let firstText: string | undefined;
+  let firstDelivery: Promise<void> | undefined;
   async function measured<T>(stage: string, work: () => Promise<T>): Promise<T> {
     const begin = Date.now();
     try {
@@ -68,7 +92,7 @@ export async function generateOwnedStory(
     ]);
     const parentNotes = parentContext(parents);
     const voiceNotes = voiceContext(voices);
-    const { generateMessage, GatewayError } = await import("@lovable.dev/ai-gateway");
+    const { streamMessage, GatewayError } = await import("@lovable.dev/ai-gateway");
     const canonical = JSON.stringify({
       ...storyWritingContext(world, options.brief ?? null, tonight),
       audience: storyAudience(world.child.age),
@@ -78,7 +102,7 @@ export async function generateOwnedStory(
     const storySystem = `${STORYCRAFT_SYSTEM}\n${VOICE_CONTEXT_RULES}\n${KNOWLEDGE_RULES}\nparentNotes — датированные сообщения родителя. Используй только явно сообщённые сведения о настоящей жизни; гипотетические примеры и обсуждавшиеся сюжеты не становятся фактами. Более поздние исправления и запреты важнее прежних сведений. Не вставляй каждую заметку в сказку.`;
     async function call(system: string, prompt: string) {
       try {
-        const response = await generateMessage(
+        const response = await streamMessage<"anthropic/claude-sonnet-5">(
           {
             model: "anthropic/claude-sonnet-5",
             max_tokens: 16000,
@@ -91,11 +115,42 @@ export async function generateOwnedStory(
             ...(options.runId ? { runId: options.runId } : {}),
           },
         );
-        if (response.stop_reason !== "end_turn") throw new Error("Модель не завершила ответ");
-        const text = response.content
-          .filter((block) => block.type === "text")
-          .map((block) => block.text)
-          .join("\n");
+        let text = "";
+        let finished = false;
+        for await (const raw of response) {
+          const parsed = messageStreamEvent.safeParse(raw);
+          if (!parsed.success) continue;
+          const event = parsed.data;
+          if (event.type === "content_block_delta") {
+            text += event.delta.text;
+            const first = !audioTask && options.requestId ? firstClosedScene(text) : null;
+            if (first) {
+              firstText = first.text;
+              audioTask = measured("first_audio", () =>
+                prepareNarrationAudio(supabaseAdmin, audioPath, first.text, speechRunId),
+              ).catch(() => "unknown");
+              // The upload belongs to this durable job. A disconnect never creates
+              // another speech request, and delivery is optional, never a generation gate.
+              firstDelivery = audioTask
+                .then(async (status) => {
+                  if (status !== "ready" || !options.onFirstScene || !options.requestId) return;
+                  const { data } = await context.supabase.storage
+                    .from(SPHERE_NARRATION_BUCKET)
+                    .createSignedUrl(audioPath, 3600);
+                  if (data)
+                    options.onFirstScene({
+                      type: "first_scene",
+                      requestId: options.requestId,
+                      ...first,
+                      url: data.signedUrl,
+                    });
+                })
+                .catch(() => {});
+            }
+          }
+          if (event.type === "message_delta") finished = event.delta.stop_reason === "end_turn";
+        }
+        if (!finished) throw new Error("Модель не завершила ответ");
         if (!text.trim()) throw new Error("Пустой ответ");
         return storyText(text);
       } catch (error) {
@@ -118,9 +173,12 @@ export async function generateOwnedStory(
     );
     // One pass only: the delivered story is kept as written, whatever its length or layout.
     const draft = parseProse(prose);
+    // A valid closed scene must be byte-for-byte the scene eventually saved.
+    if (firstText && draft.scenes[0]?.text !== firstText)
+      throw new Error("Первая сцена изменилась");
     // The durable account job owns this first paid speech attempt. Its result is
     // attached in the same SQL transaction as the story, before any tab can replay it.
-    if (options.requestId)
+    if (options.requestId && !audioTask)
       audioTask = measured("first_audio", () =>
         prepareNarrationAudio(
           supabaseAdmin,
@@ -146,11 +204,13 @@ export async function generateOwnedStory(
           ...scene,
           soundCues: groundedSoundAnchors(scene.text, score?.cues ?? []),
           ...(score?.ambience ? { ambience: score.ambience } : {}),
+          ...(score?.mood ? { mood: score.mood } : {}),
         };
       }),
     };
     const { next, storyId } = mergeStory(world, parsed);
     const audioStatus = await audioTask;
+    await firstDelivery;
     const args = {
       p_user: context.userId,
       p_job: jobId,
@@ -172,6 +232,7 @@ export async function generateOwnedStory(
     return { storyId };
   } catch (error) {
     await audioTask;
+    await firstDelivery;
     console.error("Story job failed", jobId, error);
     // Read back before marking an ambiguous save as failed.
     const { data: saved } = await context.supabase

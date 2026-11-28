@@ -16,7 +16,27 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("./knowledge.server", () => ({ settleVoiceKnowledge: mocks.settle }));
 vi.mock("@lovable.dev/ai-gateway", () => ({
-  generateMessage: mocks.prose,
+  streamMessage: vi.fn(async (...args: unknown[]) => {
+    const response = await mocks.prose(...args);
+    return (async function* () {
+      for (const block of response.content) {
+        const halfway = block.text.indexOf("## Часть 2");
+        if (halfway > 0) {
+          yield {
+            type: "content_block_delta",
+            delta: { type: "text_delta", text: block.text.slice(0, halfway + 12) },
+          };
+          await Promise.resolve();
+          yield {
+            type: "content_block_delta",
+            delta: { type: "text_delta", text: block.text.slice(halfway + 12) },
+          };
+        } else
+          yield { type: "content_block_delta", delta: { type: "text_delta", text: block.text } };
+      }
+      yield { type: "message_delta", delta: { stop_reason: response.stop_reason } };
+    })();
+  }),
   GatewayError: class extends Error {},
 }));
 vi.mock("./story-metadata.server", () => ({ extractStoryMetadata: mocks.metadata }));
@@ -109,7 +129,6 @@ describe("fast story preparation", () => {
       "account/job/0.mp3",
       expect.any(String),
       "job",
-      { scene: 0, sceneCount: 7 },
     );
   });
   it("keeps a short 640-word draft as written, in one prose call", async () => {

@@ -1,3 +1,12 @@
+# Maximum current-stack voice improvements — 28 Nov 2026
+- [x] Reduce complete-sentence coalescing from 380 to 180ms, short-opener hold from 700 to 420ms and semantic scheduling from 300 to 180ms; unfinished speech stays unsaid. The current Live contract exposes no input VAD configuration, and Worker fetch owns connection pooling: no unsupported VAD/HTTP2 settings added.
+- [x] Stream one writing pass, synthesize the first scene when the next heading closes it, deliver an owner-signed recording, then promote playback to the saved story without replaying the opening. Preserve durable claims and await paid work.
+- [x] Preserve Alexander/good/0.93 across modes; add bounded direct-speech entrances and conservative pronunciation, reduce room reflections and use slower peak-compressor attack. No guessed character ages, unsupported per-span speeds or stored-audio regeneration.
+- [x] Add 51 effect kinds (97 recordings) and nine surrounding loops: catalog now 116 kinds and 16 surroundings. All 106 additions decoded successfully in the authenticated browser; provenance is retained.
+- [x] Add original mystery/adventure music, 2.8-second transitions and scene moods from the existing metadata call; calm/resolution keep the familiar bed. A new resolution-music render was refused, not retried.
+- [x] 290 regressions passed, then 69 affected tests passed including a new opening-promotion test; current build OK. Authenticated mobile/desktop Sphere rendered without errors; every new sound decoded and musical switches ran without runtime errors.
+- [ ] Full live call, exact end-to-end latency and subjective family-phone acceptance remain unverified: the synthetic-microphone browser attempt never reached listening. No 18-second story-start or 1.5-second reply guarantee.
+
 # Whole-thought dialogue turns — approved
 - [x] Every Sphere reply is one connected thought ending in a question, choice or invitation; short answers are complete turns; one concrete image at a time, no renaming of named objects, no empty «О,» openers (also stripped before speech).
 - [x] Microphone stays closed while the Sphere speaks (+350ms, 45s limit); a 4.5s unanswered caller turn gets one nudge; sentence batching widened to 380ms and separately synthesized sentences get a 0.3s breathing pause.

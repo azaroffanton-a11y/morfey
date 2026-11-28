@@ -74,6 +74,58 @@ export const SOUND_CATALOG = {
   chime: "явно звучащий волшебный перезвон",
   sparkle: "явно звучащий звон искр или волшебной пыли",
   magic: "предмет явно отозвался волшебным звуком",
+  // Universal extensions: different events, not aliases for a particular story.
+  radio_static: "шипение радиопомех, настройка радиоприёмника",
+  beep_electronic: "короткий электронный писк, прибор подал сигнал",
+  servo: "жужжание привода, движение роботизированного механизма",
+  gears: "вращение и стрекот небольшого механизма с шестерёнками",
+  terminal: "серия электронных откликов работающего пульта или терминала",
+  keyboard: "печатание на компьютерной клавиатуре",
+  typewriter: "стук клавиш механической печатной машинки",
+  air_hiss: "шипение выпускаемого воздуха или пара из клапана",
+  pump: "работа насоса, качают насосом",
+  car_motor: "заработал двигатель автомобиля",
+  bike_bell: "звонок велосипеда",
+  bike_spokes: "вращение велосипедного колеса, треск спиц или трещотки",
+  bike_horn: "мягкий гудок велосипедного рожка",
+  steps_snow: "хруст шагов по снегу",
+  steps_ice: "шаги по заснеженной ледяной корке с хрустом",
+  steps_grass: "шорох шагов по траве",
+  run: "быстрые шаги бегущего в обуви героя",
+  tree_creak: "дерево или толстая ветка слышимо скрипит на ветру",
+  cricket: "стрекот сверчка",
+  cicada: "стрекот цикад",
+  crow: "карканье вороны",
+  frog: "кваканье лягушки",
+  sheep: "блеяние овцы",
+  meow: "тихое мяуканье кошки",
+  zipper: "расстёгивают или застёгивают молнию сумки, куртки, палатки",
+  velcro: "отрывают застёжку-липучку",
+  pencil: "карандаш пишет или рисует по бумаге",
+  crumple: "мнут или комкают бумагу",
+  camera: "щелчок затвора фотоаппарата",
+  plastic: "шорох или постукивание пластиковой вещи",
+  cloth_heavy: "шорох плотной ткани, плаща или одеяла",
+  bottle: "звяканье небольшого стеклянного флакона или бутылочки",
+  beads: "перебирают бусины, звякают бусы",
+  clock_wind: "заводят механические часы, поворачивают заводной ключ",
+  mechanism_rattle: "дребезжание свободной части механизма",
+  metal_clunk: "металлическая деталь переместилась и глухо лязгнула",
+  scrape: "предмет скребёт или трётся по твёрдой поверхности",
+  finger_snap: "герой щёлкнул пальцами",
+  clap: "один хлопок в ладоши",
+  whistle: "короткий свист человека, без слов и мелодии",
+  phone_ring: "зазвонил телефон",
+  phone_vibrate: "завибрировал телефон или небольшое устройство",
+  mouse_click: "щелчок компьютерной мыши",
+  plug: "штекер вытащили из разъёма",
+  record_player: "затрещала пластинка на проигрывателе",
+  saw: "пилят дерево пилой",
+  rolling: "колесо или круглый предмет катится по поверхности",
+  tap_water: "из открытого крана потекла вода в раковину",
+  cutting_board: "режут или стучат кухонным инструментом по разделочной доске",
+  drum: "удар по небольшому ручному барабану",
+  spinner: "вращается небольшой ручной спиннер",
 } as const;
 export type StorySound = keyof typeof SOUND_CATALOG;
 export const STORY_SOUNDS = Object.keys(SOUND_CATALOG) as [StorySound, ...StorySound[]];
@@ -87,6 +139,15 @@ export const AMBIENCE_CATALOG = {
   underwater: "под водой",
   wind: "открытое ветреное место: поле, горы, крыша",
   engine: "внутри работающей машины, лодки, поезда, ракеты",
+  workshop: "мастерская с тихо работающим механизмом",
+  ventilation: "помещение с ровным тихим гулом вентиляции",
+  space_station: "внутри космической станции, негромкий ровный гул оборудования",
+  garden: "сад или парк, тихий фон птиц без людей",
+  riverbank: "берег реки, ровный шум воды и окружающего парка",
+  summer_field: "летнее открытое место с цикадами",
+  rain_shelter: "слышен дождь снаружи укрытия",
+  street: "возле дороги, далёкий ровный шум транспорта",
+  clock_room: "тихая комната, в которой постоянно тикают часы",
 } as const;
 export type StoryAmbience = keyof typeof AMBIENCE_CATALOG;
 export const STORY_AMBIENCES = Object.keys(AMBIENCE_CATALOG) as [StoryAmbience, ...StoryAmbience[]];
@@ -118,8 +179,12 @@ export const extractedSoundsSchema = z.array(z.unknown()).transform((scenes) =>
   scenes.flatMap((entry) => {
     const scene = z
       .object({
-        scene: z.number().int().min(0).max(7),
+        scene: z.number().int().min(0),
         ambience: ambienceSchema.optional().catch(undefined),
+        mood: z
+          .enum(["calm", "mystery", "funny", "adventure", "wonder"])
+          .optional()
+          .catch(undefined),
         cues: storedSoundCuesSchema.catch([]),
       })
       .safeParse(entry);
@@ -147,10 +212,10 @@ function quotedInScene(text: string, anchor: string) {
   if (text.includes(anchor)) return anchor;
   const words = anchor.match(/[\p{L}\p{N}]+/gu);
   if (!words || words.length < 2) return null;
-  const pattern = words
-    .map((word) => word.replace(/[её]/giu, "[её]"))
-    .join("[^\\p{L}\\p{N}.!?…]+");
-  return new RegExp(`(?<![\\p{L}\\p{N}])${pattern}(?![\\p{L}\\p{N}])`, "iu").exec(text)?.[0] ?? null;
+  const pattern = words.map((word) => word.replace(/[её]/giu, "[её]")).join("[^\\p{L}\\p{N}.!?…]+");
+  return (
+    new RegExp(`(?<![\\p{L}\\p{N}])${pattern}(?![\\p{L}\\p{N}])`, "iu").exec(text)?.[0] ?? null
+  );
 }
 
 export function groundedSoundAnchors(text: string, anchors: SoundAnchor[]) {

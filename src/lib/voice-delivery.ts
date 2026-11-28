@@ -67,7 +67,13 @@ export function sphereSpeechText(
         return boundary;
       const paragraph = /\n\s*\n/u.test(space) || (/\n/u.test(space) && /^—/u.test(following));
       const pause = Math.max(
-        paragraph ? 600 : /[!?]/u.test(punctuation) ? 450 : 320,
+        paragraph && /^—/u.test(following)
+          ? 180
+          : paragraph
+            ? 600
+            : /[!?]/u.test(punctuation)
+              ? 450
+              : 320,
         beatAt.get(boundaryIndex) ?? 0,
       );
       if (budget < pause) return boundary;
@@ -75,7 +81,17 @@ export function sphereSpeechText(
       return `${punctuation}${space}sil<[${pause}]> `;
     },
   );
-  const expressive = directed.replace(
+  // A modest entrance into direct speech distinguishes the character without
+  // guessing their age or changing Alexander's timbre or per-request speed.
+  const dialogue = directed.replace(
+    /(^|\n)([ \t]*—[ \t]+)/gu,
+    (boundary: string, start: string, dash: string) => {
+      if (!start || budget < 180) return boundary;
+      budget -= 180;
+      return `${start}sil<[180]> ${dash}`;
+    },
+  );
+  const expressive = dialogue.replace(
     /([,;:]\s+)(?=(?:потому что|когда|словно|будто|но|а)\s)/giu,
     (boundary: string) => {
       if (budget < 140) return boundary;

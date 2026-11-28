@@ -1,0 +1,956 @@
+[
+  {
+    "kind": "radio_static",
+    "source": "30-cc0-sfx-loops/noise_01.ogg",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "pointer": "sfx-radio_static-01.asset.json"
+  },
+  {
+    "kind": "radio_static",
+    "source": "30-cc0-sfx-loops/noise_02.ogg",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "pointer": "sfx-radio_static-02.asset.json"
+  },
+  {
+    "kind": "beep_electronic",
+    "source": "sci-fi-sfx/beep_01.ogg",
+    "duration": 0.18471655328798187,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/50-cc0-sci-fi-sfx",
+    "pointer": "sfx-beep_electronic-01.asset.json"
+  },
+  {
+    "kind": "beep_electronic",
+    "source": "sci-fi-sfx/beep_02.ogg",
+    "duration": 0.288843537414966,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/50-cc0-sci-fi-sfx",
+    "pointer": "sfx-beep_electronic-02.asset.json"
+  },
+  {
+    "kind": "beep_electronic",
+    "source": "sci-fi-sfx/beep_03.ogg",
+    "duration": 0.1846485260770975,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/50-cc0-sci-fi-sfx",
+    "pointer": "sfx-beep_electronic-03.asset.json"
+  },
+  {
+    "kind": "servo",
+    "source": "sound-effects-pack/Scifi/robotics1.wav",
+    "duration": 0.5275510204081633,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-servo-01.asset.json"
+  },
+  {
+    "kind": "servo",
+    "source": "sound-effects-pack/Scifi/robotics2.wav",
+    "duration": 0.5375963718820862,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-servo-02.asset.json"
+  },
+  {
+    "kind": "gears",
+    "source": "mechanical-sounds/mechanical1.wav",
+    "duration": 0.5356462585034013,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/mechanical-sounds",
+    "pointer": "sfx-gears-01.asset.json"
+  },
+  {
+    "kind": "gears",
+    "source": "mechanical-sounds/mechanical2.wav",
+    "duration": 0.5910657596371882,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/mechanical-sounds",
+    "pointer": "sfx-gears-02.asset.json"
+  },
+  {
+    "kind": "terminal",
+    "source": "sci-fi-sfx/terminal_01.ogg",
+    "duration": 0.17587301587301588,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/50-cc0-sci-fi-sfx",
+    "pointer": "sfx-terminal-01.asset.json"
+  },
+  {
+    "kind": "terminal",
+    "source": "sci-fi-sfx/terminal_02.ogg",
+    "duration": 0.212562358276644,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/50-cc0-sci-fi-sfx",
+    "pointer": "sfx-terminal-02.asset.json"
+  },
+  {
+    "kind": "terminal",
+    "source": "sci-fi-sfx/terminal_03.ogg",
+    "duration": 0.349546485260771,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/50-cc0-sci-fi-sfx",
+    "pointer": "sfx-terminal-03.asset.json"
+  },
+  {
+    "kind": "terminal",
+    "source": "sci-fi-sfx/terminal_04.ogg",
+    "duration": 0.19691609977324262,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/50-cc0-sci-fi-sfx",
+    "pointer": "sfx-terminal-04.asset.json"
+  },
+  {
+    "kind": "keyboard",
+    "source": "keyboard-soundpack-1-typing-and-single-keystrokes/Human Typing/human_vel-001.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+    "pointer": "sfx-keyboard-01.asset.json"
+  },
+  {
+    "kind": "keyboard",
+    "source": "keyboard-soundpack-1-typing-and-single-keystrokes/Human Typing/human_vel-002.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+    "pointer": "sfx-keyboard-02.asset.json"
+  },
+  {
+    "kind": "keyboard",
+    "source": "keyboard-soundpack-1-typing-and-single-keystrokes/Human Typing/human_vel-003.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+    "pointer": "sfx-keyboard-03.asset.json"
+  },
+  {
+    "kind": "typewriter",
+    "source": "mechanical-sounds/typewriter.wav",
+    "duration": 0.11666666666666667,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/mechanical-sounds",
+    "pointer": "sfx-typewriter-01.asset.json"
+  },
+  {
+    "kind": "air_hiss",
+    "source": "100-cc0-sfx-2/sfx100v2_air_01.ogg",
+    "duration": 2.625419501133787,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/100-cc0-sfx-2",
+    "pointer": "sfx-air_hiss-01.asset.json"
+  },
+  {
+    "kind": "air_hiss",
+    "source": "100-cc0-sfx-2/sfx100v2_air_02.ogg",
+    "duration": 1.0306802721088435,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/100-cc0-sfx-2",
+    "pointer": "sfx-air_hiss-02.asset.json"
+  },
+  {
+    "kind": "pump",
+    "source": "30-cc0-sfx-loops/pump_01.ogg",
+    "duration": 3.1032879818594106,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "pointer": "sfx-pump-01.asset.json"
+  },
+  {
+    "kind": "pump",
+    "source": "30-cc0-sfx-loops/pump_02.ogg",
+    "duration": 2.1143537414965987,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "pointer": "sfx-pump-02.asset.json"
+  },
+  {
+    "kind": "car_motor",
+    "source": "car-1-1/car1.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/car-1-1",
+    "pointer": "sfx-car_motor-01.asset.json"
+  },
+  {
+    "kind": "bike_bell",
+    "source": "bicycle-sounds/rotating_bicycle_bell-1.wav",
+    "duration": 1.2284580498866213,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/bicycle-sounds",
+    "pointer": "sfx-bike_bell-01.asset.json"
+  },
+  {
+    "kind": "bike_spokes",
+    "source": "bicycle-sounds/bicycle_spokes-1.wav",
+    "duration": 1.1581179138321995,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/bicycle-sounds",
+    "pointer": "sfx-bike_spokes-01.asset.json"
+  },
+  {
+    "kind": "bike_horn",
+    "source": "bicycle-sounds/bicycle_horn-1.wav",
+    "duration": 0.7070294784580499,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/bicycle-sounds",
+    "pointer": "sfx-bike_horn-01.asset.json"
+  },
+  {
+    "kind": "steps_snow",
+    "source": "snow/Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_01.flac",
+    "duration": 0.47687074829931975,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+    "pointer": "sfx-steps_snow-01.asset.json"
+  },
+  {
+    "kind": "steps_snow",
+    "source": "snow/Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_02.flac",
+    "duration": 0.6937414965986395,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+    "pointer": "sfx-steps_snow-02.asset.json"
+  },
+  {
+    "kind": "steps_snow",
+    "source": "snow/Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_03.flac",
+    "duration": 0.649546485260771,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+    "pointer": "sfx-steps_snow-03.asset.json"
+  },
+  {
+    "kind": "steps_snow",
+    "source": "snow/Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_04.flac",
+    "duration": 0.6790022675736962,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+    "pointer": "sfx-steps_snow-04.asset.json"
+  },
+  {
+    "kind": "steps_ice",
+    "source": "snow/Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_and_ice_01.flac",
+    "duration": 0.4423809523809524,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+    "pointer": "sfx-steps_ice-01.asset.json"
+  },
+  {
+    "kind": "steps_ice",
+    "source": "snow/Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_and_ice_02.flac",
+    "duration": 0.6291609977324263,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+    "pointer": "sfx-steps_ice-02.asset.json"
+  },
+  {
+    "kind": "steps_ice",
+    "source": "snow/Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_and_ice_03.flac",
+    "duration": 0.637233560090703,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+    "pointer": "sfx-steps_ice-03.asset.json"
+  },
+  {
+    "kind": "steps_ice",
+    "source": "snow/Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_and_ice_04.flac",
+    "duration": 0.609092970521542,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+    "pointer": "sfx-steps_ice-04.asset.json"
+  },
+  {
+    "kind": "steps_grass",
+    "source": "sound-effects-pack/Footsteps/grassy-footstep2.wav",
+    "duration": 0.40267573696145126,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-steps_grass-01.asset.json"
+  },
+  {
+    "kind": "steps_grass",
+    "source": "sound-effects-pack/Footsteps/grassy-footstep3.wav",
+    "duration": 0.44396825396825396,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-steps_grass-02.asset.json"
+  },
+  {
+    "kind": "steps_grass",
+    "source": "sound-effects-pack/Footsteps/grassy-footstep4.wav",
+    "duration": 0.45643990929705214,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-steps_grass-03.asset.json"
+  },
+  {
+    "kind": "run",
+    "source": "sound-effects-pack/Footsteps/running-shoes-1.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-run-01.asset.json"
+  },
+  {
+    "kind": "run",
+    "source": "sound-effects-pack/Footsteps/running-shoes-2.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-run-02.asset.json"
+  },
+  {
+    "kind": "tree_creak",
+    "source": "tree-creaking/tree_creak_0.ogg",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/tree-creaking",
+    "pointer": "sfx-tree_creak-01.asset.json"
+  },
+  {
+    "kind": "cricket",
+    "source": "cricket-sounds/cricketsounds090613_0.mp3",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/cricket-sounds",
+    "pointer": "sfx-cricket-01.asset.json"
+  },
+  {
+    "kind": "cicada",
+    "source": "cicada-sounds/082526-cicadasounds2_0.ogg",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/cicada-sounds",
+    "pointer": "sfx-cicada-01.asset.json"
+  },
+  {
+    "kind": "cicada",
+    "source": "cicada-sounds/082526-cicadasounds_0.ogg",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/cicada-sounds",
+    "pointer": "sfx-cicada-02.asset.json"
+  },
+  {
+    "kind": "crow",
+    "source": "crow/crow_0.ogg",
+    "duration": 0.6031519274376417,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/crow",
+    "pointer": "sfx-crow-01.asset.json"
+  },
+  {
+    "kind": "frog",
+    "source": "frog-croaks/croak_01_0.mp3",
+    "duration": 0.42732426303854876,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/frog-croaks",
+    "pointer": "sfx-frog-01.asset.json"
+  },
+  {
+    "kind": "frog",
+    "source": "frog-croaks/croak_02.mp3",
+    "duration": 0.18882086167800455,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/frog-croaks",
+    "pointer": "sfx-frog-02.asset.json"
+  },
+  {
+    "kind": "frog",
+    "source": "frog-croaks/croak_03.mp3",
+    "duration": 0.6575510204081633,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/frog-croaks",
+    "pointer": "sfx-frog-03.asset.json"
+  },
+  {
+    "kind": "frog",
+    "source": "frog-croaks/croak_04.mp3",
+    "duration": 0.36315192743764174,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/frog-croaks",
+    "pointer": "sfx-frog-04.asset.json"
+  },
+  {
+    "kind": "sheep",
+    "source": "sheep-baa/sheep_baa_0.ogg",
+    "duration": 0.8540589569160998,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sheep-baa",
+    "pointer": "sfx-sheep-01.asset.json"
+  },
+  {
+    "kind": "meow",
+    "source": "cat-purr-meow/cat_softmew.wav",
+    "duration": 1.9123582766439908,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/cat-purr-meow",
+    "pointer": "sfx-meow-01.asset.json"
+  },
+  {
+    "kind": "meow",
+    "source": "cat-purr-meow/cat_mewpurr2.wav",
+    "duration": 2.2969160997732425,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/cat-purr-meow",
+    "pointer": "sfx-meow-02.asset.json"
+  },
+  {
+    "kind": "zipper",
+    "source": "sound-effects-pack/Cloth, Rustle/212180__owlstorm__bag-zipper.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-zipper-01.asset.json"
+  },
+  {
+    "kind": "velcro",
+    "source": "202-more-sound-effects/Velcro/Velcro_01.wav",
+    "duration": 0.9812925170068028,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/202-more-sound-effects",
+    "pointer": "sfx-velcro-01.asset.json"
+  },
+  {
+    "kind": "velcro",
+    "source": "202-more-sound-effects/Velcro/Velcro_02.wav",
+    "duration": 0.7714965986394557,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/202-more-sound-effects",
+    "pointer": "sfx-velcro-02.asset.json"
+  },
+  {
+    "kind": "velcro",
+    "source": "202-more-sound-effects/Velcro/Velcro_03.wav",
+    "duration": 0.5967800453514739,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/202-more-sound-effects",
+    "pointer": "sfx-velcro-03.asset.json"
+  },
+  {
+    "kind": "pencil",
+    "source": "sound-effects-pack/Paper/pencil-scratch-1.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-pencil-01.asset.json"
+  },
+  {
+    "kind": "pencil",
+    "source": "sound-effects-pack/Paper/pencil-scratch-2.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-pencil-02.asset.json"
+  },
+  {
+    "kind": "crumple",
+    "source": "sound-effects-pack/Paper/crumples1.wav",
+    "duration": 1.7174603174603174,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-crumple-01.asset.json"
+  },
+  {
+    "kind": "crumple",
+    "source": "sound-effects-pack/Paper/crumples2.wav",
+    "duration": 1.8698185941043084,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-crumple-02.asset.json"
+  },
+  {
+    "kind": "camera",
+    "source": "202-more-sound-effects/Camera/Camera_01.wav",
+    "duration": 0.3980272108843537,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/202-more-sound-effects",
+    "pointer": "sfx-camera-01.asset.json"
+  },
+  {
+    "kind": "camera",
+    "source": "202-more-sound-effects/Camera/Camera_02.wav",
+    "duration": 0.32562358276643993,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/202-more-sound-effects",
+    "pointer": "sfx-camera-02.asset.json"
+  },
+  {
+    "kind": "camera",
+    "source": "202-more-sound-effects/Camera/Camera_03.wav",
+    "duration": 1.4153061224489796,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/202-more-sound-effects",
+    "pointer": "sfx-camera-03.asset.json"
+  },
+  {
+    "kind": "plastic",
+    "source": "202-more-sound-effects/Plastic/Plastic_01.wav",
+    "duration": 0.5643764172335601,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/202-more-sound-effects",
+    "pointer": "sfx-plastic-01.asset.json"
+  },
+  {
+    "kind": "plastic",
+    "source": "202-more-sound-effects/Plastic/Plastic_02.wav",
+    "duration": 0.6186394557823129,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/202-more-sound-effects",
+    "pointer": "sfx-plastic-02.asset.json"
+  },
+  {
+    "kind": "plastic",
+    "source": "202-more-sound-effects/Plastic/Plastic_03.wav",
+    "duration": 1.058344671201814,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/202-more-sound-effects",
+    "pointer": "sfx-plastic-03.asset.json"
+  },
+  {
+    "kind": "cloth_heavy",
+    "source": "rpg_sound_pack/RPG Sound Pack/inventory/cloth-heavy.wav",
+    "duration": 0.2933560090702948,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/rpg-sound-pack",
+    "pointer": "sfx-cloth_heavy-01.asset.json"
+  },
+  {
+    "kind": "bottle",
+    "source": "rpg_sound_pack/RPG Sound Pack/inventory/bottle.wav",
+    "duration": 0.3865079365079365,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/rpg-sound-pack",
+    "pointer": "sfx-bottle-01.asset.json"
+  },
+  {
+    "kind": "beads",
+    "source": "rpg_sound_pack/RPG Sound Pack/inventory/beads.wav",
+    "duration": 0.2975510204081633,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/rpg-sound-pack",
+    "pointer": "sfx-beads-01.asset.json"
+  },
+  {
+    "kind": "clock_wind",
+    "source": "clock-wind-sounds/singlewind1.wav",
+    "duration": 0.15117913832199548,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/clock-wind-sounds",
+    "pointer": "sfx-clock_wind-01.asset.json"
+  },
+  {
+    "kind": "clock_wind",
+    "source": "clock-wind-sounds/singlewind2.wav",
+    "duration": 0.14954648526077097,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/clock-wind-sounds",
+    "pointer": "sfx-clock_wind-02.asset.json"
+  },
+  {
+    "kind": "clock_wind",
+    "source": "clock-wind-sounds/singlewind3.wav",
+    "duration": 0.14174603174603176,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/clock-wind-sounds",
+    "pointer": "sfx-clock_wind-03.asset.json"
+  },
+  {
+    "kind": "mechanism_rattle",
+    "source": "mechanical-sounds/rattle1.wav",
+    "duration": 0.6865532879818594,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/mechanical-sounds",
+    "pointer": "sfx-mechanism_rattle-01.asset.json"
+  },
+  {
+    "kind": "metal_clunk",
+    "source": "mechanical-sounds/clank1.wav",
+    "duration": 0.5068934240362811,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/mechanical-sounds",
+    "pointer": "sfx-metal_clunk-01.asset.json"
+  },
+  {
+    "kind": "metal_clunk",
+    "source": "mechanical-sounds/lightclunk1.wav",
+    "duration": 0.35653061224489796,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/mechanical-sounds",
+    "pointer": "sfx-metal_clunk-02.asset.json"
+  },
+  {
+    "kind": "metal_clunk",
+    "source": "mechanical-sounds/lightclunk2.wav",
+    "duration": 0.301859410430839,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/mechanical-sounds",
+    "pointer": "sfx-metal_clunk-03.asset.json"
+  },
+  {
+    "kind": "scrape",
+    "source": "sound-effects-pack/Impacts/scrape1.wav",
+    "duration": 0.44746031746031745,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-scrape-01.asset.json"
+  },
+  {
+    "kind": "scrape",
+    "source": "sound-effects-pack/Impacts/scrape2.wav",
+    "duration": 0.6204761904761905,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-scrape-02.asset.json"
+  },
+  {
+    "kind": "scrape",
+    "source": "sound-effects-pack/Impacts/scrape3.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-scrape-03.asset.json"
+  },
+  {
+    "kind": "finger_snap",
+    "source": "sound-effects-pack/Human/click-finger-snap.wav",
+    "duration": 0.11469387755102041,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-finger_snap-01.asset.json"
+  },
+  {
+    "kind": "clap",
+    "source": "sound-effects-pack/Human/solo-clap.wav",
+    "duration": 2.4993650793650795,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-clap-01.asset.json"
+  },
+  {
+    "kind": "whistle",
+    "source": "sound-effects-pack/Human/attention-whistle.wav",
+    "duration": 0.5918820861678005,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-whistle-01.asset.json"
+  },
+  {
+    "kind": "phone_ring",
+    "source": "sound-effects-pack/Technology/Phonering-otherend.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-phone_ring-01.asset.json"
+  },
+  {
+    "kind": "phone_vibrate",
+    "source": "sound-effects-pack/Technology/Phone_vibrate.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-phone_vibrate-01.asset.json"
+  },
+  {
+    "kind": "mouse_click",
+    "source": "general-household-sound-effects/mouseclicking01.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/general-household-sound-effects",
+    "pointer": "sfx-mouse_click-01.asset.json"
+  },
+  {
+    "kind": "plug",
+    "source": "sound-effects-pack/Technology/plugpull2.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-plug-01.asset.json"
+  },
+  {
+    "kind": "plug",
+    "source": "sound-effects-pack/Technology/plugpull.wav",
+    "duration": 0.25258503401360544,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-plug-02.asset.json"
+  },
+  {
+    "kind": "record_player",
+    "source": "sound-effects-pack/Technology/record_player.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-record_player-01.asset.json"
+  },
+  {
+    "kind": "saw",
+    "source": "30-cc0-sfx-loops/saw.ogg",
+    "duration": 2.3393650793650793,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "pointer": "sfx-saw-01.asset.json"
+  },
+  {
+    "kind": "rolling",
+    "source": "30-cc0-sfx-loops/rolling.ogg",
+    "duration": 1.0556916099773244,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "pointer": "sfx-rolling-01.asset.json"
+  },
+  {
+    "kind": "tap_water",
+    "source": "general-household-sound-effects/kitchensink01.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/general-household-sound-effects",
+    "pointer": "sfx-tap_water-01.asset.json"
+  },
+  {
+    "kind": "tap_water",
+    "source": "general-household-sound-effects/kitchensink02.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/general-household-sound-effects",
+    "pointer": "sfx-tap_water-02.asset.json"
+  },
+  {
+    "kind": "tap_water",
+    "source": "general-household-sound-effects/kitchensink03.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/general-household-sound-effects",
+    "pointer": "sfx-tap_water-03.asset.json"
+  },
+  {
+    "kind": "cutting_board",
+    "source": "general-household-sound-effects/kitchencuttingboard01.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/general-household-sound-effects",
+    "pointer": "sfx-cutting_board-01.asset.json"
+  },
+  {
+    "kind": "drum",
+    "source": "sound-effects-pack/Impacts/djembe1.wav",
+    "duration": 0.18861678004535148,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-drum-01.asset.json"
+  },
+  {
+    "kind": "drum",
+    "source": "sound-effects-pack/Impacts/djembe2.wav",
+    "duration": 0.214421768707483,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-drum-02.asset.json"
+  },
+  {
+    "kind": "drum",
+    "source": "sound-effects-pack/Impacts/djembe3.wav",
+    "duration": 0.20126984126984127,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "sfx-drum-03.asset.json"
+  },
+  {
+    "kind": "spinner",
+    "source": "202-more-sound-effects/Misc/Fidget_Spinner1.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/202-more-sound-effects",
+    "pointer": "sfx-spinner-01.asset.json"
+  },
+  {
+    "kind": "spinner",
+    "source": "202-more-sound-effects/Misc/Fidget_Spinner2.wav",
+    "duration": 3.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/202-more-sound-effects",
+    "pointer": "sfx-spinner-02.asset.json"
+  },
+  {
+    "kind": "workshop",
+    "source": "30-cc0-sfx-loops/machine_03.ogg",
+    "duration": 6.25,
+    "loop": true,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "pointer": "amb-workshop-60.asset.json"
+  },
+  {
+    "kind": "ventilation",
+    "source": "general-household-sound-effects/airconditioner01.wav",
+    "duration": 12.25,
+    "loop": true,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/general-household-sound-effects",
+    "pointer": "amb-ventilation-120.asset.json"
+  },
+  {
+    "kind": "space_station",
+    "source": "sci-fi-sfx/loop_ambient_01.ogg",
+    "duration": 6.25,
+    "loop": true,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/50-cc0-sci-fi-sfx",
+    "pointer": "amb-space_station-60.asset.json"
+  },
+  {
+    "kind": "garden",
+    "source": "park-ambiences/park_ambience_birds.wav",
+    "duration": 12.25,
+    "loop": true,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/park-ambiences",
+    "pointer": "amb-garden-120.asset.json"
+  },
+  {
+    "kind": "riverbank",
+    "source": "park-ambiences/park_ambience_river.wav",
+    "duration": 12.25,
+    "loop": true,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/park-ambiences",
+    "pointer": "amb-riverbank-120.asset.json"
+  },
+  {
+    "kind": "summer_field",
+    "source": "cicada-sounds/082526-cicadasounds2_0.ogg",
+    "duration": 12.25,
+    "loop": true,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/cicada-sounds",
+    "pointer": "amb-summer_field-120.asset.json"
+  },
+  {
+    "kind": "rain_shelter",
+    "source": "30-cc0-sfx-loops/rain.ogg",
+    "duration": 6.25,
+    "loop": true,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "pointer": "amb-rain_shelter-60.asset.json"
+  },
+  {
+    "kind": "street",
+    "source": "100-cc0-sfx-2/sfx100v2_loop_highway.ogg",
+    "duration": 8.584489795918367,
+    "loop": true,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/100-cc0-sfx-2",
+    "pointer": "amb-street-83.asset.json"
+  },
+  {
+    "kind": "clock_room",
+    "source": "sound-effects-pack/Ambience/loopable-ticking-clock.wav",
+    "duration": 6.25,
+    "loop": true,
+    "license": "CC0-1.0",
+    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
+    "pointer": "amb-clock_room-60.asset.json"
+  }
+]

@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { earlySceneSchema, type EarlyScene } from "./story-stream";
 
 // A definite answer that this story will not arrive; anything else is uncertainty.
 export class StoryFailed extends Error {}
@@ -61,7 +62,10 @@ export function waitForStory(
   });
 }
 
-async function openStory(requestId: string): Promise<Opened> {
+export async function openStory(
+  requestId: string,
+  onFirstScene?: (scene: EarlyScene) => void,
+): Promise<Opened> {
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new StoryFailed("Войдите в аккаунт через замочек.");
   const response = await fetch("/api/sphere-story", {
@@ -72,13 +76,37 @@ async function openStory(requestId: string): Promise<Opened> {
     },
     body: JSON.stringify({ requestId }),
   });
-  const text = await response.text();
-  const last = text.trim().split("\n").at(-1) ?? "";
   let result: { storyId?: unknown; running?: unknown; error?: unknown } = {};
-  try {
-    result = JSON.parse(last);
-  } catch {
-    // No final line: the connection ended early and the saved request decides.
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("Story connection has no body");
+  const decoder = new TextDecoder();
+  let pending = "";
+  let delivered = false;
+  function line(text: string) {
+    if (!text.trim()) return;
+    try {
+      const parsed: unknown = JSON.parse(text);
+      const early = earlySceneSchema.safeParse(parsed);
+      if (early.success) {
+        if (!delivered && early.data.requestId === requestId) {
+          delivered = true;
+          onFirstScene?.(early.data);
+        }
+      } else if (parsed && typeof parsed === "object") result = parsed;
+    } catch {
+      /* Heartbeats and truncated frames are not a saved outcome. */
+    }
+  }
+  while (true) {
+    const chunk = await reader.read();
+    pending += decoder.decode(chunk.value, { stream: !chunk.done });
+    const lines = pending.split("\n");
+    pending = lines.pop() ?? "";
+    lines.forEach(line);
+    if (chunk.done) {
+      line(pending);
+      break;
+    }
   }
   if (typeof result.storyId === "string") return { storyId: result.storyId };
   if (result.running === true) return { running: true };
@@ -87,6 +115,10 @@ async function openStory(requestId: string): Promise<Opened> {
   throw new Error("Story connection ended without an answer");
 }
 
-export function awaitSphereStory(requestId: string, poll: () => Promise<RequestRow>) {
-  return waitForStory(requestId, { open: openStory, poll });
+export function awaitSphereStory(
+  requestId: string,
+  poll: () => Promise<RequestRow>,
+  onFirstScene?: (scene: EarlyScene) => void,
+) {
+  return waitForStory(requestId, { open: (id) => openStory(id, onFirstScene), poll });
 }

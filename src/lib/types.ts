@@ -29,6 +29,7 @@ export interface StoryScene {
   sfx: string; // e.g. "wind", "chime", "steps", "water", "magic", "laugh"
   soundCues?: SoundAnchor[] | undefined;
   ambience?: StoryAmbience | undefined;
+  mood?: "calm" | "mystery" | "funny" | "adventure" | "wonder" | undefined;
 }
 
 export interface Story {

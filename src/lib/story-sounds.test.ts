@@ -53,11 +53,28 @@ describe("grounded cinematic events", () => {
     ).toEqual([]);
   });
   it("has a recording for every catalog sound and every surrounding", () => {
-    expect(STORY_SOUNDS.length).toBeGreaterThanOrEqual(60);
+    expect(STORY_SOUNDS.length).toBeGreaterThanOrEqual(110);
     for (const kind of STORY_SOUNDS) expect(SOUND_ASSETS[kind].length, kind).toBeGreaterThan(0);
-    for (const place of STORY_AMBIENCES) expect(AMBIENCE_ASSETS[place]?.period, place).toBeGreaterThan(1);
+    for (const place of STORY_AMBIENCES)
+      expect(AMBIENCE_ASSETS[place]?.period, place).toBeGreaterThan(1);
     const recordings = STORY_SOUNDS.reduce((sum, kind) => sum + SOUND_ASSETS[kind].length, 0);
-    expect(recordings).toBeGreaterThanOrEqual(200);
+    expect(recordings).toBeGreaterThanOrEqual(300);
+    expect(STORY_AMBIENCES.length).toBeGreaterThanOrEqual(16);
+  });
+  it("retains new kinds only on actual scene anchors and carries scene-specific musical mood", () => {
+    const score = extractedSoundsSchema.parse([
+      {
+        scene: 10,
+        mood: "mystery",
+        ambience: "space_station",
+        cues: [{ kind: "beep_electronic", anchor: "Прибор тихо пискнул" }],
+      },
+    ]);
+    expect(score[0]?.mood).toBe("mystery");
+    expect(score[0]?.scene).toBe(10);
+    expect(
+      groundedSoundAnchors("Прибор тихо пискнул. Антенна засветилась.", score[0]?.cues ?? []),
+    ).toEqual([{ kind: "beep_electronic", anchor: "Прибор тихо пискнул" }]);
   });
   it("lets an action that happens again sound again, up to the scene budget", () => {
     const text = "Он постучал по трубе. Дверь скрипнула. Он снова постучал по трубе.";
@@ -72,9 +89,9 @@ describe("grounded cinematic events", () => {
       kind: "drip" as const,
       anchor: `капля номер ${i} упала`,
     }));
-    expect(
-      groundedSoundAnchors(many.map((cue) => `${cue.anchor}.`).join(" "), many),
-    ).toHaveLength(MAX_SCENE_CUES);
+    expect(groundedSoundAnchors(many.map((cue) => `${cue.anchor}.`).join(" "), many)).toHaveLength(
+      MAX_SCENE_CUES,
+    );
   });
   it("keeps a sound whose sentence only contains an unrelated negation", () => {
     expect(
@@ -102,7 +119,8 @@ describe("grounded cinematic events", () => {
     ).toEqual([]);
   });
   it("never scores what a hero only says, and keeps the narrator's remark inside the line", () => {
-    const text = "Он кивнул.\n\n— Включай мотор, — сказал механик и захлопнул люк. — Включай скорее!";
+    const text =
+      "Он кивнул.\n\n— Включай мотор, — сказал механик и захлопнул люк. — Включай скорее!";
     expect(
       groundedSoundAnchors(text, [
         { kind: "motor", anchor: "Включай мотор" },

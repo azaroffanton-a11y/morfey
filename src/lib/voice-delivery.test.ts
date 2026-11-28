@@ -3,6 +3,12 @@ import { sphereSpeechSpeed, sphereSpeechText } from "./voice-delivery";
 
 const words = (text: string) => text.replace(/sil<\[\d+\]> /gu, "").replace(/\+/gu, "");
 describe("bounded expressive speech, not rewritten stories", () => {
+  it("gives a character a bounded 180ms entrance without replacing their words or voice", () => {
+    const prose = "Он кивнул.\n— Пойдём! — сказал он.";
+    const spoken = sphereSpeechText(prose, true);
+    expect(spoken).toContain("sil<[180]> — Пойдём!");
+    expect(words(spoken).replace(/\s+/gu, " ")).toBe(prose.replace(/\s+/gu, " "));
+  });
   it("uses the same 0.93 profile for dialogue, bridge and every story scene", () => {
     expect(sphereSpeechSpeed(false, { scene: 6, sceneCount: 7 })).toBe(0.93);
   });

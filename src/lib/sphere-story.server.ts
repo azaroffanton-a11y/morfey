@@ -5,6 +5,7 @@ import { generateOwnedStory } from "./story-generation.server";
 import { narrationText, SPHERE_NARRATION_BUCKET } from "./sphere-story";
 import { prepareNarrationAudio } from "./story-narration.server";
 import { decodeStoryRequest } from "./story-brief";
+import type { EarlyScene } from "./story-stream";
 
 type Owner = { supabase: SupabaseClient<Database>; userId: string };
 
@@ -45,7 +46,11 @@ export async function waitingSpeech(owner: Owner, requestId: string, index: numb
   }
 }
 
-export async function runSphereStory(owner: Owner, requestId: string) {
+export async function runSphereStory(
+  owner: Owner,
+  requestId: string,
+  onFirstScene?: (scene: EarlyScene) => void,
+) {
   const { data, error } = await owner.supabase
     .from("sphere_story_requests")
     .select("status,story_id,confirmed_text")
@@ -59,7 +64,12 @@ export async function runSphereStory(owner: Owner, requestId: string) {
   if (data.status !== "pending")
     throw new Error("Эта попытка завершена. Начните новый разговор, когда будете готовы.");
   const { brief } = decodeStoryRequest(data.confirmed_text);
-  return generateOwnedStory(owner, { requestId, runId: requestId, ...(brief ? { brief } : {}) });
+  return generateOwnedStory(owner, {
+    requestId,
+    runId: requestId,
+    ...(brief ? { brief } : {}),
+    ...(onFirstScene ? { onFirstScene } : {}),
+  });
 }
 
 async function signedAudio(owner: Owner, path: string) {

@@ -1,10 +1,10 @@
 import { speechBase64, synthesizeSphereSpeech } from "./yandex-speech.server";
 import { cleanSpeechHesitations } from "./speech-cleanup";
 
-export const SPEECH_COALESCE_MS = 380;
+export const SPEECH_COALESCE_MS = 180;
 // A short opening statement is held briefly so it is spoken together with the
 // thought that follows it, not as a lone phrase followed by silence.
-export const SPEECH_OPENER_HOLD_MS = 700;
+export const SPEECH_OPENER_HOLD_MS = 420;
 export const SPEECH_OPENER_CHARS = 40;
 
 // A reply hands the word over only when its spoken part ends with a question

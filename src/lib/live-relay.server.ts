@@ -445,7 +445,7 @@ export function bindLiveConnection(
   function scheduleDelegation() {
     clearTimeout(restartTimer);
     if (closing || storyHandedOff || task || !voiceTask()) return;
-    restartTimer = setTimeout(() => void runDelegation(), 300);
+    restartTimer = setTimeout(() => void runDelegation(), 180);
   }
 
   function deliverResult(delegationID: string | null, answer: string) {

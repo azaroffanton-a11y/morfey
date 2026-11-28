@@ -35,7 +35,11 @@ export const Route = createFileRoute("/api/sphere-story")({
             };
             write("\n");
             const beat = setInterval(() => write("\n"), 5000);
-            void runSphereStory({ supabase: auth.client, userId: auth.userId }, requestId)
+            void runSphereStory(
+              { supabase: auth.client, userId: auth.userId },
+              requestId,
+              (scene) => write(`${JSON.stringify(scene)}\n`),
+            )
               .then(
                 (result) => result,
                 (problem: unknown) => ({

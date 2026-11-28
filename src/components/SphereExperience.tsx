@@ -46,6 +46,8 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
   const startedRequest = useRef<string | null>(null);
   const waitingGreeting = useRef(false);
   const preparedStory = useRef<Story | null>(null);
+  const earlyStory = useRef<Story | null>(null);
+  const earlyStarted = useRef(false);
   const finishHandoff = useRef<() => void>(() => {});
   const leave = useRef<(next?: "idle" | "sleep") => void>(() => {});
   const pending = useRef<string | null>(null);
@@ -143,7 +145,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
   snapshot.current = { story, scene: narration.scene, elapsed: narration.elapsed };
   const persistPosition = (finished = false) => {
     const value = snapshot.current;
-    if (!value.story || !user) return;
+    if (!value.story || value.story.id.startsWith("early:") || !user) return;
     void save({
       data: {
         storyId: value.story.id,
@@ -160,6 +162,8 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     pending.current = null;
     waitingGreeting.current = false;
     preparedStory.current = null;
+    earlyStory.current = null;
+    earlyStarted.current = false;
     gate.cancel();
     setHolding(false);
     persistPosition(true);
@@ -182,12 +186,19 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       setStory(prepared);
       setMode("story");
       narration.start(prepared);
+    } else if (earlyStory.current) {
+      earlyStarted.current = true;
+      setStory(earlyStory.current);
+      setMode("story");
+      narration.start(earlyStory.current);
     } else setMode("creating");
   };
   prepare.current = async (id, keepGreeting = false) => {
     if (!live.current || startedRequest.current === id) return;
     startedRequest.current = id;
     preparedStory.current = null;
+    earlyStory.current = null;
+    earlyStarted.current = false;
     completed.current = false;
     playbackOutcome.current = "stopped";
     const my = ++version.current;
@@ -200,7 +211,42 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     }
     setNotice(null);
     try {
-      const result = await awaitSphereStory(id, restore);
+      const result = await awaitSphereStory(id, restore, (opening) => {
+        if (!live.current || my !== version.current || earlyStory.current) return;
+        const first: Story = {
+          id: `early:${id}`,
+          title: opening.title,
+          summary: "",
+          genre: "",
+          mood: "wonder",
+          createdAt: new Date().toISOString(),
+          scenes: [
+            {
+              title: opening.sceneTitle,
+              text: opening.text,
+              art: "forest",
+              sfx: "",
+              soundCues: [],
+            },
+          ],
+        };
+        earlyStory.current = first;
+        narration.seedOpening(first, opening.url);
+        if (waitingGreeting.current) return;
+        void thinking.finish().then(() => {
+          if (
+            !live.current ||
+            my !== version.current ||
+            earlyStarted.current ||
+            earlyStory.current !== first
+          )
+            return;
+          earlyStarted.current = true;
+          setStory(first);
+          setMode("story");
+          narration.start(first);
+        });
+      });
       const cloud = await refresh();
       if (cloud) replaceUniverse(cloud);
       if (!live.current || my !== version.current) {
@@ -223,10 +269,16 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
         );
       savedPosition.current = { scene: 0, elapsed: 0 };
       // Prepare/download all scenes during thinking, not midway through the story.
-      await narration.prepare(created);
+      // Remaining durable recordings download while the opening is sounding.
+      if (earlyStarted.current) await narration.prepare(created, 1);
+      else await narration.prepare(created);
       if (!live.current || my !== version.current) return;
-      if (waitingGreeting.current) preparedStory.current = created;
+      if (earlyStarted.current && narration.promote(created)) {
+        setStory(created);
+        earlyStory.current = null;
+      } else if (waitingGreeting.current) preparedStory.current = created;
       else {
+        earlyStory.current = null;
         await thinking.finish();
         if (!live.current || my !== version.current) return;
         setStory(created);
@@ -239,6 +291,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
         waitingGreeting.current = false;
         pending.current = null;
         voice.stop();
+        narration.stop();
         soundscape.stop();
         setMode("idle");
         setNotice(

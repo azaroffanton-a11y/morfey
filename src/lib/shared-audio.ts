@@ -18,7 +18,7 @@ export type AudioLease = {
 // dialogue, greeting, handoff, waiting reminders and narration share this tone and room.
 // Either layer can be switched off without touching stored stories or recordings.
 export const VOICE_CHAIN = {
-  version: 1,
+  version: 2,
   tone: true,
   room: true,
   // [frequency Hz, gain dB, Q]: a little warmth, softer upper-mid edge and sibilance.
@@ -34,7 +34,7 @@ export const VOICE_CHAIN = {
     [0.061, 0.07],
     [0.089, 0.045],
   ],
-  roomLevel: 0.5,
+  roomLevel: 0.35,
 } as const;
 
 // Returns the last tone node; the caller connects it onward. Nodes are created before any
@@ -126,7 +126,7 @@ export function acquireAudio(): AudioLease {
       compressor.threshold.value = -9;
       compressor.knee.value = 6;
       compressor.ratio.value = 2;
-      compressor.attack.value = 0.008;
+      compressor.attack.value = 0.018;
       compressor.release.value = 0.18;
       const extras: AudioNode[] = [];
       const voice = voiceTone(context, speech, extras);

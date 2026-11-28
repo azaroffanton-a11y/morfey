@@ -5,12 +5,21 @@ import bedAsset from "@/assets/sphere-bed.asset.json";
 import type { StoryAmbience, StorySound } from "./story-sounds";
 import { AMBIENCE_ASSETS, SOUND_ASSETS } from "./sound-assets";
 import { acquireAudio, type AudioLease } from "./shared-audio";
+import { MUSIC_THEMES, MUSIC_CROSSFADE_SECONDS } from "./music-themes";
 
 // New sound layers can be switched off here without touching stories or recordings.
 export const SOUND_LAYERS = { ambience: true, room: true, sequences: true } as const;
 // The surrounding sits below effects, and effects below the key words of the voice.
 export const AMBIENCE_LEVEL = 0.28;
-const QUIET_KINDS = new Set<StorySound>(["chime", "bell", "sparkle", "magic", "gong", "ring", "gem"]);
+const QUIET_KINDS = new Set<StorySound>([
+  "chime",
+  "bell",
+  "sparkle",
+  "magic",
+  "gong",
+  "ring",
+  "gem",
+]);
 const SIDES: Partial<Record<StorySound, number>> = { wind: -0.2, water: 0.2 };
 // A stable place for each kind of sound, never random: gentle width that survives mono.
 export function soundPan(kind: StorySound) {
@@ -47,6 +56,10 @@ export class AudioDirector {
   private audio: AudioLease | null = null;
   music: GainNode | null = null;
   private bed: AudioBufferSourceNode | null = null;
+  private musicSources = new Set<AudioBufferSourceNode>();
+  private bedGain: GainNode | null = null;
+  private bedUrl = "";
+  private moodRevision = 0;
   private filter: BiquadFilterNode | null = null;
   private speechNotch: BiquadFilterNode | null = null;
   private effects = new Set<AudioBufferSourceNode>();
@@ -91,6 +104,7 @@ export class AudioDirector {
     }
   }
   setMood(mood: Story["mood"]) {
+    const changed = this.mood !== mood;
     this.mood = mood;
     if (this.ctx && this.filter)
       this.filter.frequency.setTargetAtTime(
@@ -98,6 +112,69 @@ export class AudioDirector {
         this.ctx.currentTime,
         2,
       );
+    if (this.music && (changed || !this.bed)) this.changeBed();
+  }
+  private changeBed() {
+    const ctx = this.ctx;
+    const master = this.music;
+    const theme = MUSIC_THEMES[this.mood];
+    if (!ctx || !master || theme.url === this.bedUrl) return;
+    const revision = this.revision;
+    const moodRevision = ++this.moodRevision;
+    void this.load(theme.url)
+      .then((buffer) => {
+        if (
+          this.ctx !== ctx ||
+          revision !== this.revision ||
+          moodRevision !== this.moodRevision ||
+          ctx.state === "closed"
+        )
+          return;
+        const source = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+        const notch = ctx.createBiquadFilter();
+        source.buffer = buffer;
+        source.loop = true;
+        source.loopStart = theme.period ? 0.025 : Math.min(8, buffer.duration / 8);
+        source.loopEnd = theme.period
+          ? Math.min(buffer.duration, source.loopStart + theme.period)
+          : Math.max(source.loopStart + 1, buffer.duration - 12);
+        filter.type = "lowpass";
+        filter.frequency.value =
+          this.mood === "calm" ? 2400 : this.mood === "mystery" ? 3200 : 6500;
+        notch.type = "peaking";
+        notch.frequency.value = 1800;
+        notch.Q.value = 0.65;
+        notch.gain.value = -6;
+        gain.gain.value = this.bed ? 0 : 1;
+        source.connect(filter).connect(notch).connect(gain).connect(master);
+        const previous = this.bed;
+        const previousGain = this.bedGain;
+        if (previous && previousGain) {
+          previousGain.gain.cancelScheduledValues(ctx.currentTime);
+          previousGain.gain.setTargetAtTime(0, ctx.currentTime, MUSIC_CROSSFADE_SECONDS / 5);
+          gain.gain.setTargetAtTime(1, ctx.currentTime, MUSIC_CROSSFADE_SECONDS / 5);
+          previous.stop(ctx.currentTime + MUSIC_CROSSFADE_SECONDS);
+        }
+        this.musicSources.add(source);
+        source.onended = () => {
+          this.musicSources.delete(source);
+          source.disconnect();
+          filter.disconnect();
+          notch.disconnect();
+          gain.disconnect();
+        };
+        this.bed = source;
+        this.bedGain = gain;
+        this.bedUrl = theme.url;
+        this.filter = filter;
+        this.speechNotch = notch;
+        source.start(ctx.currentTime, source.loopStart);
+      })
+      .catch(() => {
+        /* Keep the previous music; never block narration. */
+      });
   }
   quiet() {
     if (this.ctx && this.music) {
@@ -122,38 +199,12 @@ export class AudioDirector {
     this.unlock();
     const ctx = this.ctx;
     if (!ctx) return;
-    const revision = this.revision;
     const master = ctx.createGain();
     master.gain.value = 0;
     if (!this.audio) return;
     master.connect(this.audio.ambience);
     this.music = master;
-    void this.load(bedAsset.url)
-      .then((buffer) => {
-        if (this.ctx !== ctx || this.revision !== revision || ctx.state === "closed") return;
-        const source = ctx.createBufferSource();
-        source.buffer = buffer;
-        source.loop = true;
-        // Loop the steady middle, not the track's introduction or closing silence.
-        source.loopStart = Math.min(8, buffer.duration / 8);
-        source.loopEnd = Math.max(source.loopStart + 1, buffer.duration - 12);
-        const filter = ctx.createBiquadFilter();
-        filter.type = "lowpass";
-        const notch = ctx.createBiquadFilter();
-        notch.type = "peaking";
-        notch.frequency.value = 1800;
-        notch.Q.value = 0.65;
-        notch.gain.value = -6;
-        source.connect(filter).connect(notch).connect(master);
-        this.speechNotch = notch;
-        this.filter = filter;
-        this.bed = source;
-        this.setMood(this.mood);
-        source.start(ctx.currentTime, source.loopStart);
-      })
-      .catch(() => {
-        /* Optional ambience must never prevent speech. */
-      });
+    this.changeBed();
   }
   // `breath` opens the music a little in a real pause between phrases.
   duck(on: boolean, fade = 1, breath = false) {
@@ -306,11 +357,15 @@ export class AudioDirector {
   stop() {
     this.revision++;
     this.quiet();
-    try {
-      this.bed?.stop();
-    } catch {
-      /* already ended */
-    }
+    this.musicSources.forEach((source) => {
+      try {
+        source.stop();
+      } catch {
+        /* already ended */
+      }
+      source.disconnect();
+    });
+    this.musicSources.clear();
     this.bed?.disconnect();
     try {
       this.surround?.source?.stop();
@@ -331,6 +386,8 @@ export class AudioDirector {
     this.ctx = null;
     this.music = null;
     this.bed = null;
+    this.bedGain = null;
+    this.bedUrl = "";
     this.filter = null;
     this.speechNotch = null;
     this.buffers.clear();

@@ -15,6 +15,19 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe("trusted relay speech queue", () => {
+  it("synthesizes a complete reply after 180ms, but never a fragment", async () => {
+    vi.useFakeTimers();
+    const queue = createLiveSpeechQueue(
+      () => {},
+      () => {},
+    );
+    queue.append("Это был очень большой и красивый мост через реку.");
+    await vi.advanceTimersByTimeAsync(179);
+    expect(synthesize).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(synthesize).toHaveBeenCalledTimes(1);
+    queue.close();
+  });
   it("speaks the complete handoff once and marks its actual playback payload", async () => {
     const events: object[] = [];
     const work: Promise<unknown>[] = [];
@@ -92,7 +105,7 @@ describe("trusted relay speech queue", () => {
       () => {},
     );
     queue.append("Понял тебя.");
-    await vi.advanceTimersByTimeAsync(380);
+    await vi.advanceTimersByTimeAsync(180);
     expect(synthesize).not.toHaveBeenCalled();
     queue.append(" А какого цвета была твоя ракета?");
     await vi.advanceTimersByTimeAsync(380);

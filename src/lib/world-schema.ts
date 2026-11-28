@@ -34,6 +34,10 @@ export const generatedSchema = z.object({
         sfx: z.string(),
         soundCues: storedSoundCuesSchema.optional(),
         ambience: ambienceSchema.optional().catch(undefined),
+        mood: z
+          .enum(["calm", "mystery", "funny", "adventure", "wonder"])
+          .optional()
+          .catch(undefined),
       }),
     )
     .min(6)
@@ -68,7 +72,8 @@ export const worldSchema = z.object({
           art,
           sfx: z.string(),
           soundCues: storedSoundCuesSchema.optional(),
-        ambience: ambienceSchema.optional().catch(undefined),
+          ambience: ambienceSchema.optional().catch(undefined),
+          mood: generatedSchema.shape.mood.optional().catch(undefined),
         }),
       ),
       favorite: z.boolean().optional(),

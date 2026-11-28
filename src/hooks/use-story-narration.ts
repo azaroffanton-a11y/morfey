@@ -71,6 +71,8 @@ export function useStoryNarration() {
     const key = `${story.id}:${index}`;
     const existing = cache.current.get(key);
     if (existing) return existing;
+    if (story.id.startsWith("early:"))
+      return Promise.reject(new Error("Продолжение ещё готовится."));
     const pending = loader.current({ data: { storyId: story.id, scene: index } });
     cache.current.set(key, pending); // Failed or unknown paid outcomes are not replayed.
     return pending;
@@ -85,7 +87,11 @@ export function useStoryNarration() {
       const words = readSpokenWords(bytes);
       const data = await ctx.decodeAudioData(bytes.slice(0));
       if (!data.duration) throw new Error("Пустая запись голоса.");
-      const ready = narrationPlaybackBuffer(ctx, data, index === story.scenes.length - 1);
+      const ready = narrationPlaybackBuffer(
+        ctx,
+        data,
+        !story.id.startsWith("early:") && index === story.scenes.length - 1,
+      );
       if (words.length) spoken.current.set(key, { words, lead: trimmedLead(ready) });
       return ready;
     });
@@ -116,6 +122,11 @@ export function useStoryNarration() {
     const active = () => mounted.current && preparationRevision.current === generation;
     const load = (next: number) => (context.current ? download(story, next) : segment(story, next));
     const pending = (async () => {
+      if (story.id.startsWith("early:")) {
+        await load(0);
+        if (context.current && active()) await buffer(story, 0);
+        return;
+      }
       await prefetchNarrationScenes(index, story.scenes.length, load, active);
       if (!active()) return;
       // Check every cached outcome before the first word, never halfway through a story.
@@ -171,19 +182,28 @@ export function useStoryNarration() {
         sound.current !== slot
       )
         return;
+      // A streamed opening can be promoted to the saved story while it is
+      // sounding. Resolve its continuation now, not from the old one-scene closure.
+      const latestStory = current.current?.story ?? story;
       const next = nextSound.current;
       if (next) {
         sound.current = next;
         nextSound.current = null;
-        current.current = { story, scene: next.scene };
+        current.current = { story: latestStory, scene: next.scene };
         positionRef.current = { elapsed: 0, duration: next.buffer.duration };
         setScene(next.scene);
         setElapsed(0);
         setDuration(next.buffer.duration);
         decoded.current.delete(`${story.id}:${index}`);
-        lookahead.current(story, next, version);
-      } else if (story.scenes[index + 1]) void open.current(story, index + 1, 0, true);
-      else {
+        lookahead.current(latestStory, next, version);
+      } else if (latestStory.scenes[index + 1]) void open.current(latestStory, index + 1, 0, true);
+      else if (latestStory.id.startsWith("early:")) {
+        sound.current = null;
+        positionRef.current.elapsed = data.duration;
+        setElapsed(data.duration);
+        setStatus("buffering");
+        level.current = 0;
+      } else {
         sound.current = null;
         wantsPlay.current = false;
         positionRef.current.elapsed = data.duration;
@@ -255,11 +275,19 @@ export function useStoryNarration() {
           return;
         }
         const bounded = Math.min(offset, Math.max(0, data.duration - 0.01));
-        const slot = createSlot(story, index, data, ctx.currentTime + 0.015, bounded, version);
+        const playingStory = current.current?.story ?? story;
+        const slot = createSlot(
+          playingStory,
+          index,
+          data,
+          ctx.currentTime + 0.015,
+          bounded,
+          version,
+        );
         if (!slot) throw new Error("Звук не готов.");
         sound.current = slot;
         setStatus("playing");
-        lookahead.current(story, slot, version);
+        lookahead.current(playingStory, slot, version);
       } else {
         const audio = audioRef.current;
         if (!audio) return;
@@ -305,6 +333,46 @@ export function useStoryNarration() {
     },
     [unlock],
   );
+  const seedOpening = useCallback((story: Story, url: string) => {
+    cache.current.set(`${story.id}:0`, Promise.resolve({ url }));
+  }, []);
+  const promote = useCallback((story: Story) => {
+    const entry = current.current;
+    if (
+      !entry?.story.id.startsWith("early:") ||
+      entry.story.scenes[0]?.text !== story.scenes[0]?.text
+    )
+      return false;
+    const oldKey = `${entry.story.id}:0`;
+    const key = `${story.id}:0`;
+    const audio = cache.current.get(oldKey);
+    const bytes = downloads.current.get(oldKey);
+    const data = decoded.current.get(oldKey);
+    const words = spoken.current.get(oldKey);
+    if (audio) cache.current.set(key, audio);
+    if (bytes) downloads.current.set(key, bytes);
+    if (data) decoded.current.set(key, data);
+    if (words) spoken.current.set(key, words);
+    current.current = { story, scene: entry.scene };
+    if (sound.current && wantsPlay.current)
+      lookahead.current(story, sound.current, revision.current);
+    else if (
+      wantsPlay.current &&
+      positionRef.current.duration > 0 &&
+      positionRef.current.elapsed >= positionRef.current.duration &&
+      story.scenes[1]
+    )
+      void open.current(story, 1, 0, true);
+    else if (
+      wantsPlay.current &&
+      positionRef.current.duration > 0 &&
+      positionRef.current.elapsed >= positionRef.current.duration
+    ) {
+      wantsPlay.current = false;
+      setStatus("ended");
+    }
+    return true;
+  }, []);
   const stop = useCallback(() => {
     revision.current++;
     preparationRevision.current++;
@@ -411,6 +479,11 @@ export function useStoryNarration() {
       if (entry.story.scenes[entry.scene + 1])
         void open.current(entry.story, entry.scene + 1, 0, true);
       else {
+        if (entry.story.id.startsWith("early:")) {
+          setStatus("buffering");
+          level.current = 0;
+          return;
+        }
         wantsPlay.current = false;
         setStatus("ended");
         level.current = 0;
@@ -480,5 +553,7 @@ export function useStoryNarration() {
     seek,
     unlock,
     prepare,
+    seedOpening,
+    promote,
   };
 }

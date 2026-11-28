@@ -104,8 +104,14 @@ export function useStorySoundscape(options: SoundscapeOptions) {
         level.current = 0;
         return;
       }
-      const final = Boolean(value.story && value.scene === value.story.scenes.length - 1);
-      const mood = final ? "calm" : (value.story?.mood ?? "wonder");
+      const final = Boolean(
+        value.story &&
+        !value.story.id.startsWith("early:") &&
+        value.scene === value.story.scenes.length - 1,
+      );
+      const mood = final
+        ? "calm"
+        : (value.story?.scenes[value.scene]?.mood ?? value.story?.mood ?? "wonder");
       if (!wasActive) {
         began = now;
         wasActive = true;
@@ -162,9 +168,7 @@ export function useStorySoundscape(options: SoundscapeOptions) {
         key = nextKey;
         previous = elapsed;
         fired.clear();
-        engine.setAmbience(
-          narrating ? (value.story?.scenes[value.scene]?.ambience ?? null) : null,
-        );
+        engine.setAmbience(narrating ? (value.story?.scenes[value.scene]?.ambience ?? null) : null);
       } else if (value.playing && (value.position || (audio && !audio.paused))) {
         for (const cue of crossedSoundCues(timed, previous, elapsed, duration, final)) {
           if (fired.has(cue.id)) continue;
