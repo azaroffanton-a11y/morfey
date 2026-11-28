@@ -9,6 +9,7 @@ import {
   conversationDirection,
   daysAgo,
   SPHERE_OPENING,
+  sphereOpening,
   UNANSWERED_TURN_MS,
   UNANSWERED_TURN_NUDGE,
   interruptsReply,
@@ -268,6 +269,8 @@ export function bindLiveConnection(
   let assessedRevision = 0;
   let storyFailedRevision: number | undefined;
   let callMemory: Awaited<ReturnType<typeof readVoiceContext>> | undefined;
+  // Chosen from this call's memory before the session starts.
+  let opening: ReturnType<typeof sphereOpening> | undefined;
   // Only a grounded semantic decision enters preparation; no keyword recognizer.
   let preparingMusic = false;
   const voiceTask = () => {
@@ -355,6 +358,7 @@ export function bindLiveConnection(
 
   function requestGreeting() {
     const content = (
+      opening?.command ??
       config.openingInstructions ??
       "Start the conversation now in your configured language and role. Give a brief greeting suited to this app's purpose, ask one relevant opening question, then listen."
     ).trim();
@@ -757,6 +761,13 @@ export function bindLiveConnection(
       return;
     }
     const now = Date.now();
+    opening = sphereOpening({
+      parentNotes: memory.parentNotes,
+      voiceNotes: memory.voiceNotes,
+      recentDialogue: memory.recentDialogue,
+      now,
+      seed: runID,
+    });
     const recentContext = JSON.stringify({
       child: memory.child
         ? {
@@ -797,7 +808,7 @@ export function bindLiveConnection(
         type: "session.start",
         session: {
           model: config.liveModel,
-          instructions: `${conversationInstructions}\n${conversationDirection(memory.recentDialogue, runID)}`,
+          instructions: `${conversationInstructions}\n${conversationDirection(memory.recentDialogue, runID)}\n${opening.brief}`,
           input: [
             {
               role: "developer",

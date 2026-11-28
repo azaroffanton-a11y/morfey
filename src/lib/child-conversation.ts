@@ -1,4 +1,4 @@
-import type { DialogueLine } from "./sphere-story";
+import { dialogueTurns, type DialogueLine } from "./sphere-story";
 import { countWords } from "./storycraft";
 import { cleanSpeechHesitations } from "./speech-cleanup";
 
@@ -100,8 +100,9 @@ export function conversationDirection(history: RecentVoiceDialogue[], seed: stri
   return `Подсказка направлений — стороны жизни ребёнка, о которых вы давно не говорили: ${directions}. Это не список вопросов и не обязательное начало: когда ребёнок пришёл без своей темы или вопрос оказался трудным, загляни в одну из них лёгким вопросом о его сегодняшнем дне, на который просто ответить, без обязательного собственного ответа. Слова ребёнка важнее подсказки; не возвращай его к отвергнутой теме. recentDialogue — история для разнообразия: по ней видно, о чём уже спрашивали, а не то, что нужно продолжать, и не биография из слов Сферы. Не повторяй недавние вопросы и не переспрашивай уже известное; новое о ребёнке приходит из его собственных рассказов, а не из расспросов.`;
 }
 
+// Used only when the call's memory could not be read; a real call opens with sphereOpening.
 export const SPHERE_OPENING =
-  "Поздоровайся по-русски одной тёплой короткой репликой с одним лёгким вопросом: о свежей новости ребёнка из его рассказов или parentNotes, иначе — чем он сегодня занимался. Не о погоде, вечере и настроении. Просит сказку — без вопросов.";
+  "Поздоровайся по-русски одной тёплой короткой репликой и задай один лёгкий вопрос о находке, постройке или открытии ребёнка. Не о погоде, вечере и настроении.";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -109,6 +110,139 @@ export function daysAgo(date: string, now: number) {
   const then = Date.parse(date);
   if (!Number.isFinite(then) || !Number.isFinite(now)) return null;
   return Math.max(0, Math.round((now - then) / 86_400_000));
+}
+
+// The provider rejects longer opening commands (UTF-8 bytes, Cyrillic takes two each).
+export const OPENING_COMMAND_BYTES = 480;
+const PARENT_NEWS_DAYS = 2;
+const CHILD_EVENT_DAYS = 3;
+const bytes = (text: string) => new TextEncoder().encode(text).length;
+const oneLine = (text: string) => text.replace(/\s+/gu, " ").trim();
+const clip = (text: string, limit: number) => {
+  const characters = [...oneLine(text)];
+  return characters.length > limit
+    ? `${characters.slice(0, limit).join("").trimEnd()}…`
+    : characters.join("");
+};
+const when = (days: number) =>
+  days === 0 ? "сегодня" : days === 1 ? "вчера" : `дней назад: ${days}`;
+
+// Directions for an opening without fresh news: each learns something real about the
+// child or widens what he knows. The voice model words the question itself, every time anew.
+const openingAngles = [
+  "что необычного он недавно заметил или нашёл",
+  "что он недавно строил, собирал, рисовал или чинил",
+  "какую машину или прибор он бы придумал и что она умела бы",
+  "что его недавно рассмешило",
+  "что у него недавно получилось впервые",
+  "у какой вещи ему хочется посмотреть, что внутри и как она работает",
+  "за каким животным ему интересно наблюдать",
+  "в какую игру он недавно играл и какое в ней главное правило",
+  "куда ему хочется попасть и что там рассмотреть поближе",
+  "чему ему хочется научиться",
+  "расскажи одну простую подробность о том, как что-то устроено, и спроси его догадку",
+  "что он недавно узнал такого, чего раньше не знал",
+] as const;
+
+export type SphereOpening = {
+  kind: "parent" | "child" | "default";
+  // Sent as the greeting command; always within OPENING_COMMAND_BYTES.
+  command: string;
+  // Appended to the session instructions; the command refers to it by name.
+  brief: string;
+};
+
+// The server, not the voice model, decides what the first words are about: the freshest
+// thing the Sphere knows, else a different angle each call. The model only judges meaning
+// (is this news about the child, was it already greeted with) from the text given here.
+export function sphereOpening({
+  parentNotes,
+  voiceNotes,
+  recentDialogue,
+  now,
+  seed,
+}: {
+  parentNotes: { date: string | null; statement: string }[];
+  voiceNotes: { date: string; statements: string }[];
+  recentDialogue: RecentVoiceDialogue[];
+  now: number;
+  seed: string;
+}): SphereOpening {
+  const age = (date: string | null) => (date ? daysAgo(date, now) : null);
+  const news = parentNotes
+    .flatMap((note) => {
+      const days = age(note.date);
+      return days !== null && days <= PARENT_NEWS_DAYS && note.statement.trim()
+        ? [{ days, text: note.statement }]
+        : [];
+    })
+    .slice(-3)
+    .reverse();
+  const lastTold = voiceNotes.filter((note) => note.statements.trim()).at(-1);
+  const toldDays = lastTold ? age(lastTold.date) : null;
+  const told =
+    lastTold && toldDays !== null && toldDays <= CHILD_EVENT_DAYS
+      ? voiceNotes
+          .filter((note) => note.date === lastTold.date && note.statements.trim())
+          .slice(-4)
+          .map((note) => note.statements)
+      : [];
+  const greetings = recentDialogue.slice(-4).flatMap((call) => {
+    const first = dialogueTurns(call.lines).find((line) => line.role === "assistant");
+    const days = age(call.date);
+    return first && days !== null ? [`(${when(days)}) «${clip(first.text, 200)}»`] : [];
+  });
+  const start = seedNumber(seed) % openingAngles.length;
+  const angle = openingAngles[start] ?? openingAngles[0];
+  const spare = openingAngles[(start + 5) % openingAngles.length] ?? openingAngles[0];
+
+  const variants: string[] = [];
+  if (news.length)
+    variants.push(
+      `Свежее о ребёнке, от новых к старым: ${news
+        .map((note) => `(${when(note.days)}) «${clip(note.text, 400)}»`)
+        .join(
+          "; ",
+        )}. Возьми самую свежую запись, которая по смыслу — новость о самом ребёнке: его самочувствие, событие с ним или то, чего он ждёт. Скажи о ней как о том, что знаешь сам, порадуйся или посочувствуй и задай один лёгкий вопрос о ней. Поручения о сказках, памяти и разговоре новостью не считаются.`,
+    );
+  if (told.length)
+    variants.push(
+      `В прошлом разговоре (${when(toldDays ?? 0)}) ребёнок рассказывал: ${told
+        .map((text) => `«${clip(text, 300)}»`)
+        .join(
+          "; ",
+        )}. Выбери одно самое яркое настоящее дело и покажи, что помнишь его: назови и задай один лёгкий вопрос о нём.`,
+    );
+  variants.push(
+    `Новый лёгкий вопрос: ${angle}. Если он похож на недавние приветствия — тогда: ${spare}.`,
+  );
+  const kind = news.length ? "parent" : told.length ? "child" : "default";
+  const brief = [
+    "Первая реплика этого разговора. Ты волшебная Сфера: ты сам знаешь и помнишь, чем живёт ребёнок. Никогда не говори, что тебе об этом рассказали, передали или написали, и не объясняй, откуда знаешь. Поздоровайся одной тёплой короткой репликой и возьми первый подходящий вариант.",
+    ...variants.map((text, index) => `${index + 1}) ${text}`),
+    greetings.length
+      ? `Твои недавние приветствия: ${greetings.join("; ")}. Вариант не подходит, если с него ты уже начинал; новое приветствие звучит другими словами и о другом.`
+      : "",
+    "Не добавляй подробностей, которых нет в приведённых словах. Не о погоде, вечере и настроении. Отсылка — только знак, что ты помнишь и бережёшь ребёнка: выслушай ответ, откликнись одной фразой и отпусти эту тему, не расспрашивай о ней дальше и не возвращайся к ней, если он сам не продолжает. Дальше — живой разговор о его делах, мыслях и интересах.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const top = news[0]?.text ?? told.at(-1);
+  const command = top
+    ? (quote: string) =>
+        `Поздоровайся тёплой короткой репликой и покажи, что ${
+          kind === "parent" ? "сам знаешь о ребёнке" : "помнишь его рассказ"
+        }: «${quote}». Без источника, один лёгкий вопрос об этом. Не подходит по «Первой реплике» — следующий вариант оттуда.`
+    : () =>
+        `Поздоровайся тёплой короткой репликой с одним лёгким вопросом: ${angle}. Своими словами, иначе, чем в недавних приветствиях. Не о погоде и настроении.`;
+  let limit = 90;
+  let text = command(clip(top ?? "", limit));
+  while (bytes(text) > OPENING_COMMAND_BYTES && limit > 8) {
+    limit -= 8;
+    text = command(clip(top ?? "", limit));
+  }
+  return { kind, command: text, brief };
 }
 export const HANDOFF_SAFETY_MS = 90_000;
 

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   daysAgo,
   SPHERE_OPENING,
+  OPENING_COMMAND_BYTES,
+  sphereOpening,
   interruptsReply,
   chooseConversationTopic,
   chooseConversationTopics,
@@ -109,5 +111,82 @@ describe("returning to earlier conversations", () => {
 
   it("keeps the opening within the provider's instruction limit", () => {
     expect(new TextEncoder().encode(SPHERE_OPENING).length).toBeLessThanOrEqual(480);
+  });
+});
+
+describe("what the Sphere opens a conversation with", () => {
+  const now = Date.parse("2026-11-28T20:00:00Z");
+  const size = (text: string) => new TextEncoder().encode(text).length;
+  const open = (input: Partial<Parameters<typeof sphereOpening>[0]>, seed = "run") =>
+    sphereOpening({ parentNotes: [], voiceNotes: [], recentDialogue: [], now, seed, ...input });
+  const illness = { date: "2026-11-28T19:47:00Z", statement: "Антон болел, но теперь выздоровел." };
+  const railway = {
+    date: "2026-11-27T20:21:00Z",
+    statements: "Я строил железную дорогу у бабушки",
+  };
+
+  it("opens with fresh news written by the parent, ahead of the last talk", () => {
+    const opening = open({ parentNotes: [illness], voiceNotes: [railway] });
+    expect(opening.kind).toBe("parent");
+    expect(opening.command).toContain("Антон болел, но теперь выздоровел.");
+    expect(opening.brief).toContain("железную дорогу");
+  });
+
+  it("never tells the child that adults passed the news on, and lets the topic go", () => {
+    const opening = open({ parentNotes: [illness] });
+    expect(opening.command).toContain("Без источника");
+    expect(opening.brief).toContain("Никогда не говори, что тебе об этом рассказали");
+    expect(opening.brief).toContain("отпусти эту тему");
+  });
+
+  it("opens with what the child told last time when the parent wrote nothing fresh", () => {
+    const old = { date: "2026-11-20T10:00:00Z", statement: "Был у врача." };
+    const opening = open({ parentNotes: [old], voiceNotes: [railway] });
+    expect(opening.kind).toBe("child");
+    expect(opening.command).toContain("железную дорогу");
+    expect(opening.brief).not.toContain("Был у врача");
+  });
+
+  it("does not bring back a talk older than three days", () => {
+    const opening = open({ voiceNotes: [{ ...railway, date: "2026-11-23T20:00:00Z" }] });
+    expect(opening.kind).toBe("default");
+    expect(opening.brief).not.toContain("железную дорогу");
+  });
+
+  it("asks something different from call to call when there is no news", () => {
+    const commands = new Set(
+      ["a", "b", "c", "d", "e", "f", "g", "h"].map((seed) => open({}, seed).command),
+    );
+    expect(commands.size).toBeGreaterThan(3);
+    for (const command of commands) expect(command).not.toContain("чем он сегодня занимался");
+  });
+
+  it("shows earlier greetings so an opening is not repeated", () => {
+    const opening = open({
+      parentNotes: [illness],
+      recentDialogue: [
+        {
+          id: "c1",
+          date: "2026-11-28T19:50:00Z",
+          source: "dialogue_only",
+          lines: [
+            { role: "assistant", text: "Привет, Антон. " },
+            { role: "assistant", text: "Рад, что ты поправился!" },
+            { role: "user", text: "Да" },
+          ],
+        },
+      ],
+    });
+    expect(opening.brief).toContain("«Привет, Антон. Рад, что ты поправился!»");
+  });
+
+  it("keeps every command within the provider limit, however long the news is", () => {
+    const long = { date: illness.date, statement: "Очень длинная новость о ребёнке. ".repeat(40) };
+    expect(size(open({ parentNotes: [long] }).command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
+    expect(size(open({ voiceNotes: [railway] }).command)).toBeLessThanOrEqual(
+      OPENING_COMMAND_BYTES,
+    );
+    for (const seed of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"])
+      expect(size(open({}, seed).command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
   });
 });
