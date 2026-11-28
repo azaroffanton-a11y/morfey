@@ -48,6 +48,16 @@ export function appendVoiceLine(
   else lines.push({ role, text, createdAt: date });
 }
 
+// Reply text the provider wrote but the caller never heard leaves the journal.
+export function dropUnheardSpeech(lines: VoiceLine[], unheard: string) {
+  if (!unheard) return;
+  const last = [...lines].reverse().find((line) => line.role === "assistant");
+  if (!last || !last.text.endsWith(unheard)) return;
+  const index = lines.indexOf(last);
+  last.text = last.text.slice(0, -unheard.length);
+  if (!last.text.trim()) lines.splice(index, 1);
+}
+
 export function buildJournal(
   messages: ParentMessage[],
   voices: JournalVoice[],

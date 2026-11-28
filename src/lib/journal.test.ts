@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   appendVoiceLine,
+  dropUnheardSpeech,
   buildJournal,
   highlightMemory,
   memoryTerms,
@@ -151,5 +152,18 @@ describe("unified Sphere journal", () => {
       "Синий самокат",
       "C++",
     ]);
+  });
+  it("keeps only the reply text the caller heard", () => {
+    const lines: Parameters<typeof appendVoiceLine>[0] = [];
+    appendVoiceLine(lines, "assistant", "Это классная идея.", "2026-11-28T18:00:00Z", true);
+    appendVoiceLine(lines, "user", "Ну давай", "2026-11-28T18:00:01Z", true);
+    appendVoiceLine(lines, "assistant", " Представь, что антенна ловит", "2026-11-28T18:00:02Z");
+    dropUnheardSpeech(lines, " Представь, что антенна ловит");
+    expect(lines.map((line) => line.text)).toEqual(["Это классная идея.", "Ну давай"]);
+    appendVoiceLine(lines, "assistant", "Робот ищет", "2026-11-28T18:00:03Z", true);
+    dropUnheardSpeech(lines, "Робот ищет");
+    expect(lines).toHaveLength(2);
+    dropUnheardSpeech(lines, "чужой текст");
+    expect(lines).toHaveLength(2);
   });
 });

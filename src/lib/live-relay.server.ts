@@ -4,7 +4,7 @@ import { readVoiceContext } from "./child-voice.server";
 import { SPHERE_CONVERSATION, VOICE_CONTEXT_RULES, voiceStartSchema } from "./child-voice";
 import { GatewayError } from "@lovable.dev/ai-gateway";
 import { storyConfirmation, SPHERE_VOICE } from "./sphere-story";
-import { appendVoiceLine, type VoiceLine } from "./journal";
+import { appendVoiceLine, dropUnheardSpeech, type VoiceLine } from "./journal";
 import {
   conversationDirection,
   daysAgo,
@@ -470,7 +470,10 @@ export function bindLiveConnection(
   async function runDelegation() {
     const kind = voiceTask();
     const id = pendingDelegations[0]?.event.delegation?.id ?? null;
-    if (!kind || !sessionID || closing || task || !auth) return;
+    if (!kind || !sessionID || closing || task || !auth) {
+      if (!task) speech.release();
+      return;
+    }
     const owner = auth;
     const controller = new AbortController();
     task = controller;
@@ -488,7 +491,7 @@ export function bindLiveConnection(
         if (!storyConfirmation(lines, decision)) return;
         updatePreparingMusic(true); // Locks capture before any persistence/brief work.
         clearTimeout(silenceTimer);
-        speech.discardUnvoiced();
+        dropUnheardSpeech(journalLines, speech.discardUnvoiced());
         await persist();
         await persistence;
         if (closing || controller.signal.aborted) return;
@@ -575,7 +578,8 @@ export function bindLiveConnection(
       }
     } finally {
       if (task === controller) task = undefined;
-      speech.release();
+      // A newer caller turn keeps its reply silent until its own decision.
+      if (voiceTask() !== "intent") speech.release();
       scheduleDelegation();
     }
   }
@@ -685,10 +689,13 @@ export function bindLiveConnection(
         if (role === "user") {
           // A new caller turn drops only reply text nobody has heard yet.
           if (interruptsReply(event, replyStartMs)) {
-            speech.discardUnvoiced();
+            dropUnheardSpeech(journalLines, speech.discardUnvoiced());
             replyStartMs = undefined;
           }
           revision++;
+          // The reply to this turn stays silent from its first word until the story
+          // decision is known, so nothing begun in between has to be dropped aloud.
+          if (voiceTask() === "intent") speech.hold();
           const offset = completedDelegation?.event.offset_ms;
           // Live has no transcript watermark; completed handoffs can receive late context.
           if (

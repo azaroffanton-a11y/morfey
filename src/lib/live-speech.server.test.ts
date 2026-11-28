@@ -290,7 +290,7 @@ describe("trusted relay speech queue", () => {
       () => {},
     );
     queue.append("Я слышал, что ты строил мост из кубиков. Он был длин");
-    queue.discardUnvoiced();
+    expect(queue.discardUnvoiced()).toBe(" Он был длин");
     queue.handoff("Устраивайся, я начинаю складывать сказку.");
     await vi.advanceTimersByTimeAsync(2000);
     expect(events.some((event) => event.type === "app.speech.interrupted")).toBe(false);
@@ -321,7 +321,9 @@ describe("trusted relay speech queue", () => {
     events.length = 0;
     queue.hold();
     queue.append("А про кого будет сказка?");
+    queue.append(" Представь, что антенна ловит");
     await vi.advanceTimersByTimeAsync(2000);
+    expect(queue.discardUnvoiced()).toBe("А про кого будет сказка? Представь, что антенна ловит");
     queue.handoff("Устраивайся, я начинаю складывать сказку.");
     await vi.advanceTimersByTimeAsync(2000);
     expect(events.map((event) => [event.type, event.handoff])).toEqual([

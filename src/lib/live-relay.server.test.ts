@@ -9,6 +9,9 @@ const mocks = vi.hoisted(() => ({
   connect: vi.fn(),
   handoff: vi.fn(),
   interrupt: vi.fn(),
+  hold: vi.fn(),
+  release: vi.fn(),
+  discard: vi.fn(() => ""),
   upsert: vi.fn(),
   rpc: vi.fn(),
 }));
@@ -21,9 +24,9 @@ vi.mock("./live-speech.server", () => ({
     append: vi.fn(),
     handoff: mocks.handoff,
     interrupt: mocks.interrupt,
-    hold: vi.fn(),
-    release: vi.fn(),
-    discardUnvoiced: vi.fn(),
+    hold: mocks.hold,
+    release: mocks.release,
+    discardUnvoiced: mocks.discard,
     close: vi.fn(),
   }),
 }));
@@ -156,6 +159,17 @@ describe("single semantic conversation-to-story orchestrator", () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(mocks.assess).toHaveBeenCalledTimes(1);
     expect(mocks.upsert).toHaveBeenCalledTimes(1);
+  });
+  it("keeps the reply silent from the caller's first word until the decision", async () => {
+    mocks.assess.mockResolvedValue({ ...verdict("Да"), intent: "continue" });
+    caller("Ну давай", "turn");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mocks.hold).toHaveBeenCalledTimes(1);
+    expect(mocks.assess).not.toHaveBeenCalled();
+    expect(mocks.release).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(mocks.assess).toHaveBeenCalledTimes(1);
+    expect(mocks.release).toHaveBeenCalled();
   });
   it("does not start music or write a request for an ordinary yes", async () => {
     mocks.assess.mockResolvedValue({ ...verdict("Да"), intent: "continue" });

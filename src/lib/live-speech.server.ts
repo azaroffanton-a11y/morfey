@@ -38,7 +38,7 @@ export function createLiveSpeechQueue(
   // synthesized silently: neither announced nor delivered until the decision settles.
   let gate: Promise<void> = Promise.resolve();
   let openGate: (() => void) | undefined;
-  const held: { job: (typeof jobs)[number]; announce: () => void }[] = [];
+  const held: { job: (typeof jobs)[number]; announce: () => void; raw: string }[] = [];
   let abort = new AbortController();
   let closed = false;
   let spoken = false;
@@ -81,6 +81,7 @@ export function createLiveSpeechQueue(
     }
   }
   function enqueue(text: string, handoff = false, tail = "") {
+    const raw = text;
     text = cleanSpeechHesitations(text);
     if (closed || !text.trim()) return;
     const version = revision;
@@ -109,7 +110,7 @@ export function createLiveSpeechQueue(
       jobs.push(job);
     });
     const decided = gate;
-    if (openGate) held.push({ job, announce });
+    if (openGate) held.push({ job, announce, raw });
     else announce();
     delivery = delivery.then(async () => {
       await decided;
@@ -202,15 +203,20 @@ export function createLiveSpeechQueue(
     openGate = undefined;
   }
   // Speech that has been announced always plays to its end. Only text the child has
-  // not heard yet is dropped: the unfinished tail and silently held pieces.
+  // not heard yet is dropped: the unfinished tail and silently held pieces. Returns
+  // the dropped provider text, so the transcript can keep only what was heard.
   function discardUnvoiced() {
     clearTimeout(timer);
+    let unheard = "";
+    held.splice(0).forEach(({ job, raw }) => {
+      job.dropped = true;
+      unheard += raw;
+    });
+    unheard += pending;
     pending = "";
     spoken = false;
-    held.splice(0).forEach(({ job }) => {
-      job.dropped = true;
-    });
     release();
+    return unheard;
   }
   // Teardown and synthesis failure only; a caller turn or a story never cuts speech.
   function interrupt() {
