@@ -127,6 +127,7 @@
   --journal-glass-shadow: 0 8px 24px color-mix(in oklab, var(--background) 18%, transparent);
   --journal-send: var(--foreground);
   --journal-send-ink: var(--journal-background);
+  --journal-danger: oklch(0.66 0.11 25);
   --journal-focus-shadow: 0 0 0 1px var(--journal-line);
   --memory-fact-ink: color-mix(in oklab, var(--sphere-cyan) 58%, var(--foreground));
   --memory-interest-ink: color-mix(in oklab, var(--sphere-rose) 35%, var(--foreground));
@@ -1733,8 +1734,8 @@ body:has(.parent-screen) {
 .memory-toggle {
   position: relative;
   justify-self: center;
-  display: flex;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: repeat(2, 78px);
   padding: 4px;
   border-radius: 999px;
   background: var(--journal-surface);
@@ -1743,10 +1744,16 @@ body:has(.parent-screen) {
   position: relative;
   z-index: 1;
   background: transparent;
-  width: 44px;
-  height: 38px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  height: 48px;
   padding: 0;
   border: 0;
+  font-size: var(--journal-font-secondary);
+  font-weight: 400;
+  line-height: 1.2;
   border-radius: 999px;
   color: var(--journal-muted);
   transition: color 0.3s ease;
@@ -1765,8 +1772,8 @@ body:has(.parent-screen) {
   position: absolute;
   top: 4px;
   left: 4px;
-  width: 44px;
-  height: 38px;
+  width: 78px;
+  height: 48px;
   border-radius: 999px;
   background: color-mix(in oklab, var(--journal-surface-hover) 88%, var(--foreground));
 }
@@ -1780,6 +1787,7 @@ body:has(.parent-screen) {
   padding: 56px 18px max(72px, env(safe-area-inset-bottom));
 }
 .memory-cloud {
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -1802,12 +1810,25 @@ body:has(.parent-screen) {
   font-size: var(--journal-font-main);
   font-weight: 400;
   line-height: 1.4;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: center;
+  min-width: 0;
   transition:
     transform 0.35s var(--sphere-ease),
     background 0.3s ease;
+}
+/* One line per tag: text past the widest possible tag dissolves, shorter text is untouched. */
+.memory-tag-text {
+  --tag-text-max: calc(100cqw - 36px);
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  mask-image: linear-gradient(
+    to right,
+    #000 calc(var(--tag-text-max) - 44px),
+    transparent var(--tag-text-max)
+  );
+  mask-repeat: no-repeat;
 }
 .memory-tag-interest {
   --tag-surface: var(--journal-parent-bg);
@@ -1910,12 +1931,13 @@ body:has(.parent-screen) {
   height: 17px;
   stroke-width: 1.6;
 }
-.memory-edit-delete {
+.memory-edit-actions .memory-edit-delete {
   width: 40px;
   padding: 0;
+  color: var(--journal-danger);
 }
-.memory-edit-delete:hover {
-  color: var(--destructive);
+.memory-edit-actions .memory-edit-delete:hover {
+  color: color-mix(in oklab, var(--journal-danger) 80%, var(--foreground));
 }
 .memory-edit-move {
   padding: 0 12px;
