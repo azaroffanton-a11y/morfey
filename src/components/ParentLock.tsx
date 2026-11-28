@@ -5,6 +5,17 @@ import { createHoldGate } from "@/lib/sphere-state";
 
 export function ParentLock({ onOpen }: { onOpen: () => void }) {
   const [holding, setHolding] = useState(false);
+  // The hint is a passing tooltip: it shows on arrival and after a short tap, then slides away.
+  const [hint, setHint] = useState(0);
+  const [hintVisible, setHintVisible] = useState(false);
+  useEffect(() => {
+    const show = window.setTimeout(() => setHintVisible(true), hint === 0 ? 900 : 0);
+    const hide = window.setTimeout(() => setHintVisible(false), (hint === 0 ? 900 : 0) + 3500);
+    return () => {
+      window.clearTimeout(show);
+      window.clearTimeout(hide);
+    };
+  }, [hint]);
   const callback = useRef(onOpen);
   const pointer = useRef<number | null>(null);
   callback.current = onOpen;
@@ -48,6 +59,9 @@ export function ParentLock({ onOpen }: { onOpen: () => void }) {
 
   return (
     <div className="parent-access">
+      <span className="parent-access-hint" data-visible={hintVisible} aria-hidden="true">
+        Нажми и держи
+      </span>
       <Button
         variant="sphere"
         size="default"
@@ -61,6 +75,7 @@ export function ParentLock({ onOpen }: { onOpen: () => void }) {
           pointer.current = event.pointerId;
           event.currentTarget.setPointerCapture(event.pointerId);
           setHolding(true);
+          setHint((value) => value + 1);
           gate.start();
         }}
         onPointerMove={(event) => {
@@ -92,9 +107,6 @@ export function ParentLock({ onOpen }: { onOpen: () => void }) {
         <LockKeyhole aria-hidden="true" />
         <span>Для родителей</span>
       </Button>
-      <span className="parent-access-hint" aria-hidden="true">
-        Нажми и держи
-      </span>
     </div>
   );
 }

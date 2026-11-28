@@ -89,7 +89,7 @@
   --sphere-gold: oklch(0.74 0.068 85);
   --sphere-mist: oklch(0.6 0.045 215);
   --sphere-sleep-color: oklch(0.5 0.022 95);
-  --sphere-canvas: oklch(0.105 0.012 275);
+  --sphere-canvas: var(--background);
   --sphere-control-surface: oklch(0.72 0.018 275 / 0.045);
   --sphere-control-hover: oklch(0.72 0.018 275 / 0.085);
   --sphere-status-ink: oklch(0.65 0.012 270);
@@ -142,7 +142,8 @@
   }
   html,
   body {
-    background: var(--night);
+    background: var(--background);
+    color-scheme: dark;
     color: var(--color-foreground);
     font-family: var(--font-sans);
   }
@@ -450,9 +451,21 @@
   gap: 12px;
 }
 .parent-access-hint {
-  font-size: 10px;
+  position: absolute;
+  bottom: calc(100% + 12px);
+  white-space: nowrap;
+  font-size: 12px;
   color: var(--sphere-status-ink);
-  opacity: 0.5;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.9s var(--sphere-ease);
+}
+.parent-access-hint[data-visible="true"] {
+  opacity: 0.8;
+  transform: translateY(0);
 }
 .parent-lock {
   position: relative;
@@ -505,7 +518,8 @@
 }
 .sphere-error {
   position: absolute;
-  bottom: max(44px, env(safe-area-inset-bottom));
+  z-index: 6;
+  top: max(28px, calc(env(safe-area-inset-top) + 16px));
   left: 50%;
   transform: translateX(-50%);
   width: min(320px, calc(100% - 48px));
@@ -693,11 +707,8 @@
   height: 40px;
   padding: 10px 22px;
   border: 0;
-  border-radius: 999px;
-  background: var(--sphere-control-surface);
   text-align: center;
   line-height: 20px;
-  backdrop-filter: blur(16px);
 }
 .sphere-status-pill:has(> span:empty) {
   visibility: hidden;
@@ -706,25 +717,28 @@
   display: block;
   opacity: 0.7;
 }
+.sphere-status-pill > .status-wave {
+  opacity: 0.95;
+}
 .status-wave {
   background: linear-gradient(
-    110deg,
-    var(--muted-foreground) 35%,
-    var(--sphere-text) 50%,
-    var(--muted-foreground) 65%
+    100deg,
+    var(--sphere-cyan),
+    var(--sphere-violet) 33%,
+    var(--sphere-rose) 66%,
+    var(--sphere-cyan)
   );
-  background-size: 250% 100%;
+  background-size: 200% 100%;
   color: transparent;
   background-clip: text;
-  -webkit-background-clip: text;
-  animation: status-wave 3.8s ease-in-out infinite;
+  animation: status-wave 5s linear infinite;
 }
 @keyframes status-wave {
   from {
-    background-position: 160% 0;
+    background-position: 0% 0;
   }
   to {
-    background-position: -60% 0;
+    background-position: 200% 0;
   }
 }
 .parent-lock {

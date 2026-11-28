@@ -131,7 +131,15 @@ const fragmentShader = `
     float coreGain = .8 + speaking * energy * .7 + thinking * .15 + listening * energy * .35
       + .08 * sin(breath * 2.0);
     col += pearl * exp(-r * r * 130.0) * coreGain * 1.7 * inside;
-    col += mix(pearl, jade, .5) * exp(-r * r * 16.0) * coreGain * .26 * inside;
+    // Living inner glow: the sphere's own hues swirl around the core and bleed into the glass.
+    vec2 g = p0 * (1.0 + .3 * (1.0 - z));
+    float gr = length(g);
+    float ga = atan(g.y, g.x);
+    float swirl = ga / 6.2832 + flow * .03 + .18 * sin(gr * 3.0 - flow * .35)
+      + .1 * sin(ga * 2.0 + flow * .21) + mood * storytelling * .15;
+    float glowGain = (.75 + coreGain * .45) * (1.0 + .12 * sin(breath * 2.0 + gr * 2.0));
+    col += palette(swirl) * exp(-gr * gr * 4.5) * .8 * glowGain * inside;
+    col += palette(swirl + .5 + gr * .35 - flow * .017) * exp(-gr * gr * 1.7) * .34 * glowGain * inside;
 
     // Glass shell: a thin bright limb of uneven optical thickness, fresnel edge light,
     // a sharp highlight, a bounce reflection and a restrained aura.
