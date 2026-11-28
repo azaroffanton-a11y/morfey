@@ -166,20 +166,27 @@ export function ParentChat({ owner, history }: { owner: string; history: History
     observer.observe(element);
     return () => observer.disconnect();
   }, [command]);
-  // Phones do not shrink the page for the keyboard: follow the visible area instead.
+  // Phones lay the keyboard over the page: the pinned screen tracks the visible area.
+  const screen = useRef<HTMLElement>(null);
   useEffect(() => {
     const view = window.visualViewport;
-    const screen = document.querySelector<HTMLElement>(".parent-screen");
-    if (!view || !screen) return;
-    const follow = () => {
+    const element = screen.current;
+    if (!view || !element) return;
+    let frame = 0;
+    const apply = () => {
+      frame = 0;
       if (Math.abs(view.scale - 1) > 0.01) return;
-      screen.style.setProperty("--journal-viewport-height", `${view.height}px`);
-      screen.style.setProperty("--journal-viewport-top", `${view.pageTop}px`);
+      element.style.setProperty("--journal-viewport-height", `${view.height}px`);
+      element.style.setProperty("--journal-viewport-top", `${view.offsetTop}px`);
     };
-    follow();
+    const follow = () => {
+      frame ||= requestAnimationFrame(apply);
+    };
+    apply();
     view.addEventListener("resize", follow);
     view.addEventListener("scroll", follow);
     return () => {
+      cancelAnimationFrame(frame);
       view.removeEventListener("resize", follow);
       view.removeEventListener("scroll", follow);
     };
@@ -344,6 +351,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
 
   return (
     <motion.main
+      ref={screen}
       className="parent-screen"
       initial={reduced ? false : { y: "100%", opacity: 0 }}
       animate={leaving ? { y: "100%", opacity: 0 } : { y: 0, opacity: 1 }}

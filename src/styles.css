@@ -845,6 +845,12 @@
 body:has(.parent-screen) {
   background: var(--journal-background);
 }
+/* The journal is pinned to the window; only the conversation scrolls. */
+html:has(.parent-screen),
+body:has(.parent-screen) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 .parent-screen {
   --memory-fact-ink: oklch(0.82 0.028 210);
   --memory-interest-ink: oklch(0.82 0.025 345);
@@ -852,12 +858,13 @@ body:has(.parent-screen) {
   --memory-interest-surface: oklch(0.68 0.025 345 / 0.13);
   --muted-foreground: var(--journal-muted);
   font-size: var(--journal-font-main);
-  position: relative;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--journal-viewport-top, 0px);
   isolation: isolate;
   height: 100svh;
   height: var(--journal-viewport-height, 100dvh);
-  top: var(--journal-viewport-top, 0px);
-  min-height: 300px;
   display: flex;
   flex-direction: column;
   background: var(--journal-background);
