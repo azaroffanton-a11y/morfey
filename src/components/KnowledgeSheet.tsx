@@ -117,7 +117,7 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
                       aria-hidden="true"
                       className="memory-toggle-thumb"
                       initial={false}
-                      animate={{ x: tab === "fact" ? "0%" : "100%" }}
+                      animate={{ x: tab === "fact" ? 0 : 46 }}
                       transition={spring}
                     />
                     {tabs.map((t) => (
@@ -128,6 +128,8 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
                         role="tab"
                         aria-selected={tab === t.id}
                         aria-controls={`memory-${t.id}`}
+                        aria-label={t.label}
+                        title={t.label}
                         className="memory-toggle-option"
                         onClick={() => {
                           if (tab !== t.id) navigator.vibrate?.(10);
@@ -135,7 +137,6 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
                         }}
                       >
                         <t.icon />
-                        <span>{t.label}</span>
                       </Button>
                     ))}
                   </div>
@@ -181,7 +182,7 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
                             className={`memory-tag memory-tag-${tab}`}
                             onClick={(event) => edit(tag, event.currentTarget)}
                           >
-                            <span className="memory-tag-text">{tag.text}</span>
+                            {tag.text}
                           </Button>
                         </motion.div>
                       ))}
@@ -233,17 +234,29 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
                               event.currentTarget.form?.requestSubmit();
                             }}
                           />
-                          <Button
-                            type="submit"
-                            variant="sphere"
-                            size="icon"
-                            disabled={busy || !text.trim()}
-                            className="parent-submit"
-                            aria-label="Сохранить"
-                            title="Сохранить"
-                          >
-                            <Check />
-                          </Button>
+                          <AnimatePresence initial={false}>
+                            {changed && (
+                              <motion.div
+                                className="parent-submit-reveal"
+                                initial={{ width: 0, opacity: 0, scale: 0.8 }}
+                                animate={{ width: 43, opacity: 1, scale: 1 }}
+                                exit={{ width: 0, opacity: 0, scale: 0.8 }}
+                                transition={{ duration: reduced ? 0 : 0.18, ease: "easeOut" }}
+                              >
+                                <Button
+                                  type="submit"
+                                  variant="sphere"
+                                  size="icon"
+                                  disabled={busy}
+                                  className="parent-submit"
+                                  aria-label="Сохранить"
+                                  title="Сохранить"
+                                >
+                                  <Check />
+                                </Button>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         </div>
                         {error && (
                           <p role="alert" className="form-error">
