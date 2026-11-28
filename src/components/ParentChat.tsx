@@ -312,7 +312,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
           {headerDate ? dayLabel(headerDate) : "Сегодня"}
         </time>
         <div className="parent-header-right">
-          <AccountSettingsSheet />
+          <AccountSettingsSheet world={world} />
           <Button
             variant="sphere"
             size="icon"

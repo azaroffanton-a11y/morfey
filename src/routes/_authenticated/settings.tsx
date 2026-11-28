@@ -8,11 +8,14 @@ export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
     meta: [
       { title: "Настройки аккаунта — Моя вселенная" },
-      { name: "description", content: "Настройки аккаунта доступны в шторке родительского чата." },
+      {
+        name: "description",
+        content: "Профиль ребёнка и управление аккаунтом доступны из родительского журнала.",
+      },
       { property: "og:title", content: "Настройки аккаунта — Моя вселенная" },
       {
         property: "og:description",
-        content: "Настройки аккаунта доступны в шторке родительского чата.",
+        content: "Профиль ребёнка и управление аккаунтом доступны из родительского журнала.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

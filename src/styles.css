@@ -1565,34 +1565,21 @@ body:has(.parent-screen) {
 .tag-editor-actions > button:first-child {
   margin-right: auto;
 }
-.settings-content {
-  padding: 20px 0 10px;
+/* Account settings share the memory page and composer surfaces. */
+.settings-scroll {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
   overflow-y: auto;
-}
-.account-email {
-  display: flex;
-  gap: 15px;
-  align-items: center;
-  padding: 14px 5px 30px;
-  color: var(--muted-foreground);
-}
-.account-email > div {
-  min-width: 0;
-}
-.account-email span {
-  display: block;
-  font-size: 11px;
-  margin-bottom: 6px;
-}
-.account-email p {
-  font-size: 14px;
-  color: var(--foreground);
-  overflow-wrap: anywhere;
+  padding: 44px 18px max(72px, env(safe-area-inset-bottom));
 }
 .settings-section {
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  padding-block: 12px;
+  margin-bottom: 42px;
+}
+.settings-rows {
+  margin-top: 20px;
 }
 .settings-row {
   display: flex;
@@ -1600,41 +1587,88 @@ body:has(.parent-screen) {
   align-items: center;
   width: 100%;
   min-height: 58px;
-  border-radius: 14px;
-  font-size: 14px;
+  height: auto;
+  border: 0;
+  border-radius: 8px;
+  color: var(--chat-text);
+  font-size: var(--journal-font-main);
   font-weight: 400;
-  padding: 12px 5px;
+  padding: 12px 8px;
+}
+.settings-row:hover {
+  background: var(--journal-surface);
 }
 .settings-row > span {
   flex: 1;
+  min-width: 0;
   text-align: left;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
-.settings-row > svg {
-  color: var(--muted-foreground);
+.settings-row small {
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--journal-font-secondary);
+  color: var(--journal-muted);
+}
+.settings-row svg,
+.account-email svg {
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
+  stroke-width: 1.6;
 }
-.delete-account {
-  color: var(--destructive);
-  font-size: 12px;
-  margin: 20px auto 0;
+.settings-row > svg:last-child {
+  color: var(--journal-muted);
+  width: 16px;
+}
+.account-email {
   display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 8px 8px;
 }
-.settings-confirm {
-  margin-top: 22px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
+.account-email p {
+  min-width: 0;
+  font-size: var(--journal-font-main);
+  overflow-wrap: anywhere;
 }
-.settings-confirm h3 {
-  font-family: var(--font-sans);
-  font-size: 17px;
-  font-weight: 500;
+.account-email svg {
+  color: var(--journal-muted);
 }
-.settings-confirm p {
-  font-size: 12px;
-  line-height: 1.8;
-  color: var(--muted-foreground);
-  margin: 12px 0;
+.settings-danger,
+.settings-row.settings-danger,
+.settings-edit-actions .settings-danger {
+  color: var(--journal-danger);
+}
+.settings-edit .memory-edit-field {
+  margin-top: 24px;
+}
+.settings-input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 9px 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+  background: transparent;
+  color: var(--chat-text);
+  font-size: var(--journal-font-main);
+  line-height: 1.5;
+}
+.settings-input:focus-visible {
+  box-shadow: none;
+}
+.settings-input::placeholder {
+  color: var(--journal-muted);
+}
+.settings-edit-actions > button:last-child {
+  margin-left: auto;
+}
+.settings-screen .form-error {
+  font-size: var(--journal-font-secondary);
 }
 @keyframes message-arrive {
   from {
@@ -1948,7 +1982,7 @@ h2.journal-section-title {
   font-size: var(--journal-font-title);
   font-weight: 600;
   line-height: 1.25;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   text-align: center;
 }
 .journal-section-note {
