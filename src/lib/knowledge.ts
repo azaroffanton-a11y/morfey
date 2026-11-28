@@ -81,6 +81,12 @@ export function knowledgeItems(world: UniverseState): KnowledgeTag[] {
     return true;
   });
 }
+// The memory screen lists only what was learned about the child's life: name and age
+// are identity, edited with the profile, not memories.
+export const memoryTags = (world: UniverseState, category: KnowledgeTag["category"]) =>
+  knowledgeItems(world).filter(
+    (tag) => tag.category === category && tag.key !== "child:name" && tag.key !== "child:age",
+  );
 export function knowledgeContext(world: UniverseState) {
   return {
     childFacts: knowledgeItems(world),

@@ -1,29 +1,25 @@
 import { useMemo, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { UserRound, Plus, Trash2, Check, X, Heart } from "lucide-react";
+import { UserRound, Trash2, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerTitle,
-  DrawerDescription,
-  DrawerTrigger,
-  DrawerClose,
-} from "@/components/ui/drawer";
-import { knowledgeItems, type KnowledgeTag } from "@/lib/knowledge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { memoryTags, type KnowledgeTag } from "@/lib/knowledge";
 import { saveKnowledge } from "@/lib/knowledge.functions";
 import type { UniverseState } from "@/lib/types";
 
-const categories = [
-  { value: "fact", label: "Факт" },
-  { value: "interest", label: "Интерес" },
+type Category = KnowledgeTag["category"];
+const tabs = [
+  { id: "fact", label: "Факты" },
+  { id: "interest", label: "Интересы" },
 ] as const;
+
 export function KnowledgeSheet({ world }: { world: UniverseState }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"fact" | "interest">("fact");
+  const [tab, setTab] = useState<Category>("fact");
   const [editing, setEditing] = useState<KnowledgeTag | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,22 +27,27 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
   const query = useQueryClient();
   const save = useServerFn(saveKnowledge);
   const reduced = useReducedMotion();
-  const tags = useMemo(() => knowledgeItems(world).filter((t) => t.category === tab), [world, tab]);
+  const tags = useMemo(() => memoryTags(world, tab), [world, tab]);
   const spring = reduced
     ? { duration: 0 }
-    : { type: "spring" as const, stiffness: 220, damping: 25 };
+    : { type: "spring" as const, stiffness: 360, damping: 38, mass: 0.9 };
   function edit(tag: KnowledgeTag) {
     setEditing(tag);
-    setText(tag.key === "child:age" ? String(world.child.age) : tag.text);
+    setText(tag.text);
     setError("");
   }
-  async function persist(deleted = false) {
+  async function persist(change: { deleted?: boolean; category?: Category } = {}) {
     if (!editing || !text.trim() || busy) return;
     setBusy(true);
     setError("");
     try {
       await save({
-        data: { key: editing.key, category: editing.category, text: text.trim(), deleted },
+        data: {
+          key: editing.key,
+          category: change.category ?? editing.category,
+          text: text.trim(),
+          deleted: change.deleted ?? false,
+        },
       });
       await Promise.all([
         query.invalidateQueries({ queryKey: ["parent-chat"] }),
@@ -54,24 +55,22 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
       ]);
       setEditing(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Не удалось сохранить тег.");
+      setError(e instanceof Error ? e.message : "Не удалось сохранить.");
     } finally {
       setBusy(false);
     }
   }
   return (
-    <Drawer
+    <Dialog.Root
       open={open}
       onOpenChange={(value) => {
-        if (!busy) {
-          setOpen(value);
-          setEditing(null);
-          setError("");
-        }
+        if (busy) return;
+        setOpen(value);
+        setEditing(null);
+        setError("");
       }}
-      shouldScaleBackground={false}
     >
-      <DrawerTrigger asChild>
+      <Dialog.Trigger asChild>
         <Button
           variant="sphere"
           size="default"
@@ -82,198 +81,177 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
           <UserRound />
           <span>{world.child.name.trim() || "Ребёнок"}</span>
         </Button>
-      </DrawerTrigger>
-      <DrawerContent className="app-sheet knowledge-sheet">
-        <div className="sheet-top">
-          <DrawerTitle className="sr-only">Память Сферы</DrawerTitle>
-          <DrawerDescription className="sr-only">
-            Факты о жизни ребёнка и его интересы
-          </DrawerDescription>
-          <DrawerClose asChild>
-            <Button variant="ghost" size="icon" aria-label="Закрыть память" title="Закрыть">
-              <X />
-            </Button>
-          </DrawerClose>
-        </div>
-        <div className="sheet-tabs" role="tablist" aria-label="Память Сферы">
-          {(
-            [
-              { id: "fact", label: "Факты", icon: UserRound },
-              { id: "interest", label: "Интересы", icon: Heart },
-            ] as const
-          ).map((t) => (
-            <Button
-              key={t.id}
-              variant="ghost"
-              role="tab"
-              aria-selected={tab === t.id}
-              aria-controls={`knowledge-${t.id}`}
-              className="sheet-tab"
-              onClick={() => {
-                setTab(t.id);
-                setEditing(null);
-              }}
-            >
-              {tab === t.id && (
-                <motion.span
-                  layoutId="knowledge-tab"
-                  className="sheet-tab-active"
-                  transition={spring}
-                />
-              )}
-              <t.icon size={16} />
-              <span>{t.label}</span>
-            </Button>
-          ))}
-        </div>
-        <div
-          className="sheet-scroll edge-fade no-scrollbar"
-          role="tabpanel"
-          id={`knowledge-${tab}`}
-        >
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={tab}
-              className="knowledge-cloud"
-              initial={{ opacity: 0, y: reduced ? 0 : 14, filter: reduced ? "none" : "blur(5px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: reduced ? 0 : -10 }}
-              transition={{ duration: reduced ? 0 : 0.28 }}
-            >
-              {tags.map((tag, i) => (
-                <motion.div
-                  key={tag.key}
-                  layout
-                  initial={{ opacity: 0, scale: reduced ? 1 : 0.9, y: reduced ? 0 : 10 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  transition={{ ...spring, delay: reduced ? 0 : Math.min(i * 0.035, 0.35) }}
-                >
-                  <Button
-                    variant="tag"
-                    className={`knowledge-tag tag-${tag.category}`}
-                    onClick={() => edit(tag)}
-                  >
-                    {tag.text}
-                  </Button>
-                </motion.div>
-              ))}
-              {tags.length === 0 && (
-                <p className="sheet-empty">
-                  {tab === "fact"
-                    ? "Пока нет фактов. Расскажите о семье, питомцах и вещах ребёнка — так сказки не будут спорить с его жизнью."
-                    : "Пока нет интересов. Добавьте, чем ребёнок увлекается, — из этого вырастают темы сказок."}
-                </p>
-              )}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-        <AnimatePresence>
-          {editing && (
-            <motion.form
-              className="tag-editor"
-              initial={{ opacity: 0, y: reduced ? 0 : 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={spring}
-              onSubmit={(e) => {
-                e.preventDefault();
-                void persist();
-              }}
-            >
-              <div className="tag-editor-heading">
-                <span>
-                  {editing.key === "child:age"
-                    ? "Возраст ребёнка"
-                    : editing.key === "child:name"
-                      ? "Имя ребёнка"
-                      : "Тег памяти"}
-                </span>
-                <Button
-                  variant="ghost"
-                  type="button"
-                  size="icon"
-                  disabled={busy}
-                  aria-label="Отменить редактирование"
-                  onClick={() => setEditing(null)}
-                >
-                  <X size={18} />
-                </Button>
-              </div>
-              {!editing.key.startsWith("child:") && (
-                <div className="tag-categories">
-                  {categories.map((c) => (
+      </Dialog.Trigger>
+      <AnimatePresence>
+        {open && (
+          <Dialog.Portal forceMount>
+            <Dialog.Content forceMount asChild aria-describedby={undefined}>
+              <motion.div
+                className="memory-screen"
+                initial={{ opacity: 0, y: reduced ? 0 : 28 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: reduced ? 0 : 28 }}
+                transition={spring}
+              >
+                <header className="parent-header">
+                  <span aria-hidden="true" />
+                  <Dialog.Title className="parent-header-date">Память</Dialog.Title>
+                  <div className="parent-header-right">
+                    <Dialog.Close asChild>
+                      <Button
+                        variant="sphere"
+                        size="icon"
+                        className="parent-header-button"
+                        aria-label="Закрыть память"
+                        title="Закрыть"
+                      >
+                        <X />
+                      </Button>
+                    </Dialog.Close>
+                  </div>
+                </header>
+                <div className="memory-tabs" role="tablist" aria-label="Память">
+                  {tabs.map((t) => (
                     <Button
-                      type="button"
-                      key={c.value}
-                      variant="tag"
-                      aria-pressed={editing.category === c.value}
-                      onClick={() => setEditing({ ...editing, category: c.value })}
+                      key={t.id}
+                      variant="sphere"
+                      role="tab"
+                      aria-selected={tab === t.id}
+                      aria-controls={`memory-${t.id}`}
+                      className="memory-tab"
+                      onClick={() => {
+                        setTab(t.id);
+                        setEditing(null);
+                      }}
                     >
-                      {c.label}
+                      {tab === t.id && (
+                        <motion.span
+                          layoutId="memory-tab"
+                          className="memory-tab-active"
+                          transition={spring}
+                        />
+                      )}
+                      {t.label}
                     </Button>
                   ))}
                 </div>
-              )}
-              <Input
-                aria-label={editing.key === "child:age" ? "Возраст ребёнка" : "Текст тега"}
-                value={text}
-                type={editing.key === "child:age" ? "number" : "text"}
-                min={editing.key === "child:age" ? 2 : undefined}
-                max={editing.key === "child:age" ? 12 : undefined}
-                maxLength={editing.key === "child:name" ? 30 : 300}
-                autoFocus
-                onChange={(e) => setText(e.target.value)}
-                placeholder={
-                  tab === "fact" ? "Например, есть младшая сестра" : "Например, любит космос"
-                }
-              />
-              {error && (
-                <p role="alert" className="form-error">
-                  {error}
-                </p>
-              )}
-              <div className="tag-editor-actions">
-                {editing.key !== "child:name" && editing.key !== "child:age" && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={busy}
-                    onClick={() => void persist(true)}
-                    className="text-destructive"
-                  >
-                    <Trash2 size={16} />
-                    Удалить
-                  </Button>
-                )}
-                <Button variant="app" disabled={busy || !text.trim()} type="submit">
-                  <Check size={16} />
-                  {busy ? "Сохраняю…" : "Сохранить"}
-                </Button>
-              </div>
-            </motion.form>
-          )}
-        </AnimatePresence>
-        {!editing && (
-          <div className="sheet-bottom">
-            <Button
-              variant="glass"
-              className="sheet-add"
-              onClick={() =>
-                edit({
-                  key: crypto.randomUUID(),
-                  text: "",
-                  category: tab,
-                  source: "parent",
-                  deleted: false,
-                })
-              }
-            >
-              <Plus size={20} />
-              Добавить
-            </Button>
-          </div>
+                <div
+                  className="memory-scroll edge-fade no-scrollbar"
+                  role="tabpanel"
+                  id={`memory-${tab}`}
+                >
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={tab}
+                      className="memory-cloud"
+                      initial={{ opacity: 0, y: reduced ? 0 : 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: reduced ? 0 : -8 }}
+                      transition={{ duration: reduced ? 0 : 0.2 }}
+                    >
+                      {tags.map((tag, i) => (
+                        <motion.div
+                          key={tag.key}
+                          layout={!reduced}
+                          initial={{ opacity: 0, scale: reduced ? 1 : 0.92, y: reduced ? 0 : 8 }}
+                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                          transition={{ ...spring, delay: reduced ? 0 : Math.min(i * 0.025, 0.3) }}
+                        >
+                          <Popover
+                            open={editing?.key === tag.key}
+                            onOpenChange={(value) => {
+                              if (busy) return;
+                              if (value) edit(tag);
+                              else setEditing(null);
+                            }}
+                          >
+                            <PopoverTrigger asChild>
+                              <Button variant="sphere" className={`memory-tag memory-tag-${tab}`}>
+                                {tag.text}
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent
+                              className="memory-editor"
+                              side="bottom"
+                              sideOffset={8}
+                              collisionPadding={16}
+                            >
+                              <form
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  void persist();
+                                }}
+                              >
+                                <Input
+                                  aria-label={tab === "fact" ? "Текст факта" : "Текст интереса"}
+                                  value={text}
+                                  maxLength={300}
+                                  autoFocus
+                                  onChange={(e) => setText(e.target.value)}
+                                />
+                                {error && (
+                                  <p role="alert" className="form-error">
+                                    {error}
+                                  </p>
+                                )}
+                                <div className="memory-editor-actions">
+                                  <Button
+                                    type="button"
+                                    variant="sphere"
+                                    size="icon"
+                                    disabled={busy}
+                                    className="memory-editor-delete"
+                                    aria-label="Удалить"
+                                    title="Удалить"
+                                    onClick={() => void persist({ deleted: true })}
+                                  >
+                                    <Trash2 />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="sphere"
+                                    disabled={busy || !text.trim()}
+                                    className="memory-editor-move"
+                                    onClick={() =>
+                                      void persist({
+                                        category: tab === "fact" ? "interest" : "fact",
+                                      })
+                                    }
+                                  >
+                                    {tab === "fact" ? "В интересы" : "В факты"}
+                                  </Button>
+                                  <Button
+                                    type="submit"
+                                    variant="sphere"
+                                    size="icon"
+                                    disabled={busy || !text.trim()}
+                                    className="memory-editor-save"
+                                    aria-label="Сохранить"
+                                    title="Сохранить"
+                                  >
+                                    <Check />
+                                  </Button>
+                                </div>
+                              </form>
+                            </PopoverContent>
+                          </Popover>
+                        </motion.div>
+                      ))}
+                      {tags.length === 0 && (
+                        <p className="memory-empty">
+                          {tab === "fact"
+                            ? "Пока нет фактов. Напишите в журнале «Добавить факт: …» — о семье, питомцах и вещах ребёнка, чтобы сказки не спорили с его жизнью."
+                            : "Пока нет интересов. Напишите в журнале «Добавить интерес: …» — из увлечений вырастают темы сказок."}
+                        </p>
+                      )}
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+              </motion.div>
+            </Dialog.Content>
+          </Dialog.Portal>
         )}
-      </DrawerContent>
-    </Drawer>
+      </AnimatePresence>
+    </Dialog.Root>
   );
 }

@@ -128,6 +128,8 @@
   --journal-send: var(--foreground);
   --journal-send-ink: var(--journal-background);
   --journal-focus-shadow: 0 0 0 1px var(--journal-line);
+  --journal-popover: color-mix(in oklab, var(--journal-surface-hover) 92%, var(--foreground));
+  --journal-popover-shadow: 0 18px 48px color-mix(in oklab, var(--background) 70%, transparent);
   --memory-fact-ink: color-mix(in oklab, var(--sphere-cyan) 58%, var(--foreground));
   --memory-interest-ink: color-mix(in oklab, var(--sphere-rose) 35%, var(--foreground));
   --memory-fact-surface: linear-gradient(
@@ -664,8 +666,6 @@
   );
   --sheet-background: oklch(0.18 0.009 270 / 0.98);
   --sheet-shadow: 0 -20px 100px oklch(0.02 0.005 270 / 0.65);
-  --tag-background: oklch(0.25 0.012 270 / 0.7);
-  --interest-background: oklch(0.29 0.022 175 / 0.65);
   --fade-mask: linear-gradient(
     to bottom,
     transparent,
@@ -833,7 +833,6 @@
 }
 .auth-form input,
 .intro-fields input,
-.tag-editor input,
 .custom-interest input,
 .settings-confirm input,
 .reset-inner input {
@@ -971,8 +970,7 @@
   padding: 30px 0 40px;
   margin-top: -24px;
 }
-.interest-cloud,
-.knowledge-cloud {
+.interest-cloud {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -1116,6 +1114,9 @@ body:has(.parent-screen) {
   flex: 1;
   min-height: 0;
   width: 100%;
+}
+.parent-conversation,
+.memory-scroll {
   --fade-mask: linear-gradient(
     to bottom,
     transparent 0,
@@ -1549,121 +1550,6 @@ body:has(.parent-screen) {
   color: var(--muted-foreground);
   border-radius: 50%;
 }
-.knowledge-sheet {
-  height: min(650px, calc(100dvh - 70px));
-}
-.sheet-tabs {
-  display: flex;
-  align-items: center;
-  padding: 5px;
-  gap: 4px;
-  flex-shrink: 0;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--background) 55%, transparent);
-}
-.sheet-tab {
-  position: relative;
-  flex: 1;
-  height: 44px;
-  padding: 0 9px;
-  border-radius: 999px;
-  gap: 7px;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--muted-foreground);
-  isolation: isolate;
-  white-space: nowrap;
-}
-.sheet-tab[aria-selected="true"] {
-  color: var(--foreground);
-}
-.sheet-tab:hover {
-  background: transparent;
-}
-.sheet-tab-active {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: 999px;
-  background: var(--secondary);
-  border: 1px solid var(--border);
-}
-.sheet-scroll {
-  min-height: 0;
-  overflow-y: auto;
-  flex: 1;
-  padding: 36px 0 44px;
-}
-.knowledge-cloud {
-  gap: 13px 10px;
-}
-.knowledge-cloud > div {
-  max-width: 100%;
-}
-.knowledge-tag {
-  height: auto;
-  padding: 12px 17px;
-  min-height: 46px;
-  font-size: 14px;
-  line-height: 1.5;
-  background: var(--tag-background);
-  overflow-wrap: anywhere;
-  max-width: 100%;
-  text-align: center;
-}
-.tag-interest {
-  background: var(--interest-background);
-}
-.sheet-bottom {
-  padding-top: 8px;
-  flex-shrink: 0;
-}
-.sheet-add {
-  width: 100%;
-  min-height: 52px;
-  font-size: 14px;
-  background: color-mix(in oklab, var(--secondary) 60%, transparent);
-}
-.sheet-empty {
-  margin: 70px 20px;
-  text-align: center;
-  color: var(--muted-foreground);
-  font-size: 14px;
-  line-height: 1.8;
-}
-.tag-editor {
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
-  flex-shrink: 0;
-}
-.tag-editor-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--muted-foreground);
-  font-size: 12px;
-  margin-bottom: 10px;
-}
-.tag-editor-heading button {
-  width: 28px;
-  height: 28px;
-}
-.tag-editor input {
-  min-height: 48px;
-  padding: 12px 16px;
-  border-radius: 15px;
-}
-.tag-categories {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-.tag-categories button {
-  min-height: 32px;
-  font-size: 11px;
-  padding: 6px 12px;
-}
 .tag-editor-actions {
   display: flex;
   align-items: center;
@@ -1831,4 +1717,182 @@ body:has(.parent-screen) {
     animation: none !important;
     transition-duration: 0s !important;
   }
+}
+
+/* The child's memory: the journal's quiet page, holding only facts and interests. */
+.memory-screen {
+  --muted-foreground: var(--journal-muted);
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--journal-background);
+  color: var(--chat-text);
+  font-size: var(--journal-font-main);
+  outline: none;
+}
+.memory-tabs {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 14px 18px 0;
+}
+.memory-tab {
+  position: relative;
+  isolation: isolate;
+  height: 42px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: var(--journal-font-main);
+  font-weight: 400;
+  color: var(--journal-muted);
+  transition: color 0.3s ease;
+}
+.memory-tab:hover,
+.memory-tab[aria-selected="true"] {
+  color: var(--chat-text);
+}
+.memory-tab-active {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--journal-surface);
+}
+.memory-scroll {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  overflow-y: auto;
+  padding: 56px 18px max(72px, env(safe-area-inset-bottom));
+}
+.memory-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: 10px 8px;
+}
+.memory-cloud > div {
+  max-width: 100%;
+}
+.memory-tag {
+  --tag-surface: var(--journal-child-bg);
+  height: auto;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--tag-surface);
+  color: var(--chat-text);
+  font-size: var(--journal-font-main);
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  transition:
+    transform 0.35s var(--sphere-ease),
+    background 0.3s ease;
+}
+.memory-tag-interest {
+  --tag-surface: var(--journal-parent-bg);
+}
+.memory-tag:hover,
+.memory-tag[data-state="open"] {
+  background: color-mix(in oklab, var(--tag-surface) 90%, var(--foreground));
+}
+.memory-tag:active {
+  transform: scale(0.96);
+}
+.memory-empty {
+  max-width: 340px;
+  margin: 56px auto;
+  text-align: center;
+  color: var(--journal-muted);
+  font-size: var(--journal-font-main);
+  line-height: 1.6;
+}
+.memory-editor {
+  width: min(320px, calc(100vw - 32px));
+  padding: 10px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--journal-popover);
+  box-shadow: var(--journal-popover-shadow);
+  color: var(--chat-text);
+}
+.memory-editor input {
+  height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--journal-background);
+  color: var(--chat-text);
+  font-size: var(--journal-font-main);
+  box-shadow: none;
+  outline: none;
+}
+.memory-editor input:focus-visible {
+  box-shadow: var(--journal-focus-shadow);
+}
+.memory-editor .form-error {
+  margin: 8px 6px 0;
+  font-size: var(--journal-font-secondary);
+}
+.memory-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+.memory-editor-actions button {
+  height: 38px;
+  border-radius: 999px;
+  color: var(--journal-muted);
+  font-size: var(--journal-font-secondary);
+  font-weight: 400;
+  transition:
+    transform 0.35s var(--sphere-ease),
+    color 0.3s ease,
+    background 0.3s ease;
+}
+.memory-editor-actions button:active {
+  transform: scale(0.92);
+}
+.memory-editor-actions svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.6;
+}
+.memory-editor-delete,
+.memory-editor-save {
+  width: 38px;
+  padding: 0;
+}
+.memory-editor-delete:hover {
+  color: var(--destructive);
+}
+.memory-editor-move {
+  padding: 0 10px;
+}
+.memory-editor-move:hover {
+  color: var(--chat-text);
+}
+.memory-editor-actions .memory-editor-save {
+  margin-left: auto;
+  background: var(--journal-send);
+  color: var(--journal-send-ink);
+}
+.memory-screen :is(h1, h2, h3) {
+  font-family: var(--font-sans);
+  font-weight: 400;
+}
+.memory-editor input::selection {
+  background: color-mix(in oklab, var(--foreground) 22%, transparent);
 }

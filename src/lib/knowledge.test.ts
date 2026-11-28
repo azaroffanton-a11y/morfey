@@ -4,6 +4,7 @@ import {
   childRealityContext,
   knowledgeContext,
   knowledgeItems,
+  memoryTags,
   parseKnowledgeCommand,
 } from "./knowledge";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
@@ -64,6 +65,14 @@ describe("knowledge rules", () => {
       child: { name: "Антоша", age: 6, character: "", hobbies: "", favorites: "" },
     };
     expect(knowledgeContext(world).childFacts.map((t) => t.text)).toEqual(["Антоша", "6 лет"]);
+  });
+  it("leaves the child's name and age out of the memory screen", () => {
+    const world = {
+      ...createSeed(),
+      child: { name: "Антоша", age: 6, character: "смелый", hobbies: "космос", favorites: "" },
+    };
+    expect(memoryTags(world, "fact").map((t) => t.text)).toEqual(["смелый"]);
+    expect(memoryTags(world, "interest").map((t) => t.text)).toEqual(["космос"]);
   });
   it("offers only facts and interests, never fictional entities", () => {
     expect(COMMANDS.map((command) => command.category)).toEqual(["fact", "interest"]);

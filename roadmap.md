@@ -1,3 +1,8 @@
+# Sphere-led redesign — step 3, child memory — 28 Nov 2026
+- [x] Full-page memory in the journal's minimal style: dim centered title, round close, text tabs, borderless fact/interest tags in the bubble shades, inline popover editor (text, delete, move, save), no add button, name and age left out. Owner's real tags checked on phone and desktop without saving: only 12px/16px text, popover closes alone on Escape, return to journal, no errors; knowledge tests pass.
+- [ ] Step 4 (Settings) must add editable child name and age: they are no longer editable in the memory screen.
+- [ ] Step 5: sign-in and introduction screens.
+
 # Two-size journal typography — 28 Nov 2026
 - [x] Dim author names and use the secondary size; standardize journal text to 16px main and 12px secondary tokens, including header, dates, timestamps, events and commands. Actual owner history and commands checked on phone/desktop: computed text sizes only 12px/16px, no errors; 18 regressions pass, build OK.
 
