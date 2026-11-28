@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useServerFn } from "@tanstack/react-start";
@@ -11,9 +11,41 @@ import type { UniverseState } from "@/lib/types";
 
 type Category = KnowledgeTag["category"];
 const tabs = [
-  { id: "fact", label: "Факты", icon: House },
-  { id: "interest", label: "Интересы", icon: Heart },
+  {
+    id: "fact",
+    label: "Факты",
+    icon: House,
+    note: "Семья, питомцы, вещи и окружение ребёнка — чтобы сказки не спорили с его жизнью. Сфера запоминает их в беседе, или добавьте сами в чате.",
+    empty: "Пока нет фактов.",
+  },
+  {
+    id: "interest",
+    label: "Интересы",
+    icon: Heart,
+    note: "Любимые темы и занятия — из них вырастают сюжеты сказок. Сфера узнаёт их в беседе, или добавьте сами в чате.",
+    empty: "Пока нет интересов.",
+  },
 ] as const;
+
+/** One line of tag text; marks itself when the text does not fit, so only then it fades out. */
+function TagLabel({ text }: { text: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [clipped, setClipped] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setClipped(el.scrollWidth > el.clientWidth + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [text]);
+  return (
+    <span ref={ref} className="memory-tag-label" data-clipped={clipped ? "" : undefined}>
+      {text}
+    </span>
+  );
+}
 
 export function KnowledgeSheet({ world }: { world: UniverseState }) {
   const [open, setOpen] = useState(false);
@@ -26,6 +58,7 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
   const save = useServerFn(saveKnowledge);
   const reduced = useReducedMotion();
   const tags = useMemo(() => memoryTags(world, tab), [world, tab]);
+  const section = tabs.find((t) => t.id === tab) ?? tabs[0];
   const spring = reduced
     ? { duration: 0 }
     : { type: "spring" as const, stiffness: 360, damping: 38, mass: 0.9 };
@@ -163,36 +196,38 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
                       key={tab}
-                      className="memory-cloud"
+                      className="memory-section"
                       initial={{ opacity: 0, y: reduced ? 0 : 12 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: reduced ? 0 : -8 }}
                       transition={{ duration: reduced ? 0 : 0.2 }}
                     >
-                      {tags.map((tag, i) => (
-                        <motion.div
-                          key={tag.key}
-                          layout={!reduced}
-                          initial={{ opacity: 0, scale: reduced ? 1 : 0.92, y: reduced ? 0 : 8 }}
-                          animate={{ opacity: 1, scale: 1, y: 0 }}
-                          transition={{ ...spring, delay: reduced ? 0 : Math.min(i * 0.025, 0.3) }}
-                        >
-                          <Button
-                            variant="sphere"
-                            className={`memory-tag memory-tag-${tab}`}
-                            onClick={(event) => edit(tag, event.currentTarget)}
+                      <h2 className="journal-section-title">{section.label}</h2>
+                      <p className="journal-section-note">{section.note}</p>
+                      <div className="memory-cloud">
+                        {tags.map((tag, i) => (
+                          <motion.div
+                            key={tag.key}
+                            layout={!reduced}
+                            initial={{ opacity: 0, scale: reduced ? 1 : 0.92, y: reduced ? 0 : 8 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            transition={{
+                              ...spring,
+                              delay: reduced ? 0 : Math.min(i * 0.025, 0.3),
+                            }}
                           >
-                            {tag.text}
-                          </Button>
-                        </motion.div>
-                      ))}
-                      {tags.length === 0 && (
-                        <p className="memory-empty">
-                          {tab === "fact"
-                            ? "Пока нет фактов. Напишите в журнале «Добавить факт: …» — о семье, питомцах и вещах ребёнка, чтобы сказки не спорили с его жизнью."
-                            : "Пока нет интересов. Напишите в журнале «Добавить интерес: …» — из увлечений вырастают темы сказок."}
-                        </p>
-                      )}
+                            <Button
+                              variant="sphere"
+                              className={`memory-tag memory-tag-${tab}`}
+                              title={tag.text}
+                              onClick={(event) => edit(tag, event.currentTarget)}
+                            >
+                              <TagLabel text={tag.text} />
+                            </Button>
+                          </motion.div>
+                        ))}
+                      </div>
+                      {tags.length === 0 && <p className="memory-empty">{section.empty}</p>}
                     </motion.div>
                   </AnimatePresence>
                 </div>
@@ -234,29 +269,17 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
                               event.currentTarget.form?.requestSubmit();
                             }}
                           />
-                          <AnimatePresence initial={false}>
-                            {changed && (
-                              <motion.div
-                                className="parent-submit-reveal"
-                                initial={{ width: 0, opacity: 0, scale: 0.8 }}
-                                animate={{ width: 43, opacity: 1, scale: 1 }}
-                                exit={{ width: 0, opacity: 0, scale: 0.8 }}
-                                transition={{ duration: reduced ? 0 : 0.18, ease: "easeOut" }}
-                              >
-                                <Button
-                                  type="submit"
-                                  variant="sphere"
-                                  size="icon"
-                                  disabled={busy}
-                                  className="parent-submit"
-                                  aria-label="Сохранить"
-                                  title="Сохранить"
-                                >
-                                  <Check />
-                                </Button>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
+                          <Button
+                            type="submit"
+                            variant="sphere"
+                            size="icon"
+                            disabled={busy || !text.trim()}
+                            className="parent-submit"
+                            aria-label="Сохранить"
+                            title="Сохранить"
+                          >
+                            <Check />
+                          </Button>
                         </div>
                         {error && (
                           <p role="alert" className="form-error">
