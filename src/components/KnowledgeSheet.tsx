@@ -74,12 +74,13 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
       <DrawerTrigger asChild>
         <Button
           variant="sphere"
-          size="icon"
+          size="default"
           className="parent-header-button profile-trigger"
           aria-label="Факты и интересы"
           title="Факты и интересы"
         >
           <UserRound />
+          <span>{world.child.name.trim() || "Ребёнок"}</span>
         </Button>
       </DrawerTrigger>
       <DrawerContent className="app-sheet knowledge-sheet">

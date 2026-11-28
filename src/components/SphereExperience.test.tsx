@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@tanstack/react-router", () => ({
   ClientOnly: () => null,
   useNavigate: () => vi.fn(),
+  useRouter: () => ({ preloadRoute: vi.fn(async () => undefined) }),
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/components/AccountSession", () => ({

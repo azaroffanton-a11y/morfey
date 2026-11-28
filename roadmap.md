@@ -241,3 +241,10 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 - [x] Separate semantic knowledgeTags/contextNotes in one extraction; preserve original caller evidence and reject unsupported titles without quote fallback.
 - [x] Store context on the existing owner-scoped session; read it for callbacks with legacy compatibility, never as interests.
 - [x] 280 regression tests pass; six real semantic cases pass, actual capture/atomic persistence/owner readback and same-evening interests pass; «Будущее» appears in the knowledge sheet after reload while the film-viewing event stays only in journal/context. Existing family tags untouched. Live microphone conversation not repeated for this memory-only change.
+
+# Redesign step 2b — journal polish (current request)
+- [x] Journal data and route warm up during the lock hold; history reads run in parallel; only the latest 40 entries render, earlier ones join on scroll with position kept.
+- [x] Sheet enter/leave spring, pull-down dismiss, header capsule + round settings/close, sticky day tag, bubble-less Sphere messages, right-side child/parent bubbles with names inside, one font and size.
+- [ ] Owner-device acceptance: opening speed, iOS keyboard behaviour and haptics on a real phone (sandbox renders the Sphere in software, so timings here are not representative).
+- [ ] Redesign step 3 «Созвездие памяти» (knowledge sheet), then steps 4 (settings) and 5 (sign-in/onboarding): waiting for the owner's go-ahead after this polish.
+

@@ -1,4 +1,4 @@
-import { ClientOnly, useNavigate } from "@tanstack/react-router";
+import { ClientOnly, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -424,6 +424,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     voice.start();
   }
   const navigate = useNavigate();
+  const router = useRouter();
   const label =
     mode === "resume"
       ? story
@@ -516,6 +517,10 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
         className="sr-only"
       />
       <ParentLock
+        onHoldStart={() => {
+          // The two-second hold is enough to have the journal ready before it opens.
+          if (ready && user) void router.preloadRoute({ to: "/parent" }).catch(() => undefined);
+        }}
         onOpen={() => {
           version.current++;
           pending.current = null;

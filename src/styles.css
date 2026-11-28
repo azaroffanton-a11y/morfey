@@ -105,13 +105,14 @@
   --chat-surface: oklch(0.23 0.008 270 / 0.72);
   --chat-user: oklch(0.28 0.018 175);
   --chat-user-text: oklch(0.93 0.01 95);
-  --journal-child-bg: color-mix(in oklab, var(--sphere-rose) 7%, transparent);
+  --journal-child-bg: color-mix(in oklab, var(--sphere-rose) 15%, var(--background));
   --journal-child-accent: color-mix(in oklab, var(--sphere-rose) 48%, var(--foreground));
   --journal-parent-bg: color-mix(in oklab, var(--sphere-indigo) 23%, var(--background));
   --journal-parent-accent: color-mix(in oklab, var(--primary-glow) 65%, var(--foreground));
   --journal-sphere-bg: color-mix(in oklab, var(--sphere-violet) 5%, transparent);
   --journal-sphere-text: color-mix(in oklab, var(--foreground) 88%, var(--sphere-cyan));
   --journal-sphere-accent: color-mix(in oklab, var(--sphere-cyan) 65%, var(--foreground));
+  --journal-day-surface: color-mix(in oklab, var(--background) 93%, var(--foreground));
   --journal-glass: color-mix(in oklab, var(--background) 82%, transparent);
   --journal-glass-shadow: 0 10px 36px color-mix(in oklab, var(--background) 70%, transparent);
   --journal-star: color-mix(in oklab, var(--sphere-cyan) 45%, var(--foreground));
@@ -1040,25 +1041,30 @@
   background: var(--background);
   color: var(--chat-text);
   overflow: hidden;
-  animation: app-arrive 0.7s var(--sphere-ease) both;
 }
 .parent-header {
+  position: relative;
   width: 100%;
   max-width: 820px;
   margin: 0 auto;
   flex-shrink: 0;
-  padding: max(16px, env(safe-area-inset-top)) 18px 8px;
-}
-.parent-nav-island {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) 88px;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  min-height: 68px;
-  padding: 8px 12px;
+  gap: 12px;
+  padding: calc(max(8px, env(safe-area-inset-top)) + 16px) 18px 6px;
+  touch-action: none;
+  user-select: none;
+}
+.parent-grabber {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
   border-radius: 999px;
-  background: var(--journal-glass);
-  backdrop-filter: blur(24px);
-  box-shadow: var(--journal-glass-shadow);
+  background: var(--sphere-control-hover);
 }
 .journal-sky {
   position: absolute;
@@ -1167,10 +1173,13 @@
   }
 }
 .parent-header-button {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  color: var(--journal-sphere-accent);
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sphere-control-surface);
+  color: var(--sphere-status-ink);
+  backdrop-filter: blur(16px);
   padding: 0;
   transition:
     transform 0.35s var(--sphere-ease),
@@ -1181,49 +1190,33 @@
   transform: scale(0.92);
 }
 .parent-header-button svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
   stroke-width: 1.6;
 }
 .parent-header-button:hover {
-  background: var(--chat-surface);
+  background: var(--sphere-control-hover);
   color: var(--foreground);
 }
 .profile-trigger {
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--sphere-control-surface);
+  justify-self: start;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0 20px 0 16px;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 400;
 }
 .parent-header-right {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 2px;
-}
-.parent-heading {
-  text-align: center;
-}
-.parent-heading h1 {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   gap: 8px;
-  font-family: var(--font-display);
-  font-size: 25px;
-  line-height: 1.1;
-  font-weight: 500;
 }
-.parent-heading .parent-emblem {
-  width: 15px;
-  height: 15px;
-}
-.parent-heading span {
-  display: block;
-  color: var(--muted-foreground);
-  font-size: 11px;
-  margin-top: 4px;
+.profile-trigger span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1243,14 +1236,21 @@
   flex: 1;
   min-height: 0;
   width: 100%;
+  --fade-mask: linear-gradient(
+    to bottom,
+    transparent,
+    var(--foreground) 12px,
+    var(--foreground) calc(100% - 28px),
+    transparent
+  );
 }
 .parent-transcript {
   width: 100%;
   max-width: 760px;
   margin: auto;
   min-height: 100%;
-  padding: 24px 22px 32px;
-  gap: 24px;
+  padding: 6px 22px 32px;
+  gap: 30px;
 }
 .parent-empty {
   flex: 1;
@@ -1266,40 +1266,73 @@
   font-size: 14px;
   color: var(--muted-foreground);
 }
-.parent-day {
+.parent-conversation > div {
+  overflow-anchor: none;
+}
+.parent-screen :is(h1, h2, h3, h4) {
+  font-family: var(--font-sans);
+}
+.journal-day {
   display: flex;
-  justify-content: center;
-  margin: 8px 0 12px;
+  flex-direction: column;
+  gap: 22px;
 }
-.parent-day time {
-  color: var(--muted-foreground);
-  font-size: 10px;
-}
-.parent-message {
-  max-width: 92%;
-  gap: 6px;
+.journal-fresh {
   animation: message-arrive 0.45s var(--sphere-ease) both;
 }
+.parent-message.is-user .parent-message-content {
+  width: fit-content;
+  padding: 10px 16px 12px;
+  border-radius: 22px 22px 6px 22px;
+}
+.parent-message.is-user .parent-message-author {
+  text-align: right;
+}
+.journal-event .parent-message-author {
+  display: none;
+}
+.parent-day {
+  position: sticky;
+  top: 12px;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.parent-day time {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--journal-day-surface);
+  color: var(--sphere-status-ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.parent-message {
+  max-width: 100%;
+  gap: 4px;
+}
 .parent-message.is-user {
-  max-width: 84%;
+  max-width: 86%;
 }
 .parent-message-author {
-  font-size: 10px;
+  display: block;
+  font-size: 16px;
+  line-height: 1.5;
   font-weight: 500;
   color: var(--muted-foreground);
-  padding: 0 12px;
 }
 .parent-message .parent-message-content {
-  font-size: 14px;
-  line-height: 1.8;
+  font-size: 16px;
+  line-height: 1.6;
   overflow-wrap: anywhere;
-  padding: 12px 15px;
-  border-radius: 20px 20px 20px 6px;
-  width: fit-content;
+  gap: 2px;
+  padding: 0 2px;
+  border-radius: 0;
+  width: 100%;
+  background: transparent;
   box-shadow: none;
 }
 .journal-sphere .parent-message-content {
-  background: var(--journal-sphere-bg);
   color: var(--journal-sphere-text);
 }
 .journal-child .parent-message-content {
@@ -1309,13 +1342,10 @@
 .journal-parent .parent-message-content {
   background: var(--journal-parent-bg);
   color: var(--primary-foreground);
-  border-radius: 20px 20px 6px 20px;
 }
 .journal-event .parent-message-content {
-  background: transparent;
   color: var(--muted-foreground);
-  font-size: 12px;
-  padding-block: 3px;
+  font-size: 13px;
 }
 .journal-child .parent-message-author {
   color: var(--journal-child-accent);
@@ -1325,7 +1355,6 @@
 }
 .journal-parent .parent-message-author {
   color: var(--journal-parent-accent);
-  align-self: flex-end;
 }
 .memory-highlight {
   display: inline;
@@ -1400,19 +1429,18 @@
 }
 .parent-message-actions {
   min-height: 14px;
-  padding: 0 12px;
+  padding: 0 4px;
   color: var(--muted-foreground);
 }
 .parent-message-actions time {
-  font-size: 9px;
+  font-size: 11px;
   opacity: 0.7;
 }
 .parent-message.is-user .parent-message-actions {
   justify-content: flex-end;
 }
 .parent-thinking {
-  font-size: 13px;
-  margin-left: 12px;
+  font-size: 16px;
 }
 .parent-message-content pre {
   max-width: 100%;

@@ -3,6 +3,9 @@ import {
   appendVoiceLine,
   dropUnheardSpeech,
   buildJournal,
+  journalDays,
+  journalWindow,
+  type JournalEntry,
   highlightMemory,
   memoryTerms,
   type VoiceLine,
@@ -182,5 +185,34 @@ describe("unified Sphere journal", () => {
     expect(lines).toHaveLength(2);
     dropUnheardSpeech(lines, "чужой текст");
     expect(lines).toHaveLength(2);
+  });
+});
+
+describe("journal opens on its latest entries", () => {
+  const entries: JournalEntry[] = Array.from({ length: 100 }, (_, index) => ({
+    id: `e${index}`,
+    date: new Date(Date.UTC(2026, 10, 1 + Math.floor(index / 30), 12, index % 30)).toISOString(),
+    author: "sphere",
+    text: "…",
+    kind: "dialogue",
+  }));
+
+  it("shows only the last page first and steps back one page at a time", () => {
+    const opening = journalWindow(entries, null, 40);
+    expect(opening.visible.map((entry) => entry.id)).toEqual(entries.slice(60).map((e) => e.id));
+    const back = journalWindow(entries, entries[opening.earlier]!.id, 40);
+    expect(back.start).toBe(20);
+    expect(journalWindow(entries, entries[back.earlier]!.id, 40).start).toBe(0);
+  });
+
+  it("keeps earlier lines on screen when a new one arrives", () => {
+    const anchor = journalWindow(entries, null, 40).visible[0]!.id;
+    const grown = [...entries, { ...entries[0]!, id: "new" }];
+    expect(journalWindow(grown, anchor, 40).visible).toHaveLength(41);
+  });
+
+  it("groups consecutive entries under one day", () => {
+    const days = journalDays(entries);
+    expect(days.map((day) => day.entries.length)).toEqual([30, 30, 30, 10]);
   });
 });

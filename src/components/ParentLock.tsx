@@ -3,7 +3,13 @@ import { LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createHoldGate } from "@/lib/sphere-state";
 
-export function ParentLock({ onOpen }: { onOpen: () => void }) {
+export function ParentLock({
+  onOpen,
+  onHoldStart,
+}: {
+  onOpen: () => void;
+  onHoldStart?: () => void;
+}) {
   const [holding, setHolding] = useState(false);
   // The hint is a passing tooltip: it shows on arrival and after a short tap, then slides away.
   const [hint, setHint] = useState(0);
@@ -19,6 +25,8 @@ export function ParentLock({ onOpen }: { onOpen: () => void }) {
   const callback = useRef(onOpen);
   const pointer = useRef<number | null>(null);
   callback.current = onOpen;
+  const warm = useRef(onHoldStart);
+  warm.current = onHoldStart;
   const gate = useMemo(
     () =>
       createHoldGate(() => {
@@ -76,6 +84,7 @@ export function ParentLock({ onOpen }: { onOpen: () => void }) {
           event.currentTarget.setPointerCapture(event.pointerId);
           setHolding(true);
           setHint((value) => value + 1);
+          warm.current?.();
           gate.start();
         }}
         onPointerMove={(event) => {
@@ -97,6 +106,7 @@ export function ParentLock({ onOpen }: { onOpen: () => void }) {
           event.preventDefault();
           if (!event.repeat) {
             setHolding(true);
+            warm.current?.();
             gate.start();
           }
         }}

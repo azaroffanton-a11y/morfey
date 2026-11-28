@@ -1,9 +1,10 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { Link } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowUp, RotateCcw, Square, Plus, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArrowUp, RotateCcw, Square, Plus, X } from "lucide-react";
+import { useStickToBottomContext } from "use-stick-to-bottom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,13 +30,12 @@ import { KnowledgeSheet } from "@/components/KnowledgeSheet";
 import { AccountSettingsSheet } from "@/components/AccountSettingsSheet";
 import { StoryMessage } from "@/components/StoryMessage";
 import { COMMANDS, type ParentCommand } from "@/lib/knowledge";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useDragControls, useReducedMotion } from "motion/react";
 import { MemoryText, highlightChildren } from "@/components/MemoryText";
-import { buildJournal, memoryTerms } from "@/lib/journal";
+import { buildJournal, journalDays, journalWindow, memoryTerms } from "@/lib/journal";
 import { supabase } from "@/integrations/supabase/client";
 import { cancelParentResponse, loadParentChat } from "@/lib/parent-chat.functions";
 import {
-  dayKey,
   dayLabel,
   messageText,
   parentMetadataSchema,
@@ -44,11 +44,48 @@ import {
 
 type History = Awaited<ReturnType<typeof loadParentChat>>;
 
+// Earlier entries join the top as the reader nears it; the lines on screen stay where they are.
+function EarlierEntries({
+  first,
+  more,
+  onMore,
+}: {
+  first: string | undefined;
+  more: boolean;
+  onMore: () => void;
+}) {
+  const { scrollRef } = useStickToBottomContext();
+  const before = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller || before.current === null) return;
+    scroller.scrollTop += scroller.scrollHeight - before.current;
+    before.current = null;
+  }, [first, scrollRef]);
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller || !more) return;
+    const check = () => {
+      if (before.current !== null || scroller.scrollTop > 700) return;
+      before.current = scroller.scrollHeight;
+      onMore();
+    };
+    scroller.addEventListener("scroll", check, { passive: true });
+    return () => scroller.removeEventListener("scroll", check);
+  }, [first, more, onMore, scrollRef]);
+  return null;
+}
+
 export function ParentChat({ owner, history }: { owner: string; history: History }) {
   const cancel = useServerFn(cancelParentResponse);
   const reload = useServerFn(loadParentChat);
   const world = history.world;
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const router = useRouter();
+  const drag = useDragControls();
+  const [leaving, setLeaving] = useState(false);
+  const [opened] = useState(() => Date.now());
   const terms = useMemo(() => memoryTerms(world), [world]);
   const markdownComponents = useMemo(
     () => ({
@@ -177,15 +214,56 @@ export function ParentChat({ owner, history }: { owner: string; history: History
       textarea.current?.focus({ preventScroll: true });
     }
   }
-  const timeline = buildJournal(messages, history.voiceNotes, history.storyRequests, world);
+  const timeline = useMemo(
+    () => buildJournal(messages, history.voiceNotes, history.storyRequests, world),
+    [messages, history.voiceNotes, history.storyRequests, world],
+  );
+  const [anchor, setAnchor] = useState<string | null>(null);
+  const page = journalWindow(timeline, anchor);
+  const first = page.visible[0]?.id;
+  const earlier = timeline[page.earlier]?.id ?? null;
+  // Pin the opening window once so new lines extend it instead of pushing old ones out.
+  useEffect(() => {
+    if (anchor === null && first) setAnchor(first);
+  }, [anchor, first]);
+  const showEarlier = useCallback(() => setAnchor(earlier), [earlier]);
+  const days = journalDays(page.visible);
+  useEffect(() => {
+    void router.preloadRoute({ to: "/dashboard" });
+  }, [router]);
+  function close() {
+    try {
+      if (!reduced) navigator.vibrate?.(12);
+    } catch {
+      /* Optional tactile feedback never blocks leaving. */
+    }
+    if (reduced) void navigate({ to: "/dashboard" });
+    else setLeaving(true);
+  }
   const lastUser = messages.filter((message) => message.role === "user").at(-1);
   const showThinking =
     status === "submitted" ||
     (status === "streaming" && !messageText(messages.at(-1) ?? { parts: [] }).trim());
 
   return (
-    <main
+    <motion.main
       className="parent-screen"
+      initial={reduced ? false : { y: "100%", opacity: 0 }}
+      animate={leaving ? { y: "100%", opacity: 0 } : { y: 0, opacity: 1 }}
+      transition={
+        reduced ? { duration: 0 } : { type: "spring", stiffness: 360, damping: 38, mass: 0.9 }
+      }
+      onAnimationComplete={() => {
+        if (leaving) void navigate({ to: "/dashboard" });
+      }}
+      drag={reduced ? false : "y"}
+      dragControls={drag}
+      dragListener={false}
+      dragConstraints={{ top: 0, bottom: 0 }}
+      dragElastic={{ top: 0, bottom: 0.7 }}
+      onDragEnd={(_, info) => {
+        if (info.offset.y > 110 || info.velocity.y > 600) close();
+      }}
       onClickCapture={(event) => {
         if (reduced || !(event.target instanceof Element)) return;
         if (!event.target.closest("button, a")) return;
@@ -201,27 +279,35 @@ export function ParentChat({ owner, history }: { owner: string; history: History
           <i key={index} />
         ))}
       </div>
-      <header className="parent-header">
-        <div className="parent-nav-island">
-          <KnowledgeSheet world={world} />
-          <div className="parent-heading">
-            <h1>
-              <span className="parent-emblem" aria-hidden="true" />
-              Сфера
-            </h1>
-            <span>{world.child.name.trim() || "Ребёнок"}</span>
-          </div>
-          <div className="parent-header-right">
-            <Button variant="sphere" size="icon" asChild className="parent-header-button">
-              <Link to="/dashboard" aria-label="Вернуться к Сфере" title="Вернуться к Сфере">
-                <ArrowLeft size={20} />
-              </Link>
-            </Button>
-            <AccountSettingsSheet />
-          </div>
+      <header
+        className="parent-header"
+        onPointerDown={(event) => {
+          if (event.target instanceof Element && !event.target.closest("button")) drag.start(event);
+        }}
+      >
+        <h1 className="sr-only">История общения со Сферой</h1>
+        <KnowledgeSheet world={world} />
+        <span className="parent-grabber" aria-hidden="true" />
+        <div className="parent-header-right">
+          <AccountSettingsSheet />
+          <Button
+            variant="sphere"
+            size="icon"
+            className="parent-header-button"
+            aria-label="Вернуться к Сфере"
+            title="Вернуться к Сфере"
+            onClick={close}
+          >
+            <X />
+          </Button>
         </div>
       </header>
-      <Conversation className="parent-conversation edge-fade" aria-label="Переписка со Сферой">
+      <Conversation
+        className="parent-conversation edge-fade"
+        aria-label="Переписка со Сферой"
+        initial="instant"
+      >
+        <EarlierEntries first={first} more={page.start > 0} onMore={showEarlier} />
         <ConversationContent className="parent-transcript">
           {timeline.length === 0 && (
             <ConversationEmptyState className="parent-empty">
@@ -230,20 +316,20 @@ export function ParentChat({ owner, history }: { owner: string; history: History
               <p>О чём поговорим?</p>
             </ConversationEmptyState>
           )}
-          {timeline.map((item, index) => (
-            <Fragment key={item.id}>
-              {(index === 0 ||
-                dayKey(timeline[index - 1]?.date ?? item.date) !== dayKey(item.date)) && (
-                <div className="parent-day">
-                  <time dateTime={item.date}>{dayLabel(item.date)}</time>
-                </div>
-              )}
+          {days.map((day) => (
+            <section key={day.key} className="journal-day">
+              <div className="parent-day">
+                <time dateTime={day.date}>{dayLabel(day.date)}</time>
+              </div>
+              {day.entries.map((item) => (
               <Message
-                from={item.author === "parent" ? "user" : "assistant"}
-                className={`parent-message journal-${item.author} ${item.kind === "event" ? "journal-event" : ""}`}
+                key={item.id}
+                from={item.author === "sphere" ? "assistant" : "user"}
+                className={`parent-message journal-${item.author} ${item.kind === "event" ? "journal-event" : ""} ${Date.parse(item.date) > opened ? "journal-fresh" : ""}`}
                 data-entry-kind={item.kind}
                 data-entry-id={item.id}
               >
+                <MessageContent className="parent-message-content">
                 <span className="parent-message-author">
                   {item.author === "child"
                     ? world.child.name.trim() || "Ребёнок"
@@ -251,7 +337,6 @@ export function ParentChat({ owner, history }: { owner: string; history: History
                       ? "Родитель"
                       : "Сфера"}
                 </span>
-                <MessageContent className="parent-message-content">
                   {item.kind === "story" ? (
                     <StoryMessage text={item.text} terms={terms} />
                   ) : item.message?.role === "assistant" ? (
@@ -264,7 +349,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
                     </MessageResponse>
                   ) : (
                     <p className="whitespace-pre-wrap">
-                      <MemoryText text={item.text} terms={terms} />
+                      <MemoryText text={item.text.trim()} terms={terms} />
                     </p>
                   )}
                 </MessageContent>
@@ -277,12 +362,15 @@ export function ParentChat({ owner, history }: { owner: string; history: History
                   </time>
                 </MessageActions>
               </Message>
-            </Fragment>
+              ))}
+            </section>
           ))}
           {(showThinking || activeRequest) && (
             <Message from="assistant" className="parent-message journal-sphere">
-              <span className="parent-message-author">Сфера</span>
-              <Shimmer className="parent-thinking">Думаю…</Shimmer>
+              <MessageContent className="parent-message-content">
+                <span className="parent-message-author">Сфера</span>
+                <Shimmer className="parent-thinking">Думаю…</Shimmer>
+              </MessageContent>
             </Message>
           )}
         </ConversationContent>
@@ -416,6 +504,6 @@ export function ParentChat({ owner, history }: { owner: string; history: History
           </div>
         </PromptInput>
       </footer>
-    </main>
+    </motion.main>
   );
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { knowledgeItems } from "./knowledge";
-import { messageText, type ParentMessage } from "./parent-chat";
+import { dayKey, messageText, type ParentMessage } from "./parent-chat";
 import type { UniverseState } from "./types";
 
 export const voiceTranscriptSchema = z.array(
@@ -178,4 +178,25 @@ export function highlightMemory(
   }
   if (cursor < text.length) result.push({ text: text.slice(cursor) });
   return result;
+}
+
+export const JOURNAL_PAGE = 40;
+
+// The journal opens on its latest entries. `anchor` is the oldest entry on screen, so later
+// arrivals extend the window; `earlier` is where the next step back begins.
+export function journalWindow(entries: JournalEntry[], anchor: string | null, page = JOURNAL_PAGE) {
+  const found = anchor ? entries.findIndex((entry) => entry.id === anchor) : -1;
+  const start = found >= 0 ? found : Math.max(0, entries.length - page);
+  return { start, visible: entries.slice(start), earlier: Math.max(0, start - page) };
+}
+
+export function journalDays(entries: JournalEntry[]) {
+  const days: { key: string; date: string; entries: JournalEntry[] }[] = [];
+  for (const entry of entries) {
+    const key = dayKey(entry.date);
+    const last = days.at(-1);
+    if (last?.key === key) last.entries.push(entry);
+    else days.push({ key, date: entry.date, entries: [entry] });
+  }
+  return days;
 }
