@@ -1581,6 +1581,30 @@ body:has(.parent-screen) {
 .settings-rows {
   margin-top: 20px;
 }
+.settings-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+.settings-pill {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+}
+.settings-pill > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.settings-pill svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  stroke-width: 1.6;
+  color: var(--journal-muted);
+}
 .settings-row {
   display: flex;
   gap: 14px;

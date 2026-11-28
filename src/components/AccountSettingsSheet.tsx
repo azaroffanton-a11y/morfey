@@ -9,7 +9,6 @@ import {
   X,
   LogOut,
   Trash2,
-  Sparkles,
   ChevronRight,
   Mail,
   UserRound,
@@ -31,7 +30,7 @@ import type { UniverseState } from "@/lib/types";
 export function AccountSettingsSheet({ world }: { world: UniverseState }) {
   const { user } = useAccount();
   const [open, setOpen] = useState(false);
-  const [scope, setScope] = useState<"history" | "world" | "account" | null>(null);
+  const [scope, setScope] = useState<"history" | "account" | null>(null);
   const [editing, setEditing] = useState<IdentityField | null>(null);
   const [text, setText] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -168,7 +167,8 @@ export function AccountSettingsSheet({ world }: { world: UniverseState }) {
               >
                 <header className="parent-header">
                   <span aria-hidden="true" />
-                  <Dialog.Title className="parent-header-date">Настройки</Dialog.Title>
+                  <Dialog.Title className="sr-only">Настройки</Dialog.Title>
+                  <span aria-hidden="true" />
                   <div className="parent-header-right">
                     <Dialog.Close asChild>
                       <Button
@@ -194,34 +194,28 @@ export function AccountSettingsSheet({ world }: { world: UniverseState }) {
                       Имя и возраст помогают Сфере обращаться к ребёнку и выбирать понятные ему
                       сказки.
                     </p>
-                    <div className="settings-rows">
+                    <div className="settings-pills">
                       <Button
                         variant="sphere"
-                        className="settings-row"
+                        className="memory-tag settings-pill"
                         disabled={busy}
                         onClick={() => edit("name")}
                         aria-label="Изменить имя ребёнка"
+                        title="Изменить имя"
                       >
                         <UserRound />
-                        <span>
-                          <small>Имя</small>
-                          {world.child.name}
-                        </span>
-                        <ChevronRight />
+                        <span>{world.child.name}</span>
                       </Button>
                       <Button
                         variant="sphere"
-                        className="settings-row"
+                        className="memory-tag settings-pill"
                         disabled={busy}
                         onClick={() => edit("age")}
                         aria-label="Изменить возраст ребёнка"
+                        title="Изменить возраст"
                       >
                         <Cake />
-                        <span>
-                          <small>Возраст</small>
-                          {ageLabel(world.child.age)}
-                        </span>
-                        <ChevronRight />
+                        <span>{ageLabel(world.child.age)}</span>
                       </Button>
                     </div>
                   </section>
@@ -263,16 +257,6 @@ export function AccountSettingsSheet({ world }: { world: UniverseState }) {
                       </Button>
                       <Button
                         variant="sphere"
-                        className="settings-row"
-                        disabled={busy}
-                        onClick={() => setScope("world")}
-                      >
-                        <Sparkles />
-                        <span>Удалить все сказки</span>
-                        <ChevronRight />
-                      </Button>
-                      <Button
-                        variant="sphere"
                         className="settings-row settings-danger"
                         disabled={busy}
                         onClick={() => setScope("account")}
@@ -303,6 +287,7 @@ export function AccountSettingsSheet({ world }: { world: UniverseState }) {
                     >
                       <form
                         className="memory-edit-form"
+                        noValidate
                         onSubmit={(event) => {
                           event.preventDefault();
                           if (editing) void persist();
@@ -316,9 +301,7 @@ export function AccountSettingsSheet({ world }: { world: UniverseState }) {
                               : "Возраст ребёнка"
                             : scope === "account"
                               ? "Удалить аккаунт?"
-                              : scope === "world"
-                                ? "Удалить все сказки?"
-                                : "Очистить переписку?"}
+                              : "Очистить переписку?"}
                         </h2>
                         <p className="journal-section-note">
                           {editing
@@ -327,9 +310,7 @@ export function AccountSettingsSheet({ world }: { world: UniverseState }) {
                               : "От 2 до 12 полных лет."
                             : scope === "account"
                               ? "Все разговоры, сказки, записи и память будут удалены без возможности восстановления."
-                              : scope === "world"
-                                ? "Все сказки и их озвучка будут удалены. Факты и интересы ребёнка останутся."
-                                : "Голосовые разговоры и переписка родителя будут удалены. Сказки и сохранённые теги останутся."}
+                              : "Разговоры со Сферой, переписка родителя и все сказки с озвучкой будут удалены. Факты и интересы останутся."}
                         </p>
                         <div className="memory-edit-field">
                           <Input

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { identityChange } from "./profile-settings";
+import { clearedScopes, identityChange } from "./profile-settings";
 
+describe("account data clearing", () => {
+  it("removes stories together with the conversations when the journal is cleared", () => {
+    expect(clearedScopes("history")).toEqual(["world", "history"]);
+    expect(clearedScopes("account")).toEqual(["account"]);
+  });
+});
 describe("profile identity edits", () => {
   it("writes only the name key, trimmed, without replacing other profile details", () => {
     expect(identityChange("name", "  Миша  ")).toEqual({

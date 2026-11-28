@@ -1,3 +1,4 @@
+import { clearedScopes } from "./profile-settings";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -55,14 +56,16 @@ export const clearAccountData = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ context, data }) => {
-    const { error } = await context.supabase.rpc("clear_account_data", { p_scope: data.scope });
-    if (error)
-      throw new Error(
-        error.message.includes("ALREADY_RUNNING")
-          ? "Сначала завершите разговор или создание сказки."
-          : "Не удалось очистить данные.",
-      );
-    if (data.scope !== "history") {
+    for (const scope of clearedScopes(data.scope)) {
+      const { error } = await context.supabase.rpc("clear_account_data", { p_scope: scope });
+      if (error)
+        throw new Error(
+          error.message.includes("ALREADY_RUNNING")
+            ? "Сначала завершите разговор или создание сказки."
+            : "Не удалось очистить данные. Повторите очистку.",
+        );
+    }
+    {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { removeOwnedNarration } = await import("./account-storage.server");
       await removeOwnedNarration(supabaseAdmin, context.userId);

@@ -1,5 +1,12 @@
 import { childSchema } from "./world-schema";
 
+export type ClearScope = "history" | "world" | "account";
+
+// Stories are journal entries, so clearing the journal removes them and their narration too.
+export function clearedScopes(scope: ClearScope): ClearScope[] {
+  return scope === "history" ? ["world", "history"] : [scope];
+}
+
 export type IdentityField = "name" | "age";
 
 // Reuse the profile constraints; the existing age mutation accepts whole years only.
