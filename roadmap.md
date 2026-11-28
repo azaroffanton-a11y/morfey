@@ -1,3 +1,8 @@
+# Fairy-tale Sphere effects — 28 Nov 2026
+- [x] Drifting stardust layers, spectral crystal limb, soft shafts from the core, wide breathing haze around the ball, light and dust drawn toward a finger or cursor, and a few rarely flaring stars across the screen background.
+- [x] Phone and desktop screens rendered without shader or runtime errors; backdrop colour unchanged away from the ball.
+- [ ] Physical phone smoothness and the finger response remain unverified: need checking in the family's phone preview.
+
 # Aurora Sphere — 28 Nov 2026
 - [x] Replace pointed petals with flowing northern-light curtains in brand hues; add sparse, independently twinkling stars inside the existing glass sphere.
 - [x] Eight shader states and mobile/desktop rendering verified: round glass silhouette, aurora and stars visible, motion detected, no shader/runtime errors; nine Sphere regressions passed.

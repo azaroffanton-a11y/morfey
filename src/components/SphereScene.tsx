@@ -21,6 +21,9 @@ const fragmentShader = `
   uniform float breath;
   uniform float storytelling;
   uniform float mood;
+  uniform float time;
+  uniform vec2 touch;
+  uniform float touchGain;
   uniform vec3 pearl;
   uniform vec3 jade;
   uniform vec3 gold;
@@ -44,6 +47,30 @@ const fragmentShader = `
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
   }
 
+  // One layer of sparse light points: x = brightness, y = the point's own seed.
+  // Each point wanders on its own small path and flickers on incommensurate phases.
+  vec2 sparkle(vec2 uv, float t, float keep, float size, float wander, float sharp) {
+    vec2 cell = floor(uv);
+    float seed = hash(cell);
+    float depth = hash(cell + 47.3);
+    float phase = t * mix(.6, 1.35, seed) + seed * 61.0;
+    vec2 centre = .3 + .4 * vec2(hash(cell + 13.7), hash(cell + 29.1))
+      + wander * vec2(sin(phase * .37 + depth * 9.0), cos(phase * .29 + seed * 17.0));
+    vec2 delta = fract(uv) - centre;
+    float s = size * mix(.6, 1.3, depth);
+    float dd = dot(delta, delta) / (s * s);
+    float flicker = .5 + .5 * sin(phase + 1.8 * sin(phase * .43 + depth * 11.0));
+    float twinkle = .12 + .88 * pow(flicker, sharp);
+    return vec2((exp(-dd) + exp(-dd / 10.0) * .12) * twinkle * step(keep, seed), seed);
+  }
+
+  // A few distant stars around the ball: mostly faint, each flaring rarely and on its own.
+  vec3 backdrop(vec2 s) {
+    vec2 st = sparkle(s * 3.1 + 7.3, time * .55, .87, .02, 0.0, 9.0);
+    float gate = smoothstep(1.05, 1.3, length(s)) * (1.0 - sleeping * .4);
+    return mix(palette(st.y * 3.0), pearl, .7) * st.x * gate * .9;
+  }
+
   // Broad northern-light curtains: drifting folds with a luminous lower veil,
   // not pointed petals or outlined ribbons. Fine vertical density adds depth.
   vec3 aurora(vec2 q, float angle, float seed, float width) {
@@ -61,12 +88,17 @@ const fragmentShader = `
   }
 
   void main() {
-    vec2 p0 = (gl_FragCoord.xy - resolution * vec2(.5, .54)) / radius;
+    vec2 s0 = (gl_FragCoord.xy - resolution * vec2(.5, .54)) / radius;
+    vec3 sky = backdrop(s0);
+    vec2 p0 = s0;
     float scale = 1.0 + listening * .05 - thinking * .04 - sleeping * .1
       + mix(.022, .01, sleeping) * sin(breath) + energy * (.03 + speaking * .04);
     p0 /= scale;
     float r = length(p0);
-    if (r > 1.7) discard;
+    if (r > 2.3) {
+      gl_FragColor = vec4(sky, max(sky.r, max(sky.g, sky.b)));
+      return;
+    }
 
     // True ball: height of the front hemisphere under this pixel, with a crisp edge.
     float inside = smoothstep(1.0, 1.0 - 3.0 / radius, r);
@@ -76,7 +108,11 @@ const fragmentShader = `
     float fres = pow(1.0 - z, 3.0);
 
     // Looking into glass: the interior bulges toward the viewer and compresses at the limb.
-    vec2 p = p0 * (1.0 + .55 * (1.0 - z));
+    // A finger on or beside the ball draws the light and dust toward it.
+    vec2 tc = touch * min(1.0, .82 / max(length(touch), 1e-3));
+    vec2 toTouch = tc - p0;
+    float near = touchGain * exp(-dot(toTouch, toTouch) * 2.2);
+    vec2 p = (p0 - toTouch * near * .32) * (1.0 + .55 * (1.0 - z));
     p += .05 * (1.0 + energy * 1.2) * vec2(sin(p.y * 2.6 + flow * .55), cos(p.x * 2.3 - flow * .47));
     p += .022 * vec2(sin(p.y * 5.1 - flow * .8 + 1.7), cos(p.x * 4.7 + flow * .7));
     float d = length(p);
@@ -118,23 +154,22 @@ const fragmentShader = `
       col += pearl * b * b * b * .07;
     }
 
-    // Sparse stars at different optical depths. Independent, incommensurate
-    // phases give irregular gentle twinkles, never synchronised flashing.
-    vec2 starSpace = p0 * 8.0;
-    vec2 cell = floor(starSpace);
-    float seed = hash(cell);
-    vec2 centre = .2 + .6 * vec2(hash(cell + 13.7), hash(cell + 29.1));
-    vec2 starDelta = (fract(starSpace) - centre) / 8.0;
-    float depth = hash(cell + 47.3);
-    float starSize = mix(.0028, .006, depth);
-    float phase = flow * mix(.6, 1.35, seed) + seed * 61.0;
-    float flicker = .5 + .5 * sin(phase + 1.8 * sin(phase * .43 + depth * 11.0));
-    float twinkle = .12 + .88 * pow(flicker, 5.0);
-    float point = exp(-dot(starDelta, starDelta) / (starSize * starSize));
-    float halo = exp(-dot(starDelta, starDelta) / (starSize * starSize * 10.0)) * .12;
-    float stars = (point + halo) * twinkle * step(.72, seed)
-      * smoothstep(1.0, .82, r) * (1.0 - sleeping * .65);
-    col += mix(palette(seed + flow * .009), pearl, .65) * stars * 1.7;
+    // Fixed stars deep in the glass, plus two layers of drifting dust carried by
+    // the flow at different depths. Independent phases: never synchronised flashing.
+    vec2 sp = p0 - toTouch * near * .25;
+    vec2 carried = sp * (1.0 + .25 * (1.0 - z))
+      + .05 * vec2(sin(sp.y * 3.1 + flow * .21), cos(sp.x * 2.7 - flow * .17));
+    vec2 fixedStars = sparkle(sp * 8.0, flow, .72, .037, .03, 5.0);
+    vec2 dustA = sparkle(rot(.4) * carried * 13.0 + vec2(flow * .3, flow * .19),
+      flow * 1.3, .8, .042, .16, 3.0);
+    vec2 dustB = sparkle(rot(-.9) * carried * 19.0 + vec2(-flow * .26, flow * .37),
+      flow * 1.6, .84, .05, .18, 3.0);
+    float starGate = smoothstep(1.0, .82, r) * (1.0 - sleeping * .65) * (1.0 + near * 2.0);
+    col += mix(palette(fixedStars.y + flow * .009), pearl, .65) * fixedStars.x * 1.7 * starGate;
+    col += mix(palette(dustA.y + flow * .011), pearl, .5) * dustA.x * .95 * starGate;
+    col += mix(palette(dustB.y - flow * .008), pearl, .4) * dustB.x * .6 * starGate;
+    col += palette(flow * .02 + .15) * near * near * .28;
+    col += pearl * touchGain * exp(-dot(toTouch, toTouch) * 40.0) * .22;
 
     // Voice moves through the light as soft swells of density, never as rings.
     col *= 1.0 + speaking * (.08 + energy * .45) * sin(d * 7.0 - flow * 2.6);
@@ -145,11 +180,17 @@ const fragmentShader = `
     col *= mix(.4, 1.0, z);
     col += col * fres * 2.6;
     col *= inside;
+    float reach = dot(col, vec3(.333));
 
     // Small white-hot core shining through the petals.
     float coreGain = .8 + speaking * energy * .7 + thinking * .15 + listening * energy * .35
       + .08 * sin(breath * 2.0);
     col += pearl * exp(-r * r * 130.0) * coreGain * 1.7 * inside;
+    // Wide soft shafts of light leaving the core between the curtains; never lines.
+    float shafts = pow(.5 + .5 * sin(ang * 5.0 + flow * .09 + 1.6 * sin(ang * 2.0 - flow * .05)), 3.0)
+      * (.6 + .4 * sin(ang * 3.0 - flow * .07 + 2.0));
+    col += mix(pearl, palette(ang / 6.2832 + flow * .012), .55) * shafts
+      * exp(-r * 3.4) * smoothstep(.02, .22, r) * coreGain * .24 * inside;
     // Living inner glow: the sphere's own hues swirl around the core and bleed into the glass.
     vec2 g = p0 * (1.0 + .3 * (1.0 - z));
     float gr = length(g);
@@ -170,22 +211,34 @@ const fragmentShader = `
     col += rimTint * pow(1.0 - z, mix(4.2, 1.5, film)) * rimW * rimGain * (.6 + .5 * film) * inside;
     col += mix(rimTint, pearl, .3) * exp(-pow((r - .98) / mix(.008, .017, film), 2.0))
       * rimW * rimGain * (.45 + 1.1 * film) * inside;
+    // Crystal dispersion: where light reaches the wall the limb splits it into a thin spectrum.
+    float band = r + .006 * sin(ang * 2.0 + flow * .1);
+    vec3 prism = vec3(exp(-pow((band - .962) / .013, 2.0)), exp(-pow((band - .975) / .013, 2.0)),
+      exp(-pow((band - .988) / .013, 2.0)));
+    col += prism * (.1 + reach * 1.4) * (.35 + .65 * film) * rimW * .5 * inside;
     vec3 keyLight = normalize(vec3(-.5, .62, .6));
     col += pearl * pow(max(dot(n, keyLight), 0.0), 110.0) * .32 * inside;
     col += pearl * pow(max(dot(n, keyLight), 0.0), 9.0) * .018 * inside;
     col += mist * pow(max(dot(n, normalize(vec3(.6, -.66, .3))), 0.0), 5.0) * fres * .8 * inside;
     col += rimTint * exp(-max(r - 1.0, 0.0) * 9.0) * (1.0 - inside) * rimW
       * (.07 + energy * .07 + listening * .04);
+    // The ball lights the dark around it with a wide breathing haze in its own hues.
+    col += palette(ang / 6.2832 + flow * .011 + .3) * exp(-max(r - 1.0, 0.0) * 2.6) * (1.0 - inside)
+      * (.035 + .012 * sin(breath) + energy * .03 + touchGain * .012);
 
     col = mix(col, (col * .35 + sleepColor * dot(col, vec3(.3)) * .9) * .55, sleeping);
     col *= .82 + .18 * (1.0 - storytelling * .45);
     col = 1.0 - exp(-col * 1.35);
-    col *= smoothstep(1.7, 1.25, r);
+    col *= smoothstep(2.3, 1.4, r);
 
     // Smoked glass body keeps the ball tangible where no light passes.
     float bodyAlpha = inside * (.58 + .25 * fres);
     vec3 body = (sleepColor * .16 + indigo * .035) * (.25 + .75 * z);
     col += body * bodyAlpha * (1.0 - max(col.r, max(col.g, col.b)));
+    // Dither the faint haze so the dark gradient never bands; the bare backdrop stays untouched.
+    float lightLevel = max(col.r, max(col.g, col.b));
+    col = max(col + (hash(gl_FragCoord.xy) - .5) / 255.0 * min(1.0, lightLevel * 40.0), 0.0);
+    col += sky;
     float alpha = clamp(max(max(col.r, max(col.g, col.b)) * 1.15, bodyAlpha), 0.0, 1.0);
     gl_FragColor = vec4(col, alpha);
   }
@@ -258,6 +311,9 @@ export default function SphereScene({
       breath: { value: 0 },
       storytelling: { value: 0 },
       mood: { value: 0 },
+      time: { value: 0 },
+      touch: { value: new THREE.Vector2() },
+      touchGain: { value: 0 },
       pearl: { value: tokenColor(host, "--sphere-core") },
       jade: { value: tokenColor(host, "--sphere-cyan") },
       gold: { value: tokenColor(host, "--sphere-rose") },
@@ -293,6 +349,26 @@ export default function SphereScene({
     const observer = new ResizeObserver(resize);
     observer.observe(host);
     resize();
+    // Presentation only: where a finger or cursor is, in sphere radii from the ball's centre.
+    const finger = { x: 0, y: 0, pressed: false, movedAt: -1e9 };
+    const track = (event: PointerEvent) => {
+      const bounds = host.getBoundingClientRect();
+      const perRadius = renderer.getPixelRatio() / uniforms.radius.value;
+      finger.x = (event.clientX - bounds.left - bounds.width * 0.5) * perRadius;
+      finger.y = (bounds.height * 0.46 - (event.clientY - bounds.top)) * perRadius;
+      finger.movedAt = performance.now();
+    };
+    const press = (event: PointerEvent) => {
+      finger.pressed = true;
+      track(event);
+    };
+    const release = () => {
+      finger.pressed = false;
+    };
+    window.addEventListener("pointerdown", press, { passive: true });
+    window.addEventListener("pointermove", track, { passive: true });
+    window.addEventListener("pointerup", release, { passive: true });
+    window.addEventListener("pointercancel", release, { passive: true });
     let frame = 0,
       last = 0,
       breath = 0;
@@ -323,7 +399,14 @@ export default function SphereScene({
           awake *
           calm;
         breath += delta * (0.65 + (Math.PI / 8 - 0.65) * u.sleeping.value);
+        u.time.value += delta;
       }
+      const touching =
+        !motion.matches && !sleeping && (finger.pressed || now - finger.movedAt < 1400);
+      if (u.touchGain.value < 0.02) u.touch.value.set(finger.x, finger.y);
+      else u.touch.value.lerp(finger, 1 - Math.exp(-delta / 0.14));
+      u.touchGain.value +=
+        ((touching ? 1 : 0) - u.touchGain.value) * (1 - Math.exp(-delta / (touching ? 0.3 : 0.9)));
       uniforms.breath.value = breath;
       uniforms.storytelling.value +=
         ((presentation.current.storytelling ? 1 : 0) - uniforms.storytelling.value) * 0.035;
@@ -345,6 +428,10 @@ export default function SphereScene({
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      window.removeEventListener("pointerdown", press);
+      window.removeEventListener("pointermove", track);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
       geometry.dispose();
       material.dispose();
       renderer.dispose();
