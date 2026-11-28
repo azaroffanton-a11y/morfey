@@ -51,10 +51,22 @@ const fragmentShader = `
     float w = width * pow(sin(along * PI), .55);
     float dd = abs(q.y) - w;
     float body = smoothstep(.018, -.05, dd);
-    float ends = smoothstep(-.02, .1, t) * smoothstep(1.04, .86, t);
+    float ends = smoothstep(.1, .42, t) * smoothstep(1.04, .84, t);
     float across = clamp((q.y + w) / max(2.0 * w, 1e-3), 0.0, 1.0);
     float sheen = mix(.1, 1.0, pow(across, 1.7));
     return vec3(body * ends * sheen * (.45 + .55 * along), along, across);
+  }
+
+  float hash(vec2 v) { return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453); }
+
+  // One sheet of bubble film peeling off the wall: x is the distance outward from its
+  // inner crest, lift is how far it has left the rim. Sharp crest, silk fill, fine grain.
+  float film(float x, float lift, float px) {
+    float crest = exp(-pow(x / (1.4 * px + .004), 2.0));
+    float fill = smoothstep(-px, px, x) * exp(-x * 6.5);
+    float grain = .9 + .1 * sin(x / px * 1.15);
+    float halo = (1.0 - smoothstep(-px, px, x)) * exp(x * 26.0) * .3;
+    return (crest * .5 + fill * grain * .8 + halo) * lift;
   }
 
   void main() {
@@ -113,8 +125,7 @@ const fragmentShader = `
       vec3 tint = palette(hue);
       tint = mix(tint, mist, thinking * .3);
       tint = mix(tint, jade, listening * .3);
-      col += tint * b * (1.25 + energy * .4);
-      col += pearl * b * b * b * .16;
+      col += tint * b * (1.0 + energy * .45);
     }
 
     // Voice moves through the light as soft swells of density, never as rings.
@@ -127,28 +138,50 @@ const fragmentShader = `
     col += col * fres * 2.6;
     col *= inside;
 
-    // Small white-hot core shining through the petals.
-    float coreGain = .8 + speaking * energy * .7 + thinking * .15 + listening * energy * .35
-      + .08 * sin(breath * 2.0);
-    col += pearl * exp(-r * r * 130.0) * coreGain * 1.7 * inside;
-    col += mix(pearl, jade, .5) * exp(-r * r * 16.0) * coreGain * .26 * inside;
+    // Dark void: the centre stays deep night, petals drift around it like an aurora.
+    col *= mix(.1, 1.0, smoothstep(.04, .5, r));
 
-    // Glass shell: a thin bright limb of uneven optical thickness, fresnel edge light,
-    // a sharp highlight, a bounce reflection and a restrained aura.
-    vec3 rimTint = mix(jade, palette(ang / 6.2832 + flow * .015 + .05), .5);
+    // Stardust: sparse drifting motes that appear while a story is told.
+    vec2 sg = rot(spin * .35 + .5) * p0 * 6.5;
+    vec2 cell = floor(sg);
+    float seed = hash(cell);
+    vec2 sf = fract(sg) - .5 - (vec2(hash(cell + 3.1), hash(cell + 7.7)) - .5) * .85;
+    float mote = step(.7, seed) * exp(-dot(sf, sf) * 260.0)
+      * pow(.5 + .5 * sin(flow * .9 + seed * 40.0), 2.0);
+    col += mix(pearl, palette(seed * 5.0), .55) * mote * storytelling * .75 * inside * z;
+
+    // Bubble shell. A hair-thin limb, then two sheets of film that peel off the wall
+    // and float inward; the voice travels around them as a ripple.
+    float px = 1.0 / radius;
+    float voice = (speaking * .9 + listening * .6) * energy;
+    float ripple = voice * .022 * sin(ang * 9.0 - flow * 3.2)
+      + eventPulse * .02 * sin(ang * 5.0 + flow * 2.0);
+    float calmFilm = 1.0 - sleeping * .55 - thinking * .25;
+    float w1 = sin(ang * 2.0 + flow * .13 + .4) * sin(ang * 3.0 - flow * .1 + 1.9);
+    float w2 = sin(ang * 3.0 - flow * .11 + 2.6) * sin(ang - flow * .07 + .8);
+    float depth1 = .012 + (.1 + listening * .03) * smoothstep(-.15, 1.0, w1) * calmFilm + ripple;
+    float depth2 = .02 + (.17 + storytelling * .03) * smoothstep(.0, 1.0, w2) * calmFilm - ripple * .7;
+    float lift1 = smoothstep(.016, .06, depth1);
+    float lift2 = smoothstep(.024, .08, depth2);
+    vec3 film1 = mix(jade, indigo, .5 + .5 * sin(ang + flow * .08 + 1.0));
+    vec3 film2 = mix(mist, mix(indigo, gold, .35), .5 + .5 * sin(ang * 2.0 - flow * .06));
+    float filmGain = .55 + energy * .35 + listening * .2 + speaking * .12;
+    col += film2 * film(r - (1.0 - depth2), lift2, px) * filmGain * .8 * inside;
+    col += mix(film1, pearl, .12) * film(r - (1.0 - depth1), lift1, px) * filmGain * inside;
+
+    // Where a petal reaches the film it lights the wall with its own colour.
+    vec3 rimTint = mix(jade, palette(ang / 6.2832 + flow * .015 + .05), .35);
     float lit = .5 + .5 * dot(normalize(p0 + 1e-4), normalize(vec2(-.6, .8)));
-    float rimW = .45 + .55 * pow(lit, 1.5) + .4 * pow(1.0 - lit, 3.0);
-    float film = (.5 + .5 * sin(ang * 2.0 + flow * .12)) * (.5 + .5 * sin(ang * 3.0 - flow * .09 + 1.3));
-    float rimGain = .6 + energy * .25 + listening * .15;
-    col += rimTint * pow(1.0 - z, mix(4.2, 1.5, film)) * rimW * rimGain * (.6 + .5 * film) * inside;
-    col += mix(rimTint, pearl, .3) * exp(-pow((r - .98) / mix(.008, .017, film), 2.0))
-      * rimW * rimGain * (.45 + 1.1 * film) * inside;
+    float rimW = .5 + .5 * pow(lit, 1.5) + .45 * pow(1.0 - lit, 3.0);
+    float rimGain = .75 + energy * .3 + listening * .2;
+    col += rimTint * pow(1.0 - z, 5.0) * rimW * rimGain * .5 * inside;
+    col += mix(rimTint, pearl, .35) * exp(-pow((r - (1.0 - 2.2 * px)) / (1.5 * px), 2.0))
+      * rimW * rimGain * 1.5 * inside;
     vec3 keyLight = normalize(vec3(-.5, .62, .6));
-    col += pearl * pow(max(dot(n, keyLight), 0.0), 110.0) * .32 * inside;
-    col += pearl * pow(max(dot(n, keyLight), 0.0), 9.0) * .018 * inside;
-    col += mist * pow(max(dot(n, normalize(vec3(.6, -.66, .3))), 0.0), 5.0) * fres * .8 * inside;
-    col += rimTint * exp(-max(r - 1.0, 0.0) * 9.0) * (1.0 - inside) * rimW
-      * (.07 + energy * .07 + listening * .04);
+    col += pearl * pow(max(dot(n, keyLight), 0.0), 9.0) * .014 * inside;
+    col += mist * pow(max(dot(n, normalize(vec3(.6, -.66, .3))), 0.0), 5.0) * fres * .6 * inside;
+    col += rimTint * exp(-max(r - 1.0, 0.0) * 11.0) * (1.0 - inside) * rimW
+      * (.06 + energy * .07 + listening * .04);
 
     col = mix(col, (col * .35 + sleepColor * dot(col, vec3(.3)) * .9) * .55, sleeping);
     col *= .82 + .18 * (1.0 - storytelling * .45);
