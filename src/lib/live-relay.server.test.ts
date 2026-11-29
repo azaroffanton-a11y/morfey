@@ -89,7 +89,7 @@ beforeEach(async () => {
   mocks.upsert.mockResolvedValue({ error: null });
   mocks.memory.mockResolvedValue({
     recentDialogue: [],
-    recentTransitions: [],
+    recentTransitions: ["Твоя лодка выдержала волну. Это здорово получилось."],
     voiceNotes: [],
     parentNotes: [],
     child: null,
@@ -151,6 +151,9 @@ describe("single semantic conversation-to-story orchestrator", () => {
     caller("Начинай, я слушаю", "one");
     await vi.advanceTimersByTimeAsync(400);
     expect(mocks.assess).toHaveBeenCalledTimes(1);
+    expect(mocks.assess.mock.calls[0]?.[3]).toEqual([
+      "Твоя лодка выдержала волну. Это здорово получилось.",
+    ]);
     expect(mocks.upsert).toHaveBeenCalledTimes(1);
     expect(events.filter((event) => event.type === "app.story.preparing")).toHaveLength(1);
     expect(events.filter((event) => event.type === "app.story.requested")).toHaveLength(1);

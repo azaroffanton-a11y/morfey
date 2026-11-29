@@ -1,11 +1,7 @@
 import { speechBase64, synthesizeSphereSpeech } from "./yandex-speech.server";
 import { cleanSpeechHesitations } from "./speech-cleanup";
 
-export const SPEECH_COALESCE_MS = 180;
-// A short opening statement is held briefly so it is spoken together with the
-// thought that follows it, not as a lone phrase followed by silence.
-export const SPEECH_OPENER_HOLD_MS = 420;
-export const SPEECH_OPENER_CHARS = 40;
+export const SPEECH_COALESCE_MS = 140;
 
 // A reply hands the word over only when its spoken part ends with a question
 // and no unfinished text is still waiting behind it.
@@ -153,11 +149,10 @@ export function createLiveSpeechQueue(
   // instead of waiting for the whole reply: the rest is synthesized while it plays.
   function speakFirstSentence() {
     if (spoken) return;
-    const end = closedEnds().find(
-      (stop) =>
-        pending.slice(0, stop).trim().length >= SPEECH_OPENER_CHARS &&
-        /\S/u.test(pending.slice(stop)),
-    );
+    // A complete multi-sentence delta can be voiced together. Split only when
+    // the following thought is still arriving, not phrases already in hand.
+    if (closedEnd() === pending.trimEnd().length) return;
+    const end = closedEnds().find((stop) => /\S/u.test(pending.slice(stop)));
     if (!end) return;
     const text = pending.slice(0, end);
     pending = pending.slice(end);
@@ -181,15 +176,10 @@ export function createLiveSpeechQueue(
     // Coalescing window only; it never forces incomplete text to speech. Wide enough
     // that one reply is usually one synthesis with its own intonation and pauses.
     const text = pending.slice(0, end);
-    // A closing question hands the word over: nothing more is coming, so it is spoken
-    // at once. A lone short question still waits, in case the thought continues.
-    if (
-      handsOver(text, pending.slice(end)) &&
-      (spoken || text.trim().length >= SPEECH_OPENER_CHARS)
-    )
-      return flush();
-    const opener = !spoken && !text.includes("?") && text.trim().length < SPEECH_OPENER_CHARS;
-    timer = setTimeout(() => flush(), opener ? SPEECH_OPENER_HOLD_MS : SPEECH_COALESCE_MS);
+    // A finished question starts immediately at any length. Statements use only
+    // the small transport coalescing window, never a special short-opener hold.
+    if (handsOver(text, pending.slice(end))) return flush();
+    timer = setTimeout(() => flush(), SPEECH_COALESCE_MS);
   }
   function hold() {
     if (openGate) return;

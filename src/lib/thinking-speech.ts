@@ -3,8 +3,9 @@ import { acquireAudio, type AudioLease } from "./shared-audio";
 
 // Returns the recording of one waiting reminder, or null when there are no more.
 export type WaitingLineLoader = (index: number) => Promise<ArrayBuffer | null>;
-export const WAITING_FIRST_DELAY = 2500;
-export const WAITING_GAP = 3000;
+export const WAITING_FIRST_DELAY = 10_000;
+export const WAITING_GAP = 12_000;
+export const WAITING_MAX_LINES = 2;
 
 // Speaks this request's own reminders one at a time while the story is written.
 // Each line is requested once; a failed line is skipped, never asked for again.
@@ -60,8 +61,8 @@ export class ThinkingSpeechPlayer {
     let next = 0;
     const live = () => this.active && this.revision === version;
     const schedule = (delay: number) => {
-      if (!live() || next >= 8) return;
-      void this.load(next, loader); // Fetch ahead so the pause stays short.
+      if (!live() || next >= WAITING_MAX_LINES) return;
+      // Do not purchase optional speech before the delay has actually elapsed.
       this.timer = setTimeout(() => void speak(), delay);
     };
     const speak = async () => {

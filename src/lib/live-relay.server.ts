@@ -490,15 +490,6 @@ export function bindLiveConnection(
         // Nothing new is voiced until the decision is known, so a bridge never has to
         // cut a sentence short.
         speech.hold();
-        const decision = await assessStoryIntent(lines, controller.signal, runID);
-        if (closing || controller.signal.aborted || taskRevision !== revision) return;
-        if (!storyConfirmation(lines, decision)) return;
-        updatePreparingMusic(true); // Locks capture before any persistence/brief work.
-        clearTimeout(silenceTimer);
-        dropUnheardSpeech(journalLines, speech.discardUnvoiced());
-        await persist();
-        await persistence;
-        if (closing || controller.signal.aborted) return;
         const memory = callMemory;
         const previousSpeech = memory
           ? [
@@ -508,6 +499,15 @@ export function bindLiveConnection(
               ...memory.recentTransitions,
             ]
           : [];
+        const decision = await assessStoryIntent(lines, controller.signal, runID, previousSpeech);
+        if (closing || controller.signal.aborted || taskRevision !== revision) return;
+        if (!storyConfirmation(lines, decision)) return;
+        updatePreparingMusic(true); // Locks capture before any persistence/brief work.
+        clearTimeout(silenceTimer);
+        dropUnheardSpeech(journalLines, speech.discardUnvoiced());
+        await persist();
+        await persistence;
+        if (closing || controller.signal.aborted) return;
         const brief = prepareStoryBrief(
           lines,
           decision.handoff,

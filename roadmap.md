@@ -1,3 +1,10 @@
+# Faster dialogue and organic handoff — 29 Nov 2026
+- [x] Remove short-reply length/hold gates while preserving complete-sentence batching, ordered audio and consent locks.
+- [x] Replace process-status bridge directions with a grounded emotional continuation and recent owner-scoped Sphere speech for semantic variation; no lexical style filters or extra model calls.
+- [x] Delay optional waiting speech to 10 seconds, space it by 12 seconds and cap it at two; load only when due, preserve music and natural speech drain. Legacy envelopes remain readable.
+- [x] 314 regressions pass; 70 affected regressions rerun after history wiring; authenticated Sphere opens without runtime errors. No account writes or new paid story/audio.
+- [ ] Live microphone → new story latency and subjective organic speech acceptance: requires a working media connection and listening on the family's phone; not verified by the signed-in screen or mocked pipeline tests.
+
 # Home-screen «Сфера» — 28 Nov 2026
 - [x] Manifest-only installation with fullscreen preference and standalone fallback, iOS home-screen metadata, actual Sphere/graphite-star icons and matching favicon. Three tests pass; phone browser verifies manifest, every icon, iOS tags and no runtime errors or app-shell worker; build OK.
 - [ ] Physical-device installation acceptance: install from the published app on iOS/Android and check OS chrome; requires a real phone and publishing this update.

@@ -35,7 +35,7 @@ export function prepareStoryBrief(
   lines: DialogueLine[],
   candidate: string,
   waiting: string[] = [],
-  // Earlier Sphere speech, used only to avoid repeating the same wording.
+  // Retained caller contract; variation is handled by the intent model, not text filters.
   previousSpeech: string[] = [],
   decision: StoryIntent,
 ): StoryBrief {

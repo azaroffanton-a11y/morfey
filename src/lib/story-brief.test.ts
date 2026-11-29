@@ -84,21 +84,23 @@ describe("consent, chosen theme and a soft transition", () => {
       brief,
     });
   });
-  it("drops repeated, questioning and technical reminders instead of inventing stock ones", () => {
+  it("guards speech structure without rejecting vocabulary or deduplicating style", () => {
     const brief = prepareStoryBrief(
       [{ role: "user", text: "Расскажи сказку про маяк." }],
       "Ты готов слушать?",
       [
-        "Я ещё думаю, сказка только просыпается.",
-        "Я ещё думаю, сказка только просыпается.",
         "Ты ещё не спишь?",
-        "Идёт генерация, подожди тридцать секунд.",
+        "<internal>Нельзя озвучивать.</internal>",
+        "Я помню, как ты говорил про минуту рядом с папой.",
         "Вчерашняя фраза про лунный клубок сказки.",
       ],
       ["Вчерашняя фраза про лунный клубок сказки."],
     );
     expect(brief.handoff).toBe("");
-    expect(brief.waiting).toEqual(["Я ещё думаю, сказка только просыпается."]);
+    expect(brief.waiting).toEqual([
+      "Я помню, как ты говорил про минуту рядом с папой.",
+      "Вчерашняя фраза про лунный клубок сказки.",
+    ]);
   });
   it("reads requests stored before the transition changed", () => {
     expect(decodeStoryRequest("Расскажи сказку.")).toEqual({

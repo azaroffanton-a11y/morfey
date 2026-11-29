@@ -15,14 +15,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe("trusted relay speech queue", () => {
-  it("synthesizes a complete reply after 180ms, but never a fragment", async () => {
+  it("synthesizes a complete reply after 140ms, but never a fragment", async () => {
     vi.useFakeTimers();
     const queue = createLiveSpeechQueue(
       () => {},
       () => {},
     );
     queue.append("Это был очень большой и красивый мост через реку.");
-    await vi.advanceTimersByTimeAsync(179);
+    await vi.advanceTimersByTimeAsync(139);
     expect(synthesize).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(synthesize).toHaveBeenCalledTimes(1);
@@ -83,7 +83,7 @@ describe("trusted relay speech queue", () => {
     ]);
     queue.close();
   });
-  it("speaks a reply that closes with a question at once, but still waits after a lone short one", async () => {
+  it("speaks closing questions immediately, including a lone short question", async () => {
     vi.useFakeTimers();
     const queue = createLiveSpeechQueue(
       () => {},
@@ -93,24 +93,24 @@ describe("trusted relay speech queue", () => {
     expect(synthesize).toHaveBeenCalledTimes(1);
     queue.interrupt();
     queue.append("А почему?");
-    expect(synthesize).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(380);
     expect(synthesize).toHaveBeenCalledTimes(2);
+    expect(synthesize.mock.calls[1]?.[0]).toBe("А почему?");
     queue.close();
   });
-  it("holds a short opening statement so it is spoken with the thought that follows", async () => {
+  it("uses only 140ms coalescing for a short statement, with no 420ms hold", async () => {
     vi.useFakeTimers();
     const queue = createLiveSpeechQueue(
       () => {},
       () => {},
     );
     queue.append("Понял тебя.");
-    await vi.advanceTimersByTimeAsync(180);
+    await vi.advanceTimersByTimeAsync(139);
     expect(synthesize).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(synthesize.mock.calls[0]?.[0]).toBe("Понял тебя.");
     queue.append(" А какого цвета была твоя ракета?");
-    await vi.advanceTimersByTimeAsync(380);
-    expect(synthesize).toHaveBeenCalledTimes(1);
-    expect(synthesize.mock.calls[0]?.[0]).toBe("Понял тебя. А какого цвета была твоя ракета?");
+    expect(synthesize).toHaveBeenCalledTimes(2);
+    expect(synthesize.mock.calls[1]?.[0]).toBe("А какого цвета была твоя ракета?");
     queue.close();
   });
   it("still speaks a lone short reply after 1200ms", async () => {
@@ -172,7 +172,7 @@ describe("trusted relay speech queue", () => {
     );
     queue.close();
   });
-  it("joins sentences that arrive together into one natural synthesis request", async () => {
+  it("starts a short completed greeting while its following question is still arriving", async () => {
     vi.useFakeTimers();
     const queue = createLiveSpeechQueue(
       () => {},
@@ -181,8 +181,11 @@ describe("trusted relay speech queue", () => {
     queue.append("Здравствуй, Антоша! Как прошёл ");
     queue.append("твой вечер?");
     await vi.advanceTimersByTimeAsync(1200);
-    expect(synthesize).toHaveBeenCalledTimes(1);
-    expect(synthesize.mock.calls[0]?.[0]).toBe("Здравствуй, Антоша! Как прошёл твой вечер?");
+    expect(synthesize).toHaveBeenCalledTimes(2);
+    expect(synthesize.mock.calls.map((call) => call[0])).toEqual([
+      "Здравствуй, Антоша!",
+      "Как прошёл твой вечер?",
+    ]);
     queue.close();
   });
   it("keeps decimal notation inside a complete phrase", async () => {

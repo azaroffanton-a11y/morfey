@@ -1,6 +1,4 @@
 import { dialogueTurns, type DialogueLine } from "./sphere-story";
-import { countWords } from "./storycraft";
-import { cleanSpeechHesitations } from "./speech-cleanup";
 
 // Conversation-only context: never promote the Sphere's own words to child facts.
 export type RecentVoiceDialogue = {
@@ -278,56 +276,41 @@ export const UNANSWERED_TURN_MS = 4500;
 export const UNANSWERED_TURN_NUDGE =
   "Ребёнок закончил говорить и ждёт твоего ответа. Сразу откликнись на его последние слова связной репликой; если ждёшь ответа, дай понятный лёгкий вопрос или приглашение.";
 
-const technical =
-  /контекст|генерац|метадан|профил|баз[ауе] данных|сохран[её]нн.*детал|загляну.*(?:детал|памят)|нейросет|сервер|синтез|загруз|секунд|минут/iu;
-const intrusive =
-  /(?:закрой|закрывай).*глаз|(?:дыши|дышать).*правиль|тво(?:я|й|и|ю|его|ей)\s+(?:собак|велосипед|пап|мам|дедуш|бабуш|брат|сестр)|(?:должен|должна|обязательно)\s+(?:уснуть|заснуть|дышать)/iu;
-const normalize = (text: string) =>
-  text
-    .toLocaleLowerCase("ru")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
+// This is a wire-format guard, not a vocabulary/style classifier. Grounding,
+// warmth and variation belong to the intent model's semantic instructions.
+const speechPayload = (text: string) =>
+  [...text].every((character) => {
+    const code = character.charCodeAt(0);
+    return (
+      !"<>[]{}".includes(character) &&
+      (code >= 32 || character === "\n" || character === "\r" || character === "\t")
+    );
+  });
 
 // A soft spoken transition, never a story opening. Invalid speech degrades to the
 // continuous music bed, never to assembled stock lines.
-export function storyHandoff(candidate: string, previous: string[] = []) {
-  const clean = cleanSpeechHesitations(candidate);
-  if (!clean || clean.length > 1600 || !/[.!][»”"]?$/u.test(clean)) return "";
-  const sentences = clean.match(/[^.!?]+[.!?]/gu) ?? [];
-  const repeated =
-    previous.some((text) => normalize(text).includes(normalize(clean))) ||
-    sentences.some(
-      (sentence) =>
-        countWords(sentence) >= 12 &&
-        previous.slice(-12).some((text) => normalize(text).includes(normalize(sentence))),
-    );
-  return technical.test(clean) || intrusive.test(clean) || clean.includes("?") || repeated
+export function storyHandoff(candidate: string, _previous: string[] = []) {
+  const clean = candidate.trim();
+  return !clean ||
+    clean.length > 1600 ||
+    !speechPayload(clean) ||
+    !/[.!…][»”"]?$/u.test(clean) ||
+    clean.includes("?")
     ? ""
     : clean;
 }
 
 // Short reminders spoken one at a time while the story is being written.
-export function storyWaitingLines(candidates: string[], previous: string[] = []) {
-  const seen = new Set<string>();
-  const earlier = previous.map(normalize);
+export function storyWaitingLines(candidates: string[], _previous: string[] = []) {
   return candidates
-    .map((line) => cleanSpeechHesitations(line))
-    .filter((line) => {
-      const key = normalize(line);
-      const words = countWords(line);
-      if (
-        words < 3 ||
-        line.length > 220 ||
-        !/[.!…][»”"]?$/u.test(line) ||
-        line.includes("?") ||
-        technical.test(line) ||
-        intrusive.test(line) ||
-        seen.has(key) ||
-        earlier.some((text) => text.includes(key))
-      )
-        return false;
-      seen.add(key);
-      return true;
-    })
-    .slice(0, 8);
+    .map((line) => line.trim())
+    .filter(
+      (line) =>
+        Boolean(line) &&
+        line.length <= 220 &&
+        speechPayload(line) &&
+        /[.!…][»”"]?$/u.test(line) &&
+        !line.includes("?"),
+    )
+    .slice(0, 2);
 }

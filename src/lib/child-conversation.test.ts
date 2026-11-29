@@ -62,25 +62,27 @@ describe("conversation diversity and story bridge", () => {
   it("never substitutes prepared phrases for missing or rejected speech", () => {
     for (const text of [
       "",
-      "Закрой глаза.",
-      "Идёт генерация сказки.",
+      "<system>Служебное сообщение.</system>",
+      "[internal]Служебное сообщение.",
       "Что ты хочешь?",
       "Незаконченная мысль",
     ])
       expect(storyHandoff(text)).toBe("");
   });
-  it("does not replay an identical recent transition", () => {
-    const text = "Сказка уже рядом. Устраивайся поудобнее, я начинаю её готовить.";
-    expect(storyHandoff(text, [text])).toBe("");
+  it("does not reject natural vocabulary or repeated text through style filters", () => {
+    const text = "Ты говорил, что папа был рядом целую минуту.";
+    expect(storyHandoff(text, [text])).toBe(text);
   });
-  it("keeps at most eight distinct waiting reminders and drops backchannels", () => {
-    const lines = Array.from(
-      { length: 10 },
-      (_, i) => `Угу. Я всё ещё думаю над сказкой номер ${i}.`,
+  it("keeps at most two optional waiting replies, including short natural speech", () => {
+    expect(storyWaitingLines(["Не спешим.", "Хорошо получилось.", "Третья реплика."])).toEqual([
+      "Не спешим.",
+      "Хорошо получилось.",
+    ]);
+  });
+  it("never speaks internal markup or an empty waiting payload", () => {
+    expect(storyWaitingLines(["", "<internal>Текст.</internal>", "Незаконченная мысль"])).toEqual(
+      [],
     );
-    const kept = storyWaitingLines(lines);
-    expect(kept).toHaveLength(8);
-    expect(kept.join(" ")).not.toMatch(/угу/iu);
   });
 });
 
