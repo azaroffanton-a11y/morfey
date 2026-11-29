@@ -89,7 +89,8 @@ export async function extractMemory(
   const response = await generateChatCompletion(
     {
       model: "google/gemini-3.1-flash-lite",
-      max_tokens: 2048,
+      // Generous: a talkative evening must not lose its memory to a truncated answer.
+      max_tokens: 8192,
       temperature: 0.1,
       reasoning_effort: "low",
       response_format: { type: "json_object" },

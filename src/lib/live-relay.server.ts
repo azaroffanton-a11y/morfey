@@ -820,6 +820,8 @@ export function bindLiveConnection(
         daysAgo: daysAgo(note.date, now),
         statements: note.statements.slice(0, 600),
       })),
+      // Told stories, so an offer does not repeat a recent theme.
+      recentStories: memory.recentStories.slice(0, 4).map((story) => story.slice(0, 320)),
       recentDialogue: memory.recentDialogue.slice(-3).map((call) => ({
         date: call.date,
         daysAgo: daysAgo(call.date, now),

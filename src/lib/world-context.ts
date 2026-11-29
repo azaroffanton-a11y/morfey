@@ -41,6 +41,24 @@ export function storyWritingContext(
   };
 }
 
+// Notes carry relative words ("tomorrow", "at the weekend"): the writer is told today's
+// date and how long ago each note was made, so a past event is never told as still ahead.
+export function datedStoryNotes<P extends { date: string | null }, V extends { date: string }>(
+  parentNotes: P[],
+  voiceNotes: V[],
+  now: number,
+) {
+  const days = (date: string | null) => {
+    const then = date ? Date.parse(date) : NaN;
+    return Number.isFinite(then) ? Math.max(0, Math.round((now - then) / 86_400_000)) : null;
+  };
+  return {
+    today: new Date(now).toISOString().slice(0, 10),
+    parentNotes: parentNotes.map((note) => ({ ...note, daysAgo: days(note.date) })),
+    voiceNotes: voiceNotes.map((note) => ({ ...note, daysAgo: days(note.date) })),
+  };
+}
+
 export function mergeStory(
   s: UniverseState,
   g: GeneratedStory,

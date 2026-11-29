@@ -133,6 +133,22 @@ export function sphereOpening({
     })
     .slice(-3)
     .reverse();
+  // News the Sphere has already greeted with may have spoken of something still ahead
+  // (a trip, a show): once its day has come it is worth one question. The voice model
+  // judges from the words and the elapsed days whether that is so.
+  const expected = parentNotes
+    .flatMap((note) => {
+      const days = age(note.date);
+      return days !== null &&
+        days >= 1 &&
+        days <= CHILD_PLAN_DAYS &&
+        !unseen(note.date) &&
+        note.statement.trim()
+        ? [{ days, text: note.statement }]
+        : [];
+    })
+    .slice(-2)
+    .reverse();
   const heard = voiceNotes.flatMap((note) => {
     const days = age(note.date);
     return days !== null && note.statements.trim() ? [{ ...note, days }] : [];
@@ -150,7 +166,7 @@ export function sphereOpening({
   // Something awaited stays in the brief until its day comes, but only what arrived
   // since the last greeting leads this one.
   const freshTold = told.filter((note) => unseen(note.date));
-  const awaited = told.length > freshTold.length;
+  const awaited = told.length > freshTold.length || expected.length > 0;
   const greetings = recentDialogue.slice(-4).flatMap((call) => {
     const first = dialogueTurns(call.lines).find((line) => line.role === "assistant");
     const days = age(call.date);
@@ -168,6 +184,14 @@ export function sphereOpening({
         .join(
           "; ",
         )}. Возьми самую свежую запись, которая по смыслу — новость о самом ребёнке: его самочувствие, событие с ним или то, чего он ждёт. Скажи о ней как о том, что знаешь сам, порадуйся или посочувствуй и задай один лёгкий вопрос о ней. Поручения о сказках, памяти и разговоре новостью не считаются.`,
+    );
+  if (expected.length)
+    variants.push(
+      `Ты уже знал о ребёнке: ${expected
+        .map((note) => `(${when(note.days)}) «${clip(note.text, 300)}»`)
+        .join(
+          "; ",
+        )}. Подходит, только если там говорилось о том, что ему ещё предстояло, и по прошедшим дням это уже случилось: тогда покажи, что помнишь, и спроси, как это было. О том, с чего ты уже начинал разговор, второй раз не начинай.`,
     );
   if (told.length)
     variants.push(
@@ -187,7 +211,7 @@ export function sphereOpening({
         )}. Выбери одно самое яркое настоящее и покажи, что помнишь его: назови и задай один лёгкий вопрос. То, что тогда предстояло, сверь с прошедшими днями: если его время уже пришло — спроси, как это было, если ещё нет — порадуйся ожиданию вместе с ним.`,
     );
   variants.push(
-    `Новый лёгкий вопрос: ${angle}. Если он похож на недавние приветствия — тогда: ${spare}.`,
+    `Новый лёгкий вопрос: ${angle}. Если он похож на недавние приветствия или не по возрасту и не по интересам этого ребёнка — тогда: ${spare}. Спроси о том, что близко именно ему: приложи вопрос к одному из его известных интересов.`,
   );
   const kind = news.length ? "parent" : freshTold.length ? "child" : "default";
   const brief = [
@@ -196,7 +220,7 @@ export function sphereOpening({
     greetings.length
       ? `Твои недавние приветствия: ${greetings.join("; ")}. Вариант не подходит, если с него ты уже начинал; новое приветствие звучит другими словами и о другом.`
       : "",
-    "Не добавляй подробностей, которых нет в приведённых словах. Не о погоде, вечере и настроении. Отсылка — только знак, что ты помнишь и бережёшь ребёнка: выслушай ответ, откликнись одной фразой и отпусти эту тему, не расспрашивай о ней дальше и не возвращайся к ней, если он сам не продолжает. Дальше — живой разговор о его делах, мыслях и интересах.",
+    "Не добавляй подробностей, которых нет в приведённых словах. Не о погоде, вечере и настроении. О прошлом говори как о прошлом: «вчера ты рассказывал», «ты собирался», а не так, будто это происходит сегодня; игру и выдумку не называй настоящим делом. Вопрос должен быть по силам ребёнку его возраста и касаться знакомого ему мира: малышу до шести — совсем простой, о том, что он любит, без «что бы ты придумал». Отсылка — только знак, что ты помнишь и бережёшь ребёнка: выслушай ответ, откликнись одной фразой и переведи разговор на сегодняшнее, не расспрашивай о ней дальше и не возвращайся к ней, если он сам не продолжает. Дальше — живой разговор о его делах, мыслях и интересах.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -206,7 +230,9 @@ export function sphereOpening({
     ? (quote: string) =>
         kind === "parent"
           ? `Поздоровайся тёплой короткой репликой и покажи, что сам знаешь о ребёнке: «${quote}». Без источника, один лёгкий вопрос об этом. Не подходит по «Первой реплике» — следующий вариант оттуда.`
-          : `Поздоровайся тепло и коротко. В его рассказе «${quote}» есть дело или событие — покажи, что помнишь, лёгким вопросом о нём; там лишь самочувствие или настроение — следующий вариант «Первой реплики».`
+          : `Поздоровайся тепло и коротко. ${
+              expected.length ? "Настал день ожидаемого из «Первой реплики» — спроси о нём; иначе: в" : "В"
+            } его рассказе «${quote}» есть дело или событие — покажи, что помнишь, лёгким вопросом о нём; там лишь самочувствие или настроение — следующий вариант «Первой реплики».`
     : () =>
         `Поздоровайся тёплой короткой репликой${
           awaited ? ". Настал день того, чего он ждал («Первая реплика») — спроси, как это было; иначе" : " с"
@@ -226,10 +252,10 @@ export const HANDOFF_SAFETY_MS = 90_000;
 // story in its next reply. Sent as an instruction, so nothing being said is cut. The
 // talk is valuable in itself: no reminder comes before the child has spoken a few times.
 // A child's own request or tiredness needs no reminder; the voice model follows those.
-export const STORY_OFFER_MIN_TURNS = 4;
+export const STORY_OFFER_MIN_TURNS = 3;
 export const STORY_OFFER_TURNS = 7;
 export const STORY_OFFER_NUDGE =
-  "Разговор созрел для сказки. В следующей своей реплике коротко откликнись на слова ребёнка и предложи сказку: одна-две фразы заманчивой завязки из его сегодняшнего рассказа и интереса, затем вопрос, хочет ли он её.";
+  "Разговор созрел для сказки. В следующей своей реплике коротко откликнись на слова ребёнка и предложи сказку: одна-две фразы заманчивой завязки из его сегодняшнего рассказа и интереса, не похожей на recentStories и согласной с пожеланиями родителя, затем вопрос, хочет ли он её.";
 // At most two reminders per call, the second only after the child has spoken thrice more.
 export function storyOfferDue(ripe: boolean, childTurns: number, nudgedAt: number[]) {
   if (nudgedAt.length >= 2) return false;
