@@ -1,3 +1,8 @@
+# Budgeted continuation — 29 Nov 2026
+- [x] Replaced temporary unbounded comparisons with a persistent allowlisted, pre-budgeted runner; no Pro, Fable or Astra tests/judges, at most two sequential calls, no replay.
+- [x] Continued with one cached blind pair and reversed order, no new story/audio/account writes; retained production author. 317 behavioral regressions pass across 44 files; 16 obsolete prompt-wording tests removed rather than rewritten to match copy.
+- [x] Recorded results and limitations in the budgeted-cycle review: model token-price estimate 0.0164208 credits, not chat/building cost; four perspectives from one cheap judge, not independent people or real voice E2E. Verified rerun used both cached answers with no inference.
+
 # Four-role A/B improvement cycle — 29 Nov 2026
 - [x] Test bench: three children (5, 7, 9), two evenings each, four independent judges. Baseline: PO 4.8, tech lead 3.8, screenwriter 4.3, child ~5.
 - [x] Seven rounds: age-calibrated dialogue, released callback, awaited parent news, make-believe kept out of memory, grounded bridge and waiting lines, parent bans above the child's wish, dated notes and told stories for the author, simpler magic rules.

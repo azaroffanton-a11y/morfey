@@ -202,7 +202,7 @@ describe("knowledge extraction", () => {
     mocks.generate.mockResolvedValue(result([]));
     await extractKnowledge("Ребёнок: привет", createSeed());
     expect(mocks.generate).toHaveBeenCalledWith(
-      expect.objectContaining({ model: "google/gemini-3.1-flash-lite" }),
+      expect.objectContaining({ model: "google/gemini-3.8-flash" }),
       expect.anything(),
     );
   });
@@ -292,15 +292,18 @@ describe("knowledge extraction", () => {
   });
 });
 
-describe("make-believe is never memory", () => {
-  it("drops what the child said in play or as a tall tale, keeps real life", async () => {
+describe("make-believe is never lasting real-life knowledge", () => {
+  it("keeps play explicitly imagined and separate from real-life tags", async () => {
     const { sortedStatements } = await import("./knowledge.server");
     const sorted = sortedStatements([
       { evidence: "у меня дома живёт дракон", nature: "pretend", holds: "lasting", basis: "said", kind: "pet", text: "Дракон" },
       { evidence: "я был диспетчером", nature: "pretend", holds: "moment", time: "past", text: "Был диспетчером" },
       { evidence: "моя сестра Амина", nature: "real", holds: "lasting", basis: "said", kind: "person", text: "Сестра Амина" },
     ]);
-    expect(sorted.tags).toHaveLength(1);
-    expect(sorted.contextNotes).toHaveLength(0);
+    expect(sorted.tags).toEqual([{ kind: "person", text: "Сестра Амина", evidence: "моя сестра Амина" }]);
+    expect(sorted.contextNotes).toEqual([
+      { text: "Дракон", evidence: "у меня дома живёт дракон", imagined: true },
+      { text: "Был диспетчером", evidence: "я был диспетчером", imagined: true },
+    ]);
   });
 });

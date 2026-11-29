@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { interestInTurn, mergeStory, storagePayload, storyWritingContext } from "./world-context";
+import { interestInTurn, mergeStory, storagePayload, storyWritingContext, storyShapeInTurn, STORY_SHAPES } from "./world-context";
 import { confirmedBrief as prepareStoryBrief } from "@/test/story-intent-fixture";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { COOLDOWN_MS } from "./cooldown";
@@ -24,6 +24,7 @@ describe("story writing context", () => {
       "newInterests",
       "reality",
       "storyInterest",
+      "storyShape",
     ]);
     expect(context.alreadyTold.length).toBeLessThanOrEqual(6);
     expect(Object.keys(context.alreadyTold[0] ?? {})).toEqual(["title", "summary"]);
@@ -50,6 +51,17 @@ describe("story writing context", () => {
       "Космос",
     ]);
     expect(interestInTurn([], 4)).toBeNull();
+  });
+  it("rotates every story form before repeating one, without changing reality", () => {
+    const forms = Array.from({ length: 9 }, (_, index) => storyShapeInTurn(index));
+    expect(new Set(forms).size).toBe(9);
+    expect(new Set(forms)).toEqual(new Set(STORY_SHAPES));
+    expect(storyShapeInTurn(9)).toBe(storyShapeInTurn(0));
+    const world = createSeed();
+    const first = storyWritingContext(world);
+    const next = storyWritingContext({ ...world, stories: [...world.stories, world.stories[0]].filter((story) => story !== undefined) });
+    expect(next.storyShape).not.toBe(first.storyShape);
+    expect(next.reality).toEqual(first.reality);
   });
   it("does not promote interests into household facts", () => {
     const world = createSeed();
