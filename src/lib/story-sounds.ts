@@ -131,6 +131,30 @@ export type StorySound = keyof typeof SOUND_CATALOG;
 export const STORY_SOUNDS = Object.keys(SOUND_CATALOG) as [StorySound, ...StorySound[]];
 
 // One quiet looping surrounding per scene, below effects and far below the voice.
+// A surrounding is the steady air of a place: a texture with no beat and no single events,
+// which can loop for minutes unnoticed. Anything that ticks, drips, knocks, steps or calls
+// is an event and belongs to SOUND_CATALOG, placed on the words that name it. A recording
+// qualifies only when measured: level spread (95th to 20th percentile of 10 ms frames)
+// within 15 dB and under 3% of frames standing 8 dB above their surroundings. The value
+// here is its measured integrated loudness in LUFS, used to play every place equally loud.
+export const AMBIENCE_LOUDNESS = {
+  forest: -26.1,
+  night: -27.0,
+  stream: -31.4,
+  sea: -28.0,
+  underwater: -29.3,
+  wind: -30.1,
+  engine: -33.7,
+  workshop: -24.4,
+  ventilation: -24.4,
+  space_station: -25.0,
+  garden: -24.2,
+  riverbank: -24.3,
+  summer_field: -23.6,
+  rain_shelter: -25.0,
+  street: -26.8,
+} as const;
+export const AMBIENCE_REFERENCE_LUFS = -28;
 export const AMBIENCE_CATALOG = {
   forest: "дневной лес с птицами",
   night: "тихая ночь со сверчками, под открытым небом",
@@ -139,7 +163,7 @@ export const AMBIENCE_CATALOG = {
   underwater: "под водой",
   wind: "открытое ветреное место: поле, горы, крыша",
   engine: "внутри работающей машины, лодки, поезда, ракеты",
-  workshop: "мастерская с тихо работающим механизмом",
+  workshop: "мастерская с ровным тихим гулом работающего станка",
   ventilation: "помещение с ровным тихим гулом вентиляции",
   space_station: "внутри космической станции, негромкий ровный гул оборудования",
   garden: "сад или парк, тихий фон птиц без людей",
@@ -147,11 +171,13 @@ export const AMBIENCE_CATALOG = {
   summer_field: "летнее открытое место с цикадами",
   rain_shelter: "слышен дождь снаружи укрытия",
   street: "возле дороги, далёкий ровный шум транспорта",
-  clock_room: "тихая комната, в которой постоянно тикают часы",
-} as const;
+} as const satisfies Record<keyof typeof AMBIENCE_LOUDNESS, string>;
 export type StoryAmbience = keyof typeof AMBIENCE_CATALOG;
 export const STORY_AMBIENCES = Object.keys(AMBIENCE_CATALOG) as [StoryAmbience, ...StoryAmbience[]];
 export const ambienceSchema = z.enum(STORY_AMBIENCES);
+// Linear trim that brings a place to the shared reference loudness, bounded both ways.
+export const ambienceTrim = (kind: StoryAmbience) =>
+  Math.min(2, Math.max(0.5, 10 ** ((AMBIENCE_REFERENCE_LUFS - AMBIENCE_LOUDNESS[kind]) / 20)));
 
 // A sound score entry: the exact quote it belongs to, how many times the action is
 // explicitly repeated, and whether the sound starts with the quote or answers it.

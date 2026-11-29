@@ -13,6 +13,26 @@ export type NarrationPosition = { scene: number; sceneCount: number };
 // Room after the sentence containing `anchor` for a sound that answers the action
 // (three knocks, a key turning). Directing only: prose and anchors stay untouched.
 export type SpeechBeat = { anchor: string; ms: number };
+export const PARAGRAPH_PAUSE_MS = 800;
+// A single answering sound needs about this long to be heard before the next words.
+export const EFFECT_BEAT_MS = 900;
+const BEAT_BUDGET_MS = 7000;
+// Which of a scene's sounds get a pause: those that answer an action. A sound that lasts
+// together with the action (steps, rustle) plays under the words and needs none.
+export function effectBeats(
+  cues: { anchor: string; count?: number | undefined; when?: "at" | "after" | undefined }[],
+): SpeechBeat[] {
+  return cues.flatMap((cue) =>
+    cue.when === "at"
+      ? []
+      : [
+          {
+            anchor: cue.anchor,
+            ms: cue.count && cue.count > 1 ? 250 + cue.count * 330 : EFFECT_BEAT_MS,
+          },
+        ],
+  );
+}
 const SENTENCE_BOUNDARY = /([.!?…]+[»”"]?)(\s+)(?=\S)/gu;
 
 export function sphereSpeechSpeed(narration: boolean, position?: NarrationPosition) {
@@ -41,7 +61,10 @@ export function sphereSpeechText(
   // One directing profile for every mode; bounded pauses never alter stored prose.
   void narration;
   void position;
-  let budget = Math.min(8000, Math.max(1500, plain.split(/\s+/u).length * 40));
+  let budget = Math.min(12000, Math.max(1500, plain.split(/\s+/u).length * 45));
+  // Pauses for sounds are few and are what the scene's effects are heard in: they have
+  // their own bound and are never the ones dropped when ordinary pauses run out.
+  let beatBudget = BEAT_BUDGET_MS;
   // Boundary numbers are counted on the cleaned prose, which pronunciation hints
   // do not re-punctuate, so a beat lands after the sentence that holds its anchor.
   const beatAt = new Map<number, number>();
@@ -66,18 +89,21 @@ export function sphereSpeechText(
       )
         return boundary;
       const paragraph = /\n\s*\n/u.test(space) || (/\n/u.test(space) && /^—/u.test(following));
-      const pause = Math.max(
+      const ordinary =
         paragraph && /^—/u.test(following)
           ? 180
           : paragraph
-            ? 600
+            ? PARAGRAPH_PAUSE_MS
             : /[!?]/u.test(punctuation)
               ? 450
-              : 320,
-        beatAt.get(boundaryIndex) ?? 0,
-      );
-      if (budget < pause) return boundary;
-      budget -= pause;
+              : 320;
+      const beat = beatAt.get(boundaryIndex) ?? 0;
+      let pause = ordinary;
+      if (beat > ordinary && beatBudget >= beat) {
+        beatBudget -= beat;
+        pause = beat;
+      } else if (budget >= ordinary) budget -= ordinary;
+      else return boundary;
       return `${punctuation}${space}sil<[${pause}]> `;
     },
   );

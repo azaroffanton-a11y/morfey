@@ -4,6 +4,7 @@ import { worldSchema } from "./world-schema";
 import { generateOwnedStory } from "./story-generation.server";
 import { narrationText, SPHERE_NARRATION_BUCKET } from "./sphere-story";
 import { prepareNarrationAudio } from "./story-narration.server";
+import { effectBeats } from "./voice-delivery";
 import { decodeStoryRequest } from "./story-brief";
 import type { EarlyScene } from "./story-stream";
 
@@ -156,12 +157,8 @@ export async function narrationSegment(owner: Owner, storyId: string, scene: num
     text,
     crypto.randomUUID(),
     { scene, sceneCount: story.scenes.length },
-    // A counted action (three knocks) gets room after its sentence for the answering sound.
-    (story.scenes[scene]?.soundCues ?? []).flatMap((cue) =>
-      cue.count && cue.count > 1 && cue.when !== "at"
-        ? [{ anchor: cue.anchor, ms: 250 + cue.count * 330 }]
-        : [],
-    ),
+    // Every sound that answers an action gets room after its sentence to be heard in.
+    effectBeats(story.scenes[scene]?.soundCues ?? []),
   );
   const { error: savedError } = await supabaseAdmin
     .from("story_narration")

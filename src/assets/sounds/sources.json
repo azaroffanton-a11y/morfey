@@ -943,14 +943,5 @@
     "license": "CC0-1.0",
     "sourcePage": "https://opengameart.org/content/100-cc0-sfx-2",
     "pointer": "amb-street-83.asset.json"
-  },
-  {
-    "kind": "clock_room",
-    "source": "sound-effects-pack/Ambience/loopable-ticking-clock.wav",
-    "duration": 6.25,
-    "loop": true,
-    "license": "CC0-1.0",
-    "sourcePage": "https://opengameart.org/content/sound-effects-pack",
-    "pointer": "amb-clock_room-60.asset.json"
   }
 ]

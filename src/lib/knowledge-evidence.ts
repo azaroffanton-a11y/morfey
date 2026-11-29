@@ -43,7 +43,8 @@ function sameWord(a: string, b: string) {
   const long = Math.max(a.length, b.length);
   let shared = 0;
   while (shared < short && a[shared] === b[shared]) shared++;
-  const needed = short <= 3 ? short : short <= 5 ? short - 1 : short - 2;
+  // Adjective and case endings replace up to two letters (пятый — пятом).
+  const needed = short <= 3 ? short : short === 4 ? 3 : short - 2;
   return shared >= needed && long - shared <= 3;
 }
 

@@ -189,4 +189,16 @@ describe("what the Sphere opens a conversation with", () => {
     for (const seed of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"])
       expect(size(open({}, seed).command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
   });
+  it("remembers something the child was looking forward to after the last talk has faded", () => {
+    const opening = open({
+      voiceNotes: [
+        { date: "2026-11-23T19:00:00Z", statements: "В выходные я поеду на дачу", when: "ahead" },
+        { date: "2026-11-24T19:00:00Z", statements: "Я лепил ёжика" },
+      ],
+    });
+    expect(opening.kind).toBe("child");
+    expect(opening.brief).toContain("поеду на дачу");
+    expect(opening.brief).toContain("тогда это ещё предстояло");
+    expect(opening.brief).not.toContain("лепил ёжика");
+  });
 });

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { AudioDirector } from "@/lib/audio-engine";
 import {
+  breathDepth,
   crossedSoundCues,
+  MIX,
   sceneSoundCues,
   timedSoundCues,
   type SoundCue,
@@ -74,6 +76,7 @@ export function useStorySoundscape(options: SoundscapeOptions) {
     let lastDuck = -1;
     let lastMood: Story["mood"] | null = null;
     let speechUntil = 0;
+    let effectUntil = 0;
     const fired = new Set<number>();
     let timed: SoundCue[] = [];
     let timedFor = "";
@@ -151,12 +154,13 @@ export function useStorySoundscape(options: SoundscapeOptions) {
         const unspoken =
           scene && title && !spokenStartsWith(scene.words, title) ? speechTokens(title).length : 0;
         timed = timedSoundCues(value.cues, duration, scene, unspoken);
-        gaps = scene ? speechGaps(scene.words, scene.lead) : [];
+        gaps = scene ? speechGaps(scene.words, scene.lead, MIX.pause) : [];
       }
-      if (now - lastDuck > 100) {
+      if (now - lastDuck > 50) {
         // Decoded narration is known speech, including low-level syllables and punctuation;
-        // only a real, word-timed pause between phrases lets the music breathe a little.
-        const breath = gaps.some((gap) => elapsed > gap.from + 0.12 && elapsed < gap.to - 0.25);
+        // only a real, word-timed pause between phrases lets the beds breathe, and a pause
+        // an effect is sounding in belongs to that effect.
+        const breath = now < effectUntil ? 0 : breathDepth(gaps, elapsed);
         engine.duck(
           value.playing || now < speechUntil,
           ending * Math.min(1, (now - began) / 450),
@@ -176,7 +180,10 @@ export function useStorySoundscape(options: SoundscapeOptions) {
           const skipped = engine.sfx(cue.kind, cue.count ?? 1);
           // Anonymous reason only: never the story text or anything about the child.
           if (skipped) console.debug("sound skipped", { kind: cue.kind, reason: skipped });
-          else pulse.current = 0.32;
+          else {
+            pulse.current = 0.32;
+            effectUntil = now + MIX.effectHold * 1000;
+          }
         }
         previous = elapsed;
       }

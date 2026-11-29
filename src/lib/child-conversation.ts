@@ -116,6 +116,7 @@ export function daysAgo(date: string, now: number) {
 export const OPENING_COMMAND_BYTES = 480;
 const PARENT_NEWS_DAYS = 2;
 const CHILD_EVENT_DAYS = 3;
+const CHILD_PLAN_DAYS = 10;
 const bytes = (text: string) => new TextEncoder().encode(text).length;
 const oneLine = (text: string) => text.replace(/\s+/gu, " ").trim();
 const clip = (text: string, limit: number) => {
@@ -163,7 +164,7 @@ export function sphereOpening({
   seed,
 }: {
   parentNotes: { date: string | null; statement: string }[];
-  voiceNotes: { date: string; statements: string }[];
+  voiceNotes: { date: string; statements: string; when?: "past" | "now" | "ahead" }[];
   recentDialogue: RecentVoiceDialogue[];
   now: number;
   seed: string;
@@ -178,15 +179,20 @@ export function sphereOpening({
     })
     .slice(-3)
     .reverse();
-  const lastTold = voiceNotes.filter((note) => note.statements.trim()).at(-1);
-  const toldDays = lastTold ? age(lastTold.date) : null;
-  const told =
-    lastTold && toldDays !== null && toldDays <= CHILD_EVENT_DAYS
-      ? voiceNotes
-          .filter((note) => note.date === lastTold.date && note.statements.trim())
-          .slice(-4)
-          .map((note) => note.statements)
-      : [];
+  const heard = voiceNotes.flatMap((note) => {
+    const days = age(note.date);
+    return days !== null && note.statements.trim() ? [{ ...note, days }] : [];
+  });
+  const lastDate = heard.at(-1)?.date;
+  // The last talk's notes while they are fresh, and anything he was looking forward to
+  // for longer: an awaited trip is worth asking about once its day has come.
+  const told = heard
+    .filter(
+      (note) =>
+        (note.date === lastDate && note.days <= CHILD_EVENT_DAYS) ||
+        (note.when === "ahead" && note.days <= CHILD_PLAN_DAYS),
+    )
+    .slice(-4);
   const greetings = recentDialogue.slice(-4).flatMap((call) => {
     const first = dialogueTurns(call.lines).find((line) => line.role === "assistant");
     const days = age(call.date);
@@ -207,11 +213,20 @@ export function sphereOpening({
     );
   if (told.length)
     variants.push(
-      `В прошлом разговоре (${when(toldDays ?? 0)}) ребёнок рассказывал: ${told
-        .map((text) => `«${clip(text, 300)}»`)
+      `Ребёнок сам рассказывал: ${told
+        .map(
+          (note) =>
+            `(${when(note.days)}${
+              note.when === "ahead"
+                ? ", тогда это ещё предстояло"
+                : note.when === "now"
+                  ? ", так было в тот день"
+                  : ""
+            }) «${clip(note.statements, 300)}»`,
+        )
         .join(
           "; ",
-        )}. Выбери одно самое яркое настоящее дело и покажи, что помнишь его: назови и задай один лёгкий вопрос о нём.`,
+        )}. Выбери одно самое яркое настоящее и покажи, что помнишь его: назови и задай один лёгкий вопрос. То, что тогда предстояло, сверь с прошедшими днями: если его время уже пришло — спроси, как это было, если ещё нет — порадуйся ожиданию вместе с ним.`,
     );
   variants.push(
     `Новый лёгкий вопрос: ${angle}. Если он похож на недавние приветствия — тогда: ${spare}.`,
@@ -228,7 +243,7 @@ export function sphereOpening({
     .filter(Boolean)
     .join("\n");
 
-  const top = news[0]?.text ?? told.at(-1);
+  const top = news[0]?.text ?? told.at(-1)?.statements;
   const command = top
     ? (quote: string) =>
         `Поздоровайся тёплой короткой репликой и покажи, что ${

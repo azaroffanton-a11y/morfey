@@ -3,6 +3,9 @@ import {
   extractedSoundsSchema,
   groundedSoundAnchors,
   MAX_SCENE_CUES,
+  AMBIENCE_LOUDNESS,
+  ambienceSchema,
+  ambienceTrim,
   STORY_AMBIENCES,
   STORY_SOUNDS,
 } from "./story-sounds";
@@ -59,7 +62,7 @@ describe("grounded cinematic events", () => {
       expect(AMBIENCE_ASSETS[place]?.period, place).toBeGreaterThan(1);
     const recordings = STORY_SOUNDS.reduce((sum, kind) => sum + SOUND_ASSETS[kind].length, 0);
     expect(recordings).toBeGreaterThanOrEqual(300);
-    expect(STORY_AMBIENCES.length).toBeGreaterThanOrEqual(16);
+    expect(STORY_AMBIENCES.length).toBeGreaterThanOrEqual(15);
   });
   it("retains new kinds only on actual scene anchors and carries scene-specific musical mood", () => {
     const score = extractedSoundsSchema.parse([
@@ -163,5 +166,13 @@ describe("grounded cinematic events", () => {
         ],
       },
     ]);
+  });
+  it("offers only steady places as a surrounding and plays them equally loud", () => {
+    expect(ambienceSchema.safeParse("clock_room").success).toBe(false);
+    expect(STORY_SOUNDS).toContain("clock");
+    const levels = STORY_AMBIENCES.map(
+      (place) => AMBIENCE_LOUDNESS[place] + 20 * Math.log10(ambienceTrim(place)),
+    );
+    expect(Math.max(...levels) - Math.min(...levels)).toBeLessThanOrEqual(1);
   });
 });

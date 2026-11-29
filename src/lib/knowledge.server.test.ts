@@ -206,4 +206,88 @@ describe("knowledge extraction", () => {
       expect.anything(),
     );
   });
+  const answer = (statements: object[]) => ({
+    choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ statements }) } }],
+  });
+  it("keeps a one-off game as context and drops the interest the model only guessed", async () => {
+    const said = "Я сегодня у бабушки строил железную дорогу на полу";
+    mocks.generate.mockResolvedValue(
+      answer([
+        { evidence: said, holds: "moment", time: "past", text: "Строил железную дорогу у бабушки" },
+        {
+          evidence: said,
+          holds: "lasting",
+          basis: "guessed",
+          kind: "theme",
+          text: "Железная дорога",
+        },
+        {
+          evidence: said,
+          holds: "lasting",
+          basis: "guessed",
+          kind: "thing",
+          text: "Железная дорога",
+        },
+        { evidence: "у бабушки", holds: "lasting", basis: "said", kind: "person", text: "Бабушка" },
+      ]),
+    );
+    const memory = await extractMemory(said, null, undefined, undefined, [said]);
+    expect(memory.tags.map(({ category, text }) => [category, text])).toEqual([
+      ["fact", "Бабушка"],
+    ]);
+    expect(memory.contextNotes).toEqual([
+      { text: "Строил железную дорогу у бабушки", evidence: said, time: "past" },
+    ]);
+  });
+  it("treats what lies ahead and what holds today as context, whatever the tense", async () => {
+    const plan = "В ближайшие выходные я поеду на дачу";
+    const tonight = "Я сегодня ложусь спать у бабушки с дедушкой";
+    mocks.generate.mockResolvedValue(
+      answer([
+        { evidence: plan, holds: "moment", time: "ahead", text: "В выходные поедет на дачу" },
+        { evidence: tonight, holds: "moment", time: "now", text: "Сегодня ночует у бабушки" },
+      ]),
+    );
+    const memory = await extractMemory(`${plan}\n${tonight}`, null, undefined, undefined, [
+      plan,
+      tonight,
+    ]);
+    expect(memory.tags).toEqual([]);
+    expect(memory.contextNotes.map((note) => note.time)).toEqual(["ahead", "now"]);
+  });
+  it("saves what the child himself states as lasting: a regular activity and a stated interest", async () => {
+    const pool = "По средам я хожу в бассейн";
+    const trains = "Мне так нравятся поезда";
+    mocks.generate.mockResolvedValue(
+      answer([
+        {
+          evidence: pool,
+          holds: "lasting",
+          basis: "said",
+          kind: "activity",
+          text: "Бассейн по средам",
+        },
+        { evidence: trains, holds: "lasting", basis: "said", kind: "theme", text: "Поезда" },
+      ]),
+    );
+    const memory = await extractMemory(`${pool}\n${trains}`, null, undefined, undefined, [
+      pool,
+      trains,
+    ]);
+    expect(memory.tags.map(({ category, text }) => [category, text])).toEqual([
+      ["fact", "Бассейн по средам"],
+      ["interest", "Поезда"],
+    ]);
+  });
+  it("keeps one note for an episode told in pieces", async () => {
+    const said = "Мы ходили в зоопарк и там был жираф";
+    mocks.generate.mockResolvedValue(
+      answer([
+        { evidence: "там был жираф", holds: "moment", time: "past", text: "Жираф" },
+        { evidence: said, holds: "moment", time: "past", text: "Ходили в зоопарк" },
+      ]),
+    );
+    const memory = await extractMemory(said, null, undefined, undefined, [said]);
+    expect(memory.contextNotes.map((note) => note.text)).toEqual(["Ходили в зоопарк"]);
+  });
 });

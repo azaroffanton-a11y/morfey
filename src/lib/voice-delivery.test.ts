@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sphereSpeechSpeed, sphereSpeechText } from "./voice-delivery";
+import { effectBeats, EFFECT_BEAT_MS, sphereSpeechSpeed, sphereSpeechText } from "./voice-delivery";
 
 const words = (text: string) => text.replace(/sil<\[\d+\]> /gu, "").replace(/\+/gu, "");
 describe("bounded expressive speech, not rewritten stories", () => {
@@ -23,10 +23,10 @@ describe("bounded expressive speech, not rewritten stories", () => {
       "Маяк мигнул. sil<[320]> Лёва кивнул.",
     );
   });
-  it("uses 450 ms after a question or exclamation and 600 ms at a paragraph", () => {
+  it("uses 450 ms after a question or exclamation and 800 ms at a paragraph", () => {
     expect(
       sphereSpeechText("Кто там? Тише.\n\nДверь мастерской очень медленно открылась.", true),
-    ).toBe("Кто там? sil<[450]> Тише.\n\nsil<[600]> Дверь мастерской очень медленно открылась.");
+    ).toBe("Кто там? sil<[450]> Тише.\n\nsil<[800]> Дверь мастерской очень медленно открылась.");
   });
   it("uses the same 320 ms between dialogue sentences", () => {
     expect(sphereSpeechText("Привет, Антоша. Я рядом.", false)).toBe(
@@ -49,10 +49,10 @@ describe("bounded expressive speech, not rewritten stories", () => {
       "Пришёл А. Петров. sil<[320]> Он сел.",
     );
   });
-  it("bounds extra silence to 40 ms per word in a story scene", () => {
+  it("bounds extra silence to 45 ms per word in a story scene", () => {
     const text = Array.from({ length: 30 }, () => "Фонарь ответил.").join(" ");
     const pauses = [...sphereSpeechText(text, true).matchAll(/sil<\[(\d+)\]>/gu)];
-    expect(pauses.reduce((sum, match) => sum + Number(match[1]), 0)).toBeLessThanOrEqual(2400);
+    expect(pauses.reduce((sum, match) => sum + Number(match[1]), 0)).toBeLessThanOrEqual(2700);
     expect(words(sphereSpeechText(text, true)).replace(/\s+/gu, " ")).toBe(text);
   });
   it("does not consume a valid scene's provider limit", () => {
@@ -76,5 +76,24 @@ describe("bounded expressive speech, not rewritten stories", () => {
     expect(sphereSpeechText("Дверь открылась… Кто там?", true)).toBe(
       "Дверь открылась. sil<[320]> Кто там?",
     );
+  });
+  it("gives every answering sound a pause and none to a sound that lasts with the action", () => {
+    expect(
+      effectBeats([
+        { anchor: "повернул ключ" },
+        { anchor: "трижды постучал", count: 3 },
+        { anchor: "зашагал по гравию", when: "at" },
+      ]),
+    ).toEqual([
+      { anchor: "повернул ключ", ms: EFFECT_BEAT_MS },
+      { anchor: "трижды постучал", ms: 1240 },
+    ]);
+  });
+  it("keeps the pause for a sound even where ordinary pauses have run out", () => {
+    const text = `${Array.from({ length: 80 }, () => "Да.").join(" ")} Он повернул ключ. Дверь открылась.`;
+    expect(sphereSpeechText(text, true)).not.toContain("ключ. sil<");
+    expect(
+      sphereSpeechText(text, true, undefined, effectBeats([{ anchor: "повернул ключ" }])),
+    ).toContain(`ключ. sil<[${EFFECT_BEAT_MS}]> Дверь`);
   });
 });

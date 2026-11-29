@@ -1,6 +1,6 @@
 import { groundedSoundAnchors, type SoundAnchor, type StorySound } from "./story-sounds";
 export type { StorySound } from "./story-sounds";
-import { speechTokens, spokenIndex, type SpokenWord } from "./spoken-words";
+import { speechGaps, speechTokens, spokenIndex, type SpokenWord } from "./spoken-words";
 // `progress` is the phrase-level position; `word` pins the cue to an exact spoken word
 // when the recording carries timings. `time` is filled once the real duration is known.
 export type SoundCue = {
@@ -97,7 +97,9 @@ export function sceneSoundCues(text: string, prefix = "", anchors?: SoundAnchor[
         progress,
         ...(cue.count && cue.count > 1 ? { count: cue.count } : {}),
         ...(at ? { when: "at" as const } : {}),
-        ...(token && index >= 0 ? { word: { token, index: lead + index, total: spokenTotal } } : {}),
+        ...(token && index >= 0
+          ? { word: { token, index: lead + index, total: spokenTotal } }
+          : {}),
       });
     }
     return cues;
@@ -138,6 +140,7 @@ export function timedSoundCues(
   unspokenLead = 0,
 ) {
   if (!Number.isFinite(duration) || duration <= 0) return [];
+  let pauses: { from: number; to: number }[] | undefined;
   return cues.map((cue) => {
     let time = cue.progress * duration;
     if (spoken?.words.length && cue.word) {
@@ -150,7 +153,17 @@ export function timedSoundCues(
             Math.max(1, cue.word.total - unspokenLead),
           )
         ];
-      if (word) time = (cue.when === "at" ? word[1] : word[2] + 60) / 1000 - spoken.lead;
+      if (word) {
+        time = (cue.when === "at" ? word[1] : word[2] + 60) / 1000 - spoken.lead;
+        // A sound that answers an action waits for the pause that closes its phrase when
+        // that pause is a word or two away, instead of covering those words.
+        if (cue.when !== "at") {
+          pauses ??= speechGaps(spoken.words, spoken.lead, 0.45);
+          const from = time;
+          const pause = pauses.find((gap) => gap.from >= from - 0.07 && gap.from - from <= 0.7);
+          if (pause) time = pause.from + 0.06;
+        }
+      }
     }
     return { ...cue, time: Math.min(duration, Math.max(0, time)) };
   });
@@ -174,7 +187,39 @@ export function crossedSoundCues(
   });
 }
 
+// One mix for the whole story. The voice leads; an effect owns the pause it sounds in;
+// the surrounding and the music sit under the words and open only in real pauses.
+export const MIX = {
+  musicUnderVoice: 0.035,
+  musicInPause: 0.11,
+  musicAlone: 0.16,
+  // At AMBIENCE_REFERENCE_LUFS; each place is trimmed to that loudness first.
+  ambienceUnderVoice: 0.16,
+  ambienceOpen: 0.3,
+  // Pauses shorter than this stay ducked: opening and closing would sound like pumping.
+  pause: 0.55,
+  // An effect keeps the beds down this long, so the pause is its own.
+  effectHold: 0.9,
+} as const;
+const unit = (value: number) => Math.max(0, Math.min(1, value));
+const depth = (breath: boolean | number) => (typeof breath === "number" ? unit(breath) : +breath);
+
 // Music under the voice, in a real pause between phrases, and with no narration at all.
-export function soundscapeGain(speaking: boolean, ending = 1, breath = false) {
-  return (speaking ? (breath ? 0.08 : 0.035) : 0.16) * Math.max(0, Math.min(1, ending));
+export function soundscapeGain(speaking: boolean, ending = 1, breath: boolean | number = false) {
+  const under = MIX.musicUnderVoice + (MIX.musicInPause - MIX.musicUnderVoice) * depth(breath);
+  return (speaking ? under : MIX.musicAlone) * unit(ending);
+}
+
+export function ambienceGain(speaking: boolean, ending = 1, breath: boolean | number = false) {
+  const under =
+    MIX.ambienceUnderVoice + (MIX.ambienceOpen - MIX.ambienceUnderVoice) * depth(breath);
+  return (speaking ? under : MIX.ambienceOpen) * unit(ending);
+}
+
+// How far the beds may open at this moment of the recording: nothing outside a real pause,
+// a little in a short one, fully in a long one, and closed again before the next word.
+export function breathDepth(gaps: { from: number; to: number }[], elapsed: number) {
+  const gap = gaps.find((entry) => elapsed > entry.from + 0.1 && elapsed < entry.to - 0.22);
+  if (!gap) return 0;
+  return Math.max(0.35, unit((gap.to - gap.from - MIX.pause) / 0.5));
 }

@@ -35,6 +35,7 @@ export function voiceContext(notes: VoiceNote[]) {
         return notes.map((context) => ({
           date: note.created_at,
           statements: context.evidence,
+          ...(context.time ? { when: context.time } : {}),
           source: "caller_report" as const,
         }));
       }

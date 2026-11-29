@@ -24,6 +24,8 @@ describe("home-screen installation", () => {
       const height = bytes.readUInt32BE(20);
       expect(`${width}x${height}`).toBe(icon.sizes);
     }
-    expect(manifest.icons.some((icon: { purpose: string }) => icon.purpose === "maskable")).toBe(true);
+    expect(manifest.icons.some((icon: { purpose: string }) => icon.purpose === "maskable")).toBe(
+      true,
+    );
   });
 });

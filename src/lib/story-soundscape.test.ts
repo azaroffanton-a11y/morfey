@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { crossedSoundCues, sceneSoundCues, soundscapeGain } from "./story-soundscape";
+import {
+  ambienceGain,
+  breathDepth,
+  crossedSoundCues,
+  sceneSoundCues,
+  soundscapeGain,
+  timedSoundCues,
+} from "./story-soundscape";
 
 describe("quiet text-grounded scene effects", () => {
   it("maps a turning key to click without changing prose", () => {
@@ -51,5 +58,50 @@ describe("quiet text-grounded scene effects", () => {
       ]).map((cue) => cue.kind),
     ).toEqual(["pages"]);
     expect(sceneSoundCues(text, "", [])).toEqual([]);
+  });
+  it("opens the beds only in a real pause, more in a longer one, and closes before the next word", () => {
+    const gaps = [
+      { from: 10, to: 10.7 },
+      { from: 20, to: 21.2 },
+    ];
+    expect(breathDepth(gaps, 5)).toBe(0);
+    expect(breathDepth(gaps, 10.05)).toBe(0);
+    expect(breathDepth(gaps, 10.3)).toBeLessThan(breathDepth(gaps, 20.5));
+    expect(breathDepth(gaps, 20.5)).toBe(1);
+    expect(breathDepth(gaps, 21.1)).toBe(0);
+  });
+  it("keeps music and surrounding below the voice and lets both rise in a pause", () => {
+    expect(soundscapeGain(true, 1, 1)).toBeGreaterThan(soundscapeGain(true));
+    expect(soundscapeGain(true, 1, 1)).toBeLessThan(soundscapeGain(false));
+    expect(ambienceGain(true)).toBeLessThan(ambienceGain(true, 1, 1));
+    expect(ambienceGain(true, 1, 1)).toBeLessThanOrEqual(ambienceGain(false));
+    expect(ambienceGain(true, 0)).toBe(0);
+  });
+  it("moves an answering sound into the pause that closes its phrase, not a continuous one", () => {
+    const text = "Он повернул ключ в замке. Дверь открылась.";
+    const spoken = {
+      lead: 0,
+      words: [
+        ["Он", 0, 200],
+        ["повернул", 250, 700],
+        ["ключ", 750, 1000],
+        ["в", 1050, 1100],
+        ["замке", 1150, 1500],
+        ["Дверь", 2500, 2800],
+        ["открылась", 2850, 3400],
+      ] as [string, number, number][],
+    };
+    const [after] = timedSoundCues(
+      sceneSoundCues(text, "", [{ kind: "click", anchor: "повернул ключ" }]),
+      3.4,
+      spoken,
+    );
+    expect(after?.time).toBeCloseTo(1.56, 2);
+    const [during] = timedSoundCues(
+      sceneSoundCues(text, "", [{ kind: "click", anchor: "повернул ключ", when: "at" }]),
+      3.4,
+      spoken,
+    );
+    expect(during?.time).toBeCloseTo(0.25, 2);
   });
 });

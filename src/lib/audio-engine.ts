@@ -1,16 +1,14 @@
 // Browser audio production: narration (speech synthesis), mood music with ducking & fade-out, scene SFX.
 import type { Story } from "./types";
-import { soundscapeGain } from "./story-soundscape";
+import { ambienceGain, soundscapeGain } from "./story-soundscape";
 import bedAsset from "@/assets/sphere-bed.asset.json";
-import type { StoryAmbience, StorySound } from "./story-sounds";
+import { ambienceTrim, type StoryAmbience, type StorySound } from "./story-sounds";
 import { AMBIENCE_ASSETS, SOUND_ASSETS } from "./sound-assets";
 import { acquireAudio, type AudioLease } from "./shared-audio";
 import { MUSIC_THEMES, MUSIC_CROSSFADE_SECONDS } from "./music-themes";
 
 // New sound layers can be switched off here without touching stories or recordings.
 export const SOUND_LAYERS = { ambience: true, room: true, sequences: true } as const;
-// The surrounding sits below effects, and effects below the key words of the voice.
-export const AMBIENCE_LEVEL = 0.28;
 const QUIET_KINDS = new Set<StorySound>([
   "chime",
   "bell",
@@ -66,8 +64,12 @@ export class AudioDirector {
   private events: number[] = [];
   private turns = new Map<StorySound, number>();
   private fx: { input: GainNode; nodes: AudioNode[] } | null = null;
-  private surround: { kind: StoryAmbience; gain: GainNode; source?: AudioBufferSourceNode } | null =
-    null;
+  private surround: {
+    kind: StoryAmbience;
+    gain: GainNode;
+    since: number;
+    source?: AudioBufferSourceNode;
+  } | null = null;
   private buffers = new Map<string, AudioBuffer>();
   private loading = new Map<string, Promise<AudioBuffer>>();
   private revision = 0;
@@ -206,21 +208,24 @@ export class AudioDirector {
     this.music = master;
     this.changeBed();
   }
-  // `breath` opens the music a little in a real pause between phrases.
-  duck(on: boolean, fade = 1, breath = false) {
+  // `breath` (0..1) opens music and surrounding in a real pause between phrases: a gentle
+  // rise, and a quicker return under the voice before the next word.
+  duck(on: boolean, fade = 1, breath: boolean | number = 0) {
     if (!this.ctx || !this.music) return;
-    this.music.gain.cancelScheduledValues(this.ctx.currentTime);
-    this.music.gain.setTargetAtTime(
-      soundscapeGain(on, fade, breath),
-      this.ctx.currentTime,
-      on ? 0.08 : 0.15,
-    );
-    this.speechNotch?.gain.setTargetAtTime(on ? -6 : 0, this.ctx.currentTime, on ? 0.08 : 0.15);
-    this.surround?.gain.gain.setTargetAtTime(
-      AMBIENCE_LEVEL * Math.max(0, Math.min(1, fade)),
-      this.ctx.currentTime,
-      0.9,
-    );
+    const now = this.ctx.currentTime;
+    const open = Number(breath) > 0;
+    const pace = !on ? 0.15 : open ? 0.12 : 0.07;
+    this.music.gain.cancelScheduledValues(now);
+    this.music.gain.setTargetAtTime(soundscapeGain(on, fade, breath), now, pace);
+    this.speechNotch?.gain.setTargetAtTime(on && !open ? -6 : on ? -3 : 0, now, pace);
+    const surround = this.surround;
+    if (surround)
+      surround.gain.gain.setTargetAtTime(
+        ambienceGain(on, fade, breath) * ambienceTrim(surround.kind),
+        now,
+        // A new place arrives slowly; afterwards it breathes with the voice.
+        now - surround.since < 2.5 ? 0.9 : open || !on ? 0.2 : 0.1,
+      );
   }
   // One looping surrounding at a time; changing it crossfades, null fades it away.
   setAmbience(kind: StoryAmbience | null) {
@@ -246,7 +251,7 @@ export class AudioDirector {
     const gain = ctx.createGain();
     gain.gain.value = 0;
     gain.connect(this.audio.ambience);
-    const entry: NonNullable<AudioDirector["surround"]> = { kind, gain };
+    const entry: NonNullable<AudioDirector["surround"]> = { kind, gain, since: ctx.currentTime };
     this.surround = entry;
     const revision = this.revision;
     void this.load(asset.url)
