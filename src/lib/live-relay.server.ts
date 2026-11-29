@@ -15,6 +15,8 @@ import {
   interruptsReply,
   STORY_OFFER_NUDGE,
   storyOfferDue,
+  CALLBACK_RELEASE_NUDGE,
+  callbackReleaseDue,
 } from "./child-conversation";
 import { assessStoryIntent } from "./story-intent.server";
 import { encodeStoryRequest, prepareStoryBrief } from "./story-brief";
@@ -274,6 +276,7 @@ export function bindLiveConnection(
   let callMemory: Awaited<ReturnType<typeof readVoiceContext>> | undefined;
   // Chosen from this call's memory before the session starts.
   let opening: ReturnType<typeof sphereOpening> | undefined;
+  let callbackReleased = false;
   // Only a grounded semantic decision enters preparation; no keyword recognizer.
   let preparingMusic = false;
   const voiceTask = () => {
@@ -515,7 +518,15 @@ export function bindLiveConnection(
         if (closing || controller.signal.aborted || taskRevision !== revision) return;
         if (!storyConfirmation(lines, decision)) {
           const childTurns = lines.filter((line) => line.role === "user").length;
-          if (storyOfferDue(decision.ripe, childTurns, offerNudges)) {
+          if (callbackReleaseDue(opening?.kind, childTurns, callbackReleased)) {
+            callbackReleased = true;
+            sendGateway({
+              type: "session.instructions.append",
+              event_id: crypto.randomUUID(),
+              delegation_id: null,
+              content: CALLBACK_RELEASE_NUDGE,
+            });
+          } else if (storyOfferDue(decision.ripe, childTurns, offerNudges)) {
             offerNudges.push(childTurns);
             sendGateway({
               type: "session.instructions.append",

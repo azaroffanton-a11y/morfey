@@ -44,5 +44,13 @@ ambience — такое окружение места, в котором сце�
   const choice = response.choices[0];
   if (choice?.finish_reason !== "stop" || !choice.message.content)
     throw new Error("Metadata response incomplete");
-  return metadataSchema.parse(JSON.parse(choice.message.content));
+  // The model sometimes wraps the object in a list or a code fence: same content, and it
+  // must not cost the story its sound score.
+  const raw: unknown = JSON.parse(
+    choice.message.content.trim().replace(/^```(?:json)?\s*|\s*```$/gu, ""),
+  );
+  const value = Array.isArray(raw)
+    ? raw.find((entry) => entry !== null && typeof entry === "object" && !Array.isArray(entry))
+    : raw;
+  return metadataSchema.parse(value ?? {});
 }

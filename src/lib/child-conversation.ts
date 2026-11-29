@@ -106,7 +106,12 @@ export function sphereOpening({
   seed,
 }: {
   parentNotes: { date: string | null; statement: string }[];
-  voiceNotes: { date: string; statements: string; when?: "past" | "now" | "ahead" }[];
+  voiceNotes: {
+    date: string;
+    statements: string;
+    about?: string;
+    when?: "past" | "now" | "ahead";
+  }[];
   recentDialogue: RecentVoiceDialogue[];
   now: number;
   seed: string;
@@ -204,7 +209,7 @@ export function sphereOpening({
                 : note.when === "now"
                   ? ", так было в тот день"
                   : ""
-            }) «${clip(note.statements, 300)}»`,
+            }) ${note.about ? `${clip(note.about, 160)}: ` : ""}«${clip(note.statements, 300)}»`,
         )
         .join(
           "; ",
@@ -225,7 +230,8 @@ export function sphereOpening({
     .filter(Boolean)
     .join("\n");
 
-  const top = news[0]?.text ?? freshTold.at(-1)?.statements;
+  const last = freshTold.at(-1);
+  const top = news[0]?.text ?? last?.about ?? last?.statements;
   const command = top
     ? (quote: string) =>
         kind === "parent"
@@ -255,7 +261,18 @@ export const HANDOFF_SAFETY_MS = 90_000;
 export const STORY_OFFER_MIN_TURNS = 3;
 export const STORY_OFFER_TURNS = 7;
 export const STORY_OFFER_NUDGE =
-  "Разговор созрел для сказки. В следующей своей реплике коротко откликнись на слова ребёнка и предложи сказку: одна-две фразы заманчивой завязки из его сегодняшнего рассказа и интереса, не похожей на recentStories и согласной с пожеланиями родителя, затем вопрос, хочет ли он её.";
+  "Разговор созрел для сказки. В следующей своей реплике коротко откликнись на слова ребёнка и предложи сказку: одна-две фразы заманчивой завязки из того нового, что он рассказал сегодня, и его интереса — не из воспоминания о прошлых разговорах, не на тему сказок из recentStories и в согласии с пожеланиями родителя, затем вопрос, хочет ли он её.";
+// The remembered thing that opened the call is a sign of care, not the evening's topic.
+// Once the child has answered it, the voice model is told once to turn to today.
+export const CALLBACK_RELEASE_NUDGE =
+  "Отсылка прозвучала и сделала своё дело. Если ты спросил о том, что случилось сегодня, и ребёнок охотно рассказывает — слушай и радуйся вместе с ним, это и есть его сегодняшний рассказ. Если же вспоминали прошлое, в следующей реплике откликнись на ответ одной фразой и переведи разговор на сегодняшнее: что нового он сегодня делал, нашёл, узнал или придумал; о старом больше не спрашивай.";
+export function callbackReleaseDue(
+  kind: SphereOpening["kind"] | undefined,
+  childTurns: number,
+  sent: boolean,
+) {
+  return !sent && childTurns >= 1 && (kind === "parent" || kind === "child");
+}
 // At most two reminders per call, the second only after the child has spoken thrice more.
 export function storyOfferDue(ripe: boolean, childTurns: number, nudgedAt: number[]) {
   if (nudgedAt.length >= 2) return false;
