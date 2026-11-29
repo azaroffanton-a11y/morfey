@@ -13,6 +13,23 @@ export function interestInTurn(interests: string[], told: number) {
   return interests.length ? (interests[told % interests.length] ?? null) : null;
 }
 
+// The form of tonight's story, in turn: the author follows it instead of one habitual
+// find-a-thing-and-follow-the-trail skeleton. The child's own request may call for another.
+export const STORY_SHAPES = [
+  "Состязание: игра, матч или гонка с необычным соперником. Понятные правила, первый раунд проигран смешно, герой придумывает приём, решающий розыгрыш — честная победа или ничья, после которой соперники становятся приятелями.",
+  "Переполох: маленькое чудо выходит из-под контроля и смешно разрастается — с каждой попыткой унять его становится больше. Герой понимает, от чего оно растёт, и останавливает его остроумным обратным ходом.",
+  "Детектив: что-то случилось, и есть две-три версии. Честные улики показаны слушателю так, что он может догадаться сам; чудо помогает лишь увидеть или услышать улику, а вывод делает герой. Виноватый оказывается не злодеем.",
+  "Стройка: герой строит или изобретает то, что очень нужно ему или новому знакомому. Первая версия смешно разваливается, причина ясна, вторая выдерживает настоящее испытание в решающую минуту.",
+  "Проводы домой: герой встречает того, кто потерялся или отстал, и провожает его. Два-три разных препятствия по дороге, каждое берётся иначе; у цели — трудное тёплое прощание и маленький подарок на память.",
+  "Обмен: герою нужна одна вещь или помощь, а у каждого встречного чудака — своё встречное желание. Цепочка уговоров и обменов запутывается, и герой находит ход, от которого довольны все сразу.",
+  "Туда и обратно: герой попадает в необычное место, где действует один странный закон, противоположный привычному. Сначала закон мешает, потом герой понимает его и оборачивает себе на пользу, чтобы успеть вернуться.",
+  "Секрет друга: у нового спутника есть беда или страх, о котором он не говорит и из-за которого чудит. Герой по мелочам догадывается, в чём дело, и помогает хитростью, не выдавая его перед другими.",
+  "Поиск по следам: пропажа и настоящие следы, которые надо читать глазами и руками. Первая версия разумна, но неверна; находка лежит там, где никто не смотрел, а причина пропажи смешная и безобидная.",
+] as const;
+export function storyShapeInTurn(told: number) {
+  return STORY_SHAPES[(told * 4 + 1) % STORY_SHAPES.length] ?? STORY_SHAPES[0];
+}
+
 // An interest the child named in tonight's conversation goes first; an older one, in
 // its turn, is offered beside it so the two may be combined.
 export function storyWritingContext(
@@ -27,6 +44,7 @@ export function storyWritingContext(
     reality,
     storyInterest: newInterests[0] ?? interestInTurn(reality.interests, world.stories.length),
     newInterests,
+    storyShape: storyShapeInTurn(world.stories.length + [...world.child.name].length),
     companionInterest: newInterests.length ? interestInTurn(earlier, world.stories.length) : null,
     currentStory: brief
       ? {

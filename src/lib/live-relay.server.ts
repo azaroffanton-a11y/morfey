@@ -7,6 +7,7 @@ import { dialogueTurns, storyConfirmation, SPHERE_VOICE } from "./sphere-story";
 import { appendVoiceLine, dropUnheardSpeech, type VoiceLine } from "./journal";
 import {
   conversationDirection,
+  lastTalk,
   daysAgo,
   SPHERE_OPENING,
   sphereOpening,
@@ -831,6 +832,7 @@ export function bindLiveConnection(
         daysAgo: daysAgo(note.date, now),
         statements: note.statements.slice(0, 600),
       })),
+      lastTalk: lastTalk(memory.recentDialogue, now),
       // Told stories, so an offer does not repeat a recent theme.
       recentStories: memory.recentStories.slice(0, 4).map((story) => story.slice(0, 320)),
       recentDialogue: memory.recentDialogue.slice(-3).map((call) => ({

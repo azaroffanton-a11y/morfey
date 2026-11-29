@@ -6,6 +6,8 @@ export const contextNoteSchema = z.object({
   evidence: z.string().trim().min(1).max(300),
   // Whether it already happened, holds today or is still awaited; older notes carry none.
   time: z.enum(["past", "now", "ahead"]).optional().catch(undefined),
+  // The child's own make-believe: remembered as his invention, never as an event.
+  imagined: z.literal(true).optional().catch(undefined),
 });
 export type ContextNote = z.infer<typeof contextNoteSchema>;
 
@@ -14,8 +16,8 @@ export function groundedContextNotes(entries: unknown[], sources: string[]): Con
     const parsed = contextNoteSchema.safeParse(entry);
     if (!parsed.success || !sources.some((source) => source.includes(parsed.data.evidence)))
       return [];
-    const { time, ...note } = parsed.data;
-    return [time ? { ...note, time } : note];
+    const { time, imagined, ...note } = parsed.data;
+    return [{ ...note, ...(time ? { time } : {}), ...(imagined ? { imagined } : {}) }];
   });
   // One episode is one note: a quote lying inside another note's quote is the same episode
   // told in pieces, so the fuller one is kept.

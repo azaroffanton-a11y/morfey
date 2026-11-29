@@ -48,7 +48,12 @@ export function sortedStatements(entries: unknown[], command = false) {
     const { holds, basis, time, kind, text, evidence, nature } = parsed.data;
     // Make-believe has an honest label of its own and is never memory: a joke, a tall
     // tale, a role in a game or a wish for a story is not the child's real life.
-    if (!command && nature === "pretend") continue;
+    // It is kept only as dated context under its own label, so the Sphere can play along
+    // later and a story can bring the child's invention to life.
+    if (!command && nature === "pretend") {
+      if (text && evidence) contextNotes.push({ text, evidence, imagined: true });
+      continue;
+    }
     // A parent command is the parent's own decision about what to keep.
     if (command || (holds === "lasting" && basis === "said")) tags.push({ kind, text, evidence });
     else if (holds === "moment") contextNotes.push({ text, evidence, time });
@@ -94,7 +99,7 @@ export async function extractMemory(
 ) {
   const response = await generateChatCompletion(
     {
-      model: "google/gemini-3.1-flash-lite",
+      model: "google/gemini-3.8-flash",
       // Generous: a talkative evening must not lose its memory to a truncated answer.
       max_tokens: 8192,
       temperature: 0.1,

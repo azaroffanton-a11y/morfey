@@ -111,6 +111,7 @@ export function sphereOpening({
     statements: string;
     about?: string;
     when?: "past" | "now" | "ahead";
+    imagined?: true;
   }[];
   recentDialogue: RecentVoiceDialogue[];
   now: number;
@@ -204,7 +205,9 @@ export function sphereOpening({
         .map(
           (note) =>
             `(${when(note.days)}${
-              note.when === "ahead"
+              note.imagined
+                ? ", его собственная выдумка"
+                : note.when === "ahead"
                 ? ", тогда это ещё предстояло"
                 : note.when === "now"
                   ? ", так было в тот день"
@@ -213,7 +216,7 @@ export function sphereOpening({
         )
         .join(
           "; ",
-        )}. Выбери одно самое яркое настоящее и покажи, что помнишь его: назови и задай один лёгкий вопрос. То, что тогда предстояло, сверь с прошедшими днями: если его время уже пришло — спроси, как это было, если ещё нет — порадуйся ожиданию вместе с ним.`,
+        )}. Выбери одно самое яркое и покажи, что помнишь его: назови и задай один лёгкий вопрос. О настоящем спрашивай как о настоящем; его выдумку вспомни с удовольствием как вашу общую тайну и спроси изнутри неё (как поживает, что натворил), не называя её игрой и не выдавая за случившееся. То, что тогда предстояло, сверь с прошедшими днями: если его время уже пришло — спроси, как это было, если ещё нет — порадуйся ожиданию вместе с ним.`,
     );
   variants.push(
     `Новый лёгкий вопрос: ${angle}. Если он похож на недавние приветствия или не по возрасту и не по интересам этого ребёнка — тогда: ${spare}. Спроси о том, что близко именно ему: приложи вопрос к одному из его известных интересов.`,
@@ -250,6 +253,18 @@ export function sphereOpening({
     text = command(clip(top ?? "", limit));
   }
   return { kind, command: text, brief };
+}
+// The child's own words from the latest earlier talk, whole but bounded: a later
+// "do you remember what I told you?" is answered from them, never from a guess.
+export function lastTalk(recent: RecentVoiceDialogue[], now: number) {
+  const call = recent.at(-1);
+  if (!call) return null;
+  const said = dialogueTurns(call.lines)
+    .filter((line) => line.role === "user")
+    .map((line) => line.text);
+  return said.length
+    ? { daysAgo: daysAgo(call.date, now), childSaid: clip(said.join(" / "), 1800) }
+    : null;
 }
 export const HANDOFF_SAFETY_MS = 90_000;
 
