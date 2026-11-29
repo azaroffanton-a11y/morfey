@@ -50,6 +50,8 @@ export function dialogueTurns(lines: DialogueLine[]): DialogueLine[] {
 export const storyIntentSchema = z
   .object({
     intent: z.enum(["continue", "prepare"]),
+    // The talk has what a story can grow from, or is running out: time to offer one.
+    ripe: z.boolean().default(false),
     confirmation: z.string().max(8000),
     // Bounded by the dialogue itself: storyConfirmation checks every index.
     offerTurns: z.array(z.number().int().min(0)),

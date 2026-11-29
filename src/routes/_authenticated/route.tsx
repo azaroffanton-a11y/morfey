@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_authenticated")({
   },
   errorComponent: () => (
     <div className="p-8 text-center text-foreground" role="alert">
-      Не удалось загрузить вселенную. Обновите страницу — ваши сказки сохранены.
+      Не удалось загрузить Сферу. Обновите страницу — ваши сказки сохранены.
     </div>
   ),
   component: () => <Outlet />,

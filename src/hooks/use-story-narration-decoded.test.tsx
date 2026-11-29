@@ -69,7 +69,7 @@ describe("decoded narration clock", () => {
     expect(result.current.scene).toBe(1);
     act(() => result.current.stop());
   });
-  it("prepares every scene before speaking so a slow later scene cannot strand the story", async () => {
+  it("starts the first scene at once while later recordings are still being prepared", async () => {
     const starts = vi.fn();
     let finishLast: (value: { url: string }) => void = () => {};
     getSegment.mockImplementation(async ({ data }) =>
@@ -110,11 +110,11 @@ describe("decoded narration clock", () => {
     } as Story;
     const { result } = renderHook(() => useStoryNarration());
     act(() => result.current.start(story));
-    await waitFor(() => expect(getSegment).toHaveBeenCalledTimes(7));
-    expect(starts).not.toHaveBeenCalled();
-    expect(result.current.status).toBe("buffering");
-    await act(async () => finishLast({ url: "https://test.invalid/6.mp3" }));
     await waitFor(() => expect(result.current.status).toBe("playing"));
+    expect(starts).toHaveBeenCalled();
+    // Every remaining scene is still requested exactly once, two at a time.
+    await waitFor(() => expect(getSegment).toHaveBeenCalledTimes(7));
+    await act(async () => finishLast({ url: "https://test.invalid/6.mp3" }));
     expect(getSegment).toHaveBeenCalledTimes(7);
     getSegment.mockImplementation(async ({ data }) => ({
       url: `https://test.invalid/${data.scene}.mp3`,

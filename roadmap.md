@@ -1,3 +1,11 @@
+# Clean-up of patches and delays — 29 Nov 2026
+- [x] Dialogue: hesitation/backchannel rewriting removed; reply released on the streamed `continue` decision; regex topic ranking replaced by seeded suggestions; orchestrator reminds the voice model to offer a story; a memory opens a call once.
+- [x] Story: first scene starts without waiting for later recordings; plan shortened (first scene 27 s → 19 s measured); reasoning stays off after measurement (25 s–3 min to first word).
+- [x] Memory: interests may generalise, facts stay literally grounded. Sound: vocabulary filters removed, score checked on a generated story.
+- [x] Old name, dead narration-ending code, browser-storage world and its import function removed. 320 tests pass.
+- [ ] Not changed on evidence: delegated memory answers stay whole (Live contract); pronunciation hints stay (in use); retired entity keys stay in the save routine (needs a database change with no user-visible gain).
+- [ ] Live microphone run on the family's phone: reply latency, offer timing with the real voice model and the scene 0 → 1 join are verified only by simulation and unit tests.
+
 # Faster dialogue and organic handoff — 29 Nov 2026
 - [x] Remove short-reply length/hold gates while preserving complete-sentence batching, ordered audio and consent locks.
 - [x] Replace process-status bridge directions with a grounded emotional continuation and recent owner-scoped Sphere speech for semantic variation; no lexical style filters or extra model calls.

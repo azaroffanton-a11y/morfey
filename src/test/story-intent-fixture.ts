@@ -12,6 +12,7 @@ export function confirmedBrief(
 ) {
   return prepareStoryBrief(lines, candidate, waiting, previous, {
     intent,
+    ripe: false,
     confirmation: latestCallerRequest(lines).text,
     offerTurns,
     handoff: candidate,

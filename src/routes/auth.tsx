@@ -10,9 +10,9 @@ import { AuthFeatures } from "@/components/AuthFeatures";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Знакомство начинается здесь — Моя вселенная" },
+      { title: "Знакомство начинается здесь — Сфера" },
       { name: "description", content: "Создайте аккаунт для личного общения ребёнка со Сферой." },
-      { property: "og:title", content: "Знакомство начинается здесь — Моя вселенная" },
+      { property: "og:title", content: "Знакомство начинается здесь — Сфера" },
       { property: "og:description", content: "Войдите в ваш личный сказочный мир." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -102,7 +102,7 @@ function AuthPage() {
             <ArrowLeft size={20} />
           </button>
         </header>
-        <h1 className="sr-only">Моя вселенная</h1>
+        <h1 className="sr-only">Сфера</h1>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={confirmed ? "confirmed" : mode}

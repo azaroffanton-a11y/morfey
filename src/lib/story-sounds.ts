@@ -218,22 +218,6 @@ export const extractedSoundsSchema = z.array(z.unknown()).transform((scenes) =>
   }),
 );
 
-const SOUNDING_MAGIC = new Set<StorySound>(["sparkle", "chime", "magic"]);
-
-// Russian direct speech: a paragraph opening with a dash, with the narrator's remark set
-// off by "punctuation + dash". The position is spoken when it falls in a speech part.
-function insideSpokenLine(text: string, at: number) {
-  const start = text.lastIndexOf("\n", at - 1) + 1;
-  const line = text.slice(start, text.indexOf("\n", at) < 0 ? undefined : text.indexOf("\n", at));
-  if (!/^\s*[—–-]\s/u.test(line)) return false;
-  let spoken = true;
-  for (const mark of line.matchAll(/[,.!?…]\s[—–]\s/gu)) {
-    if (at - start < mark.index + 1) break;
-    spoken = !spoken;
-  }
-  return spoken;
-}
-
 function quotedInScene(text: string, anchor: string) {
   if (text.includes(anchor)) return anchor;
   const words = anchor.match(/[\p{L}\p{N}]+/gu);
@@ -244,43 +228,16 @@ function quotedInScene(text: string, anchor: string) {
   );
 }
 
+// What sounds, how often and whether it really happens is the score author's semantic
+// judgement. Code keeps the prose untouched: a quote that differs only in case, ё,
+// quotes, dashes or spacing is replaced by the exact words of the scene, anything that
+// is not in the scene is dropped, and one place sounds once.
 export function groundedSoundAnchors(text: string, anchors: SoundAnchor[]) {
   const found: SoundAnchor[] = [];
   for (const proposed of anchors) {
-    // The prose stays untouched: a quote that differs only in case, ё, quotes, dashes or
-    // spacing is replaced by the exact words of the scene, anything else is dropped.
     const quote = quotedInScene(text, proposed.anchor);
-    if (!quote) continue;
-    const at = text.indexOf(quote);
-    if (insideSpokenLine(text, at)) continue; // What a hero says is not what happens.
-    const stated = /\d|дважды|трижды|четырежды|\sраза?(?![\p{L}])/iu.test(
-      text.slice(Math.max(0, text.lastIndexOf(".", at) + 1), at + quote.length),
-    );
-    const { count: _count, ...single } = proposed;
-    // A repeat count is kept only where the sentence itself states a number of times.
-    const cue = { ...(stated ? proposed : single), anchor: quote };
-    if (found.some((entry) => entry.anchor === cue.anchor)) continue;
-    const sentence = text.slice(Math.max(0, text.lastIndexOf(".", at) + 1), at + cue.anchor.length);
-    if (SOUNDING_MAGIC.has(cue.kind)) {
-      // A visible glow is not a sound. Require audible evidence in the anchor
-      // itself so a nearby unrelated noise cannot turn silent magic into chimes.
-      if (
-        !/(?:звен|звон|звяк|дзинь|динь|зазвуч|звучал|послыш|раздался звук|запел|загуд|гудел)/iu.test(
-          cue.anchor,
-        ) ||
-        /(?:беззвуч|бесшум)/iu.test(sentence)
-      )
-        continue;
-    }
-    if (
-      /(?:\b|\s)(?:не|никогда)\s+[^.!?]{0,35}(?:звуч|слыш|щёлк|щелк|звен|скрип|шелест|плес|шаг|ух|трещ|мурл)/iu.test(
-        sentence,
-      ) ||
-      // Newer kinds only reject a directly negated verb: "не удержался и постучал" sounds.
-      /(?:^|\s)не\s+(?:по|за)?(?:стуч|стукн|булька|гуд|звяк|скрипе)/iu.test(sentence)
-    )
-      continue;
-    found.push(cue);
+    if (!quote || found.some((entry) => entry.anchor === quote)) continue;
+    found.push({ ...proposed, anchor: quote });
     if (found.length === MAX_SCENE_CUES) break;
   }
   return found;

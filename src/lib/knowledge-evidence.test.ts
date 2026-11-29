@@ -43,15 +43,6 @@ describe("real-life evidence rather than invented biography", () => {
       ),
     ).toBeNull();
   });
-  it("an interest in dogs does not become dog ownership", () => {
-    expect(
-      groundedKnowledgeTag(
-        { category: "interest", text: "Есть собака", evidence: "Люблю собак." },
-        ["Люблю собак."],
-        true,
-      ),
-    ).toBeNull();
-  });
   it("assistant-only family claims cannot supply fact evidence", () => {
     const sources = callerEvidence("Сфера: Ты гулял с дедушкой.\nРебёнок: Привет.");
     expect(
@@ -93,22 +84,6 @@ describe("real-life evidence rather than invented biography", () => {
       )?.text,
     ).toBe("Нет собаки");
   });
-  it("drops a one-word answer fragment the child never turned into a theme", () => {
-    expect(
-      groundedKnowledgeTag(
-        { category: "interest", text: "Морские маяки", evidence: "Морской" },
-        ["Морской"],
-        true,
-      ),
-    ).toBeNull();
-    expect(
-      groundedKnowledgeTag(
-        { category: "interest", text: "Путешествия на поезде", evidence: "Поехать" },
-        ["Поехать"],
-        true,
-      ),
-    ).toBeNull();
-  });
   it("keeps a one-word interest the child named", () => {
     expect(
       groundedKnowledgeTag(
@@ -117,20 +92,6 @@ describe("real-life evidence rather than invented biography", () => {
         true,
       )?.text,
     ).toBe("Динозавры");
-  });
-  it("never substitutes the film-viewing event for an unsupported interest title", () => {
-    const quote = "Сегодня я смотрел фильм назад в будущее";
-    expect(
-      groundedKnowledgeTag(
-        {
-          category: "interest",
-          text: "Путешествия во времени",
-          evidence: quote,
-        },
-        [quote],
-        true,
-      ),
-    ).toBeNull();
   });
   it("keeps the independently named Future interest", () => {
     expect(
@@ -144,5 +105,37 @@ describe("real-life evidence rather than invented biography", () => {
         true,
       ),
     ).toEqual({ category: "interest", text: "Будущее" });
+  });
+  it("lets an interest be named by a generalising theme the quote supports", () => {
+    const quote = "мне нравится собирать вертолёты и истребители";
+    expect(
+      groundedKnowledgeTag({ category: "interest", text: "авиация", evidence: quote }, [quote], true),
+    ).toEqual({ category: "interest", text: "Авиация" });
+  });
+  it("never widens a fact beyond the words of its proof", () => {
+    const quote = "мне нравится собирать вертолёты и истребители";
+    expect(
+      groundedKnowledgeTag(
+        { category: "fact", text: "Коллекция моделей самолётов", evidence: quote },
+        [quote],
+        true,
+      ),
+    ).toBeNull();
+  });
+  it("an interest still needs the child's own words as proof", () => {
+    expect(
+      groundedKnowledgeTag(
+        { category: "interest", text: "Авиация", evidence: "люблю самолёты" },
+        ["Люблю море."],
+        true,
+      ),
+    ).toBeNull();
+  });
+  it("never saves a narrated sentence as a name", () => {
+    const quote =
+      "Сегодня я смотрел фильм назад в будущее и потом ещё долго думал про машину времени и про то, как она устроена";
+    expect(
+      groundedKnowledgeTag({ category: "interest", text: quote, evidence: quote }, [quote], true),
+    ).toBeNull();
   });
 });

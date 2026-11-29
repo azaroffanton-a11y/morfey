@@ -27,12 +27,12 @@ const interests = [
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({
     meta: [
-      { title: "Знакомство со Сферой — Моя вселенная" },
+      { title: "Знакомство со Сферой — Сфера" },
       {
         name: "description",
         content: "Имя, возраст и интересы ребёнка для вашего личного сказочного мира.",
       },
-      { property: "og:title", content: "Знакомство со Сферой — Моя вселенная" },
+      { property: "og:title", content: "Знакомство со Сферой — Сфера" },
       { property: "og:description", content: "Начало вашего знакомства со Сферой." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

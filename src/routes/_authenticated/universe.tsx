@@ -7,9 +7,9 @@ export const Route = createFileRoute("/_authenticated/universe")({
   },
   head: () => ({
     meta: [
-      { title: "Память Сферы — Моя вселенная" },
+      { title: "Память Сферы — Сфера" },
       { name: "description", content: "Мир ребёнка теперь отражён в общей переписке со Сферой." },
-      { property: "og:title", content: "Память Сферы — Моя вселенная" },
+      { property: "og:title", content: "Память Сферы — Сфера" },
       {
         property: "og:description",
         content: "Мир ребёнка теперь отражён в общей переписке со Сферой.",

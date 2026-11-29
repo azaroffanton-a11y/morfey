@@ -16,14 +16,19 @@ export function groundedKnowledgeTag(
   const quote = tag.evidence?.trim();
   if (!quote || quote.length > 300 || !sources.some((source) => source.includes(quote)))
     return null;
-  // The child's exact words are the proof; the saved name is the model's tidy title
-  // only when every word of it comes from that proof and keeps its negation.
-  // Semantics (event, lasting detail or fiction) are decided by extraction, not word lists.
-  // A rejected title is never replaced with a narrative quote in either category.
   const title = tidyTitle(tag.text);
-  if (title && titleFromQuote(title, quote)) return { category: tag.category, text: title };
+  if (!title || title.length > TITLE_LIMIT) return null;
+  // An interest is a theme: the extraction model names it by meaning and may generalise
+  // (several aircraft the child listed are «Авиация»). A fact asserts something about
+  // the child's real life, so its name must consist of the proof's own words and keep
+  // its negation: biography is never widened beyond what was said.
+  if (tag.category === "interest" || titleFromQuote(title, quote))
+    return { category: tag.category, text: title };
   return null;
 }
+
+// A saved name is a short title, never the narrated quote itself.
+const TITLE_LIMIT = 80;
 
 const words = (text: string) =>
   text

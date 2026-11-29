@@ -22,7 +22,6 @@ import { Input } from "@/components/ui/input";
 import { useAccount } from "@/components/AccountSession";
 import { supabase } from "@/integrations/supabase/client";
 import { clearAccountData, saveKnowledge } from "@/lib/knowledge.functions";
-import { markLegacyImported } from "@/lib/store";
 import { ageLabel } from "@/lib/knowledge";
 import { identityChange, type IdentityField } from "@/lib/profile-settings";
 import type { UniverseState } from "@/lib/types";
@@ -108,7 +107,6 @@ export function AccountSettingsSheet({ world }: { world: UniverseState }) {
     setBusy(true);
     setError("");
     try {
-      if (user) markLegacyImported(user.id);
       await clear({ data: { scope, confirmation: "Удалить" } });
       if (scope === "account") {
         await signOut();

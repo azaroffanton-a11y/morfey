@@ -136,6 +136,7 @@ function caller(text: string, id: string) {
 }
 const verdict = (confirmation: string): StoryIntent => ({
   intent: "prepare",
+  ripe: false,
   confirmation,
   offerTurns: [],
   handoff: "Сказка уже собирается. Устраивайся поудобнее, я рядом.",
@@ -173,6 +174,63 @@ describe("single semantic conversation-to-story orchestrator", () => {
     await vi.advanceTimersByTimeAsync(400);
     expect(mocks.assess).toHaveBeenCalledTimes(1);
     expect(mocks.release).toHaveBeenCalled();
+  });
+  it("lets the reply through as soon as the streamed decision says the talk goes on", async () => {
+    let finish: (value: StoryIntent) => void = () => {};
+    mocks.assess.mockImplementationOnce(
+      (_lines, _signal, _run, _speech, onIntent: (intent: StoryIntent["intent"]) => void) => {
+        onIntent("continue");
+        return new Promise<StoryIntent>((done) => {
+          finish = done;
+        });
+      },
+    );
+    caller("Я строил мост", "turn");
+    await vi.advanceTimersByTimeAsync(400);
+    // The rest of the answer is still streaming, yet the reply is no longer held.
+    expect(mocks.release).toHaveBeenCalledTimes(1);
+    finish({ ...verdict("Я строил мост"), intent: "continue" });
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  it("keeps the reply held when the streamed decision is a story", async () => {
+    let finish: (value: StoryIntent) => void = () => {};
+    mocks.assess.mockImplementationOnce(
+      (_lines, _signal, _run, _speech, onIntent: (intent: StoryIntent["intent"]) => void) => {
+        onIntent("prepare");
+        return new Promise<StoryIntent>((done) => {
+          finish = done;
+        });
+      },
+    );
+    caller("Расскажи сказку", "turn");
+    await vi.advanceTimersByTimeAsync(400);
+    expect(mocks.release).not.toHaveBeenCalled();
+    finish(verdict("Расскажи сказку"));
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  it("tells the voice model once to offer a story when the talk is ripe", async () => {
+    const session = await mocks.connect.mock.results[0]?.value;
+    const offers = () =>
+      (session.send as ReturnType<typeof vi.fn>).mock.calls.filter(
+        ([event]) => event.type === "session.instructions.append",
+      ).length;
+    const before = offers();
+    for (const [index, text] of ["Я строил мост", " из кубиков", " он упал", " потом починил"].entries()) {
+      mocks.assess.mockResolvedValueOnce({ ...verdict(""), intent: "continue", ripe: true });
+      caller(text, `turn-${index}`);
+      await vi.advanceTimersByTimeAsync(400);
+      push({
+        type: "session.output_transcript.delta",
+        event_id: `reply-${index}`,
+        delta: "Понятно. А дальше?",
+        start_ms: 3000 + index * 3000,
+        end_ms: 4000 + index * 3000,
+      });
+      await vi.advanceTimersByTimeAsync(400);
+    }
+    // Ripe from the first words, but the talk is given room: one reminder, at the fourth turn.
+    expect(offers() - before).toBe(1);
+    expect(mocks.upsert).not.toHaveBeenCalled();
   });
   it("does not start music or write a request for an ordinary yes", async () => {
     mocks.assess.mockResolvedValue({ ...verdict("Да"), intent: "continue" });

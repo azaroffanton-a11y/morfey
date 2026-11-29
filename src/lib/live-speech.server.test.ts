@@ -45,16 +45,16 @@ describe("trusted relay speech queue", () => {
     expect(events.at(-1)).toMatchObject({ type: "app.speech.chunk", final: true, handoff: true });
     queue.close();
   });
-  it("filters humming across provider fragments without charging for empty speech", async () => {
+  it("voices the provider's words as written, without rewriting them", async () => {
     vi.useFakeTimers();
     const queue = createLiveSpeechQueue(
       () => {},
       () => {},
     );
-    queue.append("М-");
-    queue.append("м-м… Привет.");
+    queue.append(" Ух ты, ");
+    queue.append("какой длинный поезд!");
     await vi.advanceTimersByTimeAsync(1200);
-    expect(synthesize.mock.calls[0]?.[0]).toBe("Привет.");
+    expect(synthesize.mock.calls[0]?.[0]).toBe("Ух ты, какой длинный поезд!");
     queue.close();
   });
   it("speaks the first full sentence at once and the rest of the reply together", async () => {

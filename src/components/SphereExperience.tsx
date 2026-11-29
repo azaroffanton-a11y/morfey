@@ -437,7 +437,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
         : SPHERE_LABELS[state];
   return (
     <main className="sphere-screen" data-state={state} data-mode={mode} data-holding={holding}>
-      <h1 className="sr-only">Моя вселенная — живая Сфера</h1>
+      <h1 className="sr-only">Сфера — живой сказочный друг</h1>
       <div className="app-atmosphere" aria-hidden="true" />
       <ClientOnly fallback={placeholder}>
         <Suspense fallback={placeholder}>

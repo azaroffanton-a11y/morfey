@@ -5,55 +5,30 @@ import {
   OPENING_COMMAND_BYTES,
   sphereOpening,
   interruptsReply,
-  chooseConversationTopic,
   chooseConversationTopics,
+  conversationDirection,
+  STORY_OFFER_NUDGE,
+  STORY_OFFER_TURNS,
+  storyOfferDue,
   storyHandoff,
   storyWaitingLines,
-  type RecentVoiceDialogue,
 } from "./child-conversation";
 
-const call = (text: string): RecentVoiceDialogue => ({
-  id: "past",
-  date: "2026-11-24",
-  source: "dialogue_only",
-  lines: [{ role: "assistant", text }],
-});
-
 describe("conversation diversity and story bridge", () => {
-  it("does not choose toys again after the Sphere asked about toys", () => {
+  it("offers three different sides of life each call", () => {
     for (const seed of ["one", "two", "three", "four", "five"])
-      expect(chooseConversationTopic([call("Какая у тебя любимая игрушка?")], seed).id).not.toBe(
-        "play",
-      );
+      expect(new Set(chooseConversationTopics(seed).map((topic) => topic.id)).size).toBe(3);
   });
-  it("avoids both most recent question topics even when their earlier frequency was lower", () => {
-    const history = [call("Что ты любишь изобретать?"), call("Что нравится в сказках?")];
-    for (const seed of ["one", "two", "three", "four"])
-      expect(["making", "stories"]).not.toContain(chooseConversationTopic(history, seed).id);
-  });
-  it("offers three different sides of life to move to, none of them just asked about", () => {
-    const history = [call("Какая у тебя любимая игрушка?")];
-    const offered = chooseConversationTopics(history, "seed").map((topic) => topic.id);
-    expect(new Set(offered).size).toBe(3);
-    expect(offered).not.toContain("play");
-  });
-  it("caller interests alone do not mark a question as already asked", () => {
-    const seed = "one";
-    const empty = chooseConversationTopic([], seed);
-    const history: RecentVoiceDialogue[] = [
-      {
-        ...call(""),
-        lines: [
-          { role: "user", text: "Я люблю игрушки, космос и сказки. Люблю изобретать. А ты?" },
-        ],
-      },
-    ];
-    expect(chooseConversationTopic(history, seed).id).toBe(empty.id);
-  });
-  it("rotates unused directions across calls instead of hardcoding a toy question", () => {
+  it("varies the offered sides across calls instead of hardcoding one question", () => {
     expect(
-      new Set(Array.from({ length: 18 }, (_, i) => chooseConversationTopic([], String(i)).id)).size,
+      new Set(Array.from({ length: 18 }, (_, i) => chooseConversationTopics(String(i))[0]?.id))
+        .size,
     ).toBeGreaterThanOrEqual(8);
+  });
+  it("leaves judging what was already discussed to the voice model", () => {
+    const direction = conversationDirection("seed");
+    expect(direction).toContain("recentDialogue");
+    for (const topic of chooseConversationTopics("seed")) expect(direction).toContain(topic.focus);
   });
   it("accepts a soft preparation in the Sphere's own words", () => {
     const text = "Сказка будет. Я начинаю собирать её по искорке. Устраивайся поудобнее.";
@@ -83,6 +58,21 @@ describe("conversation diversity and story bridge", () => {
     expect(storyWaitingLines(["", "<internal>Текст.</internal>", "Незаконченная мысль"])).toEqual(
       [],
     );
+  });
+});
+
+describe("story offer pacing", () => {
+  it("asks for an offer when the talk is ripe or has run long, at most twice", () => {
+    expect(storyOfferDue(true, 2, [])).toBe(false);
+    expect(storyOfferDue(false, 4, [])).toBe(false);
+    expect(storyOfferDue(true, 4, [])).toBe(true);
+    expect(storyOfferDue(false, STORY_OFFER_TURNS, [])).toBe(true);
+    expect(storyOfferDue(true, 6, [4])).toBe(false);
+    expect(storyOfferDue(true, 7, [4])).toBe(true);
+    expect(storyOfferDue(true, 12, [4, 7])).toBe(false);
+  });
+  it("fits the provider's instruction size", () => {
+    expect(new TextEncoder().encode(STORY_OFFER_NUDGE).length).toBeLessThanOrEqual(480);
   });
 });
 
@@ -127,6 +117,33 @@ describe("what the Sphere opens a conversation with", () => {
     statements: "Я строил железную дорогу у бабушки",
   };
 
+  it("shows a memory once: news the Sphere already had at its last greeting does not open again", () => {
+    const greeted = {
+      id: "morning",
+      date: "2026-11-29T09:28:00Z",
+      source: "dialogue_only" as const,
+      lines: [{ role: "assistant" as const, text: "Привет! Я знаю, ты уже выздоровел." }],
+    };
+    const again = open({ parentNotes: [illness], recentDialogue: [greeted] });
+    expect(again.kind).toBe("default");
+    expect(again.command).not.toContain("болел");
+    expect(again.brief).not.toContain("Антон болел");
+    const later = { date: "2026-11-29T12:00:00Z", statement: "Завтра Антон идёт в цирк." };
+    const next = open({ parentNotes: [illness, later], recentDialogue: [greeted] });
+    expect(next.kind).toBe("parent");
+    expect(next.command).toContain("цирк");
+    expect(next.command).not.toContain("болел");
+  });
+  it("does not return to the notes of a talk that a later greeting already followed", () => {
+    const later = {
+      id: "later",
+      date: "2026-11-28T20:00:00Z",
+      source: "dialogue_only" as const,
+      lines: [{ role: "assistant" as const, text: "Привет! Достроил железную дорогу?" }],
+    };
+    expect(open({ voiceNotes: [railway] }).kind).toBe("child");
+    expect(open({ voiceNotes: [railway], recentDialogue: [later] }).kind).toBe("default");
+  });
   it("opens with fresh news written by the parent, ahead of the last talk", () => {
     const opening = open({ parentNotes: [illness], voiceNotes: [railway] });
     expect(opening.kind).toBe("parent");

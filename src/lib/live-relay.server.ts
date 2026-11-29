@@ -13,11 +13,12 @@ import {
   UNANSWERED_TURN_MS,
   UNANSWERED_TURN_NUDGE,
   interruptsReply,
+  STORY_OFFER_NUDGE,
+  storyOfferDue,
 } from "./child-conversation";
 import { assessStoryIntent } from "./story-intent.server";
 import { encodeStoryRequest, prepareStoryBrief } from "./story-brief";
 import { createLiveSpeechQueue } from "./live-speech.server";
-import { cleanSpeechHesitations } from "./speech-cleanup";
 
 import {
   connectLive,
@@ -178,7 +179,7 @@ recentDialogue — только реальные прошлые реплики �
     )
     .join("\n");
   if (!answer.trim()) throw new Error("Empty voice task output");
-  return cleanSpeechHesitations(answer);
+  return answer;
 }
 
 function* commentaryChunks(content: string) {
@@ -267,6 +268,8 @@ export function bindLiveConnection(
   // The revision whose story transition failed; it is not attempted again until
   // the caller says something new.
   let assessedRevision = 0;
+  // Child turns at which the voice model was told to offer a story.
+  const offerNudges: number[] = [];
   let storyFailedRevision: number | undefined;
   let callMemory: Awaited<ReturnType<typeof readVoiceContext>> | undefined;
   // Chosen from this call's memory before the session starts.
@@ -488,7 +491,8 @@ export function bindLiveConnection(
       if (kind === "intent") {
         assessedRevision = taskRevision; // Never replay an unknown model outcome.
         // Nothing new is voiced until the decision is known, so a bridge never has to
-        // cut a sentence short.
+        // cut a sentence short. The reply is let through the moment the streamed
+        // decision says the talk goes on, without waiting for the rest of the answer.
         speech.hold();
         const memory = callMemory;
         const previousSpeech = memory
@@ -499,9 +503,29 @@ export function bindLiveConnection(
               ...memory.recentTransitions,
             ]
           : [];
-        const decision = await assessStoryIntent(lines, controller.signal, runID, previousSpeech);
+        const decision = await assessStoryIntent(
+          lines,
+          controller.signal,
+          runID,
+          previousSpeech,
+          (intent) => {
+            if (intent === "continue" && !closing && taskRevision === revision) speech.release();
+          },
+        );
         if (closing || controller.signal.aborted || taskRevision !== revision) return;
-        if (!storyConfirmation(lines, decision)) return;
+        if (!storyConfirmation(lines, decision)) {
+          const childTurns = lines.filter((line) => line.role === "user").length;
+          if (storyOfferDue(decision.ripe, childTurns, offerNudges)) {
+            offerNudges.push(childTurns);
+            sendGateway({
+              type: "session.instructions.append",
+              event_id: crypto.randomUUID(),
+              delegation_id: null,
+              content: STORY_OFFER_NUDGE,
+            });
+          }
+          return;
+        }
         updatePreparingMusic(true); // Locks capture before any persistence/brief work.
         clearTimeout(silenceTimer);
         dropUnheardSpeech(journalLines, speech.discardUnvoiced());
@@ -808,7 +832,7 @@ export function bindLiveConnection(
         type: "session.start",
         session: {
           model: config.liveModel,
-          instructions: `${conversationInstructions}\n${conversationDirection(memory.recentDialogue, runID)}\n${opening.brief}`,
+          instructions: `${conversationInstructions}\n${conversationDirection(runID)}\n${opening.brief}`,
           input: [
             {
               role: "developer",

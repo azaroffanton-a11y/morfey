@@ -7,9 +7,9 @@ export const Route = createFileRoute("/_authenticated/archive")({
   },
   head: () => ({
     meta: [
-      { title: "История сказок — Моя вселенная" },
+      { title: "История сказок — Сфера" },
       { name: "description", content: "Сказки теперь в общей переписке со Сферой." },
-      { property: "og:title", content: "История сказок — Моя вселенная" },
+      { property: "og:title", content: "История сказок — Сфера" },
       { property: "og:description", content: "Сказки теперь в общей переписке со Сферой." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

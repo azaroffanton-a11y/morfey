@@ -127,14 +127,11 @@ export function useStoryNarration() {
         if (context.current && active()) await buffer(story, 0);
         return;
       }
-      await prefetchNarrationScenes(index, story.scenes.length, load, active);
-      if (!active()) return;
-      // Check every cached outcome before the first word, never halfway through a story.
-      await Promise.all(story.scenes.slice(index).map((_, offset) => load(index + offset)));
-      if (context.current && active()) {
-        await buffer(story, index);
-        if (story.scenes[index + 1]) await buffer(story, index + 1);
-      }
+      // Only the scene about to sound is waited for. The rest are requested two at a
+      // time, in order, while it plays; a failed later scene surfaces when reached.
+      void prefetchNarrationScenes(index, story.scenes.length, load, active);
+      await load(index);
+      if (context.current && active()) await buffer(story, index);
     })();
     preparations.current.set(key, pending);
     return pending;

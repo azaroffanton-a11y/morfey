@@ -1,5 +1,4 @@
 import { speechPronunciation } from "./speech-pronunciation";
-import { cleanSpeechHesitations } from "./speech-cleanup";
 
 // Shared directing, not a promise that separate speech models render identically.
 export const SPHERE_VOICE_DELIVERY = `Голос Сферы — тёплый, мягкий мужской голос сказочника, среднего-низкого регистра, без нарочитого баса. Говори на естественном русском языке с русским произношением и ударениями, без англоязычной манеры и растягивания гласных. Доверительная интонация, доброжелательная улыбка в голосе и лёгкое удивление при открытии. Различай вопрос, шутку и загадку; не читай всё с одной мелодией. Спокойный разговорный темп, короткие смысловые паузы, отчётливые окончания слов. Не шепчи, не добавляй слышимое дыхание, не сюсюкай и не изображай диктора. Даже в приключении избегай крика и резких скачков громкости. В разговоре и сказке ты один и тот же персонаж: сохраняй тембр и манеру, не объявляй переключение.`;
@@ -53,7 +52,7 @@ export function sphereSpeechText(
   position?: NarrationPosition,
   beats?: SpeechBeat[],
 ) {
-  const plain = cleanSpeechHesitations(text)
+  const plain = text
     .replace(/sil<\[\d+\]>|<\[(?:tiny|small|medium|large|huge|accented)\]>/gu, "")
     .replace(/(?:\.{3,}|…)(?=[»”"]?(?:\s|$))/gu, ".")
     .trim();

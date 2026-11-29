@@ -11,34 +11,12 @@ import {
 } from "./story-sounds";
 import { AMBIENCE_ASSETS, SOUND_ASSETS } from "./sound-assets";
 describe("grounded cinematic events", () => {
-  it("does not turn glowing droplets or traces into an audible magical effect", () => {
-    expect(
-      groundedSoundAnchors("Светящиеся капли оставили следы на доске.", [
-        { kind: "sparkle", anchor: "Светящиеся капли" },
-        { kind: "chime", anchor: "оставили следы на доске" },
-      ]),
-    ).toEqual([]);
-  });
   it("retains a magical chime only when its exact anchor describes a sounding event", () => {
     expect(
       groundedSoundAnchors("После поворота ключа раздался тихий перезвон.", [
         { kind: "chime", anchor: "раздался тихий перезвон" },
       ]),
     ).toEqual([{ kind: "chime", anchor: "раздался тихий перезвон" }]);
-  });
-  it("does not use a nearby bell to make a silent glowing key sound", () => {
-    expect(
-      groundedSoundAnchors("Колокольчик зазвенел, а ключ засветился.", [
-        { kind: "sparkle", anchor: "ключ засветился" },
-      ]),
-    ).toEqual([]);
-  });
-  it("rejects expressly silent ringing imagery", () => {
-    expect(
-      groundedSoundAnchors("Бесшумно звенели нарисованные звёзды.", [
-        { kind: "sparkle", anchor: "звенели нарисованные звёзды" },
-      ]),
-    ).toEqual([]);
   });
   it("retains only exact audible text anchors", () => {
     expect(
@@ -47,13 +25,6 @@ describe("grounded cinematic events", () => {
         { kind: "water", anchor: "Зажурчала вода" },
       ]),
     ).toEqual([{ kind: "door", anchor: "Дверца тихо скрипнула" }]);
-  });
-  it("rejects a negated sound event", () => {
-    expect(
-      groundedSoundAnchors("Дверца не скрипнула.", [
-        { kind: "door", anchor: "Дверца не скрипнула" },
-      ]),
-    ).toEqual([]);
   });
   it("has a recording for every catalog sound and every surrounding", () => {
     expect(STORY_SOUNDS.length).toBeGreaterThanOrEqual(110);
@@ -96,18 +67,6 @@ describe("grounded cinematic events", () => {
       MAX_SCENE_CUES,
     );
   });
-  it("keeps a sound whose sentence only contains an unrelated negation", () => {
-    expect(
-      groundedSoundAnchors("Он не удержался и постучал по трубе.", [
-        { kind: "knock_metal", anchor: "постучал по трубе" },
-      ]),
-    ).toHaveLength(1);
-    expect(
-      groundedSoundAnchors("Он не постучал по трубе.", [
-        { kind: "knock_metal", anchor: "не постучал по трубе" },
-      ]),
-    ).toEqual([]);
-  });
   it("accepts a quote that differs only in case, ё or punctuation and stores the scene's own words", () => {
     const text = "Тяжёлый люк — со скрипом — открылся. Потом стало тихо.";
     expect(
@@ -121,26 +80,17 @@ describe("grounded cinematic events", () => {
       ]),
     ).toEqual([]);
   });
-  it("never scores what a hero only says, and keeps the narrator's remark inside the line", () => {
-    const text =
-      "Он кивнул.\n\n— Включай мотор, — сказал механик и захлопнул люк. — Включай скорее!";
+  it("keeps the score author's own judgement and sounds one place once", () => {
+    const text = "Он трижды стукнул по трубе. Колокольчик зазвенел.";
     expect(
       groundedSoundAnchors(text, [
-        { kind: "motor", anchor: "Включай мотор" },
-        { kind: "hatch", anchor: "захлопнул люк" },
-        { kind: "motor", anchor: "Включай скорее" },
-      ]),
-    ).toEqual([{ kind: "hatch", anchor: "захлопнул люк" }]);
-  });
-  it("keeps a repeat count only when the sentence states it", () => {
-    expect(
-      groundedSoundAnchors("Он постучал ногтем по краю. Потом трижды стукнул по трубе.", [
-        { kind: "knock", anchor: "постучал ногтем по краю", count: 3 },
         { kind: "knock_metal", anchor: "трижды стукнул по трубе", count: 3 },
+        { kind: "knock", anchor: "трижды стукнул по трубе" },
+        { kind: "chime", anchor: "Колокольчик зазвенел" },
       ]),
     ).toEqual([
-      { kind: "knock", anchor: "постучал ногтем по краю" },
       { kind: "knock_metal", anchor: "трижды стукнул по трубе", count: 3 },
+      { kind: "chime", anchor: "Колокольчик зазвенел" },
     ]);
   });
   it("drops one unsupported entry without silencing the rest of the score", () => {

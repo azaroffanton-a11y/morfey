@@ -1,18 +1,19 @@
+import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { legacyUniverse } from "./store";
-import { createDemoWorld as createSeed } from "@/test/demo-world";
-afterEach(() => {
-  localStorage.removeItem("story-universe-v1");
-  localStorage.removeItem("story-universe-v1-owner");
-});
+import { useUniverse } from "./store";
+import { createDemoWorld } from "@/test/demo-world";
+
+afterEach(() => localStorage.clear());
+
 describe("fresh account privacy", () => {
-  it("does not inherit an unclaimed browser world after fresh registration", () => {
-    localStorage.setItem("story-universe-v1", JSON.stringify(createSeed()));
-    expect(legacyUniverse("new-account")).toBeNull();
-  });
-  it("does not inherit the deleted account's browser world", () => {
-    localStorage.setItem("story-universe-v1", JSON.stringify(createSeed()));
+  it("never shows a world left in the browser by an earlier account", () => {
+    const left = createDemoWorld();
+    localStorage.setItem(
+      "story-universe-v1",
+      JSON.stringify({ ...left, child: { ...left.child, name: "Чужой" } }),
+    );
     localStorage.setItem("story-universe-v1-owner", "deleted-account");
-    expect(legacyUniverse("new-account")).toBeNull();
+    const { result } = renderHook(() => useUniverse());
+    expect(result.current.child.name).not.toBe("Чужой");
   });
 });

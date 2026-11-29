@@ -7,12 +7,12 @@ import { parentChatQuery } from "@/lib/parent-chat-query";
 export const Route = createFileRoute("/_authenticated/parent")({
   head: () => ({
     meta: [
-      { title: "История общения со Сферой — Моя вселенная" },
+      { title: "История общения со Сферой — Сфера" },
       {
         name: "description",
         content: "Личная история разговоров ребёнка со Сферой, сказок и родительских сообщений.",
       },
-      { property: "og:title", content: "История общения со Сферой — Моя вселенная" },
+      { property: "og:title", content: "История общения со Сферой — Сфера" },
       {
         property: "og:description",
         content: "Разговоры, сказки и сообщения родителя в одном приватном чате.",

@@ -12,12 +12,12 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   },
   head: () => ({
     meta: [
-      { title: "Ваша Сфера — Моя вселенная" },
+      { title: "Ваша Сфера" },
       {
         name: "description",
         content: "Ваш личный вечерний мир с живой Сферой и тёплым сказочным голосом.",
       },
-      { property: "og:title", content: "Ваша Сфера — Моя вселенная" },
+      { property: "og:title", content: "Ваша Сфера" },
       {
         property: "og:description",
         content: "Спокойный вечер начинается с одного прикосновения к Сфере.",

@@ -10,6 +10,7 @@ import {
 
 const prepare = (confirmation: string, offerTurns: number[] = []): StoryIntent => ({
   intent: "prepare",
+  ripe: false,
   confirmation,
   offerTurns,
   handoff: "",

@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { storagePayload } from "./world-context";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { childSchema, voiceSchema, worldSchema } from "./world-schema";
 import { z } from "zod";
@@ -15,7 +14,7 @@ export const resetCloudUniverse = createServerFn({ method: "POST" })
       throw new Error(
         error.message.includes("ALREADY_RUNNING")
           ? "Дождитесь завершения сказки перед новым стартом"
-          : "Не удалось очистить вселенную",
+          : "Не удалось очистить данные Сферы",
       );
     return { ok: true };
   });
@@ -24,7 +23,7 @@ export const loadUniverse = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase.rpc("read_universe");
-    if (error) throw new Error("Не удалось загрузить вселенную");
+    if (error) throw new Error("Не удалось загрузить данные Сферы");
     // Database JSON null errors are normalized before validation.
     if (!data) return null;
     const world = data as Record<string, Json>;
@@ -33,23 +32,6 @@ export const loadUniverse = createServerFn({ method: "POST" })
       if (job["error"] === null) delete job["error"];
     }
     return worldSchema.parse(world);
-  });
-
-export const initializeUniverse = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => worldSchema.parse(data))
-  .handler(async ({ context, data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.rpc("write_universe", {
-      p_user: context.userId,
-      p_world: toJson(storagePayload(data)),
-      p_import: true,
-    });
-    if (error) {
-      console.error("Universe import", error.message);
-      throw new Error("Не удалось перенести сказки. Данные на устройстве сохранены.");
-    }
-    return { ok: true };
   });
 
 export const savePreferences = createServerFn({ method: "POST" })

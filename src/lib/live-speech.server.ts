@@ -1,5 +1,4 @@
 import { speechBase64, synthesizeSphereSpeech } from "./yandex-speech.server";
-import { cleanSpeechHesitations } from "./speech-cleanup";
 
 export const SPEECH_COALESCE_MS = 140;
 
@@ -78,7 +77,8 @@ export function createLiveSpeechQueue(
   }
   function enqueue(text: string, handoff = false, tail = "") {
     const raw = text;
-    text = cleanSpeechHesitations(text);
+    // The provider's words are voiced as written; only surrounding whitespace goes.
+    text = text.trim();
     if (closed || !text.trim()) return;
     const version = revision;
     const signal = abort.signal;
@@ -230,7 +230,7 @@ export function createLiveSpeechQueue(
   // The bridge is queued behind what is already sounding, never over it.
   function handoff(text: string) {
     discardUnvoiced();
-    if (!cleanSpeechHesitations(text)) {
+    if (!text.trim()) {
       emit({ type: "app.speech.handoff.skipped" });
       return;
     }
