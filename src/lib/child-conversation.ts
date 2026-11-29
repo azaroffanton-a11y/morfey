@@ -345,6 +345,8 @@ export function storyHandoff(candidate: string, _previous: string[] = []) {
 }
 
 // Short reminders spoken one at a time while the story is being written.
+// The settling ritual spoken while the story is written: one short line after another.
+export const WAITING_RITUAL_LINES = 6;
 export function storyWaitingLines(candidates: string[], _previous: string[] = []) {
   return candidates
     .map((line) => line.trim())
@@ -356,5 +358,5 @@ export function storyWaitingLines(candidates: string[], _previous: string[] = []
         /[.!…][»”"]?$/u.test(line) &&
         !line.includes("?"),
     )
-    .slice(0, 2);
+    .slice(0, WAITING_RITUAL_LINES);
 }

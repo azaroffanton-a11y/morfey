@@ -52,6 +52,24 @@ describe("consent, chosen theme and a soft transition", () => {
     expect(brief.acceptedOffer).toBe("");
     expect(brief.request).toBe("Расскажи сказку про библиотеку.");
   });
+  it("tells the author which offer the child turned down, and nothing when it was accepted", () => {
+    const lines = [
+      { role: "assistant" as const, text: "Хочешь сказку про маленького кракена за шампунем?" },
+      { role: "user" as const, text: "Ну нет, это по-детски. А можно с настоящей загадкой?" },
+    ];
+    expect(prepareStoryBrief(lines, "").answeredLine).toBe(
+      "Хочешь сказку про маленького кракена за шампунем?",
+    );
+    const accepted = prepareStoryBrief(
+      [lines[0]!, { role: "user", text: "Да, давай!" }],
+      "",
+      [],
+      [],
+      [0],
+    );
+    expect(accepted.answeredLine).toBe("");
+    expect(accepted.acceptedOffer).toBe("Хочешь сказку про маленького кракена за шампунем?");
+  });
   it("a refusal alone cannot create a story", () => {
     expect(() =>
       prepareStoryBrief(

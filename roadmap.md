@@ -1,3 +1,10 @@
+# End-to-end evening A/B — 30 Nov 2026
+- [x] Whole-evening bench: dialogue, transition, second-by-second wait, story and ending judged blind by two models in four roles on six cached evenings (ages 5, 7, 9).
+- [x] Shipped: a 4–6 line spoken lead-in right after the transition instead of two lines in 30 s of music (anticipation from the child's own request, then settling in). Against the current wait: child 7.25 → 7.67, screenwriter 6.67 → 6.92, PO 6.75 → 7.08, tech lead 6.83 → 7.00 (n=12 each, noise about ±0.5).
+- [x] Shipped: the author is told which offer the child turned down. On the evening where a rejected theme came back: child 5.5 → 7, screenwriter 6 → 7, PO 6 → 7.5; neutral elsewhere.
+- [x] Not shipped: bedtime-meditation ritual and "the Sphere stores your day" (no gain for child/screenwriter; judged formulaic), goodnight line after the story (no measurable gain).
+- [ ] Not verified: real call on the family's phone; lead-in timing and audio are simulated from text and measured author times. Remaining judged weakness: 30–40 s before the story itself, set by the author's reasoning.
+
 # Story start and writers' room cycle — 30 Nov 2026
 - [x] Blind A/B on six cached evenings: writers' room (three designs + picker) and a fast first scene by a small model, against the production author. Neither shipped: the room's gain vanished on re-judging (noise ±0.5), the fast opening cut the wait from 31 s to 5 s but lowered writer/child/PO scores and broke parent bans.
 - [x] Established that the production author cannot write without reasoning; 20–35 s to the first scene is its floor.

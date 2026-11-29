@@ -42,7 +42,7 @@ const loader = (count: number) =>
   vi.fn(async (index: number) => (index < count ? new Uint8Array([1]).buffer : null));
 
 describe("spoken reminders while the story is being written", () => {
-  it("leaves ten seconds of music before speaking and twelve seconds between replies", async () => {
+  it("starts the lead-in right after the transition and speaks its lines back to back", async () => {
     const player = new ThinkingSpeechPlayer();
     player.unlock();
     player.start(loader(8));
@@ -55,8 +55,8 @@ describe("spoken reminders while the story is being written", () => {
     nodes[0]?.onended?.();
     await vi.advanceTimersByTimeAsync(WAITING_GAP);
     expect(nodes).toHaveLength(2);
-    expect(WAITING_FIRST_DELAY).toBe(10_000);
-    expect(WAITING_GAP).toBe(12_000);
+    expect(WAITING_FIRST_DELAY).toBeLessThanOrEqual(1_500);
+    expect(WAITING_GAP).toBeLessThanOrEqual(1_500);
     player.close();
   });
   it("lets the current sentence finish before narration and adds no more", async () => {
@@ -102,7 +102,7 @@ describe("spoken reminders while the story is being written", () => {
     }
     await vi.advanceTimersByTimeAsync(60_000);
     expect(nodes).toHaveLength(2);
-    expect(load.mock.calls.map(([index]) => index)).toEqual([0, 1]);
+    expect(load.mock.calls.map(([index]) => index)).toEqual([0, 1, 2]);
     player.close();
   });
   it("skips one failed recording and still speaks later reminders without retry", async () => {
@@ -119,12 +119,12 @@ describe("spoken reminders while the story is being written", () => {
     expect(load.mock.calls.map(([index]) => index)).toEqual([0, 1]);
     player.close();
   });
-  it("purchases no waiting audio if narration is ready within the first ten seconds", async () => {
+  it("purchases no waiting audio if narration is ready before the first line is due", async () => {
     const load = loader(8);
     const player = new ThinkingSpeechPlayer();
     player.unlock();
     player.start(load);
-    await vi.advanceTimersByTimeAsync(9999);
+    await vi.advanceTimersByTimeAsync(WAITING_FIRST_DELAY - 1);
     await player.finish();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(load).not.toHaveBeenCalled();

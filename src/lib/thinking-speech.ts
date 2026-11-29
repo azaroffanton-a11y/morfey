@@ -3,9 +3,11 @@ import { acquireAudio, type AudioLease } from "./shared-audio";
 
 // Returns the recording of one waiting reminder, or null when there are no more.
 export type WaitingLineLoader = (index: number) => Promise<ArrayBuffer | null>;
-export const WAITING_FIRST_DELAY = 10_000;
-export const WAITING_GAP = 12_000;
-export const WAITING_MAX_LINES = 2;
+// The lines form one short lead-in spoken back to back, so the child never waits in
+// empty music; each is still bought only when its turn comes.
+export const WAITING_FIRST_DELAY = 1_200;
+export const WAITING_GAP = 900;
+export const WAITING_MAX_LINES = 6;
 
 // Speaks this request's own reminders one at a time while the story is written.
 // Each line is requested once; a failed line is skipped, never asked for again.
@@ -20,6 +22,7 @@ export class ThinkingSpeechPlayer {
   private revision = 0;
   private draining: (() => void) | null = null;
   private active = false;
+  private exhausted = false;
   private frame = 0;
   unlock() {
     if (typeof AudioContext === "undefined") return;
@@ -43,7 +46,10 @@ export class ThinkingSpeechPlayer {
     const pending = ctx
       ? loader(index)
           .then(async (bytes) => {
-            if (!bytes) return null;
+            if (!bytes) {
+              this.exhausted = true; // No further lines: stop asking.
+              return null;
+            }
             const buffer = await ctx.decodeAudioData(bytes);
             normalizeSpeechBuffer(buffer);
             return buffer;
@@ -56,12 +62,13 @@ export class ThinkingSpeechPlayer {
   start(loader: WaitingLineLoader) {
     this.stop();
     this.recordings.clear();
+    this.exhausted = false;
     this.active = true;
     const version = this.revision;
     let next = 0;
     const live = () => this.active && this.revision === version;
     const schedule = (delay: number) => {
-      if (!live() || next >= WAITING_MAX_LINES) return;
+      if (!live() || this.exhausted || next >= WAITING_MAX_LINES) return;
       // Do not purchase optional speech before the delay has actually elapsed.
       this.timer = setTimeout(() => void speak(), delay);
     };

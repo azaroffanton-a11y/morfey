@@ -13,6 +13,9 @@ export const storyBriefSchema = z
     request: z.string().trim().min(1).max(8000),
     acceptedOffer: z.string().max(8000),
     callerTurns: z.array(z.string().max(8000)).max(32),
+    // The Sphere line the request answers when the child did not accept it as the theme:
+    // the author needs it to understand "not that one" and must not build on a declined idea.
+    answeredLine: z.string().max(8000).default(""),
     // Spoken before and during writing; never part of the story itself.
     handoff: z.string().max(1600),
     waiting: z.array(z.string().max(400)).max(8).default([]),
@@ -46,10 +49,18 @@ export function prepareStoryBrief(
     .map((index) => lines[index]?.text.trim() ?? "")
     .join("\n")
     .slice(-8000);
+  let before = lines.length - 1;
+  while (before >= 0 && lines[before]?.role !== "user") before--;
+  while (before >= 0 && lines[before]?.role === "user") before--;
+  const answeredLine =
+    before >= 0 && !decision.offerTurns.includes(before)
+      ? (lines[before]?.text.trim() ?? "").slice(-8000)
+      : "";
   return storyBriefSchema.parse({
     source: "confirmed_dialogue",
     request: text,
     acceptedOffer,
+    answeredLine,
     callerTurns: lines
       .filter((line) => line.role === "user")
       .slice(-32)

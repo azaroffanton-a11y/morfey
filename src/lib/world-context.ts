@@ -50,6 +50,7 @@ export function storyWritingContext(
       ? {
           request: brief.request,
           acceptedOffer: brief.acceptedOffer,
+          ...(brief.answeredLine ? { answeredLine: brief.answeredLine } : {}),
           callerTurns: brief.callerTurns,
         }
       : null,
