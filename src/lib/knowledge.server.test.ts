@@ -291,3 +291,16 @@ describe("knowledge extraction", () => {
     expect(memory.contextNotes.map((note) => note.text)).toEqual(["Ходили в зоопарк"]);
   });
 });
+
+describe("make-believe is never memory", () => {
+  it("drops what the child said in play or as a tall tale, keeps real life", async () => {
+    const { sortedStatements } = await import("./knowledge.server");
+    const sorted = sortedStatements([
+      { evidence: "у меня дома живёт дракон", nature: "pretend", holds: "lasting", basis: "said", kind: "pet", text: "Дракон" },
+      { evidence: "я был диспетчером", nature: "pretend", holds: "moment", time: "past", text: "Был диспетчером" },
+      { evidence: "моя сестра Амина", nature: "real", holds: "lasting", basis: "said", kind: "person", text: "Сестра Амина" },
+    ]);
+    expect(sorted.tags).toHaveLength(1);
+    expect(sorted.contextNotes).toHaveLength(0);
+  });
+});

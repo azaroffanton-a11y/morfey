@@ -8,6 +8,8 @@ import {
   chooseConversationTopics,
   conversationDirection,
   STORY_OFFER_NUDGE,
+  CALLBACK_RELEASE_NUDGE,
+  callbackReleaseDue,
   STORY_OFFER_TURNS,
   storyOfferDue,
   storyHandoff,
@@ -64,15 +66,25 @@ describe("conversation diversity and story bridge", () => {
 describe("story offer pacing", () => {
   it("asks for an offer when the talk is ripe or has run long, at most twice", () => {
     expect(storyOfferDue(true, 2, [])).toBe(false);
+    expect(storyOfferDue(true, 3, [])).toBe(true);
     expect(storyOfferDue(false, 4, [])).toBe(false);
     expect(storyOfferDue(true, 4, [])).toBe(true);
     expect(storyOfferDue(false, STORY_OFFER_TURNS, [])).toBe(true);
     expect(storyOfferDue(true, 6, [4])).toBe(false);
     expect(storyOfferDue(true, 7, [4])).toBe(true);
     expect(storyOfferDue(true, 12, [4, 7])).toBe(false);
+    // After a prompted offer, a long talk alone does not prompt another one.
+    expect(storyOfferDue(false, 9, [4])).toBe(false);
   });
   it("fits the provider's instruction size", () => {
     expect(new TextEncoder().encode(STORY_OFFER_NUDGE).length).toBeLessThanOrEqual(480);
+    expect(new TextEncoder().encode(CALLBACK_RELEASE_NUDGE).length).toBeLessThanOrEqual(480);
+  });
+  it("lets a remembered opening go once, after the child has answered it", () => {
+    expect(callbackReleaseDue("child", 0, false)).toBe(false);
+    expect(callbackReleaseDue("parent", 1, false)).toBe(true);
+    expect(callbackReleaseDue("child", 2, true)).toBe(false);
+    expect(callbackReleaseDue("default", 1, false)).toBe(false);
   });
 });
 
@@ -117,6 +129,25 @@ describe("what the Sphere opens a conversation with", () => {
     statements: "Я строил железную дорогу у бабушки",
   };
 
+  it("asks about something the parent said was ahead once its day has come", () => {
+    const opening = open({
+      parentNotes: [{ date: "2026-11-27T18:00:00Z", statement: "Завтра идём в кукольный театр" }],
+      recentDialogue: [
+        {
+          id: "evening",
+          date: "2026-11-27T19:30:00Z",
+          source: "dialogue_only" as const,
+          lines: [{ role: "assistant" as const, text: "Привет! Завтра ты идёшь в театр." }],
+        },
+      ],
+    });
+    expect(opening.kind).toBe("default");
+    expect(opening.brief).toContain("Завтра идём в кукольный театр");
+    expect(opening.brief).toContain("это уже случилось");
+    expect(opening.command).toContain("Настал день");
+    expect(new TextEncoder().encode(opening.command).length).toBeLessThanOrEqual(480);
+  });
+
   it("shows a memory once: news the Sphere already had at its last greeting does not open again", () => {
     const greeted = {
       id: "morning",
@@ -155,7 +186,7 @@ describe("what the Sphere opens a conversation with", () => {
     const opening = open({ parentNotes: [illness] });
     expect(opening.command).toContain("Без источника");
     expect(opening.brief).toContain("Никогда не говори, что тебе об этом рассказали");
-    expect(opening.brief).toContain("отпусти эту тему");
+    expect(opening.brief).toContain("переведи разговор на сегодняшнее");
   });
 
   it("opens with what the child told last time when the parent wrote nothing fresh", () => {

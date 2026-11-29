@@ -211,7 +211,10 @@ export async function captureVoiceKnowledge(
           const { readVoiceNotes } = await import("./child-voice.server");
           const { voiceContext } = await import("./child-voice");
           return voiceContext(await readVoiceNotes(client, userId)).map(
-            (note) => ("about" in note && note.about) || note.statements,
+            (note) => {
+              const about: unknown = "about" in note ? note.about : undefined;
+              return typeof about === "string" && about ? about : note.statements;
+            },
           );
         } catch {
           return [];

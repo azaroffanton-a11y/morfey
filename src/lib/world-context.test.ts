@@ -156,3 +156,18 @@ describe("story writing context", () => {
     expect(payload.stories[0]?.characterIds).toEqual([]);
   });
 });
+
+describe("notes given to the story author", () => {
+  it("carry today's date and their age, so an awaited day is not told as still ahead", async () => {
+    const { datedStoryNotes } = await import("./world-context");
+    const now = Date.parse("2026-11-30T19:00:00Z");
+    const dated = datedStoryNotes(
+      [{ date: "2026-11-29T18:00:00Z", statement: "Завтра идёт в кукольный театр" }],
+      [{ date: "2026-11-27T19:00:00Z", statements: "Строил дорогу" }],
+      now,
+    );
+    expect(dated.today).toBe("2026-11-30");
+    expect(dated.parentNotes[0]?.daysAgo).toBe(1);
+    expect(dated.voiceNotes[0]?.daysAgo).toBe(3);
+  });
+});

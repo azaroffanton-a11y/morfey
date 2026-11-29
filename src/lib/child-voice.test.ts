@@ -13,7 +13,9 @@ describe("private caller memory", () => {
           context_notes: [{ text: event, evidence: event }],
         },
       ]),
-    ).toEqual([{ date: "2026-11-27T22:20:00Z", statements: event, source: "caller_report" }]);
+    ).toEqual([
+      { date: "2026-11-27T22:20:00Z", statements: event, about: event, source: "caller_report" },
+    ]);
   });
   it("does not revive the whole dialogue when extraction found no episodic context", () => {
     expect(

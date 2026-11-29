@@ -1,3 +1,11 @@
+# Four-role A/B improvement cycle — 29 Nov 2026
+- [x] Test bench: three children (5, 7, 9), two evenings each, four independent judges. Baseline: PO 4.8, tech lead 3.8, screenwriter 4.3, child ~5.
+- [x] Seven rounds: age-calibrated dialogue, released callback, awaited parent news, make-believe kept out of memory, grounded bridge and waiting lines, parent bans above the child's wish, dated notes and told stories for the author, simpler magic rules.
+- [x] Story author switched to the stronger model after a blind comparison (owner's answer: quality over the wait); first scene ready in 20–64 s in the last run.
+- [x] Last two full runs: PO 6.2 / 5.8, tech lead 6.3 / 6.2, screenwriter 6.8 / 6.5, child 7.0 / 6.7. 324 tests pass.
+- [ ] Not verified: a real call on the family's phone with the live voice model and the stronger author (bench replaces the voice model and the child with text models and writes nothing to the account).
+- [ ] Known ceiling: stories still share one search-and-probe skeleton; memory extraction on the low-cost model still saves an occasional trivial fact.
+
 # Clean-up of patches and delays — 29 Nov 2026
 - [x] Dialogue: hesitation/backchannel rewriting removed; reply released on the streamed `continue` decision; regex topic ranking replaced by seeded suggestions; orchestrator reminds the voice model to offer a story; a memory opens a call once.
 - [x] Story: first scene starts without waiting for later recordings; plan shortened (first scene 27 s → 19 s measured); reasoning stays off after measurement (25 s–3 min to first word).

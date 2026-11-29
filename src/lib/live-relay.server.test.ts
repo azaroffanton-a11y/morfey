@@ -90,6 +90,7 @@ beforeEach(async () => {
   mocks.memory.mockResolvedValue({
     recentDialogue: [],
     recentTransitions: ["Твоя лодка выдержала волну. Это здорово получилось."],
+    recentStories: [],
     voiceNotes: [],
     parentNotes: [],
     child: null,

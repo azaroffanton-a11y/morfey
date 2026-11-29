@@ -193,11 +193,12 @@ describe("Personal story rules", () => {
     expect(STORYCRAFT_SYSTEM).toContain("Решающая мысль принадлежит только ему");
   });
   it("starts magic with the hero's own hands and keeps materials real", () => {
-    expect(STORYCRAFT_SYSTEM).toContain("Волшебство запускает сам герой простым действием рук");
+    expect(STORYCRAFT_SYSTEM).toContain("Волшебство запускает сам герой простым действием");
+    expect(STORYCRAFT_SYSTEM).toContain("посмотри в alreadyTold, чем чудо включали раньше");
     expect(STORYCRAFT_SYSTEM).toContain("два-четыре раза за сказку");
     expect(STORYCRAFT_SYSTEM).toContain("Не выдумывай небывалых веществ и свойств");
     expect(STORYCRAFT_SYSTEM).toContain("в решающей сцене герой снова запускает его своими руками");
-    expect(STORYCRAFT_SYSTEM).toContain("затем девять коротких строк-заметок для себя");
+    expect(STORYCRAFT_SYSTEM).toContain("затем двенадцать коротких строк-заметок для себя");
   });
   it("tells through action and humour instead of poetic contemplation", () => {
     expect(STORYCRAFT_SYSTEM).toContain("фраз, где ничего не происходит, нет");

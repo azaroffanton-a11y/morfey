@@ -260,12 +260,14 @@ export const HANDOFF_SAFETY_MS = 90_000;
 // A child's own request or tiredness needs no reminder; the voice model follows those.
 export const STORY_OFFER_MIN_TURNS = 3;
 export const STORY_OFFER_TURNS = 7;
+// The provider caps an appended instruction (OPENING_COMMAND_BYTES); the full rules for
+// an offer live in the session instructions, the reminder only says that the moment came.
 export const STORY_OFFER_NUDGE =
-  "Разговор созрел для сказки. В следующей своей реплике коротко откликнись на слова ребёнка и предложи сказку: одна-две фразы заманчивой завязки из того нового, что он рассказал сегодня, и его интереса — не из воспоминания о прошлых разговорах, не на тему сказок из recentStories и в согласии с пожеланиями родителя, затем вопрос, хочет ли он её.";
+  "Пора предложить сказку. В следующей реплике коротко откликнись и предложи завязку из нового, что он рассказал сегодня, и его интереса — не из воспоминаний и не как в recentStories. Спроси, хочет ли он её. После отказа — только совсем другая тема.";
 // The remembered thing that opened the call is a sign of care, not the evening's topic.
 // Once the child has answered it, the voice model is told once to turn to today.
 export const CALLBACK_RELEASE_NUDGE =
-  "Отсылка прозвучала и сделала своё дело. Если ты спросил о том, что случилось сегодня, и ребёнок охотно рассказывает — слушай и радуйся вместе с ним, это и есть его сегодняшний рассказ. Если же вспоминали прошлое, в следующей реплике откликнись на ответ одной фразой и переведи разговор на сегодняшнее: что нового он сегодня делал, нашёл, узнал или придумал; о старом больше не спрашивай.";
+  "Отсылка прозвучала. Если она о сегодняшнем и ребёнок охотно рассказывает — слушай. Если о прошлом — откликнись одной фразой и спроси о сегодняшнем: что он делал, нашёл или придумал; о старом больше не спрашивай.";
 export function callbackReleaseDue(
   kind: SphereOpening["kind"] | undefined,
   childTurns: number,
@@ -278,7 +280,12 @@ export function storyOfferDue(ripe: boolean, childTurns: number, nudgedAt: numbe
   if (nudgedAt.length >= 2) return false;
   const last = nudgedAt.at(-1);
   if (last !== undefined && childTurns - last < 3) return false;
-  return (ripe && childTurns >= STORY_OFFER_MIN_TURNS) || childTurns >= STORY_OFFER_TURNS;
+  // The long-talk reminder is for a call in which no offer was prompted yet: after one,
+  // a second comes only when the talk is judged ripe again, never right after a refusal.
+  return (
+    (ripe && childTurns >= STORY_OFFER_MIN_TURNS) ||
+    (nudgedAt.length === 0 && childTurns >= STORY_OFFER_TURNS)
+  );
 }
 
 // Caller transcripts arrive late and interleaved with the reply they caused. Words the
