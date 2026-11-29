@@ -1,3 +1,8 @@
+# Story start and writers' room cycle — 30 Nov 2026
+- [x] Blind A/B on six cached evenings: writers' room (three designs + picker) and a fast first scene by a small model, against the production author. Neither shipped: the room's gain vanished on re-judging (noise ±0.5), the fast opening cut the wait from 31 s to 5 s but lowered writer/child/PO scores and broke parent bans.
+- [x] Established that the production author cannot write without reasoning; 20–35 s to the first scene is its floor.
+- [ ] Not verified: live call on the family's phone; dialogue and memory were not re-run in this cycle.
+
 # Budgeted continuation — 29 Nov 2026
 - [x] Replaced temporary unbounded comparisons with a persistent allowlisted, pre-budgeted runner; no Pro, Fable or Astra tests/judges, at most two sequential calls, no replay.
 - [x] Continued with one cached blind pair and reversed order, no new story/audio/account writes; retained production author. 317 behavioral regressions pass across 44 files; 16 obsolete prompt-wording tests removed rather than rewritten to match copy.
