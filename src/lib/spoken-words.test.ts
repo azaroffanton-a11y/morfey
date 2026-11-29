@@ -36,9 +36,9 @@ describe("word timings inside the recording", () => {
   });
   it("reads no timings from an older untagged or damaged recording", () => {
     expect(readSpokenWords(Uint8Array.from([0xff, 0xfb, 1, 2]).buffer)).toEqual([]);
-    expect(
-      readSpokenWords(Uint8Array.from([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 9]).buffer),
-    ).toEqual([]);
+    expect(readSpokenWords(Uint8Array.from([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 9]).buffer)).toEqual(
+      [],
+    );
   });
   it("finds the spoken word even when the provider's word count differs slightly", () => {
     expect(spokenIndex(words, "вентилю", 6, 11)).toBe(6);
