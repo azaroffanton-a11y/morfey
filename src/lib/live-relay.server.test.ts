@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bindLiveConnection, type LiveSocket } from "./live-relay.server";
 import type { StoryIntent } from "./sphere-story";
+import { CHILD_QUIET_NUDGE } from "./child-conversation";
 
 const mocks = vi.hoisted(() => ({
   assess: vi.fn(),
@@ -257,6 +258,33 @@ describe("single semantic conversation-to-story orchestrator", () => {
     await vi.advanceTimersByTimeAsync(400);
     expect(mocks.upsert).not.toHaveBeenCalled();
     expect(mocks.assess).toHaveBeenCalledTimes(2);
+  });
+  it("carries on when the child stays silent after the Sphere spoke, twice at most", async () => {
+    const session = await mocks.connect.mock.results[0]?.value;
+    const nudges = () =>
+      session.send.mock.calls.filter(
+        ([event]: [{ content?: string }]) => event.content === CHILD_QUIET_NUDGE,
+      ).length;
+    const quiet = async () => {
+      input(JSON.stringify({ type: "app.caller.quiet" }));
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    input(JSON.stringify({ type: "app.ready" }));
+    await vi.advanceTimersByTimeAsync(0);
+    await quiet();
+    expect(nudges()).toBe(0);
+    push({
+      type: "session.output_transcript.delta",
+      event_id: "reply",
+      delta: "Мне приятно это слышать.",
+      start_ms: 3000,
+      end_ms: 4000,
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    await quiet();
+    await quiet();
+    await quiet();
+    expect(nudges()).toBe(2);
   });
   it("never automatically repeats an unknown model outcome", async () => {
     mocks.assess.mockRejectedValue(new Error("Unknown outcome"));

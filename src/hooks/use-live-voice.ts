@@ -6,6 +6,7 @@ import {
   microphoneOpen,
 } from "@/lib/live-speech-player";
 import { acquireAudio, beginAudioCapture, type AudioLease } from "@/lib/shared-audio";
+import { callerQuiet } from "@/lib/child-conversation";
 
 export type LiveEvent = {
   type: string;
@@ -183,6 +184,8 @@ function createLiveVoice(options: LiveOptions) {
   let lastBusy = -Infinity;
   let guardStart = 0;
   let micOpen = false;
+  let quietSince = 0;
+  let quietReported = false;
   // Until the greeting is on its way the microphone stays closed, so room noise is not
   // taken for the caller's turn; bounded, so a lost greeting never leaves the child unheard.
   let awaitingGreeting = true;
@@ -222,6 +225,19 @@ function createLiveVoice(options: LiveOptions) {
       guardedMs: guardStart ? now - guardStart : 0,
     });
     if (open) guardStart = 0;
+    // Real silence at the open microphone after the Sphere finished: reported once per
+    // stretch, so the relay can let the Sphere carry on instead of waiting in silence.
+    if (!open || input > 0.018) {
+      quietSince = 0;
+      if (!open) quietReported = false;
+    } else quietSince ||= now;
+    if (
+      state === "active" &&
+      callerQuiet({ open, quietMs: quietSince ? now - quietSince : 0, reported: quietReported })
+    ) {
+      quietReported = true;
+      send({ type: "app.caller.quiet" });
+    }
     if (open !== micOpen) {
       micOpen = open;
       microphone?.getAudioTracks().forEach((track) => {

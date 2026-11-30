@@ -13,6 +13,8 @@ import {
   sphereOpening,
   UNANSWERED_TURN_MS,
   UNANSWERED_TURN_NUDGE,
+  CHILD_QUIET_NUDGE,
+  quietContinuationDue,
   interruptsReply,
   STORY_OFFER_NUDGE,
   storyOfferDue,
@@ -263,6 +265,29 @@ export function bindLiveConnection(
         content: UNANSWERED_TURN_NUDGE,
       });
     }, UNANSWERED_TURN_MS);
+  }
+  // The browser heard real silence at the open microphone after the Sphere spoke: the
+  // child is waiting for more. Counted per stretch of silence; a caller turn resets it.
+  let quietContinuations = 0;
+  function continueAfterQuiet() {
+    if (
+      closing ||
+      task ||
+      pendingDelegations.length ||
+      requestedStory ||
+      preparingMusic ||
+      !greetingRequested ||
+      voiceTask() ||
+      !quietContinuationDue(transcripts.at(-1)?.role, quietContinuations)
+    )
+      return;
+    quietContinuations++;
+    sendGateway({
+      type: "session.commentary.append",
+      event_id: crypto.randomUUID(),
+      delegation_id: null,
+      content: CHILD_QUIET_NUDGE,
+    });
   }
   let browserReady = false;
   let greetingRequested = false;
@@ -733,6 +758,7 @@ export function bindLiveConnection(
             replyStartMs = undefined;
           }
           revision++;
+          quietContinuations = 0;
           // The reply to this turn stays silent from its first word until the story
           // decision is known, so nothing begun in between has to be dropped aloud.
           if (voiceTask() === "intent") speech.hold();
@@ -929,6 +955,7 @@ export function bindLiveConnection(
         requestGreeting();
         return;
       }
+      if (event.type === "app.caller.quiet") return continueAfterQuiet();
       if (event.type !== "gateway.heartbeat") {
         throw new Error("Unsupported client event");
       }

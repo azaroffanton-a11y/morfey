@@ -9,6 +9,11 @@ import {
   conversationDirection,
   STORY_OFFER_NUDGE,
   CALLBACK_RELEASE_NUDGE,
+  CHILD_QUIET_NUDGE,
+  UNANSWERED_TURN_NUDGE,
+  QUIET_CONTINUATIONS,
+  quietContinuationDue,
+  callerQuiet,
   callbackReleaseDue,
   STORY_OFFER_TURNS,
   storyOfferDue,
@@ -248,5 +253,25 @@ describe("what the Sphere opens a conversation with", () => {
     expect(opening.brief).toContain("поеду на дачу");
     expect(opening.brief).toContain("тогда это ещё предстояло");
     expect(opening.brief).not.toContain("лепил ёжика");
+  });
+});
+
+describe("a silent child is waiting for the Sphere to go on", () => {
+  it("continues only after the Sphere spoke last, at most twice per silence", () => {
+    expect(quietContinuationDue("assistant", 0)).toBe(true);
+    expect(quietContinuationDue("assistant", 1)).toBe(true);
+    expect(quietContinuationDue("assistant", QUIET_CONTINUATIONS)).toBe(false);
+    expect(quietContinuationDue("user", 0)).toBe(false);
+    expect(quietContinuationDue(undefined, 0)).toBe(false);
+  });
+  it("reports silence once, after seven quiet seconds at an open microphone", () => {
+    expect(callerQuiet({ open: true, quietMs: 6999, reported: false })).toBe(false);
+    expect(callerQuiet({ open: true, quietMs: 7000, reported: false })).toBe(true);
+    expect(callerQuiet({ open: true, quietMs: 20_000, reported: true })).toBe(false);
+    expect(callerQuiet({ open: false, quietMs: 20_000, reported: false })).toBe(false);
+  });
+  it("fits the provider's instruction size", () => {
+    expect(new TextEncoder().encode(CHILD_QUIET_NUDGE).length).toBeLessThanOrEqual(480);
+    expect(new TextEncoder().encode(UNANSWERED_TURN_NUDGE).length).toBeLessThanOrEqual(480);
   });
 });
