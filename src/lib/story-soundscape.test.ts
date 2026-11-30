@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   ambienceGain,
+  MIX,
+  OUTRO_MS,
+  outroFade,
   breathDepth,
   crossedSoundCues,
   sceneSoundCues,
@@ -47,6 +50,14 @@ describe("quiet text-grounded scene effects", () => {
     expect(soundscapeGain(true)).toBe(0.035);
     expect(soundscapeGain(false)).toBe(0.16);
     expect(soundscapeGain(false, 0)).toBe(0);
+  });
+  it("lets the music linger about seven seconds after the last word and ease to silence", () => {
+    expect(OUTRO_MS).toBe(7000);
+    // Opens no louder than music in a pause between phrases, then only falls.
+    expect(soundscapeGain(false, outroFade(OUTRO_MS))).toBeCloseTo(MIX.musicInPause);
+    expect(outroFade(3500)).toBeLessThan(outroFade(7000));
+    expect(outroFade(3500)).toBeGreaterThan(0);
+    expect(outroFade(0)).toBe(0);
   });
   it("plays model-selected audible anchors without modifying prose or firing invented anchors", () => {
     const text =

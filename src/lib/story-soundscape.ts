@@ -204,6 +204,14 @@ export const MIX = {
 const unit = (value: number) => Math.max(0, Math.min(1, value));
 const depth = (breath: boolean | number) => (typeof breath === "number" ? unit(breath) : +breath);
 
+// After the last word the beds stay: they open to their in-pause level and ease to silence,
+// so the story ends like a lullaby instead of a cut.
+export const OUTRO_MS = 7000;
+export function outroFade(leftMs: number) {
+  const left = unit(leftMs / OUTRO_MS);
+  return (MIX.musicInPause / MIX.musicAlone) * left ** 1.5;
+}
+
 // Music under the voice, in a real pause between phrases, and with no narration at all.
 export function soundscapeGain(speaking: boolean, ending = 1, breath: boolean | number = false) {
   const under = MIX.musicUnderVoice + (MIX.musicInPause - MIX.musicUnderVoice) * depth(breath);

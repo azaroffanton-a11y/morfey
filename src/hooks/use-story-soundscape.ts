@@ -4,6 +4,8 @@ import {
   breathDepth,
   crossedSoundCues,
   MIX,
+  OUTRO_MS,
+  outroFade,
   sceneSoundCues,
   timedSoundCues,
   type SoundCue,
@@ -62,7 +64,7 @@ export function useStorySoundscape(options: SoundscapeOptions) {
     level.current = 0;
   }, []);
   const finish = useCallback(() => {
-    tailUntil.current = performance.now() + 2800;
+    tailUntil.current = performance.now() + OUTRO_MS;
     pulse.current = 0;
     level.current = 0;
   }, []);
@@ -88,7 +90,7 @@ export function useStorySoundscape(options: SoundscapeOptions) {
       const engine = director.current;
       const audio = value.audio.current;
       if (engine && now < tailUntil.current && !document.hidden) {
-        engine.duck(false, 0.35 * Math.max(0, (tailUntil.current - now) / 2800));
+        engine.duck(false, outroFade(tailUntil.current - now));
         return;
       }
       if (tailUntil.current > 0) {
