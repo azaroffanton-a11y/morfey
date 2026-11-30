@@ -32,7 +32,9 @@ function seedNumber(seed: string) {
 // A different handful each call, in a different order.
 export function chooseConversationTopics(seed: string, count = 3) {
   const start = seedNumber(seed) % topics.length;
-  return topics.map((_, index) => topics[(start + index * 4) % topics.length] ?? topics[0]).slice(0, count);
+  return topics
+    .map((_, index) => topics[(start + index * 4) % topics.length] ?? topics[0])
+    .slice(0, count);
 }
 
 export function conversationDirection(seed: string) {
@@ -87,6 +89,10 @@ const openingAngles = [
   "что он недавно узнал такого, чего раньше не знал",
 ] as const;
 
+// The shortest opening command: everything it needs is in the brief.
+export const OPENING_FROM_BRIEF =
+  "Начни разговор сейчас: поздоровайся тепло и коротко и возьми первый подходящий вариант из «Первой реплики».";
+
 export type SphereOpening = {
   kind: "parent" | "child" | "default";
   // Sent as the greeting command; always within OPENING_COMMAND_BYTES.
@@ -130,10 +136,7 @@ export function sphereOpening({
   const news = parentNotes
     .flatMap((note) => {
       const days = age(note.date);
-      return days !== null &&
-        days <= PARENT_NEWS_DAYS &&
-        unseen(note.date) &&
-        note.statement.trim()
+      return days !== null && days <= PARENT_NEWS_DAYS && unseen(note.date) && note.statement.trim()
         ? [{ days, text: note.statement }]
         : [];
     })
@@ -208,10 +211,10 @@ export function sphereOpening({
               note.imagined
                 ? ", его собственная выдумка"
                 : note.when === "ahead"
-                ? ", тогда это ещё предстояло"
-                : note.when === "now"
-                  ? ", так было в тот день"
-                  : ""
+                  ? ", тогда это ещё предстояло"
+                  : note.when === "now"
+                    ? ", так было в тот день"
+                    : ""
             }) ${note.about ? `${clip(note.about, 160)}: ` : ""}«${clip(note.statements, 300)}»`,
         )
         .join(
@@ -228,30 +231,38 @@ export function sphereOpening({
     greetings.length
       ? `Твои недавние приветствия: ${greetings.join("; ")}. Вариант не подходит, если с него ты уже начинал; новое приветствие звучит другими словами и о другом.`
       : "",
-    "Не добавляй подробностей, которых нет в приведённых словах. Не о погоде, вечере и настроении. О прошлом говори в прошедшем времени («вчерашняя постройка», «ты собирался»), а не так, будто это происходит сегодня; игру и выдумку не называй настоящим делом. Вопрос должен быть по силам ребёнку его возраста и касаться знакомого ему мира: малышу до шести — совсем простой, о том, что он любит, без «что бы ты придумал». Отсылка — только знак внимания: выслушай ответ, откликнись одной фразой и переведи разговор на сегодняшнее, не расспрашивай о ней дальше и не возвращайся к ней, если он сам не продолжает. Дальше — живой разговор о его делах, мыслях и интересах.",
+    "Не добавляй подробностей, которых нет в приведённых словах. Не о погоде, вечере и настроении. О прошлом говори в прошедшем времени («вчерашняя постройка», «ты собирался»), а не так, будто это происходит сегодня; игру и выдумку не называй настоящим делом. Вопрос должен быть по силам ребёнку его возраста и касаться знакомого ему мира: малышу до шести — совсем простой, о том, что он любит, без «что бы ты придумал». Отсылка — только знак внимания, а не тема вечера и не материал для сказки: выслушай ответ, откликнись одной фразой и переведи разговор на сегодняшнее, не расспрашивай о ней дальше и не возвращайся к ней, если он сам не продолжает. Дальше — живой разговор о его делах, мыслях и интересах.",
   ]
     .filter(Boolean)
     .join("\n");
 
   const last = freshTold.at(-1);
   const top = news[0]?.text ?? last?.about ?? last?.statements;
-  const command = top
-    ? (quote: string) =>
-        kind === "parent"
-          ? `Поздоровайся тёплой короткой репликой и покажи, что сам знаешь о ребёнке: «${quote}». Без источника, один лёгкий вопрос об этом. Не подходит по «Первой реплике» — следующий вариант оттуда.`
-          : `Поздоровайся тепло и коротко. ${
-              expected.length ? "Настал день ожидаемого из «Первой реплики» — спроси о нём; иначе: в" : "В"
-            } его рассказе «${quote}» есть дело или событие — задай о нём лёгкий вопрос как о знакомом, без «я помню»; там лишь самочувствие или настроение — следующий вариант «Первой реплики».`
-    : () =>
-        `Поздоровайся тёплой короткой репликой${
-          awaited ? ". Настал день того, чего он ждал («Первая реплика») — спроси, как это было; иначе" : " с"
-        } один лёгкий вопрос: ${angle}. Своими словами, иначе, чем в недавних приветствиях. Не о погоде и настроении.`;
+  // The command only says which variant of the brief leads; the wording, the spare
+  // angle and the checks live in the brief. Its fixed part is short and the quote takes
+  // what room is left, so the command fits the provider's cap whatever the memory holds.
+  const command = (quote: string) =>
+    !top
+      ? `Поздоровайся тепло и коротко${
+          awaited
+            ? ". Настал день того, чего он ждал («Первая реплика») — спроси, как это было; иначе задай новый лёгкий вопрос оттуда"
+            : ` и задай один лёгкий вопрос: ${angle}`
+        }. Своими словами, иначе, чем в недавних приветствиях. Не о погоде и настроении.`
+      : kind === "parent"
+        ? `Поздоровайся тепло и коротко и покажи, что сам знаешь о ребёнке: «${quote}». Без источника, один лёгкий вопрос об этом. Не подходит по «Первой реплике» — следующий вариант оттуда.`
+        : `Поздоровайся тепло и коротко. ${
+            expected.length
+              ? "Настал день ожидаемого из «Первой реплики» — спроси о нём. Иначе в"
+              : "В"
+          } его рассказе «${quote}» есть дело или событие — спроси о нём легко, как о знакомом, без «я помню»; там лишь самочувствие — следующий вариант оттуда.`;
   let limit = 90;
   let text = command(clip(top ?? "", limit));
-  while (bytes(text) > OPENING_COMMAND_BYTES && limit > 8) {
-    limit -= 8;
-    text = command(clip(top ?? "", limit));
+  while (bytes(text) > OPENING_COMMAND_BYTES && limit > 0) {
+    limit -= 4;
+    text = command(clip(top ?? "", Math.max(limit, 0)));
   }
+  // Never an oversized command: the brief alone is enough to open the call.
+  if (bytes(text) > OPENING_COMMAND_BYTES) text = OPENING_FROM_BRIEF;
   return { kind, command: text, brief };
 }
 // The child's own words from the latest earlier talk, whole but bounded: a later
@@ -278,7 +289,7 @@ export const STORY_OFFER_TURNS = 7;
 // The provider caps an appended instruction (OPENING_COMMAND_BYTES); the full rules for
 // an offer live in the session instructions, the reminder only says that the moment came.
 export const STORY_OFFER_NUDGE =
-  "Пора предложить сказку. В следующей реплике коротко откликнись и предложи завязку из нового, что он рассказал сегодня, и его интереса — не из воспоминаний и не как в recentStories. Спроси, хочет ли он её. После отказа — только совсем другая тема.";
+  "Пора предложить сказку. Коротко откликнись и предложи завязку из того, что сегодня рассказал сам ребёнок; если такого нет — из storyInterest. Твои приветствие и отсылки к прошлому — не материал. Главная вещь и место — не как в recentStories. Спроси, хочет ли он её.";
 // The remembered thing that opened the call is a sign of care, not the evening's topic.
 // Once the child has answered it, the voice model is told once to turn to today.
 export const CALLBACK_RELEASE_NUDGE =

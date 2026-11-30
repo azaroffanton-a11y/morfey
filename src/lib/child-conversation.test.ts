@@ -242,6 +242,33 @@ describe("what the Sphere opens a conversation with", () => {
     for (const seed of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"])
       expect(size(open({}, seed).command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
   });
+  it("fits the limit with something awaited beside any other memory, and still names it", () => {
+    // Greeted with on an earlier call, so it is no longer news but may have come due.
+    const awaitedNews = { date: "2026-11-25T10:00:00Z", statement: "В субботу Антон идёт в цирк" };
+    const earlier = [
+      {
+        id: "c",
+        date: "2026-11-27T08:00:00Z",
+        source: "dialogue_only" as const,
+        lines: [{ role: "assistant" as const, text: "Привет!" }],
+      },
+    ];
+    const told = {
+      date: "2026-11-27T19:00:00Z",
+      statements: "Я собирал очень длинную железную дорогу. ".repeat(10),
+    };
+    for (const seed of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"]) {
+      const quiet = open({ parentNotes: [awaitedNews], recentDialogue: earlier }, seed);
+      expect(size(quiet.command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
+      const both = open(
+        { parentNotes: [awaitedNews], voiceNotes: [told], recentDialogue: earlier },
+        seed,
+      );
+      expect(both.kind).toBe("child");
+      expect(size(both.command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
+      expect(both.command).toContain("Я собирал");
+    }
+  });
   it("remembers something the child was looking forward to after the last talk has faded", () => {
     const opening = open({
       voiceNotes: [

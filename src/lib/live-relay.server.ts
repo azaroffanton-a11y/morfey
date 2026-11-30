@@ -11,6 +11,7 @@ import {
   daysAgo,
   SPHERE_OPENING,
   sphereOpening,
+  OPENING_COMMAND_BYTES,
   UNANSWERED_TURN_MS,
   UNANSWERED_TURN_NUDGE,
   CHILD_QUIET_NUDGE,
@@ -388,6 +389,18 @@ export function bindLiveConnection(
     greetingCommand = undefined;
   }
 
+  // Asks the voice model to speak now. The session instructions already hold the
+  // opening brief, so this alone starts the call when the tailored command cannot be used.
+  function beginSpeaking() {
+    greetingCommand = { id: crypto.randomUUID(), type: "commentary" };
+    sendGateway({
+      type: "session.commentary.append",
+      event_id: greetingCommand.id,
+      delegation_id: null,
+      content: "Начни разговор сейчас по-русски, согласно полученным указаниям.",
+    });
+  }
+
   function requestGreeting() {
     const content = (
       opening?.command ??
@@ -396,14 +409,6 @@ export function bindLiveConnection(
     ).trim();
     if (!content || !browserReady || !sessionID || greetingRequested || closing) return;
     greetingRequested = true;
-    if (new TextEncoder().encode(content).length > 480) {
-      emit({
-        type: "app.greeting.error",
-        error: { message: "The opening instructions are too long" },
-      });
-      return;
-    }
-    greetingCommand = { id: crypto.randomUUID(), type: "instructions" };
     greetingTimer = setTimeout(() => {
       clearGreeting();
       emit({
@@ -411,6 +416,9 @@ export function bindLiveConnection(
         error: { message: "The opening could not be confirmed" },
       });
     }, 10_000);
+    // A command the provider would reject is not sent; the Sphere still speaks first.
+    if (new TextEncoder().encode(content).length > OPENING_COMMAND_BYTES) return beginSpeaking();
+    greetingCommand = { id: crypto.randomUUID(), type: "instructions" };
     sendGateway({
       type: "session.instructions.append",
       event_id: greetingCommand.id,
@@ -697,15 +705,8 @@ export function bindLiveConnection(
         "client_event_id" in event &&
         event.client_event_id === greetingCommand.id
       ) {
-        if (greetingCommand.type === "instructions") {
-          greetingCommand = { id: crypto.randomUUID(), type: "commentary" };
-          sendGateway({
-            type: "session.commentary.append",
-            event_id: greetingCommand.id,
-            delegation_id: null,
-            content: "Начни разговор сейчас по-русски, согласно полученным указаниям.",
-          });
-        } else {
+        if (greetingCommand.type === "instructions") beginSpeaking();
+        else {
           clearGreeting();
           emit({ type: "app.greeting.accepted" });
         }
@@ -714,11 +715,15 @@ export function bindLiveConnection(
         event.type === "error" &&
         event.error?.client_event_id === greetingCommand.id
       ) {
-        clearGreeting();
-        emit({
-          type: "app.greeting.error",
-          error: { message: event.error.message ?? "The opening was rejected" },
-        });
+        // A rejected tailored command must not leave the child in silence.
+        if (greetingCommand.type === "instructions") beginSpeaking();
+        else {
+          clearGreeting();
+          emit({
+            type: "app.greeting.error",
+            error: { message: event.error.message ?? "The opening was rejected" },
+          });
+        }
       }
       if (
         event.type === "session.input_transcript.delta" ||
