@@ -139,6 +139,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
                 ? "thinking"
                 : voice.phase
               : "resting";
+  const waking = mode === "idle" && voice.status === "connecting";
   const error =
     notice ?? narration.error ?? (mode === "idle" || mode === "handoff" ? voice.error : null);
   const snapshot = useRef({ story, scene: narration.scene, elapsed: narration.elapsed });
@@ -406,6 +407,8 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       voice.resumePlayback();
       return;
     }
+    // A second touch while the Sphere is waking up is impatience, not a goodbye.
+    if (voice.status === "connecting") return;
     if (active) {
       setTransitionMusic(false);
       voice.stop();
@@ -537,7 +540,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       <div className="sphere-status" aria-hidden="true">
         <AnimatePresence mode="wait">
           <motion.span
-            key={mode === "creating" ? "Сочиняю" : state}
+            key={mode === "creating" ? "Сочиняю" : waking ? "Просыпаюсь" : state}
             initial={{ opacity: 0, y: reducedMotion ? 0 : 5 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: reducedMotion ? 0 : -5 }}
@@ -547,15 +550,17 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
             <span className={state !== "resting" && state !== "sleeping" ? "status-wave" : ""}>
               {mode === "creating"
                 ? "Сочиняю"
-                : state === "speaking"
-                  ? "Говорю"
-                  : state === "listening"
-                    ? "Слушаю"
-                    : state === "thinking"
-                      ? "Думаю"
-                      : state === "sleeping"
-                        ? "Сплю"
-                        : ""}
+                : waking
+                  ? "Просыпаюсь"
+                  : state === "speaking"
+                    ? "Говорю"
+                    : state === "listening"
+                      ? "Слушаю"
+                      : state === "thinking"
+                        ? "Думаю"
+                        : state === "sleeping"
+                          ? "Сплю"
+                          : ""}
             </span>
           </motion.span>
         </AnimatePresence>

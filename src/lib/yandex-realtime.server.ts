@@ -95,16 +95,30 @@ export async function openSocket(url: string, key: string): Promise<RealtimeSock
 }
 
 export async function connectYandexRealtime(
-  options: { instructions: string; signal?: AbortSignal },
+  options: { instructions: string | Promise<string>; signal?: AbortSignal },
   open: (url: string, key: string) => Promise<RealtimeSocket> = openSocket,
 ): Promise<RealtimeSession> {
   const key = process.env["YANDEX_API_KEY"];
   const folder = process.env["YANDEX_FOLDER_ID"];
   if (!key || !folder) throw new Error("Realtime credentials missing");
-  const socket = await open(
+  // The socket opens while the instructions are still being prepared; without them it
+  // is closed unused.
+  const opening = open(
     `wss://ai.api.cloud.yandex.net/v1/realtime?model=gpt://${folder}/${REALTIME_MODEL}`,
     key,
   );
+  opening.catch(() => {});
+  let instructions: string;
+  try {
+    instructions = await options.instructions;
+  } catch (error) {
+    void opening.then(
+      (unused) => unused.close(),
+      () => {},
+    );
+    throw error;
+  }
+  const socket = await opening;
   const queue: RealtimeEvent[] = [];
   let wake: (() => void) | undefined;
   let closed = false;
@@ -208,7 +222,7 @@ export async function connectYandexRealtime(
     type: "session.update",
     session: {
       type: "realtime",
-      instructions: options.instructions,
+      instructions,
       max_output_tokens: REPLY_TOKEN_LIMIT,
       audio: {
         input: {

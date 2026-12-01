@@ -341,9 +341,12 @@ function createLiveVoice(options: LiveOptions) {
     }
   }
 
-  // The relay has the live voice ready: the call is on and the Sphere may greet.
+  // The relay has the live voice ready and the microphone is open: the call is on and
+  // the Sphere may greet.
+  let relayReady = false;
+  let microphoneReady = false;
   function activate() {
-    if (!starting()) return;
+    if (!starting() || !relayReady || !microphoneReady) return;
     state = "active";
     clearTimeout(deadline);
     lastAck = Date.now();
@@ -371,26 +374,6 @@ function createLiveVoice(options: LiveOptions) {
       analysis = analysisLease.context;
       void analysis.resume().catch(() => {});
       releaseCapture = beginAudioCapture();
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
-      });
-      microphone = stream;
-      if (!starting()) {
-        stream.getTracks().forEach((track) => track.stop());
-        return;
-      }
-      for (const track of stream.getAudioTracks()) {
-        track.enabled = micOpen;
-        track.addEventListener("ended", stop);
-      }
-      micAnalyser = analysis.createAnalyser();
-      micAnalyser.fftSize = 256;
-      micSource = analysis.createMediaStreamSource(stream);
-      micSource.connect(micAnalyser);
-      const ending = await captureCaller(analysis, micSource, sendCallerAudio);
-      if (!starting()) return ending();
-      stopCapture = ending;
-      animation = requestAnimationFrame(measure);
       const result = await credentials;
       if (!result.value) throw new Error("Account unavailable");
       const authentication = result.value;
@@ -417,6 +400,7 @@ function createLiveVoice(options: LiveOptions) {
           if (event.type === "app.speech.pending" || event.type === "app.greeting.error")
             awaitingGreeting = false;
           if (event.type === "app.session.ready") {
+            relayReady = true;
             activate();
           } else if (event.type === "gateway.heartbeat.ack") {
             lastAck = Date.now();
@@ -443,6 +427,29 @@ function createLiveVoice(options: LiveOptions) {
         }
         release();
       };
+      // The relay prepares the talk while the microphone is being opened.
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+      });
+      microphone = stream;
+      if (!starting()) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      for (const track of stream.getAudioTracks()) {
+        track.enabled = micOpen;
+        track.addEventListener("ended", stop);
+      }
+      micAnalyser = analysis.createAnalyser();
+      micAnalyser.fftSize = 256;
+      micSource = analysis.createMediaStreamSource(stream);
+      micSource.connect(micAnalyser);
+      const ending = await captureCaller(analysis, micSource, sendCallerAudio);
+      if (!starting()) return ending();
+      stopCapture = ending;
+      animation = requestAnimationFrame(measure);
+      microphoneReady = true;
+      activate();
     } catch (error) {
       fail(
         error instanceof DOMException && error.name === "NotAllowedError"

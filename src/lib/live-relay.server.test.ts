@@ -108,7 +108,7 @@ beforeEach(async () => {
       },
     },
     async (options) => {
-      instructions = options.instructions;
+      instructions = await options.instructions;
       return {
         audio: (data) => void heard.push(data),
         direct: (content, respond) => void directed.push({ content, respond }),
@@ -346,6 +346,15 @@ describe("the live voice session", () => {
     expect(mocks.begin).toHaveBeenCalledTimes(1);
     expect(mocks.audio).toHaveBeenCalledWith("AAAA");
     expect(mocks.endReply).toHaveBeenCalledTimes(1);
+  });
+  it("keeps the talk going through a repeated start or an unknown browser event", async () => {
+    input(JSON.stringify({ type: "app.start", token: "a".repeat(30) }));
+    input(JSON.stringify({ type: "app.from.the.future" }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(events.some((event) => event.type === "app.error")).toBe(false);
+    expect(events.some((event) => event.type === "session.closed")).toBe(false);
+    input(JSON.stringify({ type: "gateway.heartbeat" }));
+    expect(events.some((event) => event.type === "gateway.heartbeat.ack")).toBe(true);
   });
   it("answers the browser's liveness check itself and reports the saved call on closing", async () => {
     input(JSON.stringify({ type: "gateway.heartbeat" }));
