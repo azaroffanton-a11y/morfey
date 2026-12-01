@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bindLiveConnection, type LiveSocket } from "./live-relay.server";
 import type { StoryIntent } from "./sphere-story";
-import { CHILD_QUIET_NUDGE } from "./child-conversation";
+import { CHILD_QUIET_NUDGE, OPENING_START_MS } from "./child-conversation";
 
 const mocks = vi.hoisted(() => ({
   assess: vi.fn(),
@@ -295,5 +295,42 @@ describe("single semantic conversation-to-story orchestrator", () => {
     await vi.advanceTimersByTimeAsync(10_000);
     expect(mocks.assess).toHaveBeenCalledTimes(1);
     expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe("the opening is spoken once", () => {
+  const sent = async (type: string) => {
+    const session = await mocks.connect.mock.results[0]?.value;
+    return (session.send as ReturnType<typeof vi.fn>).mock.calls
+      .map(([event]) => event as { type: string; event_id: string })
+      .filter((event) => event.type === type);
+  };
+  const acceptOpening = async () => {
+    input(JSON.stringify({ type: "app.ready" }));
+    await vi.advanceTimersByTimeAsync(0);
+    const [command] = await sent("session.instructions.append");
+    push({ type: "session.instructions.appended", client_event_id: command?.event_id });
+    await vi.advanceTimersByTimeAsync(0);
+  };
+  it("does not ask the voice model to speak again once the greeting is heard", async () => {
+    await acceptOpening();
+    expect(await sent("session.commentary.append")).toHaveLength(0);
+    push({
+      type: "session.output_transcript.delta",
+      event_id: "greeting",
+      delta: "Привет!",
+      start_ms: 0,
+      end_ms: 600,
+    });
+    await vi.advanceTimersByTimeAsync(OPENING_START_MS * 2);
+    expect(await sent("session.commentary.append")).toHaveLength(0);
+    expect(events.some((event) => event.type === "app.greeting.accepted")).toBe(true);
+  });
+  it("asks it to speak when the accepted opening stays silent", async () => {
+    await acceptOpening();
+    await vi.advanceTimersByTimeAsync(OPENING_START_MS - 1);
+    expect(await sent("session.commentary.append")).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await sent("session.commentary.append")).toHaveLength(1);
   });
 });

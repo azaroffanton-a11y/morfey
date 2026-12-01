@@ -3,10 +3,11 @@ import { acquireAudio, type AudioLease } from "./shared-audio";
 
 // Returns the recording of one waiting reminder, or null when there are no more.
 export type WaitingLineLoader = (index: number) => Promise<ArrayBuffer | null>;
-// The lines form one short lead-in spoken back to back, so the child never waits in
-// empty music; each is still bought only when its turn comes.
+// The first line follows the transition at once; the rest are spread over the wait with
+// music between them, so the child hears from the Sphere all the way to the first story
+// word instead of a burst of lines and then silence. Each is bought only when its turn comes.
 export const WAITING_FIRST_DELAY = 1_200;
-export const WAITING_GAP = 900;
+export const WAITING_GAP = 7_500;
 export const WAITING_MAX_LINES = 6;
 
 // Speaks this request's own reminders one at a time while the story is written.

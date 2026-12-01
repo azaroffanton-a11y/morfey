@@ -13,6 +13,7 @@ import {
   SPHERE_OPENING,
   sphereOpening,
   OPENING_COMMAND_BYTES,
+  OPENING_START_MS,
   UNANSWERED_TURN_MS,
   UNANSWERED_TURN_NUDGE,
   CHILD_QUIET_NUDGE,
@@ -319,6 +320,8 @@ export function bindLiveConnection(
   }
   let greetingCommand: { id: string; type: "instructions" | "commentary" } | undefined;
   let greetingTimer: ReturnType<typeof setTimeout> | undefined;
+  // Set while the accepted opening command is given time to start the reply by itself.
+  let openingTimer: ReturnType<typeof setTimeout> | undefined;
   const speech = createLiveSpeechQueue(emit, (work) => execution.waitUntil(work));
   const startTimer = setTimeout(() => {
     emit({ type: "app.error", error: { message: "Voice startup message timed out" } });
@@ -387,6 +390,8 @@ export function bindLiveConnection(
 
   function clearGreeting() {
     clearTimeout(greetingTimer);
+    clearTimeout(openingTimer);
+    openingTimer = undefined;
     greetingCommand = undefined;
   }
 
@@ -709,8 +714,16 @@ export function bindLiveConnection(
         "client_event_id" in event &&
         event.client_event_id === greetingCommand.id
       ) {
-        if (greetingCommand.type === "instructions") beginSpeaking();
-        else {
+        if (greetingCommand.type === "instructions") {
+          // The accepted command usually starts the reply by itself; a second "speak now"
+          // on top of it makes the voice model greet twice in one breath. Ask again only
+          // if nothing is heard.
+          greetingCommand = undefined;
+          openingTimer = setTimeout(() => {
+            openingTimer = undefined;
+            if (!closing) beginSpeaking();
+          }, OPENING_START_MS);
+        } else {
           clearGreeting();
           emit({ type: "app.greeting.accepted" });
         }
@@ -737,6 +750,11 @@ export function bindLiveConnection(
         if (preparingMusic || requestedStory) return;
         if (!event.delta || seenTranscriptEvents.has(event.event_id)) return;
         seenTranscriptEvents.add(event.event_id);
+        if (openingTimer) {
+          // Someone is already speaking: the call has begun without a second trigger.
+          clearGreeting();
+          emit({ type: "app.greeting.accepted" });
+        }
         const previous = [...transcripts].reverse().find((entry) => entry.role === role);
         appendVoiceLine(
           journalLines,

@@ -58,6 +58,9 @@ export function daysAgo(date: string, now: number) {
 
 // The provider rejects longer opening commands (UTF-8 bytes, Cyrillic takes two each).
 export const OPENING_COMMAND_BYTES = 480;
+// How long the accepted opening command is given to start the Sphere's first words
+// before the relay asks the voice model to speak.
+export const OPENING_START_MS = 2500;
 const PARENT_NEWS_DAYS = 2;
 const CHILD_EVENT_DAYS = 3;
 const CHILD_PLAN_DAYS = 10;
@@ -72,21 +75,22 @@ const clip = (text: string, limit: number) => {
 const when = (days: number) =>
   days === 0 ? "сегодня" : days === 1 ? "вчера" : `дней назад: ${days}`;
 
-// Directions for an opening without fresh news: each learns something real about the
-// child or widens what he knows. The voice model words the question itself, every time anew.
+// Directions for an opening without fresh news: each is answerable in a word about
+// something the child can see or name tonight, never a search through memory or an
+// essay. The voice model words the question itself, every time anew.
 const openingAngles = [
-  "что необычного он недавно заметил или нашёл",
-  "что он недавно строил, собирал, рисовал или чинил",
-  "какую машину или прибор он бы придумал и что она умела бы",
-  "что его недавно рассмешило",
-  "что у него недавно получилось впервые",
-  "у какой вещи ему хочется посмотреть, что внутри и как она работает",
-  "за каким животным ему интересно наблюдать",
-  "в какую игру он недавно играл и какое в ней главное правило",
-  "куда ему хочется попасть и что там рассмотреть поближе",
-  "чему ему хочется научиться",
-  "расскажи одну простую подробность о том, как что-то устроено, и спроси его догадку",
-  "что он недавно узнал такого, чего раньше не знал",
+  "что он сегодня строил, собирал, рисовал или мастерил",
+  "во что он сегодня играл и с кем",
+  "две зримые вещи из его интересов на выбор — огромная или крошечная, быстрая или сильная: какая ему больше по душе",
+  "что его сегодня рассмешило",
+  "что у него сегодня получилось своими руками",
+  "у какой из его вещей ему хотелось бы заглянуть внутрь",
+  "за кем ему интересно смотреть: назови двоих на выбор из того, что он любит",
+  "в какую игру он любит играть и какое в ней главное правило",
+  "на чём бы он сейчас поехал, поплыл или полетел: назови два-три транспорта на выбор",
+  "что бы он хотел уметь, как его любимые герои или звери: назови два умения на выбор",
+  "расскажи одну простую подробность о том, как что-то устроено, и спроси, видел ли он такое",
+  "какую одну вещь он взял бы с собой в путешествие: назови две на выбор",
 ] as const;
 
 // The shortest opening command: everything it needs is in the brief.
@@ -375,9 +379,9 @@ export function storyHandoff(candidate: string, _previous: string[] = []) {
     : clean;
 }
 
-// Short reminders spoken one at a time while the story is being written.
-// The settling ritual spoken while the story is written: one short line after another.
-export const WAITING_RITUAL_LINES = 3;
+// What the Sphere says while the story is written: a few warm lines spread over the wait,
+// so the child knows a tale is being made up and is about to begin.
+export const WAITING_RITUAL_LINES = 4;
 export function storyWaitingLines(candidates: string[], _previous: string[] = []) {
   return candidates
     .map((line) => line.trim())

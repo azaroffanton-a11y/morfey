@@ -42,7 +42,7 @@ const loader = (count: number) =>
   vi.fn(async (index: number) => (index < count ? new Uint8Array([1]).buffer : null));
 
 describe("spoken reminders while the story is being written", () => {
-  it("starts the lead-in right after the transition and speaks its lines back to back", async () => {
+  it("speaks right after the transition and spreads the next lines over the wait", async () => {
     const player = new ThinkingSpeechPlayer();
     player.unlock();
     player.start(loader(8));
@@ -53,10 +53,14 @@ describe("spoken reminders while the story is being written", () => {
     await vi.advanceTimersByTimeAsync(20_000); // Still speaking: nothing overlaps.
     expect(nodes).toHaveLength(1);
     nodes[0]?.onended?.();
-    await vi.advanceTimersByTimeAsync(WAITING_GAP);
+    await vi.advanceTimersByTimeAsync(WAITING_GAP - 1);
+    expect(nodes).toHaveLength(1); // Music between the lines, not a burst of speech.
+    await vi.advanceTimersByTimeAsync(1);
     expect(nodes).toHaveLength(2);
     expect(WAITING_FIRST_DELAY).toBeLessThanOrEqual(1_500);
-    expect(WAITING_GAP).toBeLessThanOrEqual(1_500);
+    // Four lines of about four seconds each must reach across a half-minute wait.
+    expect(WAITING_GAP).toBeGreaterThanOrEqual(7_000);
+    expect(WAITING_GAP).toBeLessThanOrEqual(8_000);
     player.close();
   });
   it("lets the current sentence finish before narration and adds no more", async () => {
