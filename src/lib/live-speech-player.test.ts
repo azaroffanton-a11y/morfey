@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LiveSpeechPlayer, microphoneOpen } from "./live-speech-player";
 import { AudioBusMock } from "@/test/audio-bus-mock";
+import { REALTIME_SAMPLE_RATE } from "./realtime-audio";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -91,6 +92,79 @@ describe("Yandex dialogue playback", () => {
     });
     expect(player.busy).toBe(false);
     expect(events).toEqual([]);
+    player.close();
+  });
+});
+
+describe("live dialogue replies", () => {
+  it("joins the pieces of one reply sample to sample and stays busy until its end is announced", async () => {
+    const nodes: { start: ReturnType<typeof vi.fn>; onended: (() => void) | null }[] = [];
+    class Context extends AudioBusMock {
+      state = "running";
+      currentTime = 0;
+      destination = {};
+      resume = async () => {};
+      close = async () => {};
+      createAnalyser() {
+        return {
+          fftSize: 256,
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+          getByteTimeDomainData: vi.fn(),
+        };
+      }
+      createBuffer(channels: number, length: number, sampleRate: number) {
+        const samples = new Float32Array(length);
+        return {
+          numberOfChannels: channels,
+          length,
+          sampleRate,
+          duration: length / sampleRate,
+          getChannelData: () => samples,
+        };
+      }
+      createBufferSource() {
+        const node = {
+          buffer: null,
+          context: this,
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+          start: vi.fn(),
+          stop: vi.fn(),
+          onended: null as (() => void) | null,
+        };
+        nodes.push(node);
+        return node;
+      }
+    }
+    vi.stubGlobal("AudioContext", Context);
+    const player = new LiveSpeechPlayer(() => {});
+    player.unlock();
+    // One second of 16-bit audio at the live rate, sent as two wire frames.
+    const piece = btoa(String.fromCharCode(...new Uint8Array(REALTIME_SAMPLE_RATE * 2).fill(1)));
+    const half = Math.floor(piece.length / 8) * 4;
+    const reply = { revision: 0, sequence: 1 };
+    player.receive({ type: "app.speech.pending", ...reply, handover: false });
+    player.receive({
+      type: "app.speech.audio",
+      ...reply,
+      data: piece.slice(0, half),
+      final: false,
+    });
+    expect(nodes).toHaveLength(0);
+    player.receive({ type: "app.speech.audio", ...reply, data: piece.slice(half), final: true });
+    player.receive({ type: "app.speech.audio", ...reply, data: piece, final: true });
+    await vi.waitFor(() => expect(nodes).toHaveLength(2));
+    expect(nodes[0]?.start).toHaveBeenCalledWith(0.06);
+    // The second piece starts exactly where the first ends: no sentence gap inside a reply.
+    expect(nodes[1]?.start.mock.calls[0]?.[0]).toBeCloseTo(1.06);
+    nodes.forEach((node) => node.onended?.());
+    // Everything received has sounded, yet the reply is still open: the microphone waits.
+    expect(player.busy).toBe(true);
+    expect(player.handedOver).toBe(false);
+    player.receive({ type: "app.speech.end", ...reply, handover: true });
+    await vi.waitFor(() => expect(player.busy).toBe(false));
+    expect(player.handedOver).toBe(true);
     player.close();
   });
 });

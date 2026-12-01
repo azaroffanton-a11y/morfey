@@ -1,7 +1,8 @@
 # One Yandex voice loop — 1 Dec 2026
 - [x] Alexander 5% slower on the whole path: dialogue, waiting lines and scenes at 0.88, the last two scenes at 0.85; sentence/paragraph/effect pauses and waiting-line spacing stretched to match. 329 tests pass, build OK. Not listened to on a real call.
 - [x] Waiting lines: already written fresh each evening with a fixed meaning and no word about the tale; left as is.
-- [ ] Dialogue on Yandex Realtime (YandexGPT + Alexander) with the dialogue rules carried over: blocked. The project's Yandex key opens only speech synthesis; the realtime and YandexGPT endpoints answer "access to folder denied" (checked 1 Dec). Waits on the owner granting the key's service account access to AI Studio models and speech recognition (or a new key).
+- [x] Dialogue on Yandex Realtime with Alexander (model `speech-realtime-deepseek-v4-flash`, the only one that allows this voice; tempo 0.90, its minimum): recognition, replies and voice in one session, all dialogue rules carried over plus "friend, not assistant", "speech only" and director's notes. Checked against the real provider: greeting, a child's phrase recognised from a browser microphone capture, reply, story consent with the bridge; first sound 0.6–1.2 s after the phrase ends. 330 tests pass, build OK.
+- [ ] Not verified: a real call on the family's phone (how Alexander sounds live next to the bridge, echo with a real speaker, the published site's own connection path to Yandex). No test call was made on the owner's account, so nothing was written to the family's journal or memory.
 
 # End-to-end evening A/B — 30 Nov 2026
 - [x] Whole-evening bench: dialogue, transition, second-by-second wait, story and ending judged blind by two models in four roles on six cached evenings (ages 5, 7, 9).
