@@ -91,8 +91,8 @@ describe("sounds on the recording's own clock", () => {
     const directed = sphereSpeechText(text, true, undefined, [
       { anchor: "три раза постучал по медному вентилю", ms: 1240 },
     ]);
-    expect(plain).toContain("sil<[320]>");
+    expect(plain).toContain("sil<[340]>");
     expect(directed).toContain("sil<[1240]>");
-    expect(directed.replace("sil<[1240]>", "sil<[320]>")).toBe(plain);
+    expect(directed.replace("sil<[1240]>", "sil<[340]>")).toBe(plain);
   });
 });

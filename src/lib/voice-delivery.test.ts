@@ -9,28 +9,28 @@ describe("bounded expressive speech, not rewritten stories", () => {
     expect(spoken).toContain("sil<[180]> — Пойдём!");
     expect(words(spoken).replace(/\s+/gu, " ")).toBe(prose.replace(/\s+/gu, " "));
   });
-  it("uses the same 0.93 profile for dialogue, bridge and every story scene", () => {
-    expect(sphereSpeechSpeed(false, { scene: 6, sceneCount: 7 })).toBe(0.93);
+  it("keeps dialogue and bridge at the unhurried 0.88 whatever the position", () => {
+    expect(sphereSpeechSpeed(false, { scene: 6, sceneCount: 7 })).toBe(0.88);
   });
-  it("uses 0.93 throughout adventure and the last two scenes", () => {
+  it("reads the adventure at 0.88 and settles to 0.85 in the last two scenes", () => {
     for (const sceneCount of [6, 7, 8]) {
-      expect(sphereSpeechSpeed(true, { scene: sceneCount - 3, sceneCount })).toBe(0.93);
-      expect(sphereSpeechSpeed(true, { scene: sceneCount - 2, sceneCount })).toBe(0.93);
+      expect(sphereSpeechSpeed(true, { scene: sceneCount - 3, sceneCount })).toBe(0.88);
+      expect(sphereSpeechSpeed(true, { scene: sceneCount - 2, sceneCount })).toBe(0.85);
     }
   });
-  it("adds 320 ms between ordinary story sentences and preserves every spoken word", () => {
+  it("adds 340 ms between ordinary story sentences and preserves every spoken word", () => {
     expect(sphereSpeechText("Маяк мигнул. Лёва кивнул.", true)).toBe(
-      "Маяк мигнул. sil<[320]> Лёва кивнул.",
+      "Маяк мигнул. sil<[340]> Лёва кивнул.",
     );
   });
-  it("uses 450 ms after a question or exclamation and 800 ms at a paragraph", () => {
+  it("uses 450 ms after a question or exclamation and 880 ms at a paragraph", () => {
     expect(
       sphereSpeechText("Кто там? Тише.\n\nДверь мастерской очень медленно открылась.", true),
-    ).toBe("Кто там? sil<[450]> Тише.\n\nsil<[800]> Дверь мастерской очень медленно открылась.");
+    ).toBe("Кто там? sil<[450]> Тише.\n\nsil<[880]> Дверь мастерской очень медленно открылась.");
   });
-  it("uses the same 320 ms between dialogue sentences", () => {
+  it("uses the same 340 ms between dialogue sentences", () => {
     expect(sphereSpeechText("Привет, Антоша. Я рядом.", false)).toBe(
-      "Привет, Антоша. sil<[320]> Я рядом.",
+      "Привет, Антоша. sil<[340]> Я рядом.",
     );
   });
   it("does not separate direct speech from its author attribution", () => {
@@ -46,7 +46,7 @@ describe("bounded expressive speech, not rewritten stories", () => {
   });
   it("does not pause after initials or numbered abbreviations", () => {
     expect(sphereSpeechText("Пришёл А. Петров. Он сел.", true)).toBe(
-      "Пришёл А. Петров. sil<[320]> Он сел.",
+      "Пришёл А. Петров. sil<[340]> Он сел.",
     );
   });
   it("bounds extra silence to 45 ms per word in a story scene", () => {
@@ -61,7 +61,7 @@ describe("bounded expressive speech, not rewritten stories", () => {
   });
   it("removes incoming provider silence commands instead of trusting unbounded waits", () => {
     expect(sphereSpeechText("Привет. sil<[7000]> Я здесь.", false)).toBe(
-      "Привет.  sil<[320]> Я здесь.",
+      "Привет.  sil<[340]> Я здесь.",
     );
   });
   it("uses identical directing for conversation, bridge and story", () => {
@@ -74,7 +74,7 @@ describe("bounded expressive speech, not rewritten stories", () => {
   });
   it("closes hesitant ellipses for synthesis only and never strips questions", () => {
     expect(sphereSpeechText("Дверь открылась… Кто там?", true)).toBe(
-      "Дверь открылась. sil<[320]> Кто там?",
+      "Дверь открылась. sil<[340]> Кто там?",
     );
   });
   it("gives every answering sound a pause and none to a sound that lasts with the action", () => {

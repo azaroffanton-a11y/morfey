@@ -3,18 +3,18 @@ import { speechPronunciation } from "./speech-pronunciation";
 // Shared directing, not a promise that separate speech models render identically.
 export const SPHERE_VOICE_DELIVERY = `Голос Сферы — тёплый, мягкий мужской голос сказочника, среднего-низкого регистра, без нарочитого баса. Говори на естественном русском языке с русским произношением и ударениями, без англоязычной манеры и растягивания гласных. Доверительная интонация, доброжелательная улыбка в голосе и лёгкое удивление при открытии. Различай вопрос, шутку и загадку; не читай всё с одной мелодией. Спокойный разговорный темп, короткие смысловые паузы, отчётливые окончания слов. Не шепчи, не добавляй слышимое дыхание, не сюсюкай и не изображай диктора. Даже в приключении избегай крика и резких скачков громкости. В разговоре и сказке ты один и тот же персонаж: сохраняй тембр и манеру, не объявляй переключение.`;
 
-export const SPHERE_DIALOGUE_SPEED = 0.93;
-export const SPHERE_NARRATION_SPEED = 0.93;
-export const SPHERE_SETTLING_SPEED = 0.93;
+export const SPHERE_DIALOGUE_SPEED = 0.88;
+export const SPHERE_NARRATION_SPEED = 0.88;
+export const SPHERE_SETTLING_SPEED = 0.85;
 export const SPHERE_SPEECH_ROLE = "good";
 
 export type NarrationPosition = { scene: number; sceneCount: number };
 // Room after the sentence containing `anchor` for a sound that answers the action
 // (three knocks, a key turning). Directing only: prose and anchors stay untouched.
 export type SpeechBeat = { anchor: string; ms: number };
-export const PARAGRAPH_PAUSE_MS = 800;
+export const PARAGRAPH_PAUSE_MS = 880;
 // A single answering sound needs about this long to be heard before the next words.
-export const EFFECT_BEAT_MS = 900;
+export const EFFECT_BEAT_MS = 980;
 const BEAT_BUDGET_MS = 7000;
 // Which of a scene's sounds get a pause: those that answer an action. A sound that lasts
 // together with the action (steps, rustle) plays under the words and needs none.
@@ -95,7 +95,7 @@ export function sphereSpeechText(
             ? PARAGRAPH_PAUSE_MS
             : /[!?]/u.test(punctuation)
               ? 450
-              : 320;
+              : 340;
       const beat = beatAt.get(boundaryIndex) ?? 0;
       let pause = ordinary;
       if (beat > ordinary && beatBudget >= beat) {

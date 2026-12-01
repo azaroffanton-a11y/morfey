@@ -7,7 +7,7 @@ export type WaitingLineLoader = (index: number) => Promise<ArrayBuffer | null>;
 // music between them, so the child hears from the Sphere all the way to the first story
 // word instead of a burst of lines and then silence. Each is bought only when its turn comes.
 export const WAITING_FIRST_DELAY = 1_200;
-export const WAITING_GAP = 7_500;
+export const WAITING_GAP = 8_000;
 export const WAITING_MAX_LINES = 6;
 
 // Speaks this request's own reminders one at a time while the story is written.
