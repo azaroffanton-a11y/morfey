@@ -1,3 +1,4 @@
+import { createQuietInstructions } from "./quiet-instructions";
 import { KNOWLEDGE_RULES } from "./knowledge";
 import { authenticateParentRequest } from "./parent-chat.server";
 import { readVoiceContext } from "./child-voice.server";
@@ -429,6 +430,7 @@ export function bindLiveConnection(
 
   function discardPendingWork() {
     speech.close();
+    reminders.clear();
     pendingDelegations.length = 0;
     completedDelegation = undefined;
     clearTimeout(restartTimer);
@@ -485,6 +487,17 @@ export function bindLiveConnection(
       }),
     );
   }
+
+  // Mid-talk reminders reach the voice model only between its replies.
+  const reminders = createQuietInstructions((content) => {
+    if (requestedStory || preparingMusic) return;
+    sendGateway({
+      type: "session.instructions.append",
+      event_id: crypto.randomUUID(),
+      delegation_id: null,
+      content,
+    });
+  });
 
   function scheduleDelegation() {
     clearTimeout(restartTimer);
@@ -554,24 +567,15 @@ export function bindLiveConnection(
           const childTurns = lines.filter((line) => line.role === "user").length;
           if (callbackReleaseDue(opening?.kind, childTurns, callbackReleased)) {
             callbackReleased = true;
-            sendGateway({
-              type: "session.instructions.append",
-              event_id: crypto.randomUUID(),
-              delegation_id: null,
-              content: CALLBACK_RELEASE_NUDGE,
-            });
+            reminders.queue(CALLBACK_RELEASE_NUDGE);
           } else if (storyOfferDue(decision.ripe, childTurns, offerNudges)) {
             offerNudges.push(childTurns);
-            sendGateway({
-              type: "session.instructions.append",
-              event_id: crypto.randomUUID(),
-              delegation_id: null,
-              content: STORY_OFFER_NUDGE,
-            });
+            reminders.queue(STORY_OFFER_NUDGE);
           }
           return;
         }
         updatePreparingMusic(true); // Locks capture before any persistence/brief work.
+        reminders.clear();
         clearTimeout(silenceTimer);
         dropUnheardSpeech(journalLines, speech.discardUnvoiced());
         await persist();
@@ -789,7 +793,10 @@ export function bindLiveConnection(
               delegation_id: pendingDelegations[0]?.event.delegation?.id,
             });
           }
-        } else if (!requestedStory && !preparingMusic) speech.append(event.delta);
+        } else if (!requestedStory && !preparingMusic) {
+          speech.append(event.delta);
+          reminders.replyHeard();
+        }
         // While the transition is being prepared the relay's own handoff is the only
         // speech: whatever the Live model improvises meanwhile is not voiced.
         scheduleDelegation();

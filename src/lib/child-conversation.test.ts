@@ -55,9 +55,9 @@ describe("conversation diversity and story bridge", () => {
     const text = "Ты говорил, что папа был рядом целую минуту.";
     expect(storyHandoff(text, [text])).toBe(text);
   });
-  it("keeps at most six lead-in lines, including short natural speech", () => {
+  it("keeps at most three ritual lines, including short natural speech", () => {
     const lines = ["Раз.", "Два.", "Три.", "Четыре.", "Пять.", "Шесть.", "Семь."];
-    expect(storyWaitingLines(lines)).toEqual(lines.slice(0, 6));
+    expect(storyWaitingLines(lines)).toEqual(lines.slice(0, 3));
   });
   it("never speaks internal markup or an empty waiting payload", () => {
     expect(storyWaitingLines(["", "<internal>Текст.</internal>", "Незаконченная мысль"])).toEqual(

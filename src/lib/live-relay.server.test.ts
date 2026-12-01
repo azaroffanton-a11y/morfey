@@ -230,7 +230,10 @@ describe("single semantic conversation-to-story orchestrator", () => {
       });
       await vi.advanceTimersByTimeAsync(400);
     }
-    // Ripe from the first words, but the talk is given room: one reminder, at the fourth turn.
+    // Ripe from the first words, but the talk is given room: one reminder, at the fourth
+    // turn, and it reaches the voice model only after that turn's reply has settled.
+    expect(offers() - before).toBe(0);
+    await vi.advanceTimersByTimeAsync(1200);
     expect(offers() - before).toBe(1);
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
