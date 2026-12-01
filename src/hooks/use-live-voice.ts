@@ -386,9 +386,16 @@ function createLiveVoice(options: LiveOptions) {
         send({ type: "app.start", ...authentication });
       };
       socket.onmessage = ({ data }) => {
+        // A message this page cannot read is ignored; only a failure handling one ends the talk.
+        if (typeof data !== "string") return;
+        let event: LiveEvent;
         try {
-          if (typeof data !== "string") return;
-          const event: LiveEvent = JSON.parse(data);
+          event = JSON.parse(data);
+        } catch {
+          return;
+        }
+        if (typeof event !== "object" || event === null || typeof event.type !== "string") return;
+        try {
           if (event.type === "app.story.preparing" || event.type === "app.story.requested") {
             preparingStory = true;
             setMicOpen(false);
