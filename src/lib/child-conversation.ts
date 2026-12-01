@@ -56,11 +56,9 @@ export function daysAgo(date: string, now: number) {
   return Math.max(0, Math.round((now - then) / 86_400_000));
 }
 
-// The provider rejects longer opening commands (UTF-8 bytes, Cyrillic takes two each).
+// A note to the voice model stays short (UTF-8 bytes, Cyrillic takes two each): the
+// rules live in the session instructions, a note only says what the moment is.
 export const OPENING_COMMAND_BYTES = 480;
-// How long the accepted opening command is given to start the Sphere's first words
-// before the relay asks the voice model to speak.
-export const OPENING_START_MS = 2500;
 const PARENT_NEWS_DAYS = 2;
 const CHILD_EVENT_DAYS = 3;
 const CHILD_PLAN_DAYS = 10;
@@ -290,8 +288,8 @@ export const HANDOFF_SAFETY_MS = 90_000;
 // A child's own request or tiredness needs no reminder; the voice model follows those.
 export const STORY_OFFER_MIN_TURNS = 3;
 export const STORY_OFFER_TURNS = 7;
-// The provider caps an appended instruction (OPENING_COMMAND_BYTES); the full rules for
-// an offer live in the session instructions, the reminder only says that the moment came.
+// The full rules for an offer live in the session instructions; the reminder only says
+// that the moment came (within OPENING_COMMAND_BYTES).
 export const STORY_OFFER_NUDGE =
   "Пора предложить сказку. Коротко откликнись и предложи завязку из того, что сегодня рассказал сам ребёнок; если такого нет — из storyInterest. Твои приветствие и отсылки к прошлому — не материал. Главная вещь и место — не как в recentStories. Спроси, хочет ли он её.";
 // The remembered thing that opened the call is a sign of care, not the evening's topic.

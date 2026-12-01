@@ -57,7 +57,9 @@ export const SPEECH_EDGE_FADE_SECONDS = 0.006;
 export class SpeechLeveler {
   private energy = 0;
   private active = 0;
-  apply(buffer: AudioBuffer): number {
+  // `edges: false` for pieces cut from one continuous recording: they join sample to
+  // sample, and a fade at each cut would be heard as a flutter.
+  apply(buffer: AudioBuffer, edges = true): number {
     if (!buffer.numberOfChannels || !buffer.length) return 1;
     const { peak, energy, active } = measureSpeech(buffer);
     if (!active || !peak) return 1;
@@ -69,6 +71,7 @@ export class SpeechLeveler {
       SPEECH_PEAK_LIMIT / peak,
     );
     scale(buffer, gain);
+    if (!edges) return gain;
     const fade = Math.min(
       Math.round(buffer.sampleRate * SPEECH_EDGE_FADE_SECONDS),
       Math.floor(buffer.length / 2),

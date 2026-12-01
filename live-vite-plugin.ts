@@ -14,7 +14,8 @@ function liveSocket(socket: WebSocket): LiveSocket {
       return socket.readyState;
     },
     send(data) {
-      if (socket.bufferedAmount > 256 * 1024) throw new Error("Voice connection is too slow");
+      // A dialogue reply arrives as several seconds of raw audio at once.
+      if (socket.bufferedAmount > 16 * 1024 * 1024) throw new Error("Voice connection is too slow");
       socket.send(data);
     },
     close(code = 1000, reason) {
@@ -84,7 +85,6 @@ export function liveVoiceDev(): Plugin {
             const relay = (await environment.runner.import(
               "/src/lib/live-relay.server.ts",
             )) as typeof import("./src/lib/live-relay.server");
-            const config = relay.getLiveConfig();
             const rejection = relay.validateLiveUpgrade(upgradeRequest(request), {
               allowMissingOrigin: true,
             });
@@ -92,7 +92,7 @@ export function liveVoiceDev(): Plugin {
             if (socket.destroyed) return;
             sockets.handleUpgrade(request, socket, head, (connection) => {
               const browser = liveSocket(connection);
-              relay.bindLiveConnection(browser, config, {
+              relay.bindLiveConnection(browser, {
                 waitUntil(task) {
                   void task.catch(() => browser.close(1011, "Voice processing failed"));
                 },

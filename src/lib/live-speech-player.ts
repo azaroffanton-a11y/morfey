@@ -1,6 +1,7 @@
-// Decoded speech uses the common speech bus, never createMediaElementSource.
-// The inaudible Live track remains negotiated only for recognition/control/delegation.
+// Decoded speech uses the common speech bus, never createMediaElementSource. Dialogue
+// replies arrive as raw audio from the live voice, the story bridge as a recording.
 import { SpeechLeveler } from "./speech-playback";
+import { REALTIME_SAMPLE_RATE } from "./realtime-audio";
 import { acquireAudio, type AudioLease } from "./shared-audio";
 
 // Separately synthesized sentences of one reply get the same breathing pause as
@@ -45,7 +46,9 @@ export class LiveSpeechPlayer {
   private sources = new Set<AudioBufferSourceNode>();
   private chain = Promise.resolve();
   private nextTime = 0;
-  private blockedBuffers: { buffer: AudioBuffer; handoff: boolean }[] = [];
+  private blockedBuffers: { buffer: AudioBuffer; handoff: boolean; stream?: number }[] = [];
+  // The dialogue reply whose audio was scheduled last: its next piece joins seamlessly.
+  private lastStream: number | undefined;
   constructor(private emit: (event: { type: string; [key: string]: unknown }) => void) {}
   unlock() {
     this.audio ??= acquireAudio();
@@ -87,7 +90,17 @@ export class LiveSpeechPlayer {
       this.handedOver = event["handover"] !== false;
       return;
     }
-    if (event.type !== "app.speech.chunk" || typeof event["data"] !== "string") return;
+    if (event.type === "app.speech.end") {
+      // In order with the audio before it: the reply is over and says who speaks next.
+      this.chain = this.chain.then(() => {
+        if (revision !== this.revision) return;
+        this.pending.delete(id);
+        this.handedOver = event["handover"] !== false;
+      });
+      return;
+    }
+    const stream = event.type === "app.speech.audio";
+    if ((!stream && event.type !== "app.speech.chunk") || typeof event["data"] !== "string") return;
     this.chunks.set(id, (this.chunks.get(id) ?? "") + event["data"]);
     if (!event["final"]) return;
     const encoded = this.chunks.get(id);
@@ -101,14 +114,25 @@ export class LiveSpeechPlayer {
         const ctx = this.context;
         if (!ctx) return;
         const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
-        const buffer = await ctx.decodeAudioData(bytes.buffer);
-        if (revision !== this.revision) return;
-        this.leveler.apply(buffer);
-        this.pending.delete(id);
+        let buffer: AudioBuffer;
+        if (stream) {
+          // A dialogue reply stays pending until its end is announced.
+          const samples = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
+          if (!samples.length) return;
+          buffer = ctx.createBuffer(1, samples.length, REALTIME_SAMPLE_RATE);
+          const channel = buffer.getChannelData(0);
+          for (let i = 0; i < samples.length; i++) channel[i] = (samples[i] ?? 0) / 32768;
+          this.leveler.apply(buffer, false);
+        } else {
+          buffer = await ctx.decodeAudioData(bytes.buffer);
+          if (revision !== this.revision) return;
+          this.leveler.apply(buffer);
+          this.pending.delete(id);
+        }
         if (ctx.state !== "running") {
-          this.blockedBuffers.push({ buffer, handoff });
+          this.blockedBuffers.push({ buffer, handoff, ...(stream ? { stream: id } : {}) });
           this.emit({ type: "app.playback.blocked" });
-        } else this.schedule(buffer, handoff, revision);
+        } else this.schedule(buffer, handoff, revision, stream ? id : undefined);
       } catch {
         if (revision === this.revision) {
           this.pending.delete(id);
@@ -120,7 +144,7 @@ export class LiveSpeechPlayer {
       }
     });
   }
-  private schedule(buffer: AudioBuffer, handoff: boolean, revision: number) {
+  private schedule(buffer: AudioBuffer, handoff: boolean, revision: number, stream?: number) {
     const ctx = this.context;
     if (!ctx || !this.meter) return;
     const source = ctx.createBufferSource();
@@ -128,9 +152,14 @@ export class LiveSpeechPlayer {
     source.connect(this.meter);
     // Small first-buffer reserve absorbs decoding/wire jitter; later buffers use
     // the existing audio clock, not a fresh delay at every sentence boundary.
+    // Pieces of one dialogue reply are one recording and follow sample to sample.
+    const joined = stream !== undefined && stream === this.lastStream;
+    this.lastStream = stream;
     const start =
       this.nextTime > ctx.currentTime
-        ? Math.max(ctx.currentTime + 0.02, this.nextTime + SENTENCE_JOIN_SECONDS)
+        ? joined
+          ? this.nextTime
+          : Math.max(ctx.currentTime + 0.02, this.nextTime + SENTENCE_JOIN_SECONDS)
         : ctx.currentTime + FIRST_BUFFER_SECONDS;
     this.nextTime = start + buffer.duration;
     this.sources.add(source);
@@ -149,7 +178,9 @@ export class LiveSpeechPlayer {
     await this.context?.resume();
     if (this.context?.state !== "running") return;
     const blocked = this.blockedBuffers.splice(0);
-    blocked.forEach(({ buffer, handoff }) => this.schedule(buffer, handoff, this.revision));
+    blocked.forEach(({ buffer, handoff, stream }) =>
+      this.schedule(buffer, handoff, this.revision, stream),
+    );
     this.emit({ type: "app.playback.resumed" });
   }
   interrupt(revision = this.revision + 1) {
@@ -171,6 +202,7 @@ export class LiveSpeechPlayer {
     this.chain = Promise.resolve();
     this.blockedBuffers = [];
     this.nextTime = 0;
+    this.lastStream = undefined;
   }
   close() {
     this.interrupt();

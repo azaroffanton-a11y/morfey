@@ -1,18 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { bindLiveConnection, type LiveSocket } from "./live-relay.server";
+import { bindLiveConnection, GREETING_LIMIT_MS, type LiveSocket } from "./live-relay.server";
 import type { StoryIntent } from "./sphere-story";
-import { CHILD_QUIET_NUDGE, OPENING_START_MS } from "./child-conversation";
+import { CHILD_QUIET_NUDGE, OPENING_FROM_BRIEF, STORY_OFFER_NUDGE } from "./child-conversation";
+import type { RealtimeEvent } from "./yandex-realtime.server";
 
 const mocks = vi.hoisted(() => ({
   assess: vi.fn(),
   authenticate: vi.fn(),
   memory: vi.fn(),
-  connect: vi.fn(),
   handoff: vi.fn(),
-  interrupt: vi.fn(),
   hold: vi.fn(),
   release: vi.fn(),
   discard: vi.fn(() => ""),
+  cancel: vi.fn(() => ""),
+  begin: vi.fn(),
+  audio: vi.fn(),
+  endReply: vi.fn(),
   upsert: vi.fn(),
   rpc: vi.fn(),
 }));
@@ -22,19 +25,18 @@ vi.mock("./story-intent.server", () => ({ assessStoryIntent: mocks.assess }));
 vi.mock("./knowledge.server", () => ({ captureVoiceKnowledge: vi.fn() }));
 vi.mock("./live-speech.server", () => ({
   createLiveSpeechQueue: () => ({
-    append: vi.fn(),
+    beginReply: mocks.begin,
+    text: vi.fn(),
+    audio: mocks.audio,
+    endReply: mocks.endReply,
+    cancelReply: mocks.cancel,
     handoff: mocks.handoff,
-    interrupt: mocks.interrupt,
+    interrupt: vi.fn(),
     hold: mocks.hold,
     release: mocks.release,
     discardUnvoiced: mocks.discard,
     close: vi.fn(),
   }),
-}));
-vi.mock("@lovable.dev/ai-gateway", () => ({
-  connectLive: mocks.connect,
-  streamResponse: vi.fn(),
-  GatewayError: class extends Error {},
 }));
 const chain = {
   select: () => chain,
@@ -46,16 +48,24 @@ const chain = {
 };
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: () => chain } }));
 
-let push: (event: object) => void;
+let push: (event: RealtimeEvent) => void;
 let end: () => void;
 let input: (data: unknown) => void;
 let events: { type: string; [key: string]: unknown }[];
+// What the relay asked of the live voice.
+let directed: { content: string; respond: boolean }[];
+let heard: string[];
+let cancelled: number;
+let instructions: string;
 
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.clearAllMocks();
   events = [];
-  const queue: object[] = [];
+  directed = [];
+  heard = [];
+  cancelled = 0;
+  const queue: RealtimeEvent[] = [];
   let wake = () => {};
   let closed = false;
   push = (event) => {
@@ -66,22 +76,6 @@ beforeEach(async () => {
     closed = true;
     wake();
   };
-  mocks.connect.mockResolvedValue({
-    send: vi.fn(async () => {}),
-    close: vi.fn(async () => {
-      end();
-    }),
-    async *[Symbol.asyncIterator]() {
-      while (!closed) {
-        if (!queue.length)
-          await new Promise<void>((resolve) => {
-            wake = resolve;
-          });
-        const next = queue.shift();
-        if (next) yield next;
-      }
-    },
-  });
   mocks.authenticate.mockResolvedValue({
     userId: "account",
     client: { rpc: mocks.rpc, from: () => chain },
@@ -108,16 +102,34 @@ beforeEach(async () => {
   };
   bindLiveConnection(
     browser,
-    { liveModel: "openai/gpt-live-1", backendModel: "openai/gpt-5.6-terra" },
     {
       waitUntil: (task) => {
         void task.catch(() => {});
       },
     },
+    async (options) => {
+      instructions = options.instructions;
+      return {
+        audio: (data) => void heard.push(data),
+        direct: (content, respond) => void directed.push({ content, respond }),
+        cancelReply: () => void cancelled++,
+        close: end,
+        async *[Symbol.asyncIterator]() {
+          while (!closed) {
+            if (!queue.length)
+              await new Promise<void>((resolve) => {
+                wake = resolve;
+              });
+            const next = queue.shift();
+            if (next) yield next;
+          }
+        },
+      };
+    },
   );
-  input(JSON.stringify({ type: "app.start", sdp: "offer", token: "a".repeat(30) }));
+  input(JSON.stringify({ type: "app.start", token: "a".repeat(30) }));
   await vi.advanceTimersByTimeAsync(0);
-  push({ type: "gateway.session.created", session: { id: "session" } });
+  push({ type: "ready" });
   await vi.advanceTimersByTimeAsync(0);
 });
 afterEach(async () => {
@@ -127,14 +139,15 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-function caller(text: string, id: string) {
-  push({
-    type: "session.input_transcript.delta",
-    event_id: id,
-    delta: text,
-    start_ms: 1000,
-    end_ms: 2000,
-  });
+function caller(text: string) {
+  push({ type: "caller", text });
+}
+async function reply(id: string, text: string, status: "completed" | "cancelled" = "completed") {
+  push({ type: "reply.started", id });
+  push({ type: "reply.text", id, delta: text });
+  push({ type: "reply.audio", id, data: "AAAA" });
+  push({ type: "reply.done", id, status });
+  await vi.advanceTimersByTimeAsync(0);
 }
 const verdict = (confirmation: string): StoryIntent => ({
   intent: "prepare",
@@ -146,12 +159,12 @@ const verdict = (confirmation: string): StoryIntent => ({
 });
 
 describe("single semantic conversation-to-story orchestrator", () => {
-  it("starts one durable request without a Live tool call, before bridge speech", async () => {
+  it("starts one durable request before bridge speech", async () => {
     mocks.assess.mockResolvedValue(verdict("Начинай, я слушаю"));
     mocks.handoff.mockImplementation(() => {
       expect(events.some((event) => event.type === "app.story.requested")).toBe(true);
     });
-    caller("Начинай, я слушаю", "one");
+    caller("Начинай, я слушаю");
     await vi.advanceTimersByTimeAsync(400);
     expect(mocks.assess).toHaveBeenCalledTimes(1);
     expect(mocks.assess.mock.calls[0]?.[3]).toEqual([
@@ -161,14 +174,18 @@ describe("single semantic conversation-to-story orchestrator", () => {
     expect(events.filter((event) => event.type === "app.story.preparing")).toHaveLength(1);
     expect(events.filter((event) => event.type === "app.story.requested")).toHaveLength(1);
     expect(mocks.handoff).toHaveBeenCalledTimes(1);
-    caller("шорох", "late");
+    // The live voice is told to stop, and nothing it says or hears later counts.
+    expect(cancelled).toBe(1);
+    input(new Uint8Array([1, 2, 3, 4]).buffer);
+    expect(heard).toHaveLength(0);
+    caller("шорох");
     await vi.advanceTimersByTimeAsync(1000);
     expect(mocks.assess).toHaveBeenCalledTimes(1);
     expect(mocks.upsert).toHaveBeenCalledTimes(1);
   });
   it("keeps the reply silent from the caller's first word until the decision", async () => {
     mocks.assess.mockResolvedValue({ ...verdict("Да"), intent: "continue" });
-    caller("Ну давай", "turn");
+    caller("Ну давай");
     await vi.advanceTimersByTimeAsync(0);
     expect(mocks.hold).toHaveBeenCalledTimes(1);
     expect(mocks.assess).not.toHaveBeenCalled();
@@ -187,7 +204,7 @@ describe("single semantic conversation-to-story orchestrator", () => {
         });
       },
     );
-    caller("Я строил мост", "turn");
+    caller("Я строил мост");
     await vi.advanceTimersByTimeAsync(400);
     // The rest of the answer is still streaming, yet the reply is no longer held.
     expect(mocks.release).toHaveBeenCalledTimes(1);
@@ -204,42 +221,37 @@ describe("single semantic conversation-to-story orchestrator", () => {
         });
       },
     );
-    caller("Расскажи сказку", "turn");
+    caller("Расскажи сказку");
     await vi.advanceTimersByTimeAsync(400);
     expect(mocks.release).not.toHaveBeenCalled();
     finish(verdict("Расскажи сказку"));
     await vi.advanceTimersByTimeAsync(0);
   });
   it("tells the voice model once to offer a story when the talk is ripe", async () => {
-    const session = await mocks.connect.mock.results[0]?.value;
-    const offers = () =>
-      (session.send as ReturnType<typeof vi.fn>).mock.calls.filter(
-        ([event]) => event.type === "session.instructions.append",
-      ).length;
-    const before = offers();
-    for (const [index, text] of ["Я строил мост", " из кубиков", " он упал", " потом починил"].entries()) {
+    const offers = () => directed.filter((note) => note.content === STORY_OFFER_NUDGE);
+    for (const [index, text] of [
+      "Я строил мост",
+      "из кубиков",
+      "он упал",
+      "потом починил",
+    ].entries()) {
       mocks.assess.mockResolvedValueOnce({ ...verdict(""), intent: "continue", ripe: true });
-      caller(text, `turn-${index}`);
+      caller(text);
       await vi.advanceTimersByTimeAsync(400);
-      push({
-        type: "session.output_transcript.delta",
-        event_id: `reply-${index}`,
-        delta: "Понятно. А дальше?",
-        start_ms: 3000 + index * 3000,
-        end_ms: 4000 + index * 3000,
-      });
+      await reply(`reply-${index}`, "Понятно. А дальше?");
       await vi.advanceTimersByTimeAsync(400);
     }
     // Ripe from the first words, but the talk is given room: one reminder, at the fourth
     // turn, and it reaches the voice model only after that turn's reply has settled.
-    expect(offers() - before).toBe(0);
+    expect(offers()).toHaveLength(0);
     await vi.advanceTimersByTimeAsync(1200);
-    expect(offers() - before).toBe(1);
+    // A note for the next reply, not a request to speak over the child.
+    expect(offers()).toEqual([{ content: STORY_OFFER_NUDGE, respond: false }]);
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
   it("does not start music or write a request for an ordinary yes", async () => {
     mocks.assess.mockResolvedValue({ ...verdict("Да"), intent: "continue" });
-    caller("Да", "yes");
+    caller("Да");
     await vi.advanceTimersByTimeAsync(400);
     expect(mocks.upsert).not.toHaveBeenCalled();
     expect(events.some((event) => event.type === "app.story.preparing")).toBe(false);
@@ -253,9 +265,9 @@ describe("single semantic conversation-to-story orchestrator", () => {
         }),
     );
     mocks.assess.mockResolvedValue({ ...verdict("Давай Не хочу"), intent: "continue" });
-    caller("Давай", "first");
+    caller("Давай");
     await vi.advanceTimersByTimeAsync(400);
-    caller(" Не хочу", "correction");
+    caller("Не хочу");
     await vi.advanceTimersByTimeAsync(0);
     resolve(verdict("Давай"));
     await vi.advanceTimersByTimeAsync(400);
@@ -263,11 +275,7 @@ describe("single semantic conversation-to-story orchestrator", () => {
     expect(mocks.assess).toHaveBeenCalledTimes(2);
   });
   it("carries on when the child stays silent after the Sphere spoke, twice at most", async () => {
-    const session = await mocks.connect.mock.results[0]?.value;
-    const nudges = () =>
-      session.send.mock.calls.filter(
-        ([event]: [{ content?: string }]) => event.content === CHILD_QUIET_NUDGE,
-      ).length;
+    const nudges = () => directed.filter((note) => note.content === CHILD_QUIET_NUDGE).length;
     const quiet = async () => {
       input(JSON.stringify({ type: "app.caller.quiet" }));
       await vi.advanceTimersByTimeAsync(0);
@@ -276,61 +284,74 @@ describe("single semantic conversation-to-story orchestrator", () => {
     await vi.advanceTimersByTimeAsync(0);
     await quiet();
     expect(nudges()).toBe(0);
-    push({
-      type: "session.output_transcript.delta",
-      event_id: "reply",
-      delta: "Мне приятно это слышать.",
-      start_ms: 3000,
-      end_ms: 4000,
-    });
-    await vi.advanceTimersByTimeAsync(0);
+    await reply("greeting", "Мне приятно это слышать.");
     await quiet();
     await quiet();
     await quiet();
     expect(nudges()).toBe(2);
   });
+  it("counts only the new words when the provider repeats a turn it had cut short", async () => {
+    mocks.assess.mockResolvedValue({ ...verdict(""), intent: "continue" });
+    caller("я строил башню");
+    await vi.advanceTimersByTimeAsync(400);
+    // The child went on speaking: the reply is withdrawn and the turn comes back joined.
+    mocks.cancel.mockReturnValueOnce("Башня — это здорово.");
+    await reply("withdrawn", "Башня — это здорово.", "cancelled");
+    caller("я строил башню она упала");
+    await vi.advanceTimersByTimeAsync(400);
+    const lines = mocks.assess.mock.calls.at(-1)?.[0];
+    expect(lines).toEqual([{ role: "user", text: "я строил башню она упала" }]);
+  });
   it("never automatically repeats an unknown model outcome", async () => {
     mocks.assess.mockRejectedValue(new Error("Unknown outcome"));
-    caller("Расскажи сказку", "request");
+    caller("Расскажи сказку");
     await vi.advanceTimersByTimeAsync(10_000);
     expect(mocks.assess).toHaveBeenCalledTimes(1);
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
 });
 
-describe("the opening is spoken once", () => {
-  const sent = async (type: string) => {
-    const session = await mocks.connect.mock.results[0]?.value;
-    return (session.send as ReturnType<typeof vi.fn>).mock.calls
-      .map(([event]) => event as { type: string; event_id: string })
-      .filter((event) => event.type === type);
-  };
-  const acceptOpening = async () => {
+describe("the live voice session", () => {
+  const ready = async () => {
     input(JSON.stringify({ type: "app.ready" }));
     await vi.advanceTimersByTimeAsync(0);
-    const [command] = await sent("session.instructions.append");
-    push({ type: "session.instructions.appended", client_event_id: command?.event_id });
-    await vi.advanceTimersByTimeAsync(0);
   };
-  it("does not ask the voice model to speak again once the greeting is heard", async () => {
-    await acceptOpening();
-    expect(await sent("session.commentary.append")).toHaveLength(0);
-    push({
-      type: "session.output_transcript.delta",
-      event_id: "greeting",
-      delta: "Привет!",
-      start_ms: 0,
-      end_ms: 600,
-    });
-    await vi.advanceTimersByTimeAsync(OPENING_START_MS * 2);
-    expect(await sent("session.commentary.append")).toHaveLength(0);
+  it("opens with one director's note and no second one once the greeting is heard", async () => {
+    expect(directed).toHaveLength(0);
+    await ready();
+    expect(directed).toHaveLength(1);
+    expect(directed[0]?.respond).toBe(true);
+    await reply("greeting", "Привет!");
+    await vi.advanceTimersByTimeAsync(GREETING_LIMIT_MS * 2);
+    expect(directed).toHaveLength(1);
     expect(events.some((event) => event.type === "app.greeting.accepted")).toBe(true);
+    expect(events.some((event) => event.type === "app.greeting.error")).toBe(false);
   });
-  it("asks it to speak when the accepted opening stays silent", async () => {
-    await acceptOpening();
-    await vi.advanceTimersByTimeAsync(OPENING_START_MS - 1);
-    expect(await sent("session.commentary.append")).toHaveLength(0);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(await sent("session.commentary.append")).toHaveLength(1);
+  it("asks once more, in the shortest form, when the opening is lost", async () => {
+    await ready();
+    push({ type: "reply.started", id: "lost" });
+    push({ type: "reply.done", id: "lost", status: "failed" });
+    await vi.advanceTimersByTimeAsync(0);
+    push({ type: "reply.started", id: "lost-again" });
+    push({ type: "reply.done", id: "lost-again", status: "failed" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(directed.map((note) => note.content).slice(1)).toEqual([OPENING_FROM_BRIEF]);
+  });
+  it("gives the voice the call's memory in its instructions and passes caller audio on", async () => {
+    expect(instructions).toContain("Первая реплика");
+    expect(instructions).toContain("Справочные сведения");
+    input(new Uint8Array([1, 2, 3, 4]).buffer);
+    expect(heard).toEqual(["AQIDBA=="]);
+    await reply("one", "Привет!");
+    expect(mocks.begin).toHaveBeenCalledTimes(1);
+    expect(mocks.audio).toHaveBeenCalledWith("AAAA");
+    expect(mocks.endReply).toHaveBeenCalledTimes(1);
+  });
+  it("answers the browser's liveness check itself and reports the saved call on closing", async () => {
+    input(JSON.stringify({ type: "gateway.heartbeat" }));
+    expect(events.some((event) => event.type === "gateway.heartbeat.ack")).toBe(true);
+    input(JSON.stringify({ type: "session.close" }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(events.at(-1)).toMatchObject({ type: "session.closed", usage: { seconds: 0 } });
   });
 });

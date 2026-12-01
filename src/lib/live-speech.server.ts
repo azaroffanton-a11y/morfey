@@ -1,224 +1,131 @@
 import { speechBase64, synthesizeSphereSpeech } from "./yandex-speech.server";
 
-export const SPEECH_COALESCE_MS = 140;
-
 // A reply hands the word over only when its spoken part ends with a question
 // and no unfinished text is still waiting behind it.
 export function handsOver(spoken: string, tail = "") {
   return !tail.trim() && /\?[»”"']?\s*$/u.test(spoken);
 }
 
-// Only the authenticated relay feeds this queue with provider-owned assistant text.
-// Sentence boundaries are text batching, never evidence that a voice turn ended.
+// Base64 pieces sent to the browser; a multiple of four characters and of whole samples.
+const WIRE_FRAME = 32_000;
+
+// What the Sphere says aloud in a call. Dialogue replies arrive from the live voice as
+// ready audio and are passed on; the story bridge is synthesized here with the narration
+// profile. Only the authenticated relay feeds this queue.
 export function createLiveSpeechQueue(
   emit: (event: object) => void,
   waitUntil: (work: Promise<unknown>) => void,
 ) {
   let revision = 0;
   let sequence = 0;
-  let pending = "";
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let delivery = Promise.resolve();
-  let active = 0;
-  const jobs: {
-    text: string;
-    handoff: boolean;
-    version: number;
-    id: number;
-    signal: AbortSignal;
-    dropped: boolean;
-    resolve: (data: string | null) => void;
-  }[] = [];
-  // While the relay decides whether the caller asked for a story, new reply pieces are
-  // synthesized silently: neither announced nor delivered until the decision settles.
-  let gate: Promise<void> = Promise.resolve();
-  let openGate: (() => void) | undefined;
-  const held: { job: (typeof jobs)[number]; announce: () => void; raw: string }[] = [];
-  let abort = new AbortController();
   let closed = false;
-  let spoken = false;
-  function pump() {
-    while (!closed && active < 2 && jobs.length) {
-      const job = jobs.shift();
-      if (!job) return;
-      if (job.version !== revision || job.dropped) {
-        job.resolve(null);
-        continue;
+  let abort = new AbortController();
+  // While the relay decides whether the caller asked for a story, a new reply is kept
+  // back whole: neither announced nor delivered until the decision settles.
+  let holding = false;
+  let reply:
+    | {
+        id: number;
+        held: boolean;
+        announced: boolean;
+        text: string;
+        audio: string[];
+        ended: boolean;
       }
-      active++;
-      const work = (async () => {
-        try {
-          const audio = await synthesizeSphereSpeech(job.text, {
-            signal: job.signal,
-            narration: job.handoff,
-          });
-          job.resolve(await speechBase64(audio));
-        } catch (error) {
-          job.resolve(null);
-          if (!closed && job.version === revision && !job.dropped) {
-            // Do not keep spending on a reply whose first audio is unavailable.
-            // Abort queued work; an unknown paid result is never replayed.
-            interrupt();
-            if (job.handoff) emit({ type: "app.speech.handoff.skipped" });
-            emit({
-              type: "app.error",
-              error: {
-                message: error instanceof Error ? error.message : "Голос Яндекса недоступен.",
-              },
-            });
-          }
-        } finally {
-          active--;
-          pump();
-        }
-      })();
-      waitUntil(work);
-    }
+    | undefined;
+  function announce(current: NonNullable<typeof reply>) {
+    if (current.announced) return;
+    current.announced = true;
+    // Until its end is known a reply has not handed the word over.
+    emit({
+      type: "app.speech.pending",
+      revision,
+      sequence: current.id,
+      handoff: false,
+      handover: false,
+    });
   }
-  function enqueue(text: string, handoff = false, tail = "") {
-    const raw = text;
-    // The provider's words are voiced as written; only surrounding whitespace goes.
-    text = text.trim();
-    if (closed || !text.trim()) return;
-    const version = revision;
-    const signal = abort.signal;
-    const id = ++sequence;
-    spoken = true;
-    const announce = () =>
+  function deliver(current: NonNullable<typeof reply>, data: string) {
+    announce(current);
+    for (let offset = 0; offset < data.length; offset += WIRE_FRAME)
       emit({
-        type: "app.speech.pending",
-        revision: version,
-        sequence: id,
-        handoff,
-        handover: handoff || handsOver(text, tail),
+        type: "app.speech.audio",
+        revision,
+        sequence: current.id,
+        data: data.slice(offset, offset + WIRE_FRAME),
+        // The browser joins the frames of one provider piece back together.
+        final: offset + WIRE_FRAME >= data.length,
       });
-    const job = {
-      text,
-      handoff,
-      version,
-      id,
-      signal,
-      dropped: false,
-      resolve: (_: string | null) => {},
-    };
-    const audio = new Promise<string | null>((resolve) => {
-      job.resolve = resolve;
-      jobs.push(job);
-    });
-    const decided = gate;
-    if (openGate) held.push({ job, announce, raw });
-    else announce();
-    delivery = delivery.then(async () => {
-      await decided;
-      if (closed || version !== revision || job.dropped) return;
-      const data = await audio;
-      if (!data || closed || version !== revision || job.dropped) return;
-      // Small wire frames avoid control-socket backpressure for longer replies.
-      for (let offset = 0; offset < data.length; offset += 32000) {
-        emit({
-          type: "app.speech.chunk",
-          revision: version,
-          sequence: id,
-          data: data.slice(offset, offset + 32000),
-          final: offset + 32000 >= data.length,
-          handoff,
-        });
-      }
-    });
-    waitUntil(delivery);
-    pump();
   }
-  // A quiet network is NOT the end of a thought. Retain unfinished tails,
-  // decimals, abbreviations and ellipses until real closing punctuation arrives.
-  function closedEnds() {
-    const ends: number[] = [];
-    for (const match of pending.matchAll(/[.!?]+[»”"']?(?=\s|$)/gu)) {
-      const stop = match.index + match[0].length;
-      if (
-        match[0].startsWith(".") &&
-        (match[0].startsWith("..") ||
-          /(?:^|\s)(?:[А-ЯЁ]|т|д|г|ул|им|стр|рис|др)\.$/u.test(pending.slice(0, stop)))
-      )
-        continue;
-      ends.push(stop);
-    }
-    return ends;
+  function finish(current: NonNullable<typeof reply>) {
+    if (current.announced)
+      emit({
+        type: "app.speech.end",
+        revision,
+        sequence: current.id,
+        handover: handsOver(current.text),
+      });
+    if (reply === current) reply = undefined;
   }
-  const closedEnd = () => closedEnds().at(-1) ?? 0;
-  // The first full sentence of a reply is spoken as soon as the next one has begun,
-  // instead of waiting for the whole reply: the rest is synthesized while it plays.
-  function speakFirstSentence() {
-    if (spoken) return;
-    // A complete multi-sentence delta can be voiced together. Split only when
-    // the following thought is still arriving, not phrases already in hand.
-    if (closedEnd() === pending.trimEnd().length) return;
-    const end = closedEnds().find((stop) => /\S/u.test(pending.slice(stop)));
-    if (!end) return;
-    const text = pending.slice(0, end);
-    pending = pending.slice(end);
-    enqueue(text, false, pending);
-  }
-  function flush() {
-    clearTimeout(timer);
-    const end = closedEnd();
-    if (!end) return;
-    const text = pending.slice(0, end);
-    pending = pending.slice(end);
-    enqueue(text, false, pending);
-  }
-  function append(delta: string) {
+  // The live voice began a reply. One that was announced and left open is closed first.
+  function beginReply() {
     if (closed) return;
-    pending += delta;
-    clearTimeout(timer);
-    speakFirstSentence();
-    const end = closedEnd();
-    if (!end) return;
-    // Coalescing window only; it never forces incomplete text to speech. Wide enough
-    // that one reply is usually one synthesis with its own intonation and pauses.
-    const text = pending.slice(0, end);
-    // A finished question starts immediately at any length. Statements use only
-    // the small transport coalescing window, never a special short-opener hold.
-    if (handsOver(text, pending.slice(end))) return flush();
-    timer = setTimeout(() => flush(), SPEECH_COALESCE_MS);
+    if (reply?.announced) finish(reply);
+    reply = { id: ++sequence, held: holding, announced: false, text: "", audio: [], ended: false };
+  }
+  function text(delta: string) {
+    if (reply) reply.text += delta;
+  }
+  function audio(data: string) {
+    if (closed || !reply || !data) return;
+    if (reply.held) reply.audio.push(data);
+    else deliver(reply, data);
+  }
+  function endReply() {
+    if (!reply) return;
+    reply.ended = true;
+    if (!reply.held) finish(reply);
   }
   function hold() {
-    if (openGate) return;
-    gate = new Promise((resolve) => {
-      openGate = resolve;
-    });
+    holding = true;
   }
   function release() {
-    held.splice(0).forEach(({ announce }) => announce());
-    openGate?.();
-    openGate = undefined;
+    holding = false;
+    const current = reply;
+    if (!current?.held) return;
+    current.held = false;
+    current.audio.splice(0).forEach((data) => deliver(current, data));
+    if (current.ended) finish(current);
   }
-  // Speech that has been announced always plays to its end. Only text the child has
-  // not heard yet is dropped: the unfinished tail and silently held pieces. Returns
-  // the dropped provider text, so the transcript can keep only what was heard.
+  // Speech that has been announced always plays to its end. Only a reply the child has
+  // not heard a word of is dropped. Returns its text, so the transcript can keep only
+  // what was heard; the rest of that reply's audio is ignored until the next one begins.
   function discardUnvoiced() {
-    clearTimeout(timer);
-    let unheard = "";
-    held.splice(0).forEach(({ job, raw }) => {
-      job.dropped = true;
-      unheard += raw;
-    });
-    unheard += pending;
-    pending = "";
-    spoken = false;
-    release();
-    return unheard;
+    holding = false;
+    const current = reply;
+    if (!current || current.announced) return "";
+    reply = undefined;
+    return current.text;
+  }
+  // The live voice withdrew or failed a reply: an unheard one disappears, a sounding
+  // one is closed where it stands.
+  function cancelReply() {
+    const current = reply;
+    if (!current) return "";
+    if (!current.announced) {
+      reply = undefined;
+      return current.text;
+    }
+    current.ended = true;
+    current.held = false;
+    finish(current);
+    return "";
   }
   // Teardown and synthesis failure only; a caller turn or a story never cuts speech.
   function interrupt() {
-    clearTimeout(timer);
-    pending = "";
-    spoken = false;
     revision++;
-    held.length = 0;
-    release();
-    const lostHandoff = jobs.splice(0).filter((job) => (job.resolve(null), job.handoff)).length;
-    if (lostHandoff && !closed) emit({ type: "app.speech.handoff.skipped" });
-    delivery = Promise.resolve();
+    reply = undefined;
+    holding = false;
     abort.abort();
     abort = new AbortController();
     emit({ type: "app.speech.interrupted", revision });
@@ -228,13 +135,66 @@ export function createLiveSpeechQueue(
     interrupt();
   }
   // The bridge is queued behind what is already sounding, never over it.
-  function handoff(text: string) {
+  function handoff(bridge: string) {
     discardUnvoiced();
-    if (!text.trim()) {
+    const spoken = bridge.trim();
+    if (closed || !spoken) {
       emit({ type: "app.speech.handoff.skipped" });
       return;
     }
-    enqueue(text, true);
+    const version = revision;
+    const id = ++sequence;
+    const signal = abort.signal;
+    emit({
+      type: "app.speech.pending",
+      revision: version,
+      sequence: id,
+      handoff: true,
+      handover: true,
+    });
+    waitUntil(
+      (async () => {
+        try {
+          const data = await speechBase64(
+            await synthesizeSphereSpeech(spoken, { signal, narration: true }),
+          );
+          if (closed || version !== revision) return;
+          // Small wire frames avoid control-socket backpressure for longer bridges.
+          for (let offset = 0; offset < data.length; offset += WIRE_FRAME)
+            emit({
+              type: "app.speech.chunk",
+              revision: version,
+              sequence: id,
+              data: data.slice(offset, offset + WIRE_FRAME),
+              final: offset + WIRE_FRAME >= data.length,
+              handoff: true,
+            });
+        } catch (error) {
+          if (closed || version !== revision) return;
+          // An unknown paid result is never replayed: the music carries the transition.
+          interrupt();
+          emit({ type: "app.speech.handoff.skipped" });
+          emit({
+            type: "app.error",
+            error: {
+              message: error instanceof Error ? error.message : "Голос Яндекса недоступен.",
+            },
+          });
+        }
+      })(),
+    );
   }
-  return { append, interrupt, close, handoff, hold, release, discardUnvoiced };
+  return {
+    beginReply,
+    text,
+    audio,
+    endReply,
+    cancelReply,
+    interrupt,
+    close,
+    handoff,
+    hold,
+    release,
+    discardUnvoiced,
+  };
 }

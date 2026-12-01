@@ -1,351 +1,156 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createLiveSpeechQueue, handsOver } from "./live-speech.server";
-const { synthesize } = vi.hoisted(() => ({
-  synthesize: vi.fn(
-    async (_text: string, _options: { signal: AbortSignal; narration?: boolean }) =>
-      new Blob(["audio"]),
-  ),
-}));
+
+const mocks = vi.hoisted(() => ({ synthesize: vi.fn() }));
 vi.mock("./yandex-speech.server", () => ({
-  synthesizeSphereSpeech: synthesize,
-  speechBase64: async () => "YXVkaW8=",
+  synthesizeSphereSpeech: mocks.synthesize,
+  speechBase64: async () => "TVAz",
 }));
-afterEach(() => {
-  vi.clearAllMocks();
-  vi.useRealTimers();
+
+let events: { type: string; [key: string]: unknown }[];
+let work: Promise<unknown>[];
+const queue = () =>
+  createLiveSpeechQueue(
+    (event) => events.push(event as (typeof events)[number]),
+    (task) => void work.push(task),
+  );
+const types = () => events.map((event) => event.type);
+
+beforeEach(() => {
+  events = [];
+  work = [];
+  mocks.synthesize.mockReset().mockResolvedValue(new Blob(["x"]));
 });
-describe("trusted relay speech queue", () => {
-  it("synthesizes a complete reply after 140ms, but never a fragment", async () => {
-    vi.useFakeTimers();
-    const queue = createLiveSpeechQueue(
-      () => {},
-      () => {},
-    );
-    queue.append("Это был очень большой и красивый мост через реку.");
-    await vi.advanceTimersByTimeAsync(139);
-    expect(synthesize).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(synthesize).toHaveBeenCalledTimes(1);
-    queue.close();
+
+describe("dialogue replies from the live voice", () => {
+  it("announces a reply with its first audio and closes it with who speaks next", () => {
+    const speech = queue();
+    speech.beginReply();
+    speech.text("Красный — быстрый цвет. А он с пропеллером?");
+    expect(events).toHaveLength(0);
+    speech.audio("AAAA");
+    speech.audio("BBBB");
+    speech.endReply();
+    expect(types()).toEqual([
+      "app.speech.pending",
+      "app.speech.audio",
+      "app.speech.audio",
+      "app.speech.end",
+    ]);
+    expect(events[0]).toMatchObject({ handover: false });
+    expect(events.at(-1)).toMatchObject({ handover: true });
   });
-  it("speaks the complete handoff once and marks its actual playback payload", async () => {
-    const events: object[] = [];
-    const work: Promise<unknown>[] = [];
-    const queue = createLiveSpeechQueue(
-      (e) => events.push(e),
-      (p) => work.push(p),
-    );
-    queue.handoff("Тихая сказка начинается. Устраивайся, если хочется.");
+  it("does not hand the word over after a statement", () => {
+    const speech = queue();
+    speech.beginReply();
+    speech.text("Мне приятно это слышать.");
+    speech.audio("AAAA");
+    speech.endReply();
+    expect(events.at(-1)).toMatchObject({ type: "app.speech.end", handover: false });
+  });
+  it("keeps a held reply back whole and lets it through in order on release", () => {
+    const speech = queue();
+    speech.hold();
+    speech.beginReply();
+    speech.text("А что было дальше?");
+    speech.audio("AAAA");
+    speech.endReply();
+    expect(events).toHaveLength(0);
+    speech.release();
+    expect(types()).toEqual(["app.speech.pending", "app.speech.audio", "app.speech.end"]);
+  });
+  it("drops a held reply nobody heard and reports its text", () => {
+    const speech = queue();
+    speech.hold();
+    speech.beginReply();
+    speech.text("Хочешь сказку?");
+    speech.audio("AAAA");
+    expect(speech.discardUnvoiced()).toBe("Хочешь сказку?");
+    // The rest of that reply still arrives from the provider and is ignored.
+    speech.audio("BBBB");
+    speech.endReply();
+    expect(events).toHaveLength(0);
+  });
+  it("never drops a reply that is already sounding", () => {
+    const speech = queue();
+    speech.beginReply();
+    speech.text("Жук любит греться");
+    speech.audio("AAAA");
+    expect(speech.discardUnvoiced()).toBe("");
+    speech.audio("BBBB");
+    speech.endReply();
+    expect(types()).toEqual([
+      "app.speech.pending",
+      "app.speech.audio",
+      "app.speech.audio",
+      "app.speech.end",
+    ]);
+  });
+  it("closes a sounding reply the provider withdrew and forgets an unheard one", () => {
+    const speech = queue();
+    speech.beginReply();
+    speech.text("Башня");
+    speech.audio("AAAA");
+    expect(speech.cancelReply()).toBe("");
+    expect(events.at(-1)).toMatchObject({ type: "app.speech.end" });
+    speech.hold();
+    speech.beginReply();
+    speech.text("Башня — это здорово.");
+    expect(speech.cancelReply()).toBe("Башня — это здорово.");
+    expect(types().filter((type) => type === "app.speech.pending")).toHaveLength(1);
+  });
+  it("splits a long piece into wire frames the browser can join again", () => {
+    const speech = queue();
+    speech.beginReply();
+    speech.audio("A".repeat(70_000));
+    const frames = events.filter((event) => event.type === "app.speech.audio");
+    expect(frames.map((frame) => (frame["data"] as string).length)).toEqual([
+      32_000, 32_000, 6_000,
+    ]);
+    expect(frames.map((frame) => frame["final"])).toEqual([false, false, true]);
+  });
+});
+
+describe("the story bridge", () => {
+  it("is synthesized once with the narration profile, behind what was said", async () => {
+    const speech = queue();
+    speech.beginReply();
+    speech.audio("AAAA");
+    speech.endReply();
+    speech.handoff("Сказка уже собирается.");
     await Promise.all(work);
-    expect(synthesize).toHaveBeenCalledTimes(1);
-    expect(synthesize.mock.calls[0]?.[0]).toBe(
-      "Тихая сказка начинается. Устраивайся, если хочется.",
-    );
-    expect(synthesize.mock.calls[0]?.[1]).toMatchObject({ narration: true });
-    expect(events.at(-1)).toMatchObject({ type: "app.speech.chunk", final: true, handoff: true });
-    queue.close();
+    expect(mocks.synthesize).toHaveBeenCalledTimes(1);
+    expect(mocks.synthesize.mock.calls[0]?.[1]).toMatchObject({ narration: true });
+    expect(types().slice(-2)).toEqual(["app.speech.pending", "app.speech.chunk"]);
+    expect(events.at(-1)).toMatchObject({ handoff: true, final: true });
   });
-  it("voices the provider's words as written, without rewriting them", async () => {
-    vi.useFakeTimers();
-    const queue = createLiveSpeechQueue(
-      () => {},
-      () => {},
-    );
-    queue.append(" Ух ты, ");
-    queue.append("какой длинный поезд!");
-    await vi.advanceTimersByTimeAsync(1200);
-    expect(synthesize.mock.calls[0]?.[0]).toBe("Ух ты, какой длинный поезд!");
-    queue.close();
-  });
-  it("speaks the first full sentence at once and the rest of the reply together", async () => {
-    vi.useFakeTimers();
-    const events: { type?: string; handover?: boolean }[] = [];
-    const queue = createLiveSpeechQueue(
-      (e) => events.push(e),
-      () => {},
-    );
-    queue.append("Большой поезд на станции слышно издалека, даже рельсы гудят.");
-    expect(synthesize).not.toHaveBeenCalled();
-    queue.append(" Он везёт");
-    expect(synthesize).toHaveBeenCalledTimes(1);
-    expect(synthesize.mock.calls[0]?.[0]).toBe(
-      "Большой поезд на станции слышно издалека, даже рельсы гудят.",
-    );
-    queue.append(" вагоны. А что тебе в нём запомнилось больше всего?");
-    await vi.advanceTimersByTimeAsync(380);
-    expect(synthesize).toHaveBeenCalledTimes(2);
-    expect(synthesize.mock.calls[1]?.[0]).toBe(
-      "Он везёт вагоны. А что тебе в нём запомнилось больше всего?",
-    );
-    expect(events.filter((e) => e.type === "app.speech.pending").map((e) => e.handover)).toEqual([
-      false,
-      true,
-    ]);
-    queue.close();
-  });
-  it("speaks closing questions immediately, including a lone short question", async () => {
-    vi.useFakeTimers();
-    const queue = createLiveSpeechQueue(
-      () => {},
-      () => {},
-    );
-    queue.append("Привет, Антон! Чем ты сегодня занимался после школы?");
-    expect(synthesize).toHaveBeenCalledTimes(1);
-    queue.interrupt();
-    queue.append("А почему?");
-    expect(synthesize).toHaveBeenCalledTimes(2);
-    expect(synthesize.mock.calls[1]?.[0]).toBe("А почему?");
-    queue.close();
-  });
-  it("uses only 140ms coalescing for a short statement, with no 420ms hold", async () => {
-    vi.useFakeTimers();
-    const queue = createLiveSpeechQueue(
-      () => {},
-      () => {},
-    );
-    queue.append("Понял тебя.");
-    await vi.advanceTimersByTimeAsync(139);
-    expect(synthesize).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(synthesize.mock.calls[0]?.[0]).toBe("Понял тебя.");
-    queue.append(" А какого цвета была твоя ракета?");
-    expect(synthesize).toHaveBeenCalledTimes(2);
-    expect(synthesize.mock.calls[1]?.[0]).toBe("А какого цвета была твоя ракета?");
-    queue.close();
-  });
-  it("still speaks a lone short reply after 1200ms", async () => {
-    vi.useFakeTimers();
-    const queue = createLiveSpeechQueue(
-      () => {},
-      () => {},
-    );
-    queue.append("Спокойной ночи.");
-    await vi.advanceTimersByTimeAsync(1200);
-    expect(synthesize.mock.calls[0]?.[0]).toBe("Спокойной ночи.");
-    queue.close();
-  });
-  it("hands the word over only after a question with nothing left behind it", async () => {
-    expect(handsOver("Это была большая волна. Ты испугался?")).toBe(true);
-    expect(handsOver("Это была большая волна.")).toBe(false);
-    expect(handsOver("Ты испугался?", " Или тебе было")).toBe(false);
-    vi.useFakeTimers();
-    const events: { type: string; handover?: boolean }[] = [];
-    const queue = createLiveSpeechQueue(
-      (e) => events.push(e as { type: string }),
-      () => {},
-    );
-    queue.append("Это была очень большая и шумная морская волна.");
-    await vi.advanceTimersByTimeAsync(380);
-    queue.append(" Ты испугался?");
-    await vi.advanceTimersByTimeAsync(380);
-    expect(events.filter((e) => e.type === "app.speech.pending").map((e) => e.handover)).toEqual([
-      false,
-      true,
-    ]);
-    queue.close();
-  });
-  it("skips an invalid bridge without generating canned speech", async () => {
-    const events: object[] = [];
-    const queue = createLiveSpeechQueue(
-      (event) => events.push(event),
-      () => {},
-    );
-    queue.handoff("");
-    expect(synthesize).not.toHaveBeenCalled();
-    expect(events.at(-1)).toEqual({ type: "app.speech.handoff.skipped" });
-    queue.close();
-  });
-  it("does not synthesize an unfinished phrase even after a five-second model pause", async () => {
-    vi.useFakeTimers();
-    const queue = createLiveSpeechQueue(
-      () => {},
-      () => {},
-    );
-    queue.append("Потому что на самом деле");
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(synthesize).not.toHaveBeenCalled();
-    queue.append(" маяк светил для кораблей.");
-    await vi.advanceTimersByTimeAsync(1200);
-    expect(synthesize).toHaveBeenCalledWith(
-      "Потому что на самом деле маяк светил для кораблей.",
-      expect.anything(),
-    );
-    queue.close();
-  });
-  it("starts a short completed greeting while its following question is still arriving", async () => {
-    vi.useFakeTimers();
-    const queue = createLiveSpeechQueue(
-      () => {},
-      () => {},
-    );
-    queue.append("Здравствуй, Антоша! Как прошёл ");
-    queue.append("твой вечер?");
-    await vi.advanceTimersByTimeAsync(1200);
-    expect(synthesize).toHaveBeenCalledTimes(2);
-    expect(synthesize.mock.calls.map((call) => call[0])).toEqual([
-      "Здравствуй, Антоша!",
-      "Как прошёл твой вечер?",
-    ]);
-    queue.close();
-  });
-  it("keeps decimal notation inside a complete phrase", async () => {
-    vi.useFakeTimers();
-    const queue = createLiveSpeechQueue(
-      () => {},
-      () => {},
-    );
-    queue.append("Там было 2.5 метра.");
-    await vi.advanceTimersByTimeAsync(1200);
-    expect(synthesize.mock.calls[0]?.[0]).toBe("Там было 2.5 метра.");
-    expect(synthesize).toHaveBeenCalledTimes(1);
-    queue.close();
-  });
-  it("waits for the rest of a name after an initial", async () => {
-    vi.useFakeTimers();
-    const queue = createLiveSpeechQueue(
-      () => {},
-      () => {},
-    );
-    queue.append("Пришёл А.");
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(synthesize).not.toHaveBeenCalled();
-    queue.append(" Петров.");
-    await vi.advanceTimersByTimeAsync(1200);
-    expect(synthesize.mock.calls[0]?.[0]).toBe("Пришёл А. Петров.");
-    queue.close();
-  });
-  it("never finishes a phrase that stalls after a conjunction", async () => {
-    vi.useFakeTimers();
-    const queue = createLiveSpeechQueue(
-      () => {},
-      () => {},
-    );
-    queue.append("Я думаю, что");
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(synthesize).not.toHaveBeenCalled();
-    queue.close();
-  });
-  it("prepares at most two phrases concurrently and delivers them in spoken order", async () => {
-    vi.useFakeTimers();
-    const release: (() => void)[] = [];
-    synthesize.mockImplementation(
-      (text: string) => new Promise((resolve) => release.push(() => resolve(new Blob([text])))),
-    );
-    const events: { type: string; sequence?: number }[] = [];
-    const queue = createLiveSpeechQueue(
-      (e) => events.push(e as { type: string }),
-      () => {},
-    );
-    queue.append("Один.");
-    await vi.advanceTimersByTimeAsync(1200);
-    queue.append(" Два.");
-    await vi.advanceTimersByTimeAsync(1200);
-    queue.append(" Три.");
-    await vi.advanceTimersByTimeAsync(1200);
-    expect(synthesize).toHaveBeenCalledTimes(2);
-    release[1]?.();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(events.filter((e) => e.type === "app.speech.chunk")).toHaveLength(0);
-    release[0]?.();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(events.filter((e) => e.type === "app.speech.chunk").map((e) => e.sequence)).toEqual([
-      1, 2,
-    ]);
-    expect(synthesize).toHaveBeenCalledTimes(3);
-    release[2]?.();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(events.filter((e) => e.type === "app.speech.chunk").map((e) => e.sequence)).toEqual([
-      1, 2, 3,
-    ]);
-    queue.close();
-  });
-  it("does not replay a failed synthesis or leave queued speech running", async () => {
-    vi.useFakeTimers();
-    synthesize.mockRejectedValueOnce(new Error("Unknown speech outcome"));
-    const events: object[] = [];
-    const queue = createLiveSpeechQueue(
-      (event) => events.push(event),
-      () => {},
-    );
-    queue.append("Законченный ответ.");
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(synthesize).toHaveBeenCalledTimes(1);
-    expect(events).toContainEqual({
-      type: "app.error",
-      error: { message: "Unknown speech outcome" },
-    });
-    expect(events).not.toContainEqual(expect.objectContaining({ type: "app.speech.chunk" }));
-    queue.close();
-  });
-  it("discards pending words on interruption without cancelling a story or replaying speech", async () => {
-    vi.useFakeTimers();
-    synthesize.mockImplementation(async () => new Blob(["audio"]));
-    const events: object[] = [];
-    const work: Promise<unknown>[] = [];
-    const queue = createLiveSpeechQueue(
-      (e) => events.push(e),
-      (p) => work.push(p),
-    );
-    queue.append("Старая незаконченная фраза");
-    queue.interrupt();
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(synthesize).not.toHaveBeenCalled();
-    queue.append("Новый ответ.");
-    await vi.advanceTimersByTimeAsync(1200);
+  it("drops the unheard reply to the consent before the bridge", async () => {
+    const speech = queue();
+    speech.hold();
+    speech.beginReply();
+    speech.text("Тогда слушай.");
+    speech.audio("AAAA");
+    speech.handoff("Сказка уже собирается.");
     await Promise.all(work);
-    expect(synthesize).toHaveBeenCalledTimes(1);
-    expect(events.at(-1)).toMatchObject({ revision: 1, final: true });
-    queue.close();
+    expect(types()).toEqual(["app.speech.pending", "app.speech.chunk"]);
   });
-  it("always finishes speech that has begun: a caller turn and the story bridge never cut it", async () => {
-    vi.useFakeTimers();
-    synthesize.mockImplementation(async () => new Blob(["audio"]));
-    const events: { type?: string; handoff?: boolean; sequence?: number }[] = [];
-    const queue = createLiveSpeechQueue(
-      (e) => events.push(e),
-      () => {},
-    );
-    queue.append("Я слышал, что ты строил мост из кубиков. Он был длин");
-    expect(queue.discardUnvoiced()).toBe(" Он был длин");
-    queue.handoff("Устраивайся, я начинаю складывать сказку.");
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(events.some((event) => event.type === "app.speech.interrupted")).toBe(false);
-    const chunks = events.filter((event) => event.type === "app.speech.chunk");
-    expect(chunks.map((event) => event.handoff)).toEqual([false, true]);
-    expect(synthesize.mock.calls.map((call) => call[0])).toEqual([
-      "Я слышал, что ты строил мост из кубиков.",
-      "Устраивайся, я начинаю складывать сказку.",
-    ]);
-    queue.close();
+  it("is skipped, never retried, when synthesis fails or the bridge is empty", async () => {
+    const speech = queue();
+    speech.handoff("  ");
+    expect(types()).toEqual(["app.speech.handoff.skipped"]);
+    mocks.synthesize.mockRejectedValueOnce(new Error("Голос Яндекса недоступен."));
+    speech.handoff("Сказка уже собирается.");
+    await Promise.all(work);
+    expect(mocks.synthesize).toHaveBeenCalledTimes(1);
+    expect(types()).toContain("app.error");
+    expect(types().filter((type) => type === "app.speech.handoff.skipped")).toHaveLength(2);
   });
-  it("voices nothing new while the story decision is pending, then speaks or drops it whole", async () => {
-    vi.useFakeTimers();
-    synthesize.mockImplementation(async () => new Blob(["audio"]));
-    const events: { type?: string; handoff?: boolean }[] = [];
-    const queue = createLiveSpeechQueue(
-      (e) => events.push(e),
-      () => {},
-    );
-    queue.hold();
-    queue.append("А про кого будет сказка?");
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(synthesize).toHaveBeenCalledTimes(1);
-    expect(events).toEqual([]);
-    queue.release();
-    await vi.advanceTimersByTimeAsync(10);
-    expect(events.map((event) => event.type)).toEqual(["app.speech.pending", "app.speech.chunk"]);
-    events.length = 0;
-    queue.hold();
-    queue.append("А про кого будет сказка?");
-    queue.append(" Представь, что антенна ловит");
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(queue.discardUnvoiced()).toBe("А про кого будет сказка? Представь, что антенна ловит");
-    queue.handoff("Устраивайся, я начинаю складывать сказку.");
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(events.map((event) => [event.type, event.handoff])).toEqual([
-      ["app.speech.pending", true],
-      ["app.speech.chunk", true],
-    ]);
-    queue.close();
+});
+
+describe("word handover", () => {
+  it("is a closing question with nothing unfinished behind it", () => {
+    expect(handsOver("Какого он цвета?")).toBe(true);
+    expect(handsOver("Он зелёный.")).toBe(false);
+    expect(handsOver("Какого он цвета?", " А ещё")).toBe(false);
   });
 });

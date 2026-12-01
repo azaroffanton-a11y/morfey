@@ -1,0 +1,97 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  connectYandexRealtime,
+  directorNote,
+  speakable,
+  type RealtimeEvent,
+  type RealtimeSocket,
+} from "./yandex-realtime.server";
+import { SPHERE_LIVE_SPEED } from "./voice-delivery";
+
+let sent: { type: string; [key: string]: unknown }[];
+let deliver: (event: object) => void;
+const socket = (): RealtimeSocket => ({
+  send: (data) => void sent.push(JSON.parse(data)),
+  close: () => {},
+  addEventListener: ((type: string, handler: (event: { data: unknown }) => void) => {
+    if (type === "message") deliver = (event) => handler({ data: JSON.stringify(event) });
+  }) as RealtimeSocket["addEventListener"],
+});
+async function session() {
+  const live = await connectYandexRealtime({ instructions: "Ты Сфера." }, async () => socket());
+  const events: RealtimeEvent[] = [];
+  void (async () => {
+    for await (const event of live) events.push(event);
+  })();
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  return { live, events, settle };
+}
+
+beforeEach(() => {
+  sent = [];
+  vi.stubEnv("YANDEX_API_KEY", "key");
+  vi.stubEnv("YANDEX_FOLDER_ID", "folder");
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe("the live dialogue voice", () => {
+  it("is Alexander at the slowest live tempo, with the Sphere's instructions", async () => {
+    await session();
+    expect(sent[0]).toMatchObject({
+      type: "session.update",
+      session: {
+        instructions: "Ты Сфера.",
+        audio: { output: { voice: "alexander", speed: SPHERE_LIVE_SPEED } },
+      },
+    });
+  });
+  it("gives a director's note as a caller-side line and asks to speak only when told to", async () => {
+    const { live } = await session();
+    live.direct("Поздоровайся.", true);
+    live.direct("Пора предложить сказку.", false);
+    const notes = sent.filter((event) => event.type === "conversation.item.create");
+    expect(notes).toHaveLength(2);
+    expect(notes[0]).toMatchObject({
+      item: { role: "user", content: [{ text: directorNote("Поздоровайся.") }] },
+    });
+    expect(sent.filter((event) => event.type === "response.create")).toHaveLength(1);
+  });
+  it("reports a caller turn and the reply's text, audio and end", async () => {
+    const { events, settle } = await session();
+    deliver({ type: "session.updated" });
+    deliver({
+      type: "conversation.item.input_audio_transcription.completed",
+      transcript: " я нашёл жука ",
+    });
+    deliver({ type: "response.created", response: { id: "r1" } });
+    deliver({ type: "response.output_text.delta", delta: "Вот это находка!" });
+    deliver({ type: "response.output_audio.delta", delta: "AAAA" });
+    deliver({ type: "response.done", response: { status: "completed" } });
+    await settle();
+    expect(events).toEqual([
+      { type: "ready" },
+      { type: "caller", text: "я нашёл жука" },
+      { type: "reply.started", id: "r1" },
+      { type: "reply.text", id: "r1", delta: "Вот это находка!" },
+      { type: "reply.audio", id: "r1", data: "AAAA" },
+      { type: "reply.done", id: "r1", status: "completed" },
+    ]);
+  });
+  it("cuts a reply that is not speech before any of it is voiced", async () => {
+    const { events, settle } = await session();
+    deliver({ type: "response.created", response: { id: "r1" } });
+    deliver({ type: "response.output_text.delta", delta: "# Проверка\ndef check(text):" });
+    deliver({ type: "response.output_audio.delta", delta: "AAAA" });
+    deliver({ type: "response.done", response: { status: "cancelled" } });
+    await settle();
+    expect(sent.some((event) => event.type === "response.cancel")).toBe(true);
+    expect(events).toEqual([
+      { type: "reply.started", id: "r1" },
+      { type: "reply.done", id: "r1", status: "failed" },
+    ]);
+  });
+  it("treats ordinary Russian speech as speakable", () => {
+    expect(speakable("Красный — самый быстрый цвет! А он с пропеллером, да?")).toBe(true);
+    expect(speakable("forbidden_patterns = [")).toBe(false);
+  });
+});
