@@ -1,5 +1,12 @@
+import { Blob as RuntimeBlob } from "node:buffer";
+import { runInNewContext } from "node:vm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { bindLiveConnection, GREETING_LIMIT_MS, type LiveSocket } from "./live-relay.server";
+import {
+  bindLiveConnection,
+  CALLER_FRAME_BYTES,
+  GREETING_LIMIT_MS,
+  type LiveSocket,
+} from "./live-relay.server";
 import type { StoryIntent } from "./sphere-story";
 import { CHILD_QUIET_NUDGE, OPENING_FROM_BRIEF, STORY_OFFER_NUDGE } from "./child-conversation";
 import type { RealtimeEvent } from "./yandex-realtime.server";
@@ -355,6 +362,25 @@ describe("the live voice session", () => {
     expect(events.some((event) => event.type === "session.closed")).toBe(false);
     input(JSON.stringify({ type: "gateway.heartbeat" }));
     expect(events.some((event) => event.type === "gateway.heartbeat.ack")).toBe(true);
+  });
+  it("passes caller audio on in every shape a runtime delivers it, in arrival order", async () => {
+    input(new RuntimeBlob([new Uint8Array([1, 2, 3, 4])]));
+    input(runInNewContext("new Uint8Array([5, 6, 7, 8]).buffer"));
+    input(new Uint8Array([9, 10, 11, 12]));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(heard).toEqual(["AQIDBA==", "BQYHCA==", "CQoLDA=="]);
+    expect(events.some((event) => event.type === "app.error")).toBe(false);
+  });
+  it("drops an unreadable browser message without ending the talk", async () => {
+    input(new Uint8Array(CALLER_FRAME_BYTES + 1));
+    input("not json");
+    input(JSON.stringify("text"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(heard).toHaveLength(0);
+    expect(events.some((event) => event.type === "app.error")).toBe(false);
+    expect(events.some((event) => event.type === "session.closed")).toBe(false);
+    input(new Uint8Array([1, 2, 3, 4]));
+    expect(heard).toEqual(["AQIDBA=="]);
   });
   it("answers the browser's liveness check itself and reports the saved call on closing", async () => {
     input(JSON.stringify({ type: "gateway.heartbeat" }));

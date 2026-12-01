@@ -24,6 +24,7 @@ import {
 import { assessStoryIntent } from "./story-intent.server";
 import { encodeStoryRequest, prepareStoryBrief } from "./story-brief";
 import { createLiveSpeechQueue } from "./live-speech.server";
+import { callerAudioFrame, orderedCallerAudio } from "./caller-audio";
 import {
   connectYandexRealtime,
   type RealtimeEvent,
@@ -76,6 +77,8 @@ export function validateLiveUpgrade(
 }
 
 function workerSocket(socket: WorkerSocket): LiveSocket {
+  // Caller audio as ArrayBuffers rather than the standard default of Blobs.
+  socket.binaryType = "arraybuffer";
   return {
     get readyState() {
       return socket.readyState;
@@ -88,14 +91,24 @@ function workerSocket(socket: WorkerSocket): LiveSocket {
   };
 }
 
-export function handleLiveRequest(request: Request): Response {
-  const waitUntil = (request as Request & Partial<LiveExecutionContext>).waitUntil;
-  if (!waitUntil) return new Response("Live runtime unavailable", { status: 503 });
+// The worker's execution context keeps the call's background work alive; it is taken
+// from the fetch handler, or from the request where the host attaches it there.
+function executionContext(request: Request, ctx: unknown): LiveExecutionContext | undefined {
+  for (const source of [ctx, request]) {
+    const waitUntil = (source as Partial<LiveExecutionContext> | null | undefined)?.waitUntil;
+    if (typeof waitUntil === "function") return { waitUntil: (task) => waitUntil.call(source, task) };
+  }
+  return undefined;
+}
+
+export function handleLiveRequest(request: Request, ctx?: unknown): Response {
+  const execution = executionContext(request, ctx);
+  if (!execution) return new Response("Live runtime unavailable", { status: 503 });
   const rejected = validateLiveUpgrade(request);
   if (rejected) return rejected;
   const pair = new WebSocketPair();
   pair[1].accept();
-  bindLiveConnection(workerSocket(pair[1]), { waitUntil });
+  bindLiveConnection(workerSocket(pair[1]), execution);
   const response: ResponseInit & { webSocket: WebSocket } = { status: 101, webSocket: pair[0] };
   return new Response(null, response);
 }
@@ -618,8 +631,13 @@ export function bindLiveConnection(
       (async () => {
         try {
           for await (const event of accepted) receive(event);
-        } catch {
-          if (!closing) emit({ type: "app.error", error: { message: "Voice connection failed" } });
+        } catch (error) {
+          if (closing) return;
+          console.error(
+            "Voice provider connection failed",
+            error instanceof Error ? error.message : "unknown",
+          );
+          emit({ type: "app.error", error: { message: VOICE_LINK_BROKEN } });
         } finally {
           stop();
         }
@@ -627,23 +645,36 @@ export function bindLiveConnection(
     );
   }
 
+  // Caller audio: forwarded as it is, never stored, and not at all once a story is
+  // being prepared. A frame that is empty or too large is dropped; the talk goes on.
+  const forwardCallerAudio = orderedCallerAudio((frame) => {
+    if (!frame.length || frame.length > CALLER_FRAME_BYTES) return;
+    if (sessionReady && !closing && !requestedStory && !preparingMusic)
+      session?.audio(base64(frame));
+  });
+  // A control message from the browser, or nothing when it cannot be read.
+  function controlEvent(data: string): { type?: unknown } | undefined {
+    if (data.length > 64 * 1024) return undefined;
+    try {
+      const event: unknown = JSON.parse(data);
+      return typeof event === "object" && event !== null
+        ? (event as { type?: unknown })
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   browser.onMessage((data) => {
     try {
-      // Caller audio: forwarded as it is, never stored, and not at all once a story
-      // is being prepared.
-      if (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
-        const frame =
-          data instanceof ArrayBuffer
-            ? new Uint8Array(data)
-            : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-        if (frame.length > CALLER_FRAME_BYTES) throw new Error("Invalid caller audio");
-        if (sessionReady && !closing && !requestedStory && !preparingMusic && frame.length)
-          session?.audio(base64(frame));
+      if (typeof data !== "string") {
+        const frame = callerAudioFrame(data);
+        if (frame) forwardCallerAudio(frame);
         return;
       }
-      if (typeof data !== "string" || data.length > 64 * 1024)
-        throw new Error("Invalid client message");
-      const event = JSON.parse(data);
+      // Audio and control share one socket: a message neither can read is ignored.
+      const event = controlEvent(data);
+      if (!event) return;
       if (event.type === "session.close") return stop();
       if (closing) return;
       if (!starting) {
@@ -688,7 +719,11 @@ export function bindLiveConnection(
       // The browser's liveness check is answered here; the provider needs none.
       emit({ type: "gateway.heartbeat.ack" });
       if (sessionReady && Date.now() - lastPersist > 30000) execution.waitUntil(persist());
-    } catch {
+    } catch (error) {
+      console.error(
+        "Voice relay could not handle a browser message",
+        error instanceof Error ? error.message : "unknown",
+      );
       emit({
         type: "app.error",
         error: { message: VOICE_LINK_BROKEN },
