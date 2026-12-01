@@ -52,34 +52,44 @@ export const speakable = (text: string) => !SPEECH_FOREIGN.test(text);
 
 type KeyedSocket = new (url: string, options: { headers: Record<string, string> }) => WebSocket;
 
-async function openSocket(url: string, key: string): Promise<RealtimeSocket> {
+type UpgradedSocket = RealtimeSocket & { accept(): void };
+
+export async function openSocket(url: string, key: string): Promise<RealtimeSocket> {
   const headers = { Authorization: `Api-Key ${key}` };
   // The published Worker opens an outbound socket through fetch; only that form carries
   // the key header there.
-  let response: (Response & { webSocket?: (RealtimeSocket & { accept(): void }) | null }) | null;
+  let upgraded: UpgradedSocket | null = null;
+  let status: number | undefined;
   try {
-    response = await fetch(url.replace(/^wss:/u, "https:"), {
-      headers: { Upgrade: "websocket", ...headers },
-    });
+    const response: Response & { webSocket?: UpgradedSocket | null } = await fetch(
+      url.replace(/^wss:/u, "https:"),
+      { headers: { Upgrade: "websocket", ...headers } },
+    );
+    status = response.status;
+    upgraded = response.webSocket ?? null;
+    if (!upgraded) void response.body?.cancel().catch(() => {});
   } catch {
-    response = null;
+    /* this runtime's fetch does not upgrade */
   }
-  if (response) {
-    const socket = response.webSocket;
-    if (!socket) {
-      console.error("Yandex Realtime refused the connection", { status: response.status });
-      throw new Error("Realtime connection refused");
-    }
-    socket.accept();
-    return socket;
+  if (upgraded) {
+    upgraded.accept();
+    return upgraded;
   }
-  // The preview server cannot upgrade through fetch; its socket takes headers directly.
-  const socket = new (WebSocket as unknown as KeyedSocket)(url, { headers });
+  // A runtime whose fetch cannot upgrade (the preview server, tests) answers with a plain
+  // response or throws; its socket takes the headers directly.
+  const refused = () => {
+    console.error("Yandex Realtime refused the connection", { status });
+    return new Error("Realtime connection refused");
+  };
+  let socket: WebSocket;
+  try {
+    socket = new (WebSocket as unknown as KeyedSocket)(url, { headers });
+  } catch {
+    throw refused();
+  }
   await new Promise<void>((resolve, reject) => {
     socket.addEventListener("open", () => resolve(), { once: true });
-    socket.addEventListener("error", () => reject(new Error("Realtime connection refused")), {
-      once: true,
-    });
+    socket.addEventListener("error", () => reject(refused()), { once: true });
   });
   return socket as unknown as RealtimeSocket;
 }

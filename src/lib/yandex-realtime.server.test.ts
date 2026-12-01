@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   connectYandexRealtime,
   directorNote,
+  openSocket,
   speakable,
   type RealtimeEvent,
   type RealtimeSocket,
@@ -32,7 +33,10 @@ beforeEach(() => {
   vi.stubEnv("YANDEX_API_KEY", "key");
   vi.stubEnv("YANDEX_FOLDER_ID", "folder");
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe("the live dialogue voice", () => {
   it("is Alexander at the slowest live tempo, with the Sphere's instructions", async () => {
@@ -93,5 +97,41 @@ describe("the live dialogue voice", () => {
   it("treats ordinary Russian speech as speakable", () => {
     expect(speakable("Красный — самый быстрый цвет! А он с пропеллером, да?")).toBe(true);
     expect(speakable("forbidden_patterns = [")).toBe(false);
+  });
+});
+
+describe("opening the provider connection", () => {
+  it("takes the socket the published runtime's fetch upgraded", async () => {
+    const upgraded = { ...socket(), accept: vi.fn() };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ status: 101, webSocket: upgraded, body: null })),
+    );
+    expect(await openSocket("wss://provider.test/v1/realtime", "key")).toBe(upgraded);
+    expect(upgraded.accept).toHaveBeenCalledOnce();
+  });
+  it("falls back to a direct socket where fetch answers without upgrading", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ status: 426, body: null })),
+    );
+    const opened: { url: string; options: unknown }[] = [];
+    class DirectSocket {
+      constructor(url: string, options: unknown) {
+        opened.push({ url, options });
+      }
+      addEventListener(type: string, handler: () => void) {
+        if (type === "open") queueMicrotask(handler);
+      }
+    }
+    vi.stubGlobal("WebSocket", DirectSocket);
+    const result = await openSocket("wss://provider.test/v1/realtime", "key");
+    expect(result).toBeInstanceOf(DirectSocket);
+    expect(opened).toEqual([
+      {
+        url: "wss://provider.test/v1/realtime",
+        options: { headers: { Authorization: "Api-Key key" } },
+      },
+    ]);
   });
 });

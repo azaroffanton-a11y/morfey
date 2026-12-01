@@ -1,3 +1,10 @@
+# Dialogue tuned for the Yandex live model, whole-path check — 1 Dec 2026
+- [x] Dialogue instructions: questions about what happened instead of a thing's properties, no echo of the child's words, no opening praise, first «не знаю» answered with a small detail instead of a story offer, known things woven in; opening angles ask one thing.
+- [x] Story-consent check without reasoning: named in about 0.6 s (was 0.6–3.8 s), 9 of 9 ambiguous turns decided correctly. Connection opening works both published and in preview. 332 tests pass, build OK.
+- [x] Whole path on invented children (7 and 5, nothing written to the family account): nine real live sessions with spoken child turns, consent, bridge, four waiting lines, story by the production author, all seven scenes voiced with word timings and 14 of 14 sound cues grounded. First sound 1.2–2.8 s after the child's last word (0.9 s of it is the end-of-turn pause); first story scene audible about 40 s after consent, covered by the waiting lines.
+- [ ] Still seen: an occasional stock exclamation or «что бы»-question to a five-year-old, rare grammar slips of the live model, recognition adding or dropping a word.
+- [ ] Not verified: a real call on the family's phone and the published site's own connection to Yandex.
+
 # One Yandex voice loop — 1 Dec 2026
 - [x] Alexander 5% slower on the whole path: dialogue, waiting lines and scenes at 0.88, the last two scenes at 0.85; sentence/paragraph/effect pauses and waiting-line spacing stretched to match. 329 tests pass, build OK. Not listened to on a real call.
 - [x] Waiting lines: already written fresh each evening with a fixed meaning and no word about the tale; left as is.
