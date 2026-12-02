@@ -964,6 +964,8 @@ body:has(.parent-screen) {
   align-items: center;
   gap: 8px;
   padding: max(16px, env(safe-area-inset-top)) 18px 6px;
+  /* A solid top box: the phone softens page content that shows through under its status bar. */
+  background: var(--journal-background);
   user-select: none;
 }
 .parent-header-button {

@@ -42,6 +42,7 @@ import { COMMANDS, type ParentCommand } from "@/lib/knowledge";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MemoryText, highlightChildren } from "@/components/MemoryText";
 import { buildJournal, journalDays, journalWindow, memoryTerms } from "@/lib/journal";
+import { fullWindowHeight, journalBox } from "@/lib/journal-viewport";
 import { supabase } from "@/integrations/supabase/client";
 import { cancelParentResponse, loadParentChat } from "@/lib/parent-chat.functions";
 import { dayLabel, messageText, parentMetadataSchema, type ParentMessage } from "@/lib/parent-chat";
@@ -196,21 +197,37 @@ export function ParentChat({ owner, history }: { owner: string; history: History
     observer.observe(element);
     return () => observer.disconnect();
   }, [command]);
-  // Phones lay the keyboard over the page: the pinned screen tracks the visible area.
+  // Phones lay the keyboard over the page: the pinned screen rises above it while the
+  // parent types, and otherwise fills the whole window (see journal-viewport).
   const screen = useRef<HTMLElement>(null);
   useEffect(() => {
     const view = window.visualViewport;
     const element = screen.current;
     if (!view || !element) return;
+    const installed = window.matchMedia("(display-mode: standalone)").matches;
+    let full = window.innerHeight;
+    let width = window.innerWidth;
     let frame = 0;
     const apply = () => {
       frame = 0;
       if (Math.abs(view.scale - 1) > 0.01) return;
-      // Whole pixels only: a fractional box makes the phone resample text and icons.
-      element.style.setProperty("--journal-viewport-height", `${Math.round(view.height)}px`);
-      element.style.setProperty("--journal-viewport-top", `${Math.round(view.offsetTop)}px`);
+      const active = document.activeElement;
+      const typing =
+        active instanceof HTMLElement &&
+        element.contains(active) &&
+        (active.matches("textarea, input") || active.isContentEditable);
+      full = fullWindowHeight(full, window.innerHeight, {
+        installed,
+        typing,
+        turned: window.innerWidth !== width,
+      });
+      width = window.innerWidth;
+      const box = journalBox({ full, view, typing, installed });
+      if (box.height === null) element.style.removeProperty("--journal-viewport-height");
+      else element.style.setProperty("--journal-viewport-height", `${box.height}px`);
+      element.style.setProperty("--journal-viewport-top", `${box.top}px`);
       // The keyboard covers the home indicator, so the composer drops its bottom inset.
-      element.dataset["keyboard"] = String(window.innerHeight - view.height > 120);
+      element.dataset["keyboard"] = String(box.keyboard);
     };
     const follow = () => {
       frame ||= requestAnimationFrame(apply);
@@ -218,10 +235,16 @@ export function ParentChat({ owner, history }: { owner: string; history: History
     apply();
     view.addEventListener("resize", follow);
     view.addEventListener("scroll", follow);
+    window.addEventListener("resize", follow);
+    element.addEventListener("focusin", follow);
+    element.addEventListener("focusout", follow);
     return () => {
       cancelAnimationFrame(frame);
       view.removeEventListener("resize", follow);
       view.removeEventListener("scroll", follow);
+      window.removeEventListener("resize", follow);
+      element.removeEventListener("focusin", follow);
+      element.removeEventListener("focusout", follow);
     };
   }, []);
   const reduced = useReducedMotion();
