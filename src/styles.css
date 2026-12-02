@@ -367,6 +367,16 @@ body:has(.sphere-screen) {
   background: var(--sphere-canvas);
   color: var(--sphere-text);
 }
+/* Installed on a phone, the window can end above the glass edge while the largest viewport
+   reaches it: the Sphere screen and the splash take the larger of the two, so the sky runs
+   to the bottom of the screen. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .sphere-screen,
+  .app-splash {
+    bottom: auto;
+    height: max(100%, 100lvh);
+  }
+}
 .sphere-screen :is(.sphere-status, .parent-access, .sphere-touch) {
   animation: sphere-arrive 1.6s var(--sphere-ease) backwards;
 }
