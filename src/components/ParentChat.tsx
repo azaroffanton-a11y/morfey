@@ -42,7 +42,7 @@ import { COMMANDS, type ParentCommand } from "@/lib/knowledge";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MemoryText, highlightChildren } from "@/components/MemoryText";
 import { buildJournal, journalDays, journalWindow, memoryTerms } from "@/lib/journal";
-import { keyboardInsets } from "@/lib/keyboard-inset";
+import { keyboardArea } from "@/lib/keyboard-area";
 import { supabase } from "@/integrations/supabase/client";
 import { cancelParentResponse, loadParentChat } from "@/lib/parent-chat.functions";
 import { dayLabel, messageText, parentMetadataSchema, type ParentMessage } from "@/lib/parent-chat";
@@ -75,7 +75,9 @@ function JournalDate({ onDate }: { onDate: (date: string) => void }) {
     const update = () => {
       frame = 0;
       const sections = Array.from(scroller.querySelectorAll<HTMLElement>("[data-journal-date]"));
-      const line = scroller.getBoundingClientRect().top + 64;
+      // Lines pass under the see-through header; the day is read just below it.
+      const header = parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
+      const line = scroller.getBoundingClientRect().top + header + 16;
       const atBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 4;
       const active = atBottom
         ? sections.at(-1)
@@ -199,8 +201,8 @@ export function ParentChat({ owner, history }: { owner: string; history: History
     observer.observe(element);
     return () => observer.disconnect();
   }, [command]);
-  // Phones lay the keyboard over the page: the pinned screen ends where the keyboard
-  // begins for as long as it is shown, whatever has focus.
+  // Phones lay the keyboard over the page: while it is shown the pinned screen is the
+  // visible area itself, so the composer sits right above the keys whatever has focus.
   const screen = useRef<HTMLElement>(null);
   useEffect(() => {
     const view = window.visualViewport;
@@ -209,14 +211,15 @@ export function ParentChat({ owner, history }: { owner: string; history: History
     let shown = false;
     const apply = () => {
       if (Math.abs(view.scale - 1) > 0.01) return;
-      const box = keyboardInsets(window.innerHeight, view);
-      element.style.setProperty("--keyboard-top", `${box.top}px`);
-      element.style.setProperty("--keyboard-inset", `${box.bottom}px`);
-      // The keyboard covers the home indicator, so the composer drops its bottom inset.
-      element.dataset["keyboard"] = String(box.bottom > 0);
+      const area = keyboardArea(document.documentElement.clientHeight, view);
+      if (area) {
+        element.style.setProperty("--keyboard-top", `${area.top}px`);
+        element.style.setProperty("--keyboard-height", `${area.height}px`);
+      }
+      element.dataset["keyboard"] = String(area !== null);
       // iOS scrolls the window to reveal a focused field and can leave it there.
-      if (shown && box.bottom === 0) window.scrollTo(0, 0);
-      shown = box.bottom > 0;
+      if (shown && !area) window.scrollTo(0, 0);
+      shown = area !== null;
     };
     apply();
     view.addEventListener("resize", apply);
