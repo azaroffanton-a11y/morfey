@@ -109,7 +109,11 @@ describe("real-life evidence rather than invented biography", () => {
   it("lets an interest be named by a generalising theme the quote supports", () => {
     const quote = "мне нравится собирать вертолёты и истребители";
     expect(
-      groundedKnowledgeTag({ category: "interest", text: "авиация", evidence: quote }, [quote], true),
+      groundedKnowledgeTag(
+        { category: "interest", text: "авиация", evidence: quote },
+        [quote],
+        true,
+      ),
     ).toEqual({ category: "interest", text: "Авиация" });
   });
   it("never widens a fact beyond the words of its proof", () => {
@@ -136,6 +140,34 @@ describe("real-life evidence rather than invented biography", () => {
       "Сегодня я смотрел фильм назад в будущее и потом ещё долго думал про машину времени и про то, как она устроена";
     expect(
       groundedKnowledgeTag({ category: "interest", text: quote, evidence: quote }, [quote], true),
+    ).toBeNull();
+  });
+  it("keeps a possession the child named, whatever form its prepositions take", () => {
+    const said = "У меня есть банка со всякими деталями, проводами и микроплатами.";
+    expect(
+      groundedKnowledgeTag(
+        { category: "fact", text: "Банка с деталями, проводами и микроплатами", evidence: said },
+        [said],
+        true,
+      ),
+    ).toEqual({ category: "fact", text: "Банка с деталями, проводами и микроплатами" });
+    const place = "Мы во дворе построили шалаш.";
+    expect(
+      groundedKnowledgeTag(
+        { category: "fact", text: "Шалаш в дворе", evidence: place },
+        [place],
+        true,
+      ),
+    ).not.toBeNull();
+  });
+  it("still refuses a thing the child never named beside matching grammar words", () => {
+    const said = "У меня есть банка со всякими проводами.";
+    expect(
+      groundedKnowledgeTag(
+        { category: "fact", text: "Банка с проводами и паяльник", evidence: said },
+        [said],
+        true,
+      ),
     ).toBeNull();
   });
 });

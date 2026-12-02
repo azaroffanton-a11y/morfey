@@ -53,6 +53,15 @@ function sameWord(a: string, b: string) {
   return shared >= needed && long - shared <= 3;
 }
 
+// One-syllable grammar words change shape with the sound that follows (с — со, в — во,
+// о — об — обо) and short nouns take a one-letter ending: neither says anything new.
+function sameShortWord(a: string, b: string) {
+  if (a === b) return true;
+  if (/\d/u.test(a + b)) return false;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return long.length <= 3 && long.startsWith(short);
+}
+
 const NEGATION = /^(?:не|нет|нету|ни|никогда|никто|ничего|без)$/u;
 
 /** True when the title only reshapes the quoted words and says nothing they do not. */
@@ -61,5 +70,7 @@ export function titleFromQuote(title: string, quote: string) {
   const named = words(title);
   if (!named.length) return false;
   if (named.some((w) => NEGATION.test(w)) !== said.some((w) => NEGATION.test(w))) return false;
-  return named.every((w) => said.some((s) => (w.length < 3 ? w === s : sameWord(w, s))));
+  return named.every((w) =>
+    said.some((s) => (w.length < 3 ? sameShortWord(w, s) : sameWord(w, s))),
+  );
 }
