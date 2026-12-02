@@ -25,6 +25,7 @@ import { clearAccountData, saveKnowledge } from "@/lib/knowledge.functions";
 import { ageLabel } from "@/lib/knowledge";
 import { identityChange, type IdentityField } from "@/lib/profile-settings";
 import type { UniverseState } from "@/lib/types";
+import { useKeyboardArea } from "@/hooks/use-keyboard-area";
 
 export function AccountSettingsSheet({
   world,
@@ -35,6 +36,7 @@ export function AccountSettingsSheet({
 }) {
   const { user } = useAccount();
   const [open, setOpen] = useState(false);
+  const keyboardArea = useKeyboardArea<HTMLDivElement>();
   const [scope, setScope] = useState<"history" | "account" | null>(null);
   const [editing, setEditing] = useState<IdentityField | null>(null);
   const [text, setText] = useState("");
@@ -164,6 +166,7 @@ export function AccountSettingsSheet({
               }}
             >
               <motion.div
+                ref={keyboardArea}
                 className="memory-screen settings-screen"
                 initial={{ opacity: 0, y: reduced ? 0 : 28 }}
                 animate={{ opacity: 1, y: 0 }}

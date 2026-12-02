@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { TagLabel } from "@/components/TagLabel";
 import { completeIntroduction } from "@/lib/knowledge.functions";
 import { cloudWorldQuery } from "@/lib/cloud-world";
+import { useKeyboardArea } from "@/hooks/use-keyboard-area";
 const interests = [
   "Космос",
   "Динозавры",
@@ -52,6 +53,7 @@ function Introduction() {
   const [selected, setSelected] = useState<string[]>([]);
   const [custom, setCustom] = useState("");
   const [customOpen, setCustomOpen] = useState(false);
+  const keyboardArea = useKeyboardArea<HTMLDivElement>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const reduced = useReducedMotion();
@@ -282,6 +284,7 @@ function Introduction() {
             <Dialog.Portal forceMount>
               <Dialog.Content forceMount asChild>
                 <motion.div
+                  ref={keyboardArea}
                   className="memory-edit intro-custom-editor"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}

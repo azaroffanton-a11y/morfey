@@ -42,7 +42,7 @@ import { COMMANDS, type ParentCommand } from "@/lib/knowledge";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MemoryText, highlightChildren } from "@/components/MemoryText";
 import { buildJournal, journalDays, journalWindow, memoryTerms } from "@/lib/journal";
-import { keyboardArea } from "@/lib/keyboard-area";
+import { useKeyboardArea } from "@/hooks/use-keyboard-area";
 import { supabase } from "@/integrations/supabase/client";
 import { cancelParentResponse, loadParentChat } from "@/lib/parent-chat.functions";
 import { dayLabel, messageText, parentMetadataSchema, type ParentMessage } from "@/lib/parent-chat";
@@ -201,34 +201,8 @@ export function ParentChat({ owner, history }: { owner: string; history: History
     observer.observe(element);
     return () => observer.disconnect();
   }, [command]);
-  // Phones lay the keyboard over the page: while it is shown the pinned screen is the
-  // visible area itself, so the composer sits right above the keys whatever has focus.
-  const screen = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const view = window.visualViewport;
-    const element = screen.current;
-    if (!view || !element) return;
-    let shown = false;
-    const apply = () => {
-      if (Math.abs(view.scale - 1) > 0.01) return;
-      const area = keyboardArea(document.documentElement.clientHeight, view);
-      if (area) {
-        element.style.setProperty("--keyboard-top", `${area.top}px`);
-        element.style.setProperty("--keyboard-height", `${area.height}px`);
-      }
-      element.dataset["keyboard"] = String(area !== null);
-      // iOS scrolls the window to reveal a focused field and can leave it there.
-      if (shown && !area) window.scrollTo(0, 0);
-      shown = area !== null;
-    };
-    apply();
-    view.addEventListener("resize", apply);
-    view.addEventListener("scroll", apply);
-    return () => {
-      view.removeEventListener("resize", apply);
-      view.removeEventListener("scroll", apply);
-    };
-  }, []);
+  // While a keyboard is shown the screen is the visible area above it.
+  const screen = useKeyboardArea<HTMLElement>();
   const reduced = useReducedMotion();
   useEffect(() => {
     const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');

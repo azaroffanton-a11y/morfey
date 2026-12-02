@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { TagLabel } from "@/components/TagLabel";
 import { memoryTags, type KnowledgeTag } from "@/lib/knowledge";
 import { saveKnowledge } from "@/lib/knowledge.functions";
+import { useKeyboardArea } from "@/hooks/use-keyboard-area";
 import type { UniverseState } from "@/lib/types";
 
 type Category = KnowledgeTag["category"];
@@ -30,6 +31,7 @@ const tabs = [
 
 export function KnowledgeSheet({ world }: { world: UniverseState }) {
   const [open, setOpen] = useState(false);
+  const keyboardArea = useKeyboardArea<HTMLDivElement>();
   const [tab, setTab] = useState<Category>("fact");
   const [editing, setEditing] = useState<KnowledgeTag | null>(null);
   const [text, setText] = useState("");
@@ -117,6 +119,7 @@ export function KnowledgeSheet({ world }: { world: UniverseState }) {
               }}
             >
               <motion.div
+                ref={keyboardArea}
                 className="memory-screen"
                 initial={{ opacity: 0, y: reduced ? 0 : 28 }}
                 animate={{ opacity: 1, y: 0 }}

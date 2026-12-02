@@ -943,8 +943,11 @@ body:has(.parent-screen) {
   /* No fill after the entrance: at rest the page carries no transform. */
   animation: journal-enter 0.5s var(--sphere-ease) backwards;
 }
-/* While a keyboard is shown the screen is exactly the visible area above it. */
-.parent-screen[data-keyboard="true"] {
+/* Pinned screens using `useKeyboardArea`: while a keyboard is shown each is exactly
+   the visible area above it. */
+.parent-screen[data-keyboard="true"],
+.memory-screen[data-keyboard="true"],
+.intro-custom-editor[data-keyboard="true"] {
   top: var(--keyboard-top);
   bottom: auto;
   height: var(--keyboard-height);
