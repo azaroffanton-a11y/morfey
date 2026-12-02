@@ -42,7 +42,7 @@ import { COMMANDS, type ParentCommand } from "@/lib/knowledge";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MemoryText, highlightChildren } from "@/components/MemoryText";
 import { buildJournal, journalDays, journalWindow, memoryTerms } from "@/lib/journal";
-import { fullWindowHeight, journalBox } from "@/lib/journal-viewport";
+import { keyboardInsets } from "@/lib/keyboard-inset";
 import { supabase } from "@/integrations/supabase/client";
 import { cancelParentResponse, loadParentChat } from "@/lib/parent-chat.functions";
 import { dayLabel, messageText, parentMetadataSchema, type ParentMessage } from "@/lib/parent-chat";
@@ -65,12 +65,15 @@ function JournalSphere() {
   );
 }
 
+// Reports the day at the top of the visible lines to the header, once per frame at most.
 function JournalDate({ onDate }: { onDate: (date: string) => void }) {
-  const { scrollRef } = useStickToBottomContext();
-  useLayoutEffect(() => {
+  const { scrollRef, contentRef } = useStickToBottomContext();
+  useEffect(() => {
     const scroller = scrollRef.current;
     if (!scroller) return;
+    let frame = 0;
     const update = () => {
+      frame = 0;
       const sections = Array.from(scroller.querySelectorAll<HTMLElement>("[data-journal-date]"));
       const line = scroller.getBoundingClientRect().top + 64;
       const atBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 4;
@@ -80,16 +83,20 @@ function JournalDate({ onDate }: { onDate: (date: string) => void }) {
       const date = active?.dataset["journalDate"];
       if (date) onDate(date);
     };
+    const schedule = () => {
+      frame ||= requestAnimationFrame(update);
+    };
     update();
-    scroller.addEventListener("scroll", update, { passive: true });
-    const observer = new ResizeObserver(update);
+    scroller.addEventListener("scroll", schedule, { passive: true });
+    const observer = new ResizeObserver(schedule);
     observer.observe(scroller);
-    if (scroller.firstElementChild) observer.observe(scroller.firstElementChild);
+    if (contentRef.current) observer.observe(contentRef.current);
     return () => {
-      scroller.removeEventListener("scroll", update);
+      cancelAnimationFrame(frame);
+      scroller.removeEventListener("scroll", schedule);
       observer.disconnect();
     };
-  });
+  }, [scrollRef, contentRef, onDate]);
   return null;
 }
 
@@ -125,30 +132,25 @@ function EarlierEntries({
   return null;
 }
 
-// Keeps the latest lines above the composer when the visible area changes (the keyboard
-// opening or closing), and hands the composer an instant jump to the end.
+// When the conversation's box changes height (the keyboard opening or closing) while the
+// reader is at the end, the end stays in view; also hands the composer a jump to the end.
 function LatestInView({ jump }: { jump: { current: (() => void) | null } }) {
-  const { scrollRef, scrollToBottom } = useStickToBottomContext();
+  const { scrollRef, scrollToBottom, isAtBottom } = useStickToBottomContext();
+  const atEnd = useRef(isAtBottom);
+  atEnd.current = isAtBottom;
   useEffect(() => {
     jump.current = () => void scrollToBottom("instant");
     const scroller = scrollRef.current;
     if (!scroller) return;
-    let pinned = true;
     let height = scroller.clientHeight;
-    const note = () => {
-      pinned = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 48;
-    };
     const observer = new ResizeObserver(() => {
       if (scroller.clientHeight === height) return;
       height = scroller.clientHeight;
-      if (pinned) scroller.scrollTop = scroller.scrollHeight;
+      if (atEnd.current) void scrollToBottom("instant");
     });
-    note();
-    scroller.addEventListener("scroll", note, { passive: true });
     observer.observe(scroller);
     return () => {
       jump.current = null;
-      scroller.removeEventListener("scroll", note);
       observer.disconnect();
     };
   }, [jump, scrollRef, scrollToBottom]);
@@ -197,54 +199,31 @@ export function ParentChat({ owner, history }: { owner: string; history: History
     observer.observe(element);
     return () => observer.disconnect();
   }, [command]);
-  // Phones lay the keyboard over the page: the pinned screen rises above it while the
-  // parent types, and otherwise fills the whole window (see journal-viewport).
+  // Phones lay the keyboard over the page: the pinned screen ends where the keyboard
+  // begins for as long as it is shown, whatever has focus.
   const screen = useRef<HTMLElement>(null);
   useEffect(() => {
     const view = window.visualViewport;
     const element = screen.current;
     if (!view || !element) return;
-    const installed = window.matchMedia("(display-mode: standalone)").matches;
-    let full = window.innerHeight;
-    let width = window.innerWidth;
-    let frame = 0;
+    let shown = false;
     const apply = () => {
-      frame = 0;
       if (Math.abs(view.scale - 1) > 0.01) return;
-      const active = document.activeElement;
-      const typing =
-        active instanceof HTMLElement &&
-        element.contains(active) &&
-        (active.matches("textarea, input") || active.isContentEditable);
-      full = fullWindowHeight(full, window.innerHeight, {
-        installed,
-        typing,
-        turned: window.innerWidth !== width,
-      });
-      width = window.innerWidth;
-      const box = journalBox({ full, view, typing, installed });
-      if (box.height === null) element.style.removeProperty("--journal-viewport-height");
-      else element.style.setProperty("--journal-viewport-height", `${box.height}px`);
-      element.style.setProperty("--journal-viewport-top", `${box.top}px`);
+      const box = keyboardInsets(window.innerHeight, view);
+      element.style.setProperty("--keyboard-top", `${box.top}px`);
+      element.style.setProperty("--keyboard-inset", `${box.bottom}px`);
       // The keyboard covers the home indicator, so the composer drops its bottom inset.
-      element.dataset["keyboard"] = String(box.keyboard);
-    };
-    const follow = () => {
-      frame ||= requestAnimationFrame(apply);
+      element.dataset["keyboard"] = String(box.bottom > 0);
+      // iOS scrolls the window to reveal a focused field and can leave it there.
+      if (shown && box.bottom === 0) window.scrollTo(0, 0);
+      shown = box.bottom > 0;
     };
     apply();
-    view.addEventListener("resize", follow);
-    view.addEventListener("scroll", follow);
-    window.addEventListener("resize", follow);
-    element.addEventListener("focusin", follow);
-    element.addEventListener("focusout", follow);
+    view.addEventListener("resize", apply);
+    view.addEventListener("scroll", apply);
     return () => {
-      cancelAnimationFrame(frame);
-      view.removeEventListener("resize", follow);
-      view.removeEventListener("scroll", follow);
-      window.removeEventListener("resize", follow);
-      element.removeEventListener("focusin", follow);
-      element.removeEventListener("focusout", follow);
+      view.removeEventListener("resize", apply);
+      view.removeEventListener("scroll", apply);
     };
   }, []);
   const reduced = useReducedMotion();

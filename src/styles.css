@@ -260,6 +260,12 @@
     -webkit-tap-highlight-color: transparent;
   }
 }
+/* An installed app does not zoom: one finger scrolls, two do nothing. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html {
+    touch-action: pan-x pan-y;
+  }
+}
 .app-frame {
   max-width: 560px;
 }
@@ -845,7 +851,7 @@ body:has(.sphere-screen):not(
   margin: auto;
   display: flex;
   flex-direction: column;
-  padding: max(24px, env(safe-area-inset-top)) 28px max(24px, env(safe-area-inset-bottom));
+  padding: max(24px, calc(env(safe-area-inset-top) + 12px)) 28px max(24px, env(safe-area-inset-bottom));
 }
 .auth-header {
   display: flex;
@@ -924,12 +930,8 @@ body:has(.parent-screen) {
   --muted-foreground: var(--journal-muted);
   font-size: var(--journal-font-main);
   position: fixed;
-  left: 0;
-  right: 0;
-  top: var(--journal-viewport-top, 0px);
+  inset: var(--keyboard-top, 0px) 0 var(--keyboard-inset, 0px);
   isolation: isolate;
-  height: 100svh;
-  height: var(--journal-viewport-height, 100dvh);
   display: flex;
   flex-direction: column;
   background: var(--journal-background);
@@ -963,9 +965,8 @@ body:has(.parent-screen) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
   gap: 8px;
-  padding: max(16px, env(safe-area-inset-top)) 18px 6px;
-  /* A solid top box: the phone softens page content that shows through under its status bar. */
-  background: var(--journal-background);
+  /* Controls start clear of the status bar, which the phone draws over the page. */
+  padding: max(16px, calc(env(safe-area-inset-top) + 12px)) 18px 6px;
   user-select: none;
 }
 .parent-header-button {
@@ -1092,6 +1093,7 @@ body:has(.parent-screen) {
 }
 .parent-conversation > div {
   overflow-anchor: none;
+  overscroll-behavior-y: contain;
 }
 .parent-screen :is(h1, h2, h3, h4) {
   font-family: var(--font-sans);
@@ -2283,7 +2285,7 @@ body:has(.auth-screen) {
   margin: auto;
   display: flex;
   flex-direction: column;
-  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  padding: max(24px, calc(env(safe-area-inset-top) + 12px)) 24px max(24px, env(safe-area-inset-bottom));
 }
 .intro-header {
   display: flex;
@@ -2393,7 +2395,7 @@ body:has(.auth-screen) {
 }
 .intro-editor-close {
   position: absolute;
-  top: max(24px, env(safe-area-inset-top));
+  top: max(24px, calc(env(safe-area-inset-top) + 12px));
   right: 24px;
 }
 .intro-footer {
