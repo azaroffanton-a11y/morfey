@@ -4,7 +4,7 @@ import { childSchema, voiceSchema, worldSchema } from "./world-schema";
 import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
 
-export const toJson = (value: unknown): Json => JSON.parse(JSON.stringify(value));
+export const toJson = (value: unknown): NonNullable<Json> => JSON.parse(JSON.stringify(value));
 
 export const resetCloudUniverse = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

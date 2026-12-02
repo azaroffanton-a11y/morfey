@@ -20,9 +20,7 @@ import { HANDOFF_SAFETY_MS } from "@/lib/child-conversation";
 
 const SphereScene = lazy(() => import("@/components/SphereScene"));
 const placeholder = (
-  <div className="sphere-scene sphere-placeholder" aria-hidden="true">
-    <div className="sphere-fallback" />
-  </div>
+  <div className="sphere-scene" aria-hidden="true" />
 );
 type Restored = Awaited<ReturnType<typeof loadSphereStory>>;
 

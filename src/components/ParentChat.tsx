@@ -124,6 +124,36 @@ function EarlierEntries({
   return null;
 }
 
+// Keeps the latest lines above the composer when the visible area changes (the keyboard
+// opening or closing), and hands the composer an instant jump to the end.
+function LatestInView({ jump }: { jump: { current: (() => void) | null } }) {
+  const { scrollRef, scrollToBottom } = useStickToBottomContext();
+  useEffect(() => {
+    jump.current = () => void scrollToBottom("instant");
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    let pinned = true;
+    let height = scroller.clientHeight;
+    const note = () => {
+      pinned = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 48;
+    };
+    const observer = new ResizeObserver(() => {
+      if (scroller.clientHeight === height) return;
+      height = scroller.clientHeight;
+      if (pinned) scroller.scrollTop = scroller.scrollHeight;
+    });
+    note();
+    scroller.addEventListener("scroll", note, { passive: true });
+    observer.observe(scroller);
+    return () => {
+      jump.current = null;
+      scroller.removeEventListener("scroll", note);
+      observer.disconnect();
+    };
+  }, [jump, scrollRef, scrollToBottom]);
+  return null;
+}
+
 export function ParentChat({ owner, history }: { owner: string; history: History }) {
   const cancel = useServerFn(cancelParentResponse);
   const reload = useServerFn(loadParentChat);
@@ -176,8 +206,11 @@ export function ParentChat({ owner, history }: { owner: string; history: History
     const apply = () => {
       frame = 0;
       if (Math.abs(view.scale - 1) > 0.01) return;
-      element.style.setProperty("--journal-viewport-height", `${view.height}px`);
-      element.style.setProperty("--journal-viewport-top", `${view.offsetTop}px`);
+      // Whole pixels only: a fractional box makes the phone resample text and icons.
+      element.style.setProperty("--journal-viewport-height", `${Math.round(view.height)}px`);
+      element.style.setProperty("--journal-viewport-top", `${Math.round(view.offsetTop)}px`);
+      // The keyboard covers the home indicator, so the composer drops its bottom inset.
+      element.dataset["keyboard"] = String(window.innerHeight - view.height > 120);
     };
     const follow = () => {
       frame ||= requestAnimationFrame(apply);
@@ -263,11 +296,21 @@ export function ParentChat({ owner, history }: { owner: string; history: History
       },
     });
   const busy = status === "submitted" || status === "streaming";
+  const jumpToLatest = useRef<(() => void) | null>(null);
+  // The account is the source of truth: a message it once held and no longer returns was
+  // deleted (the journal was cleared, here or on another device) and leaves the screen.
+  const saved = useRef(new Set<string>());
   useEffect(() => {
     if (busy) return;
+    const present = new Set(history.messages.map((message) => message.id));
     setMessages((current) => {
-      const merged = new Map(current.map((message) => [message.id, message]));
+      const merged = new Map(
+        current
+          .filter((message) => present.has(message.id) || !saved.current.has(message.id))
+          .map((message) => [message.id, message]),
+      );
       for (const message of history.messages) merged.set(message.id, message);
+      for (const id of present) saved.current.add(id);
       return [...merged.values()].sort(
         (a, b) => Date.parse(a.metadata?.createdAt ?? "") - Date.parse(b.metadata?.createdAt ?? ""),
       );
@@ -297,6 +340,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
       },
       { body: { requestId: id } },
     );
+    jumpToLatest.current?.();
     textarea.current?.focus({ preventScroll: true });
   }
   async function stopResponse() {
@@ -350,16 +394,13 @@ export function ParentChat({ owner, history }: { owner: string; history: History
     (status === "streaming" && !messageText(messages.at(-1) ?? { parts: [] }).trim());
 
   return (
-    <motion.main
+    // The sheet moves with a CSS animation that leaves no transform behind: a resting
+    // transform keeps the page in a resampled layer and softens text on phones.
+    <main
       ref={screen}
-      className="parent-screen"
-      initial={reduced ? false : { y: "100%", opacity: 0 }}
-      animate={leaving ? { y: "100%", opacity: 0 } : { y: 0, opacity: 1 }}
-      transition={
-        reduced ? { duration: 0 } : { type: "spring", stiffness: 360, damping: 38, mass: 0.9 }
-      }
-      onAnimationComplete={() => {
-        if (leaving) void navigate({ to: "/dashboard" });
+      className={`parent-screen${leaving ? " is-leaving" : ""}`}
+      onAnimationEnd={(event) => {
+        if (leaving && event.target === event.currentTarget) void navigate({ to: "/dashboard" });
       }}
       onClickCapture={(event) => {
         if (reduced || !(event.target instanceof Element)) return;
@@ -378,7 +419,13 @@ export function ParentChat({ owner, history }: { owner: string; history: History
           {headerDate ? dayLabel(headerDate) : "Сегодня"}
         </time>
         <div className="parent-header-right">
-          <AccountSettingsSheet world={world} />
+          <AccountSettingsSheet
+            world={world}
+            onCleared={() => {
+              setMessages([]);
+              setAnchor(null);
+            }}
+          />
           <Button
             variant="sphere"
             size="icon"
@@ -398,6 +445,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
       >
         <EarlierEntries first={first} more={page.start > 0} onMore={showEarlier} />
         <JournalDate onDate={setVisibleDate} />
+        <LatestInView jump={jumpToLatest} />
         <ConversationContent className="parent-transcript">
           {timeline.length === 0 && (
             <ConversationEmptyState className="parent-empty">
@@ -627,6 +675,6 @@ export function ParentChat({ owner, history }: { owner: string; history: History
           Важные события, новости ребенка и ваши пожелания уточняйте в чате
         </p>
       </footer>
-    </motion.main>
+    </main>
   );
 }

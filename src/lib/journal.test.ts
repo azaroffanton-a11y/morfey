@@ -148,6 +148,23 @@ describe("unified Sphere journal", () => {
       { text: "космос", kind: "child", category: "interest" },
     ]);
   });
+  it("logs memory additions as bare events without the saved text", () => {
+    const world = createSeed();
+    world.stories = [];
+    const at = "2026-12-02T18:00:00+00:00";
+    world.knowledge = [
+      { key: "a", text: "Синий самокат", category: "fact", source: "voice", deleted: false, addedAt: at },
+      { key: "b", text: "Кошка Мурка", category: "fact", source: "voice", deleted: true, addedAt: at },
+      { key: "c", text: "Космос", category: "interest", source: "parent", deleted: false, addedAt: "2026-12-02T19:00:00+00:00" },
+      { key: "d", text: "Роботы", category: "interest", source: "introduction", deleted: false, addedAt: at },
+      { key: "e", text: "Лодки", category: "interest", source: "parent", deleted: false, addedAt: null },
+    ];
+    const events = buildJournal([], [], [], world).filter((entry) => entry.kind === "event");
+    expect(events.map((entry) => entry.text)).toEqual([
+      "Добавлены факты в память.",
+      "Добавлен интерес в память.",
+    ]);
+  });
   it("keeps a single spoken word intact when input and output chunks arrive interleaved", () => {
     const lines: VoiceLine[] = [];
     appendVoiceLine(lines, "user", "Мой любимый динозавр — триц", "2026-11-24T18:00:00Z", true);

@@ -349,18 +349,77 @@
   }
 }
 
-.sphere-screen {
+:root {
   --sphere-size: min(72vw, 340px, 43dvh);
-  position: relative;
-  isolation: isolate;
-  width: 100%;
-  height: 100svh;
-  height: 100dvh;
-  min-height: 360px;
+}
+/* The Sphere screen is pinned to the window like an installed app: nothing scrolls or bounces. */
+html:has(.sphere-screen),
+body:has(.sphere-screen) {
   overflow: hidden;
+  overscroll-behavior: none;
+}
+.sphere-screen {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  touch-action: none;
   background: var(--sphere-canvas);
   color: var(--sphere-text);
-  animation: sphere-arrive 1.6s var(--sphere-ease) both;
+}
+.sphere-screen :is(.sphere-status, .parent-access, .sphere-touch) {
+  animation: sphere-arrive 1.6s var(--sphere-ease) backwards;
+}
+/* Loading: only the Sphere's core, a shade lighter than the page, breathing where the
+   ball will appear, then dissolving into the drawn Sphere. */
+.app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--background);
+  pointer-events: none;
+  transition:
+    opacity 0.7s ease,
+    visibility 0s linear 0.7s;
+}
+body:has(main) .app-splash {
+  opacity: 0;
+  visibility: hidden;
+}
+/* On the Sphere screen it stays until the ball has drawn its first frame. */
+body:has(.sphere-screen):not(
+    :has(.sphere-scene:is([data-scene-ready="true"], [data-fallback="true"]))
+  )
+  .app-splash {
+  opacity: 1;
+  visibility: visible;
+}
+.sphere-core-mark {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: calc(var(--sphere-size) * 0.3);
+  aspect-ratio: 1;
+  margin: calc(var(--sphere-size) * -0.15) 0 0 calc(var(--sphere-size) * -0.15);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--foreground) 13%, var(--background)) 0,
+    color-mix(in oklab, var(--foreground) 7%, var(--background)) 38%,
+    transparent 70%
+  );
+  animation: sphere-core-breath 2.8s ease-in-out infinite;
+}
+@keyframes sphere-core-breath {
+  0%,
+  100% {
+    transform: scale(0.86);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
 }
 .sphere-screen .app-atmosphere {
   background: var(--sphere-canvas);
@@ -387,7 +446,14 @@
   display: block;
   position: absolute;
   inset: 0;
+  opacity: 0;
+  transition: opacity 0.7s ease;
 }
+/* The canvas appears once its first frame is drawn. */
+.sphere-scene[data-scene-ready="true"] canvas {
+  opacity: 1;
+}
+
 .sphere-touch {
   position: absolute;
   z-index: 2;
@@ -453,8 +519,7 @@
     transform: translate(-50%, -50%) scale(1.009);
   }
 }
-.sphere-scene[data-fallback="true"] .sphere-fallback,
-.sphere-placeholder .sphere-fallback {
+.sphere-scene[data-fallback="true"] .sphere-fallback {
   display: block;
 }
 .parent-access {
@@ -596,7 +661,7 @@
   }
 }
 @media (min-width: 768px) {
-  .sphere-screen {
+  :root {
     --sphere-size: min(360px, 43dvh);
   }
 }
@@ -870,6 +935,23 @@ body:has(.parent-screen) {
   background: var(--journal-background);
   color: var(--chat-text);
   overflow: hidden;
+  /* No fill after the entrance: at rest the page carries no transform. */
+  animation: journal-enter 0.5s var(--sphere-ease) backwards;
+}
+.parent-screen.is-leaving {
+  animation: journal-leave 0.32s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes journal-enter {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+@keyframes journal-leave {
+  to {
+    transform: translateY(100%);
+    opacity: 0;
+  }
 }
 .parent-header {
   position: relative;
@@ -1217,8 +1299,15 @@ body:has(.parent-screen) {
   flex-shrink: 0;
   width: 100%;
   max-width: 760px;
-  margin: auto;
-  padding: 4px 18px max(16px, env(safe-area-inset-bottom));
+  margin: 0 auto;
+  padding: 4px 18px max(12px, env(safe-area-inset-bottom));
+}
+/* With the keyboard up the home indicator is covered: the field sits right above the keys. */
+.parent-screen[data-keyboard="true"] .parent-composer-area {
+  padding-bottom: 8px;
+}
+.parent-screen[data-keyboard="true"] .parent-composer-note {
+  display: none;
 }
 .parent-command-list {
   display: flex;

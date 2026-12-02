@@ -16,19 +16,20 @@ export type Database = {
     Tables: {
       artifacts: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           id: string
           position: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          data: Json
+          data: NonNullable<Json>
           id: string
           position: number
           user_id: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           position?: number
           user_id?: string
@@ -37,19 +38,20 @@ export type Database = {
       }
       characters: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           id: string
           position: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          data: Json
+          data: NonNullable<Json>
           id: string
           position: number
           user_id: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           position?: number
           user_id?: string
@@ -58,19 +60,20 @@ export type Database = {
       }
       child_profiles: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           onboarding_complete: boolean
           revision: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          data: Json
+          data: NonNullable<Json>
           onboarding_complete?: boolean
           revision?: number
           user_id: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           onboarding_complete?: boolean
           revision?: number
           user_id?: string
@@ -87,10 +90,11 @@ export type Database = {
           knowledge_status: string
           seconds: number | null
           status: string
-          transcript: Json
+          transcript: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           caller_text?: string
           context_notes?: Json | null
@@ -100,7 +104,7 @@ export type Database = {
           knowledge_status?: string
           seconds?: number | null
           status?: string
-          transcript?: Json
+          transcript?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
@@ -113,7 +117,7 @@ export type Database = {
           knowledge_status?: string
           seconds?: number | null
           status?: string
-          transcript?: Json
+          transcript?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -125,6 +129,7 @@ export type Database = {
           last_generated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cooldown_ms?: number
           last_generated_at?: string | null
@@ -146,6 +151,7 @@ export type Database = {
           story_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           error?: string | null
           id?: string
@@ -166,6 +172,7 @@ export type Database = {
       }
       knowledge_tags: {
         Row: {
+          added_at: string | null
           category: string
           deleted: boolean
           key: string
@@ -174,7 +181,9 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
+          added_at?: string | null
           category: string
           deleted?: boolean
           key: string
@@ -184,6 +193,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          added_at?: string | null
           category?: string
           deleted?: boolean
           key?: string
@@ -196,19 +206,20 @@ export type Database = {
       }
       locations: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           id: string
           position: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          data: Json
+          data: NonNullable<Json>
           id: string
           position: number
           user_id: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           position?: number
           user_id?: string
@@ -220,15 +231,16 @@ export type Database = {
           client_id: string
           created_at: string
           id: string
-          parts: Json
+          parts: NonNullable<Json>
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           client_id: string
           created_at?: string
           id?: string
-          parts: Json
+          parts: NonNullable<Json>
           role: string
           user_id: string
         }
@@ -236,7 +248,7 @@ export type Database = {
           client_id?: string
           created_at?: string
           id?: string
-          parts?: Json
+          parts?: NonNullable<Json>
           role?: string
           user_id?: string
         }
@@ -251,6 +263,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           finished_at?: string | null
@@ -285,6 +298,7 @@ export type Database = {
           story_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           confirmed_text: string
           created_at?: string
@@ -327,19 +341,20 @@ export type Database = {
       }
       stories: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           id: string
           position: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          data: Json
+          data: NonNullable<Json>
           id: string
           position: number
           user_id: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           position?: number
           user_id?: string
@@ -353,6 +368,7 @@ export type Database = {
           story_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           entity_id: string
           kind: string
@@ -384,6 +400,7 @@ export type Database = {
           story_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           path?: string | null
@@ -412,19 +429,20 @@ export type Database = {
       }
       story_scenes: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           position: number
           story_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          data: Json
+          data: NonNullable<Json>
           position: number
           story_id: string
           user_id: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           position?: number
           story_id?: string
           user_id?: string
@@ -441,32 +459,34 @@ export type Database = {
       }
       voice_profiles: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          data?: Json
+          data?: NonNullable<Json>
           user_id: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           user_id?: string
         }
         Relationships: []
       }
       world_memory: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           position: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          data: Json
+          data: NonNullable<Json>
           position: number
           user_id: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           position?: number
           user_id?: string
         }
@@ -546,8 +566,8 @@ export type Database = {
         }
         Returns: undefined
       }
-      read_universe: { Args: never; Returns: Json }
-      reset_universe: { Args: never; Returns: undefined }
+      read_universe: { Args: Record<PropertyKey, never>; Returns: Json }
+      reset_universe: { Args: Record<PropertyKey, never>; Returns: undefined }
       save_voice_knowledge: {
         Args: { p_run: string; p_tags: Json }
         Returns: undefined

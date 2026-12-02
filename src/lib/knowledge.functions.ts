@@ -27,7 +27,7 @@ export const completeIntroduction = createServerFn({ method: "POST" })
 export const saveKnowledge = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    knowledgeTagSchema.omit({ source: true }).strict().parse(input),
+    knowledgeTagSchema.omit({ source: true, addedAt: true }).strict().parse(input),
   )
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.rpc("mutate_knowledge", {

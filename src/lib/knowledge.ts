@@ -8,6 +8,8 @@ export const knowledgeTagSchema = z.object({
   text: z.string().trim().min(1).max(300),
   deleted: z.boolean().default(false),
   source: z.string().default("parent"),
+  // When the tag entered memory; absent once the journal was cleared or for onboarding tags.
+  addedAt: z.string().nullish(),
 });
 export type KnowledgeTag = z.infer<typeof knowledgeTagSchema>;
 // What a remembered detail is decides where it lives; the words used to say it do not.

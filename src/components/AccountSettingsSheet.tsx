@@ -26,7 +26,13 @@ import { ageLabel } from "@/lib/knowledge";
 import { identityChange, type IdentityField } from "@/lib/profile-settings";
 import type { UniverseState } from "@/lib/types";
 
-export function AccountSettingsSheet({ world }: { world: UniverseState }) {
+export function AccountSettingsSheet({
+  world,
+  onCleared,
+}: {
+  world: UniverseState;
+  onCleared?: () => void;
+}) {
   const { user } = useAccount();
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<"history" | "account" | null>(null);
@@ -112,6 +118,7 @@ export function AccountSettingsSheet({ world }: { world: UniverseState }) {
         await signOut();
         return;
       }
+      onCleared?.();
       await refresh();
       setScope(null);
       setConfirmation("");

@@ -31,9 +31,9 @@ export const Route = createFileRoute("/_authenticated")({
     await context.queryClient.fetchQuery(cloudWorldQuery(context.userId));
   },
   errorComponent: () => (
-    <div className="p-8 text-center text-foreground" role="alert">
+    <main className="p-8 text-center text-foreground" role="alert">
       Не удалось загрузить Сферу. Обновите страницу — ваши сказки сохранены.
-    </div>
+    </main>
   ),
   component: () => <Outlet />,
 });

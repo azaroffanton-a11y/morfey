@@ -117,6 +117,24 @@ describe("knowledge extraction", () => {
     });
     expect(tags.map((t) => t.category)).toEqual(["interest"]);
   });
+  it("lets a parent command save again what was deleted earlier, while a child's words do not restore it", async () => {
+    const world = createSeed();
+    world.knowledge = [
+      { key: "old", text: "Банка с чипами", category: "fact", source: "parent", deleted: true },
+    ];
+    mocks.generate.mockResolvedValue(result([{ kind: "thing", text: "Банка с чипами" }]));
+    const added = await extractKnowledge("Банка с чипами", world, {
+      label: "Добавить факт",
+      category: "fact",
+    });
+    expect(added.map((t) => [t.category, t.text, t.deleted])).toEqual([
+      ["fact", "Банка с чипами", false],
+    ]);
+    const request = mocks.generate.mock.calls[0]?.[0];
+    expect(JSON.parse(String(request?.messages?.[1]?.content)).currentKnowledge.removed).toBeUndefined();
+    expect(String(request?.messages?.[0]?.content)).not.toContain("не восстанавливай удаления");
+    expect(await extractKnowledge("У меня есть банка с чипами", world)).toEqual([]);
+  });
   it("asks the extraction model what a detail is, not which tab it belongs to", async () => {
     mocks.generate.mockResolvedValue(result([]));
     await extractKnowledge("У меня есть собака Бим.", createSeed());

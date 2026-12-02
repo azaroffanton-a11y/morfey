@@ -123,6 +123,31 @@ export function buildJournal(
         kind: "event",
       });
   }
+  // Memory additions are logged as bare events: what was saved is on the memory page.
+  // Tags saved together (one conversation, one command) share a moment and one line.
+  const added = new Map<string, { date: string; category: "fact" | "interest"; count: number }>();
+  for (const tag of world.knowledge ?? []) {
+    if (!tag.addedAt || tag.source === "introduction") continue;
+    const id = `memory-${tag.category}-${tag.addedAt}`;
+    const group = added.get(id);
+    if (group) group.count++;
+    else added.set(id, { date: tag.addedAt, category: tag.category, count: 1 });
+  }
+  for (const [id, group] of added)
+    entries.push({
+      id,
+      date: group.date,
+      author: "sphere",
+      text:
+        group.category === "fact"
+          ? group.count > 1
+            ? "Добавлены факты в память."
+            : "Добавлен факт в память."
+          : group.count > 1
+            ? "Добавлены интересы в память."
+            : "Добавлен интерес в память.",
+      kind: "event",
+    });
   return entries.sort(
     (a, b) => Date.parse(a.date) - Date.parse(b.date) || a.id.localeCompare(b.id),
   );
