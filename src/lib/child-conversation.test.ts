@@ -148,7 +148,10 @@ describe("what the Sphere opens a conversation with", () => {
     expect(opening.kind).toBe("default");
     expect(opening.brief).toContain("Завтра идём в кукольный театр");
     expect(opening.brief).toContain("это уже случилось");
-    expect(opening.command).toContain("Настал день");
+    // The command never asserts an unnamed awaited day: the event is named or not asked.
+    expect(opening.command).toContain("назови его и спроси о нём");
+    expect(opening.command).not.toContain("Настал день");
+    expect(opening.brief).toContain("только назвав само событие");
     expect(new TextEncoder().encode(opening.command).length).toBeLessThanOrEqual(480);
   });
 

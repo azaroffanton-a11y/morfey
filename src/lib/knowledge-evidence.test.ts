@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { callerEvidence, groundedKnowledgeTag } from "./knowledge-evidence";
+import { callerEvidence, dialogueExchanges, groundedKnowledgeTag } from "./knowledge-evidence";
 
 describe("real-life evidence rather than invented biography", () => {
   it("rejects an invented personal flashlight when the child only mentions the sea", () => {
@@ -169,5 +169,47 @@ describe("real-life evidence rather than invented biography", () => {
         true,
       ),
     ).toBeNull();
+  });
+});
+
+describe("a fact confirmed in answer to the Sphere's direct question", () => {
+  const lines = [
+    { role: "assistant" as const, text: "Ты занимаешься хоккеем?" },
+    { role: "user" as const, text: "Да, мы на тренировке " },
+    { role: "user" as const, text: "отрабатываем финты." },
+    { role: "assistant" as const, text: "У тебя есть собака?" },
+    { role: "user" as const, text: "Нет, собаки нет." },
+    { role: "assistant" as const, text: "Ты всегда ждёшь маму у окна." },
+    { role: "user" as const, text: "Я люблю море." },
+  ];
+  const exchanges = dialogueExchanges(lines);
+  const sources = lines.filter((line) => line.role === "user").map((line) => line.text);
+  const fact = (text: string, evidence: string, asked?: string) =>
+    groundedKnowledgeTag({ category: "fact", text, evidence, asked }, sources, true, exchanges);
+
+  it("pairs each caller turn with the line it answered", () => {
+    expect(exchanges[0]).toEqual({
+      asked: "Ты занимаешься хоккеем?",
+      said: "Да, мы на тренировке отрабатываем финты.",
+    });
+    expect(exchanges).toHaveLength(3);
+  });
+  it("lets the confirmed question name the activity", () => {
+    expect(fact("Хоккей, тренировки", "Да, мы на тренировке", "Ты занимаешься хоккеем?")).toEqual({
+      category: "fact",
+      text: "Хоккей, тренировки",
+    });
+  });
+  it("still rejects the same name without the question it answered", () => {
+    expect(fact("Хоккей, тренировки", "Да, мы на тренировке")).toBeNull();
+  });
+  it("never borrows a question that a different turn answered", () => {
+    expect(fact("Хоккей", "Я люблю море.", "Ты занимаешься хоккеем?")).toBeNull();
+  });
+  it("keeps the child's own negation over the question's wording", () => {
+    expect(fact("Собака", "Нет, собаки нет.", "У тебя есть собака?")).toBeNull();
+  });
+  it("adds nothing beyond the question and the answer", () => {
+    expect(fact("Хоккей в школе", "Да, мы на тренировке", "Ты занимаешься хоккеем?")).toBeNull();
   });
 });

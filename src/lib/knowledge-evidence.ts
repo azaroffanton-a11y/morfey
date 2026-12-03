@@ -8,10 +8,41 @@ export function callerEvidence(input: string) {
   );
 }
 
+// One caller turn and the Sphere line it answered.
+export type Exchange = { asked: string; said: string };
+
+export function dialogueExchanges(lines: { role: "user" | "assistant"; text: string }[]) {
+  const exchanges: Exchange[] = [];
+  let asked = "";
+  let said = "";
+  const close = () => {
+    if (asked.trim() && said.trim()) exchanges.push({ asked, said });
+  };
+  for (const line of lines) {
+    if (line.role === "user") said += line.text;
+    else {
+      if (said) {
+        close();
+        asked = "";
+        said = "";
+      }
+      asked += line.text;
+    }
+  }
+  close();
+  return exchanges;
+}
+
 export function groundedKnowledgeTag(
-  tag: { category: KnowledgeTag["category"]; text: string; evidence?: string | undefined },
+  tag: {
+    category: KnowledgeTag["category"];
+    text: string;
+    evidence?: string | undefined;
+    asked?: string | undefined;
+  },
   sources: string[],
   _fromVoice: boolean,
+  exchanges: Exchange[] = [],
 ): { category: KnowledgeTag["category"]; text: string } | null {
   const quote = tag.evidence?.trim();
   if (!quote || quote.length > 300 || !sources.some((source) => source.includes(quote)))
@@ -23,6 +54,16 @@ export function groundedKnowledgeTag(
   // the child's real life, so its name must consist of the proof's own words and keep
   // its negation: biography is never widened beyond what was said.
   if (tag.category === "interest" || titleFromQuote(title, quote))
+    return { category: tag.category, text: title };
+  // The child confirmed the Sphere's direct question: the question's words may name the
+  // fact, but only for the very turn that answered it, and the child's own negation holds.
+  const asked = tag.asked?.trim();
+  if (
+    asked &&
+    asked.length <= 300 &&
+    exchanges.some((turn) => turn.said.includes(quote) && turn.asked.includes(asked)) &&
+    titleFromQuote(title, quote, asked)
+  )
     return { category: tag.category, text: title };
   return null;
 }
@@ -65,12 +106,14 @@ function sameShortWord(a: string, b: string) {
 const NEGATION = /^(?:не|нет|нету|ни|никогда|никто|ничего|без)$/u;
 
 /** True when the title only reshapes the quoted words and says nothing they do not. */
-export function titleFromQuote(title: string, quote: string) {
+export function titleFromQuote(title: string, quote: string, asked = "") {
   const said = words(quote);
   const named = words(title);
   if (!named.length) return false;
+  // Negation is always the child's own: the question never supplies or removes it.
   if (named.some((w) => NEGATION.test(w)) !== said.some((w) => NEGATION.test(w))) return false;
+  const available = [...said, ...words(asked)];
   return named.every((w) =>
-    said.some((s) => (w.length < 3 ? sameShortWord(w, s) : sameWord(w, s))),
+    available.some((s) => (w.length < 3 ? sameShortWord(w, s) : sameWord(w, s))),
   );
 }
