@@ -53,10 +53,11 @@ describe("story writing context", () => {
     expect(interestInTurn([], 4)).toBeNull();
   });
   it("rotates every story form before repeating one, without changing reality", () => {
-    const forms = Array.from({ length: 9 }, (_, index) => storyShapeInTurn(index));
-    expect(new Set(forms).size).toBe(9);
+    const count = STORY_SHAPES.length;
+    const forms = Array.from({ length: count }, (_, index) => storyShapeInTurn(index));
+    expect(new Set(forms).size).toBe(count);
     expect(new Set(forms)).toEqual(new Set(STORY_SHAPES));
-    expect(storyShapeInTurn(9)).toBe(storyShapeInTurn(0));
+    expect(storyShapeInTurn(count)).toBe(storyShapeInTurn(0));
     const world = createSeed();
     const first = storyWritingContext(world);
     const next = storyWritingContext({ ...world, stories: [...world.stories, world.stories[0]].filter((story) => story !== undefined) });
