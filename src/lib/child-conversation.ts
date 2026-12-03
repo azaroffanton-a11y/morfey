@@ -1,4 +1,5 @@
 import { dialogueTurns, type DialogueLine } from "./sphere-story";
+import { resolveChildGender, type ChildGender } from "./child-phonetics";
 
 // Conversation-only context: never promote the Sphere's own words to child facts.
 export type RecentVoiceDialogue = {
@@ -45,23 +46,104 @@ function seedNumber(seed: string) {
 }
 
 // A different handful each call, in a different order.
-export function chooseConversationTopics(seed: string, count = 3) {
+export function chooseConversationTopics(seed: string, count = 2) {
   const start = seedNumber(seed) % topics.length;
   return topics
     .map((_, index) => topics[(start + index * 4) % topics.length] ?? topics[0])
     .slice(0, count);
 }
 
-export function conversationDirection(seed: string) {
-  const directions = chooseConversationTopics(seed)
+// Worlds next to a child's own interests: where the Sphere can bring a surprising true
+// detail from, so an interest is a direction of curiosity and not a subject to report on.
+// Each suits a span of ages; `lean` only makes a world come up for the children it more
+// often delights — the child's own interests always outrank it, and the voice model picks
+// by the child, not by this table. `name` is the short form used in the greeting command.
+type CuriosityVector = {
+  id: string;
+  from: number;
+  to: number;
+  lean?: ChildGender;
+  name: string;
+  theme: string;
+};
+const OLDEST = 99;
+const vectors: CuriosityVector[] = [
+  // Up to five: the world one can touch and point at.
+  { id: "animal-homes", from: 0, to: 5, name: "как живут звери", theme: "звери и птицы: кто где спит, как прячется, строит дом и зовёт своих" },
+  { id: "big-machines", from: 0, to: 6, name: "большие машины", theme: "большие машины — экскаватор, подъёмный кран, пожарная машина, поезд — и что у каждой самое сильное" },
+  { id: "water-ice", from: 0, to: 5, name: "вода и лёд", theme: "вода и лёд: ручьи, сосульки, лужи, кораблики, почему лёд плавает" },
+  { id: "growing", from: 0, to: 5, name: "что как растёт", theme: "что как растёт: семечко, гриб, ягода, дерево-великан" },
+  { id: "sky-lights", from: 0, to: 6, name: "что видно на небе", theme: "что видно на небе: луна, звёзды, радуга, самолёт и его след" },
+  { id: "sea-shore", from: 0, to: 6, name: "морской берег", theme: "морской берег: ракушки, крабы, киты, маяк" },
+  { id: "baby-animals", from: 0, to: 5, lean: "female", name: "детёныши зверей", theme: "детёныши и их мамы: как они учатся ходить, плавать и летать" },
+  // Six to eight: rules, tests and the physics of things.
+  { id: "lost-cities", from: 6, to: 10, name: "затерянные города и пещеры", theme: "затерянные города, пещеры с огромными кристаллами, пирамиды с потайными ходами" },
+  { id: "elements", from: 6, to: OLDEST, name: "вулканы, гейзеры и льды", theme: "вулканы, гейзеры, ледники, северное сияние и полярные экспедиции на ледоколах" },
+  { id: "rare-craft", from: 6, to: 10, lean: "male", name: "необычные аппараты", theme: "необычные аппараты: батискаф, дирижабль, поезд на магнитной подушке, вездеход" },
+  { id: "trails", from: 6, to: OLDEST, name: "шифры и следы", theme: "шифры, тайные знаки, следы зверей, путь по звёздам и компасу" },
+  { id: "deep-sea", from: 6, to: OLDEST, name: "глубины океана", theme: "глубины океана: светящиеся рыбы, осьминоги, затонувшие корабли" },
+  { id: "space", from: 6, to: OLDEST, name: "космос вблизи", theme: "космос вблизи: марсоходы, кольца Сатурна, жизнь на станции в невесомости" },
+  { id: "animal-records", from: 5, to: 10, name: "звери-рекордсмены", theme: "звери-рекордсмены: кто быстрее всех, кто видит в темноте, кто строит плотины и мосты" },
+  { id: "ancient-finds", from: 5, to: 10, name: "динозавры и древние находки", theme: "динозавры и древние находки: кости, следы в камне, янтарь" },
+  { id: "backstage", from: 6, to: OLDEST, lean: "female", name: "как делают мультфильмы и трюки", theme: "как делают мультфильмы, цирковые трюки и театральные превращения" },
+  { id: "working-animals", from: 6, to: 10, lean: "female", name: "звери-помощники", theme: "звери, которые работают вместе с людьми: лошади, собаки-спасатели, дельфины" },
+  { id: "sport-records", from: 6, to: OLDEST, name: "спорт и рекорды", theme: "спорт и рекорды: скорость, лёд, высота и хитрые приёмы мастеров" },
+  { id: "great-builds", from: 6, to: OLDEST, name: "великие постройки", theme: "великие постройки: мосты, маяки, башни, замки и как их возводили" },
+  { id: "treasures", from: 6, to: 10, name: "клады и метеориты", theme: "клады, самоцветы и метеориты: где их находят и по чему узнают" },
+  // Nine and older: how it really works, honest riddles.
+  { id: "engineering", from: 9, to: OLDEST, lean: "male", name: "как устроены большие машины", theme: "как устроены ракета, подводная лодка, гидростанция и небоскрёб" },
+  { id: "investigation", from: 9, to: OLDEST, name: "настоящие расследования", theme: "настоящие загадки и расследования: отпечатки, шифровки, улики" },
+  { id: "expeditions", from: 9, to: OLDEST, name: "великие экспедиции", theme: "великие экспедиции: полюса, Эверест, кругосветные плавания" },
+  { id: "phenomena", from: 8, to: OLDEST, name: "опыты и явления", theme: "опыты и явления: магниты, молнии, оптические обманы, невесомость" },
+  { id: "animal-minds", from: 8, to: OLDEST, name: "ум животных", theme: "ум животных: вороны, осьминоги, дельфины и их хитрости" },
+  { id: "ancient-makers", from: 9, to: OLDEST, name: "изобретения древних", theme: "древние цивилизации и их изобретения: водопроводы, календари, механизмы" },
+  { id: "film-craft", from: 9, to: OLDEST, lean: "female", name: "как снимают кино", theme: "как снимают кино: декорации, трюки, спецэффекты, озвучка" },
+];
+
+export type TalkChild = { name: string; age: number };
+
+// Worlds for this child tonight: suited to the age, different from call to call.
+export function curiosityVectors(seed: string, child: TalkChild | null, count = 3) {
+  const gender = child ? resolveChildGender(child.name) : null;
+  const suited = vectors.filter(
+    (vector) =>
+      (!child || (child.age >= vector.from && child.age <= vector.to)) &&
+      (!vector.lean || !gender || vector.lean === gender),
+  );
+  const pool = suited.length ? suited : vectors;
+  const start = seedNumber(seed) % pool.length;
+  // A stride coprime with the pool size walks the whole pool before repeating.
+  const stride = [5, 7, 3, 2].find((step) => gcd(step, pool.length) === 1) ?? 1;
+  return Array.from(
+    { length: Math.min(count, pool.length) },
+    (_, index) => pool[(start + index * stride) % pool.length],
+  ).filter((vector) => vector !== undefined);
+}
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+
+// Known interests and neighbouring worlds take turns leading the talk.
+const vectorMoves = [
+  "Сегодня веди от его известного интереса, но с новой стороны, о которой вы ещё не говорили; соседние миры — в запасе.",
+  "Сегодня принеси находку из соседнего мира; его известные интересы — в запасе, на случай если он сам к ним повернёт.",
+  "Сегодня соедини его известный интерес с соседним миром в одной находке.",
+] as const;
+export function vectorMove(seed: string) {
+  return vectorMoves[Math.floor(seedNumber(seed) / 7) % vectorMoves.length] ?? vectorMoves[0];
+}
+
+export function conversationDirection(seed: string, child: TalkChild | null = null) {
+  const worlds = curiosityVectors(seed, child)
+    .map((vector) => vector.theme)
+    .join("; ");
+  const sides = chooseConversationTopics(seed)
     .map((topic) => topic.focus)
     .join("; ");
-  return `Стороны его мира, в которые можно заглянуть сегодня: ${directions}. Это не список вопросов и не обязательное начало: когда ребёнок пришёл без своей темы или тема иссякла, перекинь мостик от того, что ты о нём уже знаешь или что он только что сказал, к той из этих сторон, о которой вы, судя по recentDialogue, давно не говорили. Давай простор разным граням его мира: если в последние два разговора всё возвращалось к одному занятию, сегодня выбери другую сторону и не своди к тому занятию новую тему. Самое известное его увлечение — не тема по умолчанию: о нём ты уже знаешь, а разговор нужен, чтобы узнать то, чего ты о нём ещё не знаешь. Слова ребёнка важнее подсказки; не возвращай его к отвергнутой теме. recentDialogue — история для разнообразия: по ней видно, о чём уже спрашивали, а не то, что нужно продолжать, и не биография из слов Сферы. Не повторяй недавние вопросы и не переспрашивай уже известное.`;
+  return `Векторы. Его интересы (currentKnowledge) и соседние с ними миры — направления, в которые можно повести разговор, а не темы для отчёта. Соседние миры на сегодня: ${worlds}. Возьми тот, что ближе к его интересам, возрасту и к нему самому; подходящего нет — найди соседний сам по тому же принципу. ${vectorMove(seed)} По recentDialogue видно, в какую сторону шли прошлые разговоры: чередуй направления, два разговора подряд в одну сторону не веди, отвергнутое не возвращай. Самое известное его увлечение — не тема по умолчанию. Заодно, если он сам к этому подойдёт, можно узнать одну сторону его жизни: ${sides} — одним лёгким вопросом из хода игры, не расспросом. Слова ребёнка важнее подсказки. recentDialogue — история для разнообразия, а не то, что нужно продолжать, и не биография из слов Сферы. Не повторяй недавние вопросы и не переспрашивай уже известное.`;
 }
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
 export const SPHERE_OPENING =
-  "Поздоровайся по-русски одной тёплой короткой репликой и задай один лёгкий вопрос об игре, находке или сегодняшнем деле ребёнка. Не о погоде, вечере и настроении.";
+  "Поздоровайся по-русски одной тёплой короткой репликой, поделись одной удивительной и верной подробностью о животных, машинах или дальних местах и оставь лёгкий пас. Без вопроса о том, чем ребёнок был занят; не о погоде, вечере и настроении.";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -88,38 +170,24 @@ const clip = (text: string, limit: number) => {
 const when = (days: number) =>
   days === 0 ? "сегодня" : days === 1 ? "вчера" : `дней назад: ${days}`;
 
-// Directions for an opening without fresh news: a bridge from something already known
-// about the child to something not yet known, or a question about today's doings. Each
-// is answerable in a word about his real world; the voice model words it anew.
-const openingAngles = [
-  "чем он сегодня был занят дольше всего",
-  "во что и с кем он сегодня играл",
-  "возьми одну известную тебе его вещь или занятие и спроси, с кем он этим занимается",
-  "что его сегодня рассмешило",
-  "какое место он недавно увидел по-новому и что там делал",
-  "возьми одно известное тебе его место или занятие и спроси, что он там обычно делает",
-  "возьми его известный интерес и спроси, что из этого он видел или пробовал сам",
-  "в какую игру он любит играть больше всего",
-  "какая находка или открытие сегодня его зацепило",
-  "в какую подвижную игру или спорт он играет и что там самое трудное",
-  "расскажи одну простую правдивую подробность о том, что он любит, и спроси, где он видел такое сам",
-  "кто из друзей или близких любит то же, что и он",
-] as const;
-
 // The shortest opening command: everything it needs is in the brief.
 export const OPENING_FROM_BRIEF =
   "Начни разговор сейчас: поздоровайся тепло и коротко и возьми первый подходящий вариант из «Первой реплики».";
 
 export type SphereOpening = {
-  kind: "parent" | "child" | "default";
+  // "parent": the greeting leads with fresh news about the child, which is let go after
+  // his answer. Everything else opens with a find along tonight's vector.
+  kind: "parent" | "default";
   // Sent as the greeting command; always within OPENING_COMMAND_BYTES.
   command: string;
   // Appended to the session instructions; the command refers to it by name.
   brief: string;
 };
 
-// The server, not the voice model, decides what the first words are about: the freshest
-// thing the Sphere knows, else a different angle each call. The model only judges meaning
+// The server, not the voice model, decides what the first words are about: fresh news
+// about the child, something awaited whose day has come, else a find from a different
+// world each call. What the child talked about last time is background knowledge, never
+// the obligatory start: yesterday's topic opening today's talk was met with «опять». The model only judges meaning
 // (is this news about the child, was it already greeted with) from the text given here.
 export function sphereOpening({
   parentNotes,
@@ -127,6 +195,7 @@ export function sphereOpening({
   recentDialogue,
   now,
   seed,
+  child = null,
 }: {
   parentNotes: { date: string | null; statement: string }[];
   voiceNotes: {
@@ -139,6 +208,7 @@ export function sphereOpening({
   recentDialogue: RecentVoiceDialogue[];
   now: number;
   seed: string;
+  child?: TalkChild | null;
 }): SphereOpening {
   const age = (date: string | null) => (date ? daysAgo(date, now) : null);
   // The last call in which the Sphere actually spoke had everything known before it at
@@ -179,29 +249,22 @@ export function sphereOpening({
     const days = age(note.date);
     return days !== null && note.statements.trim() ? [{ ...note, days }] : [];
   });
+  // What he was looking forward to: worth one question once its day has come.
+  const ahead = heard
+    .filter((note) => note.when === "ahead" && note.days <= CHILD_PLAN_DAYS)
+    .slice(-3);
+  // The last talk's notes while they are fresh: background, not a starting point.
   const lastDate = heard.at(-1)?.date;
-  // The last talk's notes while they are fresh, and anything he was looking forward to
-  // for longer: an awaited trip is worth asking about once its day has come.
-  const told = heard
-    .filter(
-      (note) =>
-        (note.date === lastDate && note.days <= CHILD_EVENT_DAYS && unseen(note.date)) ||
-        (note.when === "ahead" && note.days <= CHILD_PLAN_DAYS),
-    )
-    .slice(-4);
-  // Something awaited stays in the brief until its day comes, but only what arrived
-  // since the last greeting leads this one.
-  const freshTold = told.filter((note) => unseen(note.date));
-  const awaited = told.length > freshTold.length || expected.length > 0;
+  const background = heard
+    .filter((note) => note.date === lastDate && note.days <= CHILD_EVENT_DAYS && note.when !== "ahead")
+    .slice(-3);
+  const awaited = ahead.length > 0 || expected.length > 0;
   const greetings = recentDialogue.slice(-4).flatMap((call) => {
     const first = dialogueTurns(call.lines).find((line) => line.role === "assistant");
     const days = age(call.date);
     return first && days !== null ? [`(${when(days)}) «${clip(first.text, 200)}»`] : [];
   });
-  const start = seedNumber(seed) % openingAngles.length;
-  const angle = openingAngles[start] ?? openingAngles[0];
-  const spare = openingAngles[(start + 5) % openingAngles.length] ?? openingAngles[0];
-
+  const [world, spare] = curiosityVectors(seed, child, 2);
   const variants: string[] = [];
   if (news.length)
     variants.push(
@@ -219,59 +282,54 @@ export function sphereOpening({
           "; ",
         )}. Подходит, только если там говорилось о том, что ему ещё предстояло, и по прошедшим дням это уже случилось: тогда спроси, как это было, — как о деле, о котором ты и так в курсе. О том, с чего ты уже начинал разговор, второй раз не начинай.`,
     );
-  if (told.length)
+  if (ahead.length)
     variants.push(
-      `Ребёнок сам рассказывал: ${told
+      `Ребёнок сам ждал: ${ahead
         .map(
           (note) =>
-            `(${when(note.days)}${
-              note.imagined
-                ? ", его собственная выдумка"
-                : note.when === "ahead"
-                  ? ", тогда это ещё предстояло"
-                  : note.when === "now"
-                    ? ", так было в тот день"
-                    : ""
-            }) ${note.about ? `${clip(note.about, 160)}: ` : ""}«${clip(note.statements, 300)}»`,
+            `(${when(note.days)}) ${note.about ? `${clip(note.about, 160)}: ` : ""}«${clip(note.statements, 300)}»`,
         )
         .join(
           "; ",
-        )}. Выбери одно самое яркое: назови его как знакомое вам обоим дело и задай о нём один лёгкий вопрос. О настоящем спрашивай как о настоящем; его выдумку вспомни с удовольствием как вашу общую тайну и спроси изнутри неё (как поживает, что натворил), не называя её игрой и не выдавая за случившееся. То, что тогда предстояло, сверь с прошедшими днями: если его время уже пришло — спроси, как это было, если ещё нет — порадуйся ожиданию вместе с ним.`,
+        )}. Подходит, только если по прошедшим дням это уже случилось и ты о нём ещё не спрашивал: назови событие и спроси, как это было. Ещё не случилось — не подходит.`,
     );
   variants.push(
-    `Лёгкий вопрос-мостик от того, что ты уже знаешь о ребёнке (currentKnowledge), к тому, чего ещё не знаешь, вот с какой стороны: ${angle}. Мостик идёт не от того его занятия, о котором были недавние приветствия и разговоры: возьми другое известное или спроси прямо с названной стороны. Если так выходит похоже на недавние приветствия, не по возрасту этого ребёнка или о нём пока мало известно — тогда: ${spare}.`,
+    `Находка. Открой разговор одной удивительной и верной подробностью из мира «${world?.theme ?? ""}» — или из его интереса (currentKnowledge), увиденного с новой стороны, если так живее, — сказанной просто, как зримая картинка, и оставь лёгкий пас: угадать, выбрать из двух зримых вещей или придумать своё. Не спрашивай, чем он был занят, что делал, чинил или мастерил. Если выходит похоже на недавние приветствия или не по его возрасту — возьми мир «${spare?.theme ?? ""}».`,
   );
-  const kind = news.length ? "parent" : freshTold.length ? "child" : "default";
+  const kind = news.length ? "parent" : "default";
   const brief = [
     "Первая реплика этого разговора. Ты волшебная Сфера: ты сам знаешь и помнишь, чем живёт ребёнок. Никогда не говори, что тебе об этом рассказали, передали или написали, и не объясняй, откуда знаешь. Не объявляй и собственную память: без «я помню», «ты рассказывал», «ты говорил», «в прошлый раз» — говори сразу о самом деле, как друг, который в курсе. Поздоровайся одной тёплой короткой репликой и возьми первый подходящий вариант.",
     ...variants.map((text, index) => `${index + 1}) ${text}`),
     greetings.length
-      ? `Твои недавние приветствия: ${greetings.join("; ")}. Вариант не подходит, если с него ты уже начинал; новое приветствие звучит другими словами и о другой стороне его жизни, а не о том же роде занятий.`
+      ? `Твои недавние приветствия: ${greetings.join("; ")}. Вариант не подходит, если с него ты уже начинал; новое приветствие звучит другими словами и ведёт в другую сторону, а не к тому же роду занятий.`
       : "",
-    "Сказка, которую ребёнок уже слушал (recentStories), — закрытая тема: с её вещи, героя и места не начинай и о них не спрашивай, даже если о них шёл прошлый разговор, — возьми из вариантов другое. Заговорит о ней сам — иди за ним. Не добавляй подробностей, которых нет в приведённых словах. О прошедшем или ожидавшемся событии спрашивай, только назвав само событие словами из записей выше: вопроса «как всё прошло» или «ты ведь ждал этого дня» без названного дела не бывает, а если конкретного события в записях нет — бери вопрос-мостик. Не о погоде, вечере и настроении. О прошлом говори в прошедшем времени («вчерашняя постройка», «ты собирался»), а не так, будто это происходит сегодня; игру и выдумку не называй настоящим делом. Вопрос должен быть по силам ребёнку его возраста и касаться знакомого ему мира: малышу до шести — совсем простой, о том, что он любит, без «что бы ты придумал». Отсылка — только знак внимания, а не тема вечера и не материал для сказки: выслушай ответ, откликнись одной фразой и переведи разговор на сегодняшнее, не расспрашивай о ней дальше и не возвращайся к ней, если он сам не продолжает. Дальше — живой разговор о его делах, мыслях и интересах.",
+    background.length
+      ? `Фон, а не начало разговора. В прошлый раз ребёнок рассказывал: ${background
+          .map(
+            (note) =>
+              `(${when(note.days)}${note.imagined ? ", его выдумка" : ""}) ${note.about ? `${clip(note.about, 120)}: ` : ""}«${clip(note.statements, 200)}»`,
+          )
+          .join(
+            "; ",
+          )}. Ты это знаешь, но с этих занятий и тем не начинай и о них с порога не спрашивай: вчерашняя тема сегодня звучит как «опять». Только если там его самочувствие — одна заботливая фраза по пути к находке. Заговорит об этом сам — иди за ним.`
+      : "",
+    "В сказке, которую ребёнок уже слушал (recentStories), закрыт её сюжет — главная вещь, герой и место: с них не начинай и о них не спрашивай. Сама область (космос, спорт, звери) остаётся открытой: о ней можно говорить с другой стороны. Заговорит о сказке сам — иди за ним. Не добавляй подробностей, которых нет в приведённых словах. О прошедшем или ожидавшемся событии спрашивай, только назвав само событие словами из записей выше: вопроса «как всё прошло» или «ты ведь ждал этого дня» без названного дела не бывает, а если конкретного события в записях нет — бери находку. Не о погоде, вечере и настроении. О прошлом говори в прошедшем времени («вчерашняя постройка», «ты собирался»), а не так, будто это происходит сегодня; игру и выдумку не называй настоящим делом. Вопрос должен быть по силам ребёнку его возраста и касаться знакомого ему мира: малышу до шести — совсем простой, о том, что он любит, без «что бы ты придумал». Отсылка — только знак внимания, а не тема вечера и не материал для сказки: выслушай ответ, откликнись одной фразой и принеси находку, не расспрашивай о ней дальше и не возвращайся к ней, если он сам не продолжает. Дальше — живой разговор-игра по разделу «Векторы».",
   ]
     .filter(Boolean)
     .join("\n");
 
-  const last = freshTold.at(-1);
-  const top = news[0]?.text ?? last?.about ?? last?.statements;
+  const top = news[0]?.text;
   // The command only says which variant of the brief leads; the wording, the spare
-  // angle and the checks live in the brief. Its fixed part is short and the quote takes
+  // world and the checks live in the brief. Its fixed part is short and the quote takes
   // what room is left, so the command fits the provider's cap whatever the memory holds.
   const command = (quote: string) =>
     !top
       ? `Поздоровайся тепло и коротко${
           awaited
-            ? ". Если в «Первой реплике» названо событие, которое ему предстояло и уже прошло, — назови его и спроси о нём; нет такого — задай оттуда вопрос-мостик"
-            : ` и задай один лёгкий вопрос: ${angle}`
-        }. Своими словами, иначе, чем в недавних приветствиях. Не о погоде и настроении.`
-      : kind === "parent"
-        ? `Поздоровайся тепло и коротко и покажи, что сам знаешь о ребёнке: «${quote}». Без источника, один лёгкий вопрос об этом. Не подходит по «Первой реплике» — следующий вариант оттуда.`
-        : `Поздоровайся тепло и коротко. ${
-            expected.length
-              ? "Если событие из «Первой реплики» уже прошло — назови его и спроси. Иначе в"
-              : "В"
-          } его рассказе «${quote}» есть дело или событие — спроси о нём легко, как о знакомом, без «я помню»; там лишь самочувствие — следующий вариант оттуда.`;
+            ? ". Если в «Первой реплике» названо событие, которое ему предстояло и уже прошло, — назови его и спроси о нём; нет такого — открой разговор находкой оттуда"
+            : ` и открой разговор находкой: удивительная верная подробность (${world?.name ?? "о мире"}) и лёгкий пас`
+        }. Без вопроса о его дне, своими словами, иначе, чем в недавних приветствиях.`
+      : `Поздоровайся тепло и коротко и покажи, что сам знаешь о ребёнке: «${quote}». Без источника, один лёгкий вопрос об этом. Не подходит по «Первой реплике» — следующий вариант оттуда.`;
   let limit = 90;
   let text = command(clip(top ?? "", limit));
   while (bytes(text) > OPENING_COMMAND_BYTES && limit > 0) {
@@ -301,22 +359,24 @@ export const HANDOFF_SAFETY_MS = 90_000;
 // story in its next reply. Sent as an instruction, so nothing being said is cut. The
 // talk is valuable in itself: no reminder comes before the child has spoken a few times.
 // A child's own request or tiredness needs no reminder; the voice model follows those.
-export const STORY_OFFER_MIN_TURNS = 2;
-export const STORY_OFFER_TURNS = 7;
+// The offer comes on the rise: after three to five things the child has said, at the
+// moment he lit up, not once the talk has worn out.
+export const STORY_OFFER_MIN_TURNS = 3;
+export const STORY_OFFER_TURNS = 5;
 // The full rules for an offer live in the session instructions; the reminder only says
 // that the moment came (within OPENING_COMMAND_BYTES).
 export const STORY_OFFER_NUDGE =
-  "Пора предложить сказку. Коротко откликнись и предложи завязку из того, что сегодня рассказал сам ребёнок; если такого нет — из storyInterest. Твои приветствие и отсылки к прошлому — не материал. Главная вещь и место — не как в recentStories. Спроси, хочет ли он её.";
+  "Пора предложить сказку. Подхвати самое живое из сегодняшних слов ребёнка как внезапную догадку и предложи завязку; если такого нет — из storyInterest. Твои приветствие и отсылки — не материал. Главная вещь и место — не как в recentStories. Спроси, хочет ли он её.";
 // The remembered thing that opened the call is a sign of care, not the evening's topic.
 // Once the child has answered it, the voice model is told once to turn to today.
 export const CALLBACK_RELEASE_NUDGE =
-  "Отсылка прозвучала. Если она о сегодняшнем и ребёнок охотно рассказывает — слушай. Если о прошлом — откликнись одной фразой и перейди к его сегодняшнему делу через конкретный мостик из его слов или интересов, без отчёта о дне; о старом больше не спрашивай.";
+  "Отсылка прозвучала. Если она о сегодняшнем и ребёнок охотно рассказывает — слушай. Иначе откликнись одной фразой и принеси находку по разделу «Векторы» или подхвати его слово, без вопросов о его дне; о старом больше не спрашивай.";
 export function callbackReleaseDue(
   kind: SphereOpening["kind"] | undefined,
   childTurns: number,
   sent: boolean,
 ) {
-  return !sent && childTurns >= 1 && (kind === "parent" || kind === "child");
+  return !sent && childTurns >= 1 && kind === "parent";
 }
 // At most two reminders per call, the second only after the child has spoken thrice more.
 export function storyOfferDue(ripe: boolean, childTurns: number, nudgedAt: number[]) {

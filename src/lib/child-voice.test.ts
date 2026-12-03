@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { nameStressRule } from "./child-voice";
 import { voiceContext, voiceStartSchema } from "./child-voice";
 
 describe("private caller memory", () => {
@@ -51,5 +52,12 @@ describe("private caller memory", () => {
   });
   it("does not invent context from an empty conversation", () => {
     expect(voiceContext([{ id: "1", created_at: "2026-11-24", caller_text: " " }])).toEqual([]);
+  });
+});
+
+describe("the child's name in the live voice", () => {
+  it("asks for the marked spelling only when the stress is certain", () => {
+    expect(nameStressRule("Антон")).toContain("Ант+оши");
+    expect(nameStressRule("Велимир")).toBe("");
   });
 });

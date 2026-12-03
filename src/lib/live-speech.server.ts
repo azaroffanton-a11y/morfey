@@ -135,7 +135,7 @@ export function createLiveSpeechQueue(
     interrupt();
   }
   // The bridge is queued behind what is already sounding, never over it.
-  function handoff(bridge: string) {
+  function handoff(bridge: string, childName?: string) {
     discardUnvoiced();
     const spoken = bridge.trim();
     if (closed || !spoken) {
@@ -156,7 +156,11 @@ export function createLiveSpeechQueue(
       (async () => {
         try {
           const data = await speechBase64(
-            await synthesizeSphereSpeech(spoken, { signal, narration: true }),
+            await synthesizeSphereSpeech(spoken, {
+              signal,
+              narration: true,
+              ...(childName ? { childName } : {}),
+            }),
           );
           if (closed || version !== revision) return;
           // Small wire frames avoid control-socket backpressure for longer bridges.

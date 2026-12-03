@@ -129,6 +129,9 @@ describe("fast story preparation", () => {
       "account/job/0.mp3",
       expect.any(String),
       "job",
+      undefined,
+      undefined,
+      expect.any(String), // The listening child's name, for its stress.
     );
   });
   it("keeps a short 640-word draft as written, in one prose call", async () => {

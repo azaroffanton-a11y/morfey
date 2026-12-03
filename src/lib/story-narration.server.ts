@@ -13,12 +13,14 @@ export async function prepareNarrationAudio(
   _runId: string,
   position?: NarrationPosition,
   beats?: SpeechBeat[],
+  childName?: string,
 ): Promise<"ready" | "error" | "unknown"> {
   try {
     const { audio: blob, words } = await synthesizeSphereSpeechTimed(text, {
       narration: true,
       ...(position ? { position } : {}),
       ...(beats?.length ? { beats } : {}),
+      ...(childName ? { childName } : {}),
     });
     if (!blob.size) throw new Error("Empty narration");
     // Word timings travel inside the recording as metadata; without them it is stored as is.

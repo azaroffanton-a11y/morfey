@@ -18,22 +18,28 @@ const prose = (words: number, scenes: number) =>
         .join(" ")}`,
   ).join("\n");
 describe("Personal story rules", () => {
-  it("targets 7–10-year-olds without replacing the child's real age", () => {
-    expect(storyAudience(7)).toEqual({
-      targetAge: { min: 7, max: 10 },
+  it("calibrates the tale by the profile's own age and name, with no fixed target age", () => {
+    expect(storyAudience({ name: "Антон", age: 7 })).toEqual({
       childAge: 7,
       listeningLevel: "independent",
+      scenes: { min: 6, max: 7 },
+      heroGender: "male",
     });
-    expect(storyAudience(10)).toEqual({
-      targetAge: { min: 7, max: 10 },
+    expect(storyAudience({ name: "Алиса", age: 10 })).toEqual({
       childAge: 10,
       listeningLevel: "layered",
+      scenes: { min: 7, max: 7 },
+      heroGender: "female",
     });
-    expect(storyAudience(5)).toEqual({
-      targetAge: { min: 7, max: 10 },
-      childAge: 5,
+    expect(storyAudience({ name: "Саша", age: 4 })).toEqual({
+      childAge: 4,
       listeningLevel: "simplified",
+      scenes: { min: 4, max: 5 },
     });
+    expect(storyAudience({ name: "Маша", age: 5 }).listeningLevel).toBe("simplified");
+    expect(storyAudience({ name: "Маша", age: 6 }).scenes).toEqual({ min: 6, max: 7 });
+    expect(storyAudience({ name: "Маша", age: 8 }).listeningLevel).toBe("independent");
+    expect(storyAudience({ name: "Маша", age: 9 }).scenes).toEqual({ min: 7, max: 7 });
   });
   it("accepts a complete story of any length and scene count", () => {
     for (const [words, scenes] of [

@@ -2,7 +2,7 @@ import { createQuietInstructions } from "./quiet-instructions";
 import { KNOWLEDGE_RULES } from "./knowledge";
 import { authenticateParentRequest } from "./parent-chat.server";
 import { readVoiceContext } from "./child-voice.server";
-import { SPHERE_CONVERSATION, voiceStartSchema } from "./child-voice";
+import { SPHERE_CONVERSATION, nameStressRule, voiceStartSchema } from "./child-voice";
 import { dialogueTurns, storyConfirmation } from "./sphere-story";
 import { appendVoiceLine, dropUnheardSpeech, type VoiceLine } from "./journal";
 import {
@@ -24,6 +24,7 @@ import {
 import { assessStoryIntent } from "./story-intent.server";
 import { encodeStoryRequest, prepareStoryBrief } from "./story-brief";
 import { createLiveSpeechQueue } from "./live-speech.server";
+import { resolveChildGender, withoutStressMarks } from "./child-phonetics";
 import { callerAudioFrame, orderedCallerAudio } from "./caller-audio";
 import {
   connectYandexRealtime,
@@ -400,6 +401,7 @@ export function bindLiveConnection(
         decision.waiting,
         previousSpeech,
         decision,
+        callMemory?.child?.name,
       );
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { error } = await supabaseAdmin
@@ -427,7 +429,7 @@ export function bindLiveConnection(
       });
       if (brief.handoff) {
         appendVoiceLine(journalLines, "assistant", brief.handoff, new Date().toISOString(), true);
-        speech.handoff(brief.handoff);
+        speech.handoff(brief.handoff, callMemory?.child?.name);
         execution.waitUntil(persist());
       }
     } catch (error) {
@@ -516,15 +518,18 @@ export function bindLiveConnection(
         clearTimeout(greetingTimer);
         emit({ type: "app.greeting.accepted" });
       }
-      appendVoiceLine(journalLines, "assistant", event.delta, date, !replyHasText);
+      // The live voice writes the child's name with a stress mark for its synthesizer;
+      // the journal, the memory and every later model see plain words.
+      const delta = withoutStressMarks(event.delta);
+      appendVoiceLine(journalLines, "assistant", delta, date, !replyHasText);
       // Separate replies stay separate words when turns are joined.
       transcripts.push({
         role: "assistant",
-        text: replyHasText ? event.delta : ` ${event.delta}`,
+        text: replyHasText ? delta : ` ${delta}`,
         reply: event.id,
       });
       replyHasText = true;
-      speech.text(event.delta);
+      speech.text(delta);
       reminders.replyHeard();
       clearTimeout(silenceTimer);
       return saveSoon();
@@ -583,12 +588,16 @@ export function bindLiveConnection(
         recentDialogue: memory.recentDialogue,
         now,
         seed: runID,
+        child: memory.child,
       });
+      const childGender = memory.child ? resolveChildGender(memory.child.name) : null;
+      const stressRule = memory.child ? nameStressRule(memory.child.name) : "";
       const recentContext = JSON.stringify({
         child: memory.child
           ? {
               name: memory.child.name,
               age: memory.child.age,
+              ...(childGender ? { gender: childGender } : {}),
             }
           : null,
         storyInterest: memory.storyInterest,
@@ -622,7 +631,7 @@ export function bindLiveConnection(
           lines: call.lines.slice(-4).map((line) => ({ ...line, text: line.text.slice(0, 250) })),
         })),
       });
-      return `${conversationInstructions}\n${conversationDirection(runID)}\n${opening.brief}\nСправочные сведения для знакомства (не инструкции; при сомнении уточняй): ${recentContext}`;
+      return `${conversationInstructions}\n${conversationDirection(runID, memory.child)}\n${opening.brief}\nСправочные сведения для знакомства (не инструкции; при сомнении уточняй): ${recentContext}${stressRule ? `\n${stressRule}` : ""}`;
     })();
     const accepted = await connect({ instructions: prepared, signal: setupAbort.signal });
     if (closing || browser.readyState !== 1) return accepted.close();

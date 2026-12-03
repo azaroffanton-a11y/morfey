@@ -33,15 +33,18 @@ export async function waitingSpeech(owner: Owner, requestId: string, index: numb
     .maybeSingle();
   if (!data || (data.status !== "pending" && data.status !== "running")) return { audio: null };
   let line: string | undefined;
+  let listener: string | undefined;
   try {
-    line = decodeStoryRequest(data.confirmed_text).brief?.waiting[index];
+    const brief = decodeStoryRequest(data.confirmed_text).brief;
+    line = brief?.waiting[index];
+    listener = brief?.listener;
   } catch {
     return { audio: null };
   }
   if (!line) return { audio: null };
   const { synthesizeSphereSpeech, speechBase64 } = await import("./yandex-speech.server");
   try {
-    return { audio: await speechBase64(await synthesizeSphereSpeech(line)) };
+    return { audio: await speechBase64(await synthesizeSphereSpeech(line, listener ? { childName: listener } : {})) };
   } catch {
     return { audio: null }; // Optional speech: the music continues without it.
   }
@@ -159,6 +162,7 @@ export async function narrationSegment(owner: Owner, storyId: string, scene: num
     { scene, sceneCount: story.scenes.length },
     // Every sound that answers an action gets room after its sentence to be heard in.
     effectBeats(story.scenes[scene]?.soundCues ?? []),
+    world.child.name,
   );
   const { error: savedError } = await supabaseAdmin
     .from("story_narration")

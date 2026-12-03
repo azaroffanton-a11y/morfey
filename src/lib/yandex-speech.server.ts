@@ -7,6 +7,7 @@ import {
   type SpeechBeat,
 } from "./voice-delivery";
 import type { SpokenWord } from "./spoken-words";
+import { nameStressForms } from "./child-phonetics";
 
 // Credentials are resolved only in authenticated request execution, never at import time.
 export const YANDEX_SPHERE_VOICE = "alexander";
@@ -51,9 +52,16 @@ export function speechKitRequest(
   narration: boolean,
   position?: NarrationPosition,
   beats?: SpeechBeat[],
+  childName?: string,
 ) {
   return {
-    text: sphereSpeechText(text, narration, position, beats),
+    text: sphereSpeechText(
+      text,
+      narration,
+      position,
+      beats,
+      childName ? nameStressForms(childName) : undefined,
+    ),
     hints: [
       { voice: YANDEX_SPHERE_VOICE },
       { role: SPHERE_SPEECH_ROLE },
@@ -71,6 +79,8 @@ type SpeechOptions = {
   signal?: AbortSignal;
   position?: NarrationPosition;
   beats?: SpeechBeat[];
+  // The listening child's profile name: its forms are stressed correctly in this request.
+  childName?: string;
 };
 
 export async function synthesizeSphereSpeech(text: string, options: SpeechOptions = {}) {
@@ -97,7 +107,13 @@ export async function synthesizeSphereSpeechTimed(
         "Content-Type": "application/json",
       },
       body: JSON.stringify(
-        speechKitRequest(text, options.narration === true, options.position, options.beats),
+        speechKitRequest(
+          text,
+          options.narration === true,
+          options.position,
+          options.beats,
+          options.childName,
+        ),
       ),
       ...(options.signal ? { signal: options.signal } : {}),
       redirect: "manual",

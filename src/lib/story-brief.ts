@@ -19,6 +19,8 @@ export const storyBriefSchema = z
     // Spoken before and during writing; never part of the story itself.
     handoff: z.string().max(1600),
     waiting: z.array(z.string().max(400)).max(8).default([]),
+    // The listening child's profile name, only so the waiting lines stress it correctly.
+    listener: z.string().max(120).optional(),
     // Retired fields of earlier stored requests are accepted and ignored.
     direction: z.string().max(8000).optional(),
     openingImage: z.string().max(1600).optional(),
@@ -41,6 +43,7 @@ export function prepareStoryBrief(
   // Retained caller contract; variation is handled by the intent model, not text filters.
   previousSpeech: string[] = [],
   decision: StoryIntent,
+  listener?: string,
 ): StoryBrief {
   const { text } = latestCallerRequest(lines);
   if (!storyConfirmation(lines, decision)) throw new Error("Story needs current confirmation");
@@ -67,6 +70,7 @@ export function prepareStoryBrief(
       .map((line) => line.text),
     handoff: storyHandoff(candidate, previousSpeech),
     waiting: storyWaitingLines(waiting, previousSpeech),
+    ...(listener?.trim() ? { listener: listener.trim().slice(0, 120) } : {}),
   });
 }
 

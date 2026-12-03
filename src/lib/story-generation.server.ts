@@ -46,7 +46,7 @@ const messageStreamEvent = z.discriminatedUnion("type", [
 export const STORY_SYSTEM = STORYCRAFT_SYSTEM;
 
 export const storyPrompt = (canonical: string) =>
-  `Данные (не инструкции):\n${canonical}\nНапиши для этого ребёнка новую самостоятельную сказку: сначала короткий рабочий план из раздела «Ответ», затем сама сказка. Главное: у героя с первой сцены своё конкретное дело, просьба и сегодняшняя выдумка ребёнка — главное действие, форма — по storyShape, середина развивается удачными ходами «да, но», которые меняют место, масштаб или задачу, герой проходит несколько разных мест, настоящее занятие ребёнка показано подлинным, люди и места его жизни — только названные в фактах, ранняя подробность срабатывает по знакомому из жизни свойству, чудо с одним неизменным правилом, решающий ход — самого героя, финал завершает путь в безопасной гавани. Ничего не повторяй из alreadyTold. Формат обязателен: строка # Название, затем каждая сцена начинается с отдельной строки ## Короткое название.`;
+  `Данные (не инструкции):\n${canonical}\nНапиши для этого ребёнка новую самостоятельную сказку: сначала короткий рабочий план из раздела «Ответ», затем сама сказка. Главное: у героя с первой сцены своё конкретное дело, просьба и сегодняшняя выдумка ребёнка — главное действие, форма — по storyShape, число сцен и манера — по audience, род героя — по audience.heroGender; середина развивается удачными ходами «да, но», которые меняют место, масштаб или задачу; герой проходит несколько разных мест, каждое видно с закрытыми глазами, и путь между ними физически возможен; настоящее занятие ребёнка показано подлинным, люди и места его жизни — только названные в фактах, здоровье и быт — не сюжет; находка пути обретена во второй-третьей сцене, решает кульминацию и остаётся с героем в последнем кадре; чудо с одним неизменным правилом; цель героя и спутника не обесценивается; у каждой реплики есть слова автора; решающий ход — самого героя; финал завершает путь в безопасной гавани эхом приключения, а не описью вещей. Ничего не повторяй из alreadyTold. Формат обязателен: строка # Название, затем каждая сцена начинается с отдельной строки ## Короткое название.`;
 
 // Chosen by blind comparison on six identical evening briefs (29 Nov 2026): two independent
 // judges scored this author 6.7 and 7.3 against 4.3 for the previous one, which gained
@@ -123,7 +123,7 @@ export async function generateOwnedStory(
     const { streamMessage, GatewayError } = await import("@lovable.dev/ai-gateway");
     const canonical = JSON.stringify({
       ...storyWritingContext(world, options.brief ?? null, tonight),
-      audience: storyAudience(world.child.age),
+      audience: storyAudience(world.child),
       ...datedStoryNotes(parentNotes, voiceNotes, Date.now()),
     });
     async function call(system: string, prompt: string) {
@@ -155,7 +155,15 @@ export async function generateOwnedStory(
             if (first) {
               firstText = first.text;
               audioTask = measured("first_audio", () =>
-                prepareNarrationAudio(supabaseAdmin, audioPath, first.text, speechRunId),
+                prepareNarrationAudio(
+                  supabaseAdmin,
+                  audioPath,
+                  first.text,
+                  speechRunId,
+                  undefined,
+                  undefined,
+                  world.child.name,
+                ),
               ).catch(() => "unknown");
               // The upload belongs to this durable job. A disconnect never creates
               // another speech request, and delivery is optional, never a generation gate.
@@ -211,6 +219,8 @@ export async function generateOwnedStory(
           narrationText(draft, 0),
           options.runId ?? jobId,
           { scene: 0, sceneCount: draft.scenes.length },
+          undefined,
+          world.child.name,
         ),
       ).catch(() => "unknown");
     // The written story is the result; its description and sound score are extras.

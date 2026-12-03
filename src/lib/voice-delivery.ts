@@ -54,12 +54,14 @@ export function sphereSpeechText(
   narration: boolean,
   position?: NarrationPosition,
   beats?: SpeechBeat[],
+  // Stress forms of the listening child's name (`nameStressForms`).
+  names?: ReadonlyMap<string, string>,
 ) {
   const plain = text
     .replace(/sil<\[\d+\]>|<\[(?:tiny|small|medium|large|huge|accented)\]>/gu, "")
     .replace(/(?:\.{3,}|…)(?=[»”"]?(?:\s|$))/gu, ".")
     .trim();
-  const pronounced = speechPronunciation(plain);
+  const pronounced = speechPronunciation(plain, names);
   // One directing profile for every mode; bounded pauses never alter stored prose.
   void narration;
   void position;
