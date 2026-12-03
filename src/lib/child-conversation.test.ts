@@ -67,8 +67,9 @@ describe("conversation diversity and story bridge", () => {
 });
 
 describe("story offer pacing", () => {
-  it("asks for an offer when the talk is ripe or has run long, at most twice", () => {
-    expect(storyOfferDue(true, 2, [])).toBe(false);
+  it("offers after two turns and keeps later nudges bounded", () => {
+    expect(storyOfferDue(true, 1, [])).toBe(false);
+    expect(storyOfferDue(true, 2, [])).toBe(true);
     expect(storyOfferDue(true, 3, [])).toBe(true);
     expect(storyOfferDue(false, 4, [])).toBe(false);
     expect(storyOfferDue(true, 4, [])).toBe(true);
