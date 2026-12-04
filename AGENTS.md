@@ -61,4 +61,5 @@ use the editor.
 - Expand sound kinds only alongside licensed asset pointers and a provenance manifest; extract optional scene moods with existing metadata and crossfade original musical themes on the shared ambience bus. Why: a larger library must add real coverage, not fabricated events, extra model calls or speech masking.
 - Story author reasoning cannot be disabled; never give scene one to a smaller model. Why: provider rejects it; quality and parent bans suffered.
 - Name stress and grammatical gender come from `src/lib/child-phonetics.ts`; stress marks are provider-only and never stored. Dialogue vectors and story audience are calibrated by the profile's age and name, never a fixed age. Why: declined names were mis-stressed and prompts were tuned to one seven-year-old.
+- Keep author direction solely in `STORYCRAFT_SYSTEM` and use the existing audience min/max scene range. Why: prompt updates must not duplicate rules or replace age-based runtime contracts.
 

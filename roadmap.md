@@ -1,3 +1,8 @@
+# Approved Pixar author prompt — 4 Dec 2026
+- [x] Install the agreed full author prompt with the three approved clarifications; adapt scene wording to the existing age-based min/max range only.
+- [x] Generation/stream/metadata/name regressions: 49 tests pass; agreed text verified, with only scene-range compatibility wording changed. No paid generation or family content edits.
+- [ ] Literary acceptance: requires a fresh story listened to by the child; not established by automated tests.
+
 # Dialogue tuned for the Yandex live model, whole-path check — 1 Dec 2026
 - [x] Dialogue instructions: questions about what happened instead of a thing's properties, no echo of the child's words, no opening praise, first «не знаю» answered with a small detail instead of a story offer, known things woven in; opening angles ask one thing.
 - [x] Story-consent check without reasoning: named in about 0.6 s (was 0.6–3.8 s), 9 of 9 ambiguous turns decided correctly. Connection opening works both published and in preview. 332 tests pass, build OK.

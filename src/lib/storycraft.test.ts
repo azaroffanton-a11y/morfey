@@ -140,6 +140,16 @@ describe("Personal story rules", () => {
       "# Название\n## Сцена\nТекст",
     );
   });
+  it("keeps the eight-point author plan out of the scene text and preserves the complete tale", () => {
+    const plan = "План\n" + Array.from({ length: 8 }, (_, i) => `${i + 1}. Рабочая запись ${i + 1}`).join("\n");
+    const tale = "# Маяк\n## На берегу\nМаша повернула кольцо маяка.\n\n## Домой\nМаша вернулась домой со значком.";
+    const text = storyText(`${plan}\n${tale}`);
+    expect(text).toBe(tale);
+    expect(parseProse(text).scenes.map((scene) => scene.text)).toEqual([
+      "Маша повернула кольцо маяка.",
+      "Маша вернулась домой со значком.",
+    ]);
+  });
   it("never rejects a story description over an unexpected label", () => {
     const parsed = metadataSchema.parse({
       summary: "Антон находит старый приёмник.",
