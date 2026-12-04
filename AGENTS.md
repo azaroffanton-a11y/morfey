@@ -62,4 +62,3 @@ use the editor.
 - Story author reasoning cannot be disabled; never give scene one to a smaller model. Why: provider rejects it; quality and parent bans suffered.
 - Name stress and grammatical gender come from `src/lib/child-phonetics.ts`; stress marks are provider-only and never stored. Dialogue vectors and story audience are calibrated by the profile's age and name, never a fixed age. Why: declined names were mis-stressed and prompts were tuned to one seven-year-old.
 - Keep author direction in `STORYCRAFT_SYSTEM`, age-based scene ranges and shared interest-only offer/author rotation in `world-context`. Why: avoid conflicting briefs and fact-led themes.
-
