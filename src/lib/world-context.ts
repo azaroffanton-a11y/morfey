@@ -15,16 +15,20 @@ export function interestInTurn(interests: string[], told: number) {
 }
 
 // Shared by the author and voice offer: only interests and profile calibration,
-// never possessions, family facts or recorded real-life places.
+// never possessions, family facts or recorded real-life places. The child's own interests
+// take their turn between neighbouring worlds suited to his age and name — every second
+// tale, a lone interest every fourth — so no vector returns within the next three tales.
 export function storyInterestInTurn(
   interests: string[],
   child: Pick<UniverseState["child"], "name" | "age">,
   told: number,
 ) {
-  const neighbouring = curiosityVectors(`story-${told}`, child).map((vector) => vector.theme);
-  return told % 2 === 0 && interests.length
-    ? interestInTurn(interests, Math.floor(told / 2))
-    : interestInTurn(neighbouring, 0);
+  const neighbouring = curiosityVectors("stories", child, Infinity).map((vector) => vector.theme);
+  if (!interests.length) return interestInTurn(neighbouring, told);
+  const gap = interests.length > 1 ? 2 : 4;
+  return told % gap === 0
+    ? interestInTurn(interests, told / gap)
+    : interestInTurn(neighbouring, told - Math.floor(told / gap) - 1);
 }
 
 // The form of tonight's story, in turn: the author follows it instead of one habitual

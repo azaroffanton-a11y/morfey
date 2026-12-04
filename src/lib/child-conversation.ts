@@ -120,20 +120,24 @@ const familiarStarts = [
   { name: "кухня", place: "кухня у него дома" },
   { name: "дом", place: "его дом, без выдуманной обстановки" },
 ] as const;
-export function familiarStart(seed: string) {
-  return (
-    familiarStarts[Math.floor(seedNumber(seed) / 7) % familiarStarts.length] ?? familiarStarts[0]
-  );
+// In turn by the number of tales already told, so two tales in a row never open in the
+// same kind of place and each kind returns only after the three others.
+export function familiarStart(told: number) {
+  return familiarStarts[Math.max(0, told) % familiarStarts.length] ?? familiarStarts[0];
 }
 
-export function conversationDirection(seed: string, child: TalkChild | null = null) {
+export function conversationDirection(
+  seed: string,
+  child: TalkChild | null = null,
+  told = 0,
+) {
   const worlds = curiosityVectors(seed, child)
     .map((vector) => vector.theme)
     .join("; ");
   const side = chooseConversationTopics(seed)
     .map((topic) => topic.focus)
     .join("; ");
-  return `Сегодняшняя завязка. Вектор события — storyInterest; тема или выдумка, которую ребёнок принёс сам, важнее. storyShape подсказывает род события — возьми из него только суть задачи, без готового сюжета. Место старта: ${familiarStart(seed).place}. Его собственная деталь на втором шаге сегодня — с этой стороны его жизни: ${side}; годится и другая, если её просит сама сцена. Соседние миры для путей отправления: ${worlds} — возьми два, ближних к событию, его возрасту и к нему самому; подходящих нет — найди соседние сам по тому же принципу. Сверь с recentStories и recentDialogue: место старта, событие и дальний мир — не те, что звучали недавно; отвергнутое не возвращай. Слова ребёнка важнее любой подсказки.`;
+  return `Сегодняшняя завязка. Вектор события — storyInterest; тема или выдумка, которую ребёнок принёс сам, важнее. storyShape подсказывает род события — возьми из него только суть задачи, без готового сюжета. Место старта: ${familiarStart(told).place}. Его собственная деталь на втором шаге сегодня — с этой стороны его жизни: ${side}; годится и другая, если её просит сама сцена. Соседние миры для путей отправления: ${worlds} — возьми два, ближних к событию, его возрасту и к нему самому; подходящих нет — найди соседние сам по тому же принципу. Сверь с recentStories и recentDialogue: место старта, событие и дальний мир — не те, что звучали недавно; отвергнутое не возвращай. Слова ребёнка важнее любой подсказки.`;
 }
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
@@ -189,7 +193,7 @@ export function sphereOpening({
   voiceNotes,
   recentDialogue,
   now,
-  seed,
+  told = 0,
 }: {
   parentNotes: { date: string | null; statement: string }[];
   voiceNotes: {
@@ -201,7 +205,8 @@ export function sphereOpening({
   }[];
   recentDialogue: RecentVoiceDialogue[];
   now: number;
-  seed: string;
+  // How many tales the child has heard: turns the familiar place the scene opens in.
+  told?: number;
   child?: TalkChild | null;
 }): SphereOpening {
   const age = (date: string | null) => (date ? daysAgo(date, now) : null);
@@ -258,7 +263,7 @@ export function sphereOpening({
     const days = age(call.date);
     return first && days !== null ? [`(${when(days)}) «${clip(first.text, 200)}»`] : [];
   });
-  const start = familiarStart(seed);
+  const start = familiarStart(told);
   const variants: string[] = [];
   if (news.length)
     variants.push(

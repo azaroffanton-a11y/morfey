@@ -83,12 +83,15 @@ describe("conversation diversity and story bridge", () => {
     expect(worlds("Саша").has("working-animals")).toBe(true);
   });
   it("rotates the familiar place the shared scene opens in and names it in the direction", () => {
-    const starts = new Set(Array.from({ length: 40 }, (_, i) => familiarStart(`call-${i}`).name));
-    expect(starts.size).toBe(4);
+    const order = Array.from({ length: 40 }, (_, i) => familiarStart(i).name);
+    expect(new Set(order).size).toBe(4);
+    // No kind of place opens two of any four tales in a row.
+    order.forEach((name, i) => expect(order.slice(Math.max(0, i - 3), i)).not.toContain(name));
+    const starts = new Set(order);
     expect(starts.has("его комната")).toBe(true);
     expect(starts.has("знакомое место из его жизни")).toBe(true);
-    const direction = conversationDirection("seed", { name: "Антон", age: 7 });
-    expect(direction).toContain(familiarStart("seed").place);
+    const direction = conversationDirection("seed", { name: "Антон", age: 7 }, 2);
+    expect(direction).toContain(familiarStart(2).place);
     expect(direction).toContain("storyInterest");
     for (const world of curiosityVectors("seed", { name: "Антон", age: 7 }))
       expect(direction).toContain(world.theme);
@@ -182,8 +185,8 @@ describe("returning to earlier conversations", () => {
 describe("what the Sphere opens a conversation with", () => {
   const now = Date.parse("2026-11-28T20:00:00Z");
   const size = (text: string) => new TextEncoder().encode(text).length;
-  const open = (input: Partial<Parameters<typeof sphereOpening>[0]>, seed = "run") =>
-    sphereOpening({ parentNotes: [], voiceNotes: [], recentDialogue: [], now, seed, ...input });
+  const open = (input: Partial<Parameters<typeof sphereOpening>[0]>, told = 0) =>
+    sphereOpening({ parentNotes: [], voiceNotes: [], recentDialogue: [], now, told, ...input });
   const illness = { date: "2026-11-28T19:47:00Z", statement: "Антон болел, но теперь выздоровел." };
   const railway = {
     date: "2026-11-27T20:21:00Z",
@@ -255,7 +258,7 @@ describe("what the Sphere opens a conversation with", () => {
     const old = { date: "2026-11-20T10:00:00Z", statement: "Был у врача." };
     const child = { name: "Антон", age: 7 };
     const opening = open({ parentNotes: [old], voiceNotes: [railway], child });
-    const start = familiarStart("run");
+    const start = familiarStart(0);
     expect(opening.kind).toBe("default");
     expect(opening.command).toContain(start.name);
     expect(opening.command).toContain("два поступка на выбор");
@@ -275,7 +278,7 @@ describe("what the Sphere opens a conversation with", () => {
 
   it("asks something different from call to call when there is no news", () => {
     const commands = new Set(
-      Array.from({ length: 40 }, (_, i) => open({}, `call-${i}`).command),
+      Array.from({ length: 40 }, (_, i) => open({}, i).command),
     );
     expect(commands.size).toBeGreaterThanOrEqual(3);
     for (const command of commands) expect(command).toContain("Без вопроса о его дне");
@@ -306,7 +309,7 @@ describe("what the Sphere opens a conversation with", () => {
     expect(size(open({ voiceNotes: [railway] }).command)).toBeLessThanOrEqual(
       OPENING_COMMAND_BYTES,
     );
-    for (const seed of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"])
+    for (const seed of [0, 1, 2, 3, 4, 5, 6, 7])
       expect(size(open({}, seed).command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
   });
   it("fits the limit with something awaited beside any other memory, and still names it", () => {
@@ -324,7 +327,7 @@ describe("what the Sphere opens a conversation with", () => {
       date: "2026-11-27T19:00:00Z",
       statements: "Я собирал очень длинную железную дорогу. ".repeat(10),
     };
-    for (const seed of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"]) {
+    for (const seed of [0, 1, 2, 3, 4, 5, 6, 7]) {
       const quiet = open({ parentNotes: [awaitedNews], recentDialogue: earlier }, seed);
       expect(size(quiet.command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
       const both = open(

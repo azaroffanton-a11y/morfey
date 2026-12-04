@@ -61,6 +61,16 @@ describe("story writing context", () => {
     expect(interests).not.toContain(storyInterestInTurn(interests, child, 1));
     expect(storyInterestInTurn([], child, 0)).toBeTruthy();
   });
+  it("never returns to a story vector within the next three tales", () => {
+    const child = { name: "Антон", age: 7 };
+    for (const interests of [[], ["Хоккей"], ["Хоккей", "Космос"], ["Хоккей", "Космос", "Роботы"]]) {
+      const turns = Array.from({ length: 40 }, (_, told) => storyInterestInTurn(interests, child, told));
+      turns.forEach((vector, told) =>
+        expect(turns.slice(Math.max(0, told - 3), told)).not.toContain(vector),
+      );
+      for (const interest of interests) expect(turns).toContain(interest);
+    }
+  });
   it("changing real-life places cannot change story interest vectors", () => {
     const world = createSeed();
     world.knowledge = [{ key: "place", category: "fact", text: "Есть дача", source: "parent", deleted: false }];

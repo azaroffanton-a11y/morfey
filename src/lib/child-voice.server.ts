@@ -99,6 +99,7 @@ export async function readVoiceContext(client: SupabaseClient<Database>, owner: 
     voiceNotes: voiceContext(notes),
     recentDialogue,
     recentTransitions,
+    storiesTold: world?.stories.length ?? 0,
     recentStories:
       world?.stories.slice(0, 6).map((story) => `${story.title}\n${story.summary}`) ?? [],
   };
