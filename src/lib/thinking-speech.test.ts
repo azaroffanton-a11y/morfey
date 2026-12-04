@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ThinkingSpeechPlayer, WAITING_FIRST_DELAY, WAITING_GAP } from "./thinking-speech";
+import { ROAD_GAP, ThinkingSpeechPlayer, WAITING_FIRST_DELAY, WAITING_GAP } from "./thinking-speech";
 import { AudioBusMock } from "@/test/audio-bus-mock";
 
 const nodes: {
@@ -38,10 +38,34 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const loader = (count: number) =>
-  vi.fn(async (index: number) => (index < count ? new Uint8Array([1]).buffer : null));
+const loader = (count: number, road = false) =>
+  vi.fn(async (index: number) =>
+    index < count ? { bytes: new Uint8Array([1]).buffer, road } : null,
+  );
 
 describe("spoken reminders while the story is being written", () => {
+  it("tells the road as one scene: a breath between stretches, the next one ready in time", async () => {
+    const load = loader(8, true);
+    const player = new ThinkingSpeechPlayer();
+    player.unlock();
+    player.start(load);
+    await vi.advanceTimersByTimeAsync(WAITING_FIRST_DELAY);
+    expect(nodes).toHaveLength(1);
+    expect(load.mock.calls.map(([index]) => index)).toEqual([0, 1]); // Fetched while sounding.
+    nodes[0]?.onended?.();
+    await vi.advanceTimersByTimeAsync(ROAD_GAP - 1);
+    expect(nodes).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(nodes).toHaveLength(2);
+    expect(ROAD_GAP).toBeLessThanOrEqual(3_500);
+    for (let index = 1; index < 12; index++) {
+      nodes[index]?.onended?.();
+      await vi.advanceTimersByTimeAsync(ROAD_GAP);
+    }
+    expect(nodes).toHaveLength(8);
+    expect(load.mock.calls.map(([index]) => index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    player.close();
+  });
   it("speaks right after the transition and spreads the next lines over the wait", async () => {
     const player = new ThinkingSpeechPlayer();
     player.unlock();
@@ -58,7 +82,7 @@ describe("spoken reminders while the story is being written", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(nodes).toHaveLength(2);
     expect(WAITING_FIRST_DELAY).toBeLessThanOrEqual(1_500);
-    // Four lines of about four seconds each must reach across a half-minute wait.
+    // Plain reminders (no shared scene) stay sparse: four of them reach across half a minute.
     expect(WAITING_GAP).toBeGreaterThanOrEqual(7_000);
     expect(WAITING_GAP).toBeLessThanOrEqual(8_000);
     player.close();
@@ -112,7 +136,7 @@ describe("spoken reminders while the story is being written", () => {
   it("skips one failed recording and still speaks later reminders without retry", async () => {
     const load = vi.fn(async (index: number) => {
       if (index === 0) throw new Error("Unknown speech outcome");
-      return index === 1 ? new Uint8Array([1]).buffer : null;
+      return index === 1 ? { bytes: new Uint8Array([1]).buffer, road: false } : null;
     });
     const player = new ThinkingSpeechPlayer();
     player.unlock();

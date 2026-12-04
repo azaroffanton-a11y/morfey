@@ -23,7 +23,8 @@ export async function readSphereRequest(owner: Owner) {
   return data;
 }
 
-// One short reminder of the caller's own unfinished request, in the Sphere's voice.
+// One stretch of the road (or a plain reminder when there was no shared scene) of the
+// caller's own unfinished request, in the Sphere's voice.
 export async function waitingSpeech(owner: Owner, requestId: string, index: number) {
   const { data } = await owner.supabase
     .from("sphere_story_requests")
@@ -34,17 +35,24 @@ export async function waitingSpeech(owner: Owner, requestId: string, index: numb
   if (!data || (data.status !== "pending" && data.status !== "running")) return { audio: null };
   let line: string | undefined;
   let listener: string | undefined;
+  let road = false;
   try {
     const brief = decodeStoryRequest(data.confirmed_text).brief;
     line = brief?.waiting[index];
     listener = brief?.listener;
+    road = (brief?.prologue.length ?? 0) > 0;
   } catch {
     return { audio: null };
   }
   if (!line) return { audio: null };
   const { synthesizeSphereSpeech, speechBase64 } = await import("./yandex-speech.server");
   try {
-    return { audio: await speechBase64(await synthesizeSphereSpeech(line, listener ? { childName: listener } : {})) };
+    return {
+      audio: await speechBase64(
+        await synthesizeSphereSpeech(line, listener ? { childName: listener } : {}),
+      ),
+      road,
+    };
   } catch {
     return { audio: null }; // Optional speech: the music continues without it.
   }

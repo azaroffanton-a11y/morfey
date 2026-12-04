@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ThinkingSpeechPlayer } from "@/lib/thinking-speech";
 import { getWaitingSpeech } from "@/lib/sphere-story.functions";
 
-// Spoken reminders for one story request while it is being written.
+// The road scene (or plain reminders) of one story request while it is being written.
 export function useThinkingSpeech(requestId: string | null) {
   const player = useRef<ThinkingSpeechPlayer | null>(null);
   const level = useRef(0);
@@ -19,12 +19,12 @@ export function useThinkingSpeech(requestId: string | null) {
     player.current ??= new ThinkingSpeechPlayer();
     player.current.unlock();
     player.current.start(async (index) => {
-      const { audio } = await fetchLine({ data: { requestId, index } });
+      const { audio, road } = await fetchLine({ data: { requestId, index } });
       if (!audio) return null;
       const binary = atob(audio);
       const bytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      return bytes.buffer;
+      return { bytes: bytes.buffer, road: road === true };
     });
     let frame = 0;
     const measure = () => {

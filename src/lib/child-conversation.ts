@@ -450,16 +450,17 @@ export function storyHandoff(candidate: string, _previous: string[] = []) {
     : clean;
 }
 
-// What the Sphere says while the story is written: a few lines of the road spread over
-// the wait, so the child stays inside the adventure and the pause never reads as a freeze.
-export const WAITING_RITUAL_LINES = 4;
+// What the Sphere says while the story is written: the road as one connected scene told
+// in stretches, so the child stays inside the adventure until the first written scene.
+// Without a shared scene these are a few plain reminders instead.
+export const WAITING_RITUAL_LINES = 7;
 export function storyWaitingLines(candidates: string[], _previous: string[] = []) {
   return candidates
     .map((line) => line.trim())
     .filter(
       (line) =>
         Boolean(line) &&
-        line.length <= 220 &&
+        line.length <= 400 &&
         speechPayload(line) &&
         /[.!…][»”"]?$/u.test(line) &&
         !line.includes("?"),

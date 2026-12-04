@@ -1,14 +1,18 @@
 import { normalizeSpeechBuffer } from "./speech-playback";
 import { acquireAudio, type AudioLease } from "./shared-audio";
 
-// Returns the recording of one waiting reminder, or null when there are no more.
-export type WaitingLineLoader = (index: number) => Promise<ArrayBuffer | null>;
-// The first line follows the transition at once; the rest are spread over the wait with
-// music between them, so the child hears from the Sphere all the way to the first story
-// word instead of a burst of lines and then silence. Each is bought only when its turn comes.
+// One waiting recording; `road` marks a stretch of the road scene rather than a reminder.
+export type WaitingLine = { bytes: ArrayBuffer; road: boolean };
+// Returns the recording of one waiting line, or null when there are no more.
+export type WaitingLineLoader = (index: number) => Promise<WaitingLine | null>;
+// The first line follows the transition at once. The road is one scene: its stretches
+// follow each other after a breath, the next one fetched while the current sounds, so
+// the telling runs unbroken up to the first written scene however long the writing takes.
+// Plain reminders (no shared scene) stay sparse, each bought only when its turn comes.
 export const WAITING_FIRST_DELAY = 1_200;
+export const ROAD_GAP = 2_800;
 export const WAITING_GAP = 8_000;
-export const WAITING_MAX_LINES = 6;
+export const WAITING_MAX_LINES = 8;
 
 // Speaks this request's own reminders one at a time while the story is written.
 // Each line is requested once; a failed line is skipped, never asked for again.
@@ -17,7 +21,7 @@ export class ThinkingSpeechPlayer {
   private ctx: AudioContext | null = null;
   private audio: AudioLease | null = null;
   private meter: AnalyserNode | null = null;
-  private recordings = new Map<number, Promise<AudioBuffer | null>>();
+  private recordings = new Map<number, Promise<{ buffer: AudioBuffer; road: boolean } | null>>();
   private source: AudioBufferSourceNode | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private revision = 0;
@@ -46,14 +50,14 @@ export class ThinkingSpeechPlayer {
     const ctx = this.ctx;
     const pending = ctx
       ? loader(index)
-          .then(async (bytes) => {
-            if (!bytes) {
+          .then(async (line) => {
+            if (!line) {
               this.exhausted = true; // No further lines: stop asking.
               return null;
             }
-            const buffer = await ctx.decodeAudioData(bytes);
+            const buffer = await ctx.decodeAudioData(line.bytes);
             normalizeSpeechBuffer(buffer);
-            return buffer;
+            return { buffer, road: line.road };
           })
           .catch(() => null)
       : Promise.resolve(null);
@@ -67,6 +71,7 @@ export class ThinkingSpeechPlayer {
     this.active = true;
     const version = this.revision;
     let next = 0;
+    let gap = WAITING_GAP;
     const live = () => this.active && this.revision === version;
     const schedule = (delay: number) => {
       if (!live() || this.exhausted || next >= WAITING_MAX_LINES) return;
@@ -74,18 +79,19 @@ export class ThinkingSpeechPlayer {
       this.timer = setTimeout(() => void speak(), delay);
     };
     const speak = async () => {
-      const buffer = await this.load(next++, loader);
+      const line = await this.load(next++, loader);
       const ctx = this.ctx;
       if (!live()) return;
-      if (!buffer || !ctx || !this.meter) {
-        schedule(WAITING_GAP); // A failed line is skipped, not the rest of the bridge.
+      if (!line || !ctx || !this.meter) {
+        schedule(gap); // A failed line is skipped, not the rest of the bridge.
         return;
       }
+      gap = line.road ? ROAD_GAP : WAITING_GAP;
       try {
         await ctx.resume();
         if (!live() || ctx.state !== "running") return;
         const source = ctx.createBufferSource();
-        source.buffer = buffer;
+        source.buffer = line.buffer;
         source.connect(this.meter);
         this.source = source;
         source.onended = () => {
@@ -95,13 +101,15 @@ export class ThinkingSpeechPlayer {
           this.level.current = 0;
           this.draining?.();
           this.draining = null;
-          schedule(WAITING_GAP);
+          schedule(gap);
         };
         source.start();
+        // The road must not stall on synthesis: have its next stretch ready in time.
+        if (line.road && next < WAITING_MAX_LINES && !this.exhausted) void this.load(next, loader);
       } catch {
         this.source?.disconnect();
         this.source = null;
-        schedule(WAITING_GAP);
+        schedule(gap);
       }
     };
     const samples = new Uint8Array(256);
