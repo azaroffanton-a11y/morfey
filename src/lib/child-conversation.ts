@@ -23,7 +23,6 @@ const topics = [
       "места его жизни — двор, кружок, любимый уголок — и что он там делает, без предположений о семье",
   },
   { id: "hobbies", focus: "его увлечение: что в нём уже получается и что он пробует сейчас" },
-  { id: "making", focus: "что он строит, собирает, рисует или чинит своими руками" },
   { id: "play", focus: "его игра: во что, с кем и по каким правилам он играет" },
   { id: "nature", focus: "животные и всё живое, что ему интересно, и кого из них он видел сам" },
   {
@@ -49,7 +48,7 @@ function seedNumber(seed: string) {
 export function chooseConversationTopics(seed: string, count = 2) {
   const start = seedNumber(seed) % topics.length;
   return topics
-    .map((_, index) => topics[(start + index * 4) % topics.length] ?? topics[0])
+    .map((_, index) => topics[(start + index * 3) % topics.length] ?? topics[0])
     .slice(0, count);
 }
 
@@ -138,7 +137,7 @@ export function conversationDirection(seed: string, child: TalkChild | null = nu
   const sides = chooseConversationTopics(seed)
     .map((topic) => topic.focus)
     .join("; ");
-  return `Векторы. Только его интересы (записи category: interest в currentKnowledge), новый интерес из его слов и соседние с ними миры задают направление разговора. Факты — лишь проверка правдоподобия уместной детали, не источник вектора; стороны жизни ниже можно узнать по ходу, но не брать темами. Соседние миры на сегодня: ${worlds}. Возьми тот, что ближе к его интересам, возрасту и к нему самому; подходящего нет — найди соседний сам по тому же принципу. ${vectorMove(seed)} По recentDialogue видно, в какую сторону шли прошлые разговоры: чередуй направления, два разговора подряд в одну сторону не веди, отвергнутое не возвращай. Самое известное его увлечение — не тема по умолчанию. Заодно, если он сам к этому подойдёт, можно узнать одну сторону его жизни: ${sides} — одним лёгким вопросом из хода игры, не расспросом. Слова ребёнка важнее подсказки. recentDialogue — история для разнообразия, а не то, что нужно продолжать, и не биография из слов Сферы. Не повторяй недавние вопросы и не переспрашивай уже известное.`;
+  return `Векторы. Только его интересы (reality.interests), новый интерес из его слов и соседние с ними миры задают направление разговора. Факты (reality.facts) — лишь проверка правдоподобия уместной детали, не источник вектора; стороны жизни ниже можно узнать по ходу, но не брать темами. Соседние миры на сегодня: ${worlds}. Возьми тот, что ближе к его интересам, возрасту и к нему самому; подходящего нет — найди соседний сам по тому же принципу. ${vectorMove(seed)} По recentDialogue видно, в какую сторону шли прошлые разговоры: чередуй направления, два разговора подряд в одну сторону не веди, отвергнутое не возвращай. Самое известное его увлечение — не тема по умолчанию. Заодно, если он сам к этому подойдёт, можно узнать одну сторону его жизни: ${sides} — одним лёгким вопросом из хода игры, не расспросом. Слова ребёнка важнее подсказки. recentDialogue — история для разнообразия, а не то, что нужно продолжать, и не биография из слов Сферы. Не повторяй недавние вопросы и не переспрашивай уже известное.`;
 }
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
@@ -294,7 +293,7 @@ export function sphereOpening({
         )}. Подходит, только если по прошедшим дням это уже случилось и ты о нём ещё не спрашивал: назови событие и спроси, как это было. Ещё не случилось — не подходит.`,
     );
   variants.push(
-    `Находка. Открой разговор одной удивительной и верной подробностью из мира «${world?.theme ?? ""}» — или из его интереса (currentKnowledge), увиденного с новой стороны, если так живее, — сказанной просто, как зримая картинка, и оставь лёгкий пас: угадать, выбрать из двух зримых вещей или придумать своё. Не спрашивай, чем он был занят, что делал, чинил или мастерил. Если выходит похоже на недавние приветствия или не по его возрасту — возьми мир «${spare?.theme ?? ""}».`,
+    `Находка. Открой разговор одной удивительной и верной подробностью из мира «${world?.theme ?? ""}» — или из его интереса (reality.interests), увиденного с новой стороны, если так живее, — сказанной просто, как зримая картинка, и оставь лёгкий пас: угадать, выбрать из двух зримых вещей или придумать своё. Не спрашивай, чем он был занят, что делал, чинил или мастерил. Если выходит похоже на недавние приветствия или не по его возрасту — возьми мир «${spare?.theme ?? ""}».`,
   );
   const kind = news.length ? "parent" : "default";
   const brief = [
@@ -367,6 +366,18 @@ export const STORY_OFFER_TURNS = 5;
 // that the moment came (within OPENING_COMMAND_BYTES).
 export const STORY_OFFER_NUDGE =
   "Предложи сказку по интересу ребёнка или storyInterest: знакомый старт, понятная дорога в новый мир приключения. По recentStories смени чудо и место приключения; старт тоже чередуй. Факты тему не задают. Спроси, хочет ли он её.";
+// Names tonight's vector in the reminder itself, so the voice model does not have to
+// find it in the long context and fall back on the nearest household word. The child's
+// own invention or new interest still leads; the name is shortened to fit the note.
+export function storyOfferNudge(storyInterest: string | null | undefined) {
+  const interest = oneLine(storyInterest ?? "");
+  if (!interest) return STORY_OFFER_NUDGE;
+  const note = (name: string) =>
+    `Предложи сказку. Вектор, если ребёнок сегодня сам не принёс выдумку или новый интерес: «${name}». Знакомый старт, понятная дорога в этот новый мир. По recentStories смени чудо и место приключения; старт чередуй. Факты тему не задают. Спроси, хочет ли он её.`;
+  let length = [...interest].length;
+  while (length > 1 && bytes(note(clip(interest, length))) > OPENING_COMMAND_BYTES) length -= 1;
+  return note(clip(interest, length));
+}
 // The remembered thing that opened the call is a sign of care, not the evening's topic.
 // Once the child has answered it, the voice model is told once to turn to today.
 export const CALLBACK_RELEASE_NUDGE =

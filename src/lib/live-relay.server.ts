@@ -16,7 +16,7 @@ import {
   UNANSWERED_TURN_NUDGE,
   CHILD_QUIET_NUDGE,
   quietContinuationDue,
-  STORY_OFFER_NUDGE,
+  storyOfferNudge,
   storyOfferDue,
   CALLBACK_RELEASE_NUDGE,
   callbackReleaseDue,
@@ -382,7 +382,7 @@ export function bindLiveConnection(
           reminders.queue(CALLBACK_RELEASE_NUDGE);
         } else if (storyOfferDue(decision.ripe, childTurns, offerNudges)) {
           offerNudges.push(childTurns);
-          reminders.queue(STORY_OFFER_NUDGE);
+          reminders.queue(storyOfferNudge(memory?.storyInterest));
         }
         return;
       }
@@ -601,14 +601,13 @@ export function bindLiveConnection(
             }
           : null,
         storyInterest: memory.storyInterest,
-        currentKnowledge: memory.currentKnowledge
+        // Interests choose vectors, facts only ground details: two lists the voice
+        // model cannot confuse, the same contract the author reads.
+        reality: memory.reality
           ? {
-              childFacts: memory.currentKnowledge.childFacts.map(({ text, category, source }) => ({
-                text,
-                category,
-                source,
-              })),
-              removed: memory.currentKnowledge.removed.map(({ text }) => text),
+              interests: memory.reality.interests,
+              facts: memory.reality.facts,
+              removed: memory.reality.removed,
             }
           : null,
         parentNotes: memory.parentNotes.slice(-3).map((note) => ({

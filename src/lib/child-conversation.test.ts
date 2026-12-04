@@ -11,6 +11,7 @@ import {
   vectorMove,
   STORY_OFFER_MIN_TURNS,
   STORY_OFFER_NUDGE,
+  storyOfferNudge,
   CALLBACK_RELEASE_NUDGE,
   CHILD_QUIET_NUDGE,
   UNANSWERED_TURN_NUDGE,
@@ -34,6 +35,20 @@ describe("conversation diversity and story bridge", () => {
       new Set(Array.from({ length: 18 }, (_, i) => chooseConversationTopics(String(i))[0]?.id))
         .size,
     ).toBeGreaterThanOrEqual(8);
+  });
+  it("names tonight's interest in the story offer reminder and keeps the note short", () => {
+    const bytes = (text: string) => new TextEncoder().encode(text).length;
+    expect(storyOfferNudge("Космос")).toContain("«Космос»");
+    expect(storyOfferNudge("Космос")).toContain("Факты тему не задают");
+    const long = storyOfferNudge("большие машины и всё, что у них самое сильное ".repeat(6));
+    expect(long).toContain("«большие машины");
+    expect(bytes(long)).toBeLessThanOrEqual(480);
+    expect(storyOfferNudge(null)).toBe(STORY_OFFER_NUDGE);
+  });
+  it("never suggests asking what the child makes with his hands", () => {
+    const ids = Array.from({ length: 40 }, (_, i) => chooseConversationTopics(String(i), 10)).flat();
+    expect(ids.some((topic) => (topic.id as string) === "making")).toBe(false);
+    expect(new Set(ids.map((topic) => topic.id)).size).toBe(10);
   });
   it("leaves judging what was already discussed to the voice model", () => {
     const direction = conversationDirection("seed");

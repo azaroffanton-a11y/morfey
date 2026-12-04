@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { childRealityContext, knowledgeContext } from "./knowledge";
+import { childRealityContext } from "./knowledge";
 import { decodeStoryRequest } from "./story-brief";
 import { worldSchema } from "./world-schema";
 import { storyInterestInTurn } from "./world-context";
@@ -91,7 +91,6 @@ export async function readVoiceContext(client: SupabaseClient<Database>, owner: 
     storyInterest: world
       ? storyInterestInTurn(childRealityContext(world).interests, world.child, world.stories.length)
       : null,
-    currentKnowledge: world ? knowledgeContext(world) : null,
     parentNotes: parentContext(parents),
     voiceNotes: voiceContext(notes),
     recentDialogue,
