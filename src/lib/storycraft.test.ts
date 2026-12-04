@@ -22,24 +22,24 @@ describe("Personal story rules", () => {
     expect(storyAudience({ name: "Антон", age: 7 })).toEqual({
       childAge: 7,
       listeningLevel: "independent",
-      scenes: { min: 6, max: 7 },
+      scenes: { min: 5, max: 5 },
       heroGender: "male",
     });
     expect(storyAudience({ name: "Алиса", age: 10 })).toEqual({
       childAge: 10,
       listeningLevel: "layered",
-      scenes: { min: 7, max: 7 },
+      scenes: { min: 6, max: 6 },
       heroGender: "female",
     });
     expect(storyAudience({ name: "Саша", age: 4 })).toEqual({
       childAge: 4,
       listeningLevel: "simplified",
-      scenes: { min: 4, max: 5 },
+      scenes: { min: 4, max: 4 },
     });
     expect(storyAudience({ name: "Маша", age: 5 }).listeningLevel).toBe("simplified");
-    expect(storyAudience({ name: "Маша", age: 6 }).scenes).toEqual({ min: 6, max: 7 });
+    expect(storyAudience({ name: "Маша", age: 6 }).scenes).toEqual({ min: 5, max: 5 });
     expect(storyAudience({ name: "Маша", age: 8 }).listeningLevel).toBe("independent");
-    expect(storyAudience({ name: "Маша", age: 9 }).scenes).toEqual({ min: 7, max: 7 });
+    expect(storyAudience({ name: "Маша", age: 9 }).scenes).toEqual({ min: 6, max: 6 });
   });
   it("accepts a complete story of any length and scene count", () => {
     for (const [words, scenes] of [
