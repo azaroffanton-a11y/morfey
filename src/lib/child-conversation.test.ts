@@ -8,10 +8,9 @@ import {
   chooseConversationTopics,
   conversationDirection,
   curiosityVectors,
-  vectorMove,
+  familiarStart,
   STORY_OFFER_MIN_TURNS,
   STORY_OFFER_NUDGE,
-  storyOfferNudge,
   CALLBACK_RELEASE_NUDGE,
   CHILD_QUIET_NUDGE,
   UNANSWERED_TURN_NUDGE,
@@ -35,15 +34,6 @@ describe("conversation diversity and story bridge", () => {
       new Set(Array.from({ length: 18 }, (_, i) => chooseConversationTopics(String(i))[0]?.id))
         .size,
     ).toBeGreaterThanOrEqual(8);
-  });
-  it("names tonight's interest in the story offer reminder and keeps the note short", () => {
-    const bytes = (text: string) => new TextEncoder().encode(text).length;
-    expect(storyOfferNudge("Космос")).toContain("«Космос»");
-    expect(storyOfferNudge("Космос")).toContain("Факты тему не задают");
-    const long = storyOfferNudge("большие машины и всё, что у них самое сильное ".repeat(6));
-    expect(long).toContain("«большие машины");
-    expect(bytes(long)).toBeLessThanOrEqual(480);
-    expect(storyOfferNudge(null)).toBe(STORY_OFFER_NUDGE);
   });
   it("never suggests asking what the child makes with his hands", () => {
     const ids = Array.from({ length: 40 }, (_, i) => chooseConversationTopics(String(i), 10)).flat();
@@ -92,11 +82,14 @@ describe("conversation diversity and story bridge", () => {
     expect(worlds("Саша").has("rare-craft")).toBe(true);
     expect(worlds("Саша").has("working-animals")).toBe(true);
   });
-  it("alternates known interests, neighbouring worlds and their blend between calls", () => {
-    const moves = new Set(Array.from({ length: 30 }, (_, i) => vectorMove(`call-${i}`)));
-    expect(moves.size).toBe(3);
+  it("rotates the familiar place the shared scene opens in and names it in the direction", () => {
+    const starts = new Set(Array.from({ length: 40 }, (_, i) => familiarStart(`call-${i}`).name));
+    expect(starts.size).toBe(4);
+    expect(starts.has("его комната")).toBe(true);
+    expect(starts.has("знакомое место из его жизни")).toBe(true);
     const direction = conversationDirection("seed", { name: "Антон", age: 7 });
-    expect(direction).toContain(vectorMove("seed"));
+    expect(direction).toContain(familiarStart("seed").place);
+    expect(direction).toContain("storyInterest");
     for (const world of curiosityVectors("seed", { name: "Антон", age: 7 }))
       expect(direction).toContain(world.theme);
   });
@@ -130,13 +123,13 @@ describe("conversation diversity and story bridge", () => {
 });
 
 describe("story offer pacing", () => {
-  it("offers on the rise, after three to five child turns, and keeps later nudges bounded", () => {
-    expect(STORY_OFFER_MIN_TURNS).toBe(3);
-    expect(STORY_OFFER_TURNS).toBe(5);
-    expect(storyOfferDue(true, 2, [])).toBe(false);
+  it("brings the scene to its way out after the choice and the detail, and keeps later nudges bounded", () => {
+    expect(STORY_OFFER_MIN_TURNS).toBe(2);
+    expect(STORY_OFFER_TURNS).toBe(4);
+    expect(storyOfferDue(true, 1, [])).toBe(false);
+    expect(storyOfferDue(true, 2, [])).toBe(true);
+    expect(storyOfferDue(false, 3, [])).toBe(false);
     expect(storyOfferDue(true, 3, [])).toBe(true);
-    expect(storyOfferDue(false, 4, [])).toBe(false);
-    expect(storyOfferDue(true, 4, [])).toBe(true);
     expect(storyOfferDue(false, STORY_OFFER_TURNS, [])).toBe(true);
     expect(storyOfferDue(true, 6, [4])).toBe(false);
     expect(storyOfferDue(true, 7, [4])).toBe(true);
@@ -240,7 +233,7 @@ describe("what the Sphere opens a conversation with", () => {
     const opening = open({ voiceNotes: [railway] });
     expect(opening.kind).toBe("default");
     expect(opening.command).not.toContain("железную дорогу");
-    expect(opening.command).toContain("находкой");
+    expect(opening.command).toContain("сразу начни сказку");
     expect(opening.brief).toContain("Фон, а не начало разговора");
     expect(opening.brief).toContain("железную дорогу");
   });
@@ -255,17 +248,18 @@ describe("what the Sphere opens a conversation with", () => {
     const opening = open({ parentNotes: [illness] });
     expect(opening.command).toContain("Без источника");
     expect(opening.brief).toContain("Никогда не говори, что тебе об этом рассказали");
-    expect(opening.brief).toContain("откликнись одной фразой и принеси находку");
+    expect(opening.brief).toContain("откликнись одной фразой и начни сцену");
   });
 
-  it("opens with a find from a neighbouring world when the parent wrote nothing fresh", () => {
+  it("opens straight with the shared scene in a familiar place when the parent wrote nothing fresh", () => {
     const old = { date: "2026-11-20T10:00:00Z", statement: "Был у врача." };
     const child = { name: "Антон", age: 7 };
     const opening = open({ parentNotes: [old], voiceNotes: [railway], child });
-    const [world] = curiosityVectors("run", child, 2);
+    const start = familiarStart("run");
     expect(opening.kind).toBe("default");
-    expect(opening.command).toContain(world?.name);
-    expect(opening.brief).toContain(world?.theme);
+    expect(opening.command).toContain(start.name);
+    expect(opening.command).toContain("два поступка на выбор");
+    expect(opening.brief).toContain(start.place);
     expect(opening.brief).toContain("Не спрашивай, чем он был занят");
     expect(opening.brief).not.toContain("Был у врача");
   });
@@ -281,9 +275,9 @@ describe("what the Sphere opens a conversation with", () => {
 
   it("asks something different from call to call when there is no news", () => {
     const commands = new Set(
-      ["a", "b", "c", "d", "e", "f", "g", "h"].map((seed) => open({}, seed).command),
+      Array.from({ length: 40 }, (_, i) => open({}, `call-${i}`).command),
     );
-    expect(commands.size).toBeGreaterThan(3);
+    expect(commands.size).toBeGreaterThanOrEqual(3);
     for (const command of commands) expect(command).toContain("Без вопроса о его дне");
   });
 

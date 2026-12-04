@@ -538,7 +538,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       <div className="sphere-status" aria-hidden="true">
         <AnimatePresence mode="wait">
           <motion.span
-            key={mode === "creating" ? "Сочиняю" : waking ? "Просыпаюсь" : state}
+            key={mode === "creating" ? "В пути" : waking ? "Просыпаюсь" : state}
             initial={{ opacity: 0, y: reducedMotion ? 0 : 5 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: reducedMotion ? 0 : -5 }}
@@ -547,7 +547,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
           >
             <span className={state !== "resting" && state !== "sleeping" ? "status-wave" : ""}>
               {mode === "creating"
-                ? "Сочиняю"
+                ? "В пути"
                 : waking
                   ? "Просыпаюсь"
                   : state === "speaking"

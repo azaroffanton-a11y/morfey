@@ -3,7 +3,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { childRealityContext } from "./knowledge";
 import { decodeStoryRequest } from "./story-brief";
 import { worldSchema } from "./world-schema";
-import { storyInterestInTurn } from "./world-context";
+import { storyInterestInTurn, storyShapeInTurn } from "./world-context";
 import { parentContext } from "./parent-chat";
 import { readParentMessages } from "./parent-chat.server";
 import { voiceContext, type VoiceNote } from "./child-voice";
@@ -90,6 +90,10 @@ export async function readVoiceContext(client: SupabaseClient<Database>, owner: 
     reality: world ? childRealityContext(world) : null,
     storyInterest: world
       ? storyInterestInTurn(childRealityContext(world).interests, world.child, world.stories.length)
+      : null,
+    // The same form of event the author will be given for this story.
+    storyShape: world
+      ? storyShapeInTurn(world.stories.length + [...world.child.name].length)
       : null,
     parentNotes: parentContext(parents),
     voiceNotes: voiceContext(notes),

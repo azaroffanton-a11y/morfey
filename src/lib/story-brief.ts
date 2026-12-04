@@ -13,10 +13,20 @@ export const storyBriefSchema = z
     request: z.string().trim().min(1).max(8000),
     acceptedOffer: z.string().max(8000),
     callerTurns: z.array(z.string().max(8000)).max(32),
+    // The opening the child and the Sphere played out aloud, in order: the accepted
+    // scene's Sphere lines and everything the child said from its first line on. The
+    // tale continues from its last moment instead of starting over.
+    prologue: z
+      .array(
+        z.object({ speaker: z.enum(["sphere", "child"]), text: z.string().max(8000) }).strict(),
+      )
+      .max(80)
+      .default([]),
     // The Sphere line the request answers when the child did not accept it as the theme:
     // the author needs it to understand "not that one" and must not build on a declined idea.
     answeredLine: z.string().max(8000).default(""),
-    // Spoken before and during writing; never part of the story itself.
+    // Spoken before and during writing: the departure and the road, which the tale
+    // picks up without repeating.
     handoff: z.string().max(1600),
     waiting: z.array(z.string().max(400)).max(8).default([]),
     // The listening child's profile name, only so the waiting lines stress it correctly.
@@ -52,6 +62,20 @@ export function prepareStoryBrief(
     .map((index) => lines[index]?.text.trim() ?? "")
     .join("\n")
     .slice(-8000);
+  const accepted = new Set(decision.offerTurns);
+  const sceneStart = Math.min(...accepted);
+  const prologue = lines
+    .flatMap((line, index) =>
+      index < sceneStart || (line.role === "assistant" && !accepted.has(index)) || !line.text.trim()
+        ? []
+        : [
+            {
+              speaker: line.role === "assistant" ? ("sphere" as const) : ("child" as const),
+              text: line.text.trim().slice(0, 8000),
+            },
+          ],
+    )
+    .slice(-80);
   let before = lines.length - 1;
   while (before >= 0 && lines[before]?.role !== "user") before--;
   while (before >= 0 && lines[before]?.role === "user") before--;
@@ -64,6 +88,7 @@ export function prepareStoryBrief(
     request: text,
     acceptedOffer,
     answeredLine,
+    prologue,
     callerTurns: lines
       .filter((line) => line.role === "user")
       .slice(-32)

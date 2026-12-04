@@ -63,7 +63,14 @@ export function storyWritingContext(
     currentStory: brief
       ? {
           request: brief.request,
-          acceptedOffer: brief.acceptedOffer,
+          // The scene played out aloud and the road spoken after it; requests stored
+          // before the shared opening carry only the accepted offer.
+          ...(brief.prologue.length
+            ? {
+                prologue: brief.prologue,
+                spokenBridge: [brief.handoff, ...brief.waiting].filter(Boolean),
+              }
+            : { acceptedOffer: brief.acceptedOffer }),
           ...(brief.answeredLine ? { answeredLine: brief.answeredLine } : {}),
           callerTurns: brief.callerTurns,
         }

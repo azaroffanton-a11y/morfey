@@ -26,6 +26,45 @@ describe("consent, chosen theme and a soft transition", () => {
     expect(brief.acceptedOffer).toContain("необычном механизме");
     expect(decodeStoryRequest(encodeStoryRequest(brief)).brief).toEqual(brief);
   });
+  it("hands the author the scene played out aloud, in order, without the declined event", () => {
+    const brief = prepareStoryBrief(
+      [
+        { role: "assistant", text: "Привет! Как твоё горло?" },
+        { role: "user", text: "Уже не болит." },
+        { role: "assistant", text: "На кухне под столом что-то гудит. Заглянешь или позовёшь папу?" },
+        { role: "user", text: "Не хочу про кухню." },
+        { role: "assistant", text: "В комнате на подоконник садится почтовый дрон. Откроешь окно или постучишь по стеклу?" },
+        { role: "user", text: "Открою окно." },
+        { role: "assistant", text: "Дрон влетает. Кого из своих друзей ты позвал бы?" },
+        { role: "user", text: "Диму." },
+        { role: "assistant", text: "Полетите на дроне к маяку или спуститесь по тросу в порт?" },
+        { role: "user", text: "К маяку." },
+      ],
+      "Вы с Димой берётесь за поручни, и дрон отрывается от подоконника.",
+      ["Двор остаётся внизу."],
+      [],
+      [4, 6, 8],
+    );
+    expect(brief.prologue).toEqual([
+      { speaker: "sphere", text: "В комнате на подоконник садится почтовый дрон. Откроешь окно или постучишь по стеклу?" },
+      { speaker: "child", text: "Открою окно." },
+      { speaker: "sphere", text: "Дрон влетает. Кого из своих друзей ты позвал бы?" },
+      { speaker: "child", text: "Диму." },
+      { speaker: "sphere", text: "Полетите на дроне к маяку или спуститесь по тросу в порт?" },
+      { speaker: "child", text: "К маяку." },
+    ]);
+    expect(decodeStoryRequest(encodeStoryRequest(brief)).brief).toEqual(brief);
+  });
+  it("has no prologue when the child asked for a tale of his own", () => {
+    const brief = prepareStoryBrief(
+      [
+        { role: "assistant", text: "На кухне что-то гудит. Заглянешь?" },
+        { role: "user", text: "Расскажи сказку про библиотеку." },
+      ],
+      "",
+    );
+    expect(brief.prologue).toEqual([]);
+  });
   it("does not carry a refused topic into a new generic offer", () => {
     const brief = prepareStoryBrief(
       [

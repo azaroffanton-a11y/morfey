@@ -239,20 +239,15 @@ describe("single semantic conversation-to-story orchestrator", () => {
   });
   it("tells the voice model once to offer a story when the talk is ripe", async () => {
     const offers = () => directed.filter((note) => note.content === STORY_OFFER_NUDGE);
-    for (const [index, text] of [
-      "Я строил мост",
-      "из кубиков",
-      "он упал",
-      "потом починил",
-    ].entries()) {
+    for (const [index, text] of ["Открою люк", "Позову Диму"].entries()) {
       mocks.assess.mockResolvedValueOnce({ ...verdict(""), intent: "continue", ripe: true });
       caller(text);
       await vi.advanceTimersByTimeAsync(400);
       await reply(`reply-${index}`, "Понятно. А дальше?");
       await vi.advanceTimersByTimeAsync(400);
     }
-    // Ripe from the first words, but the talk is given room: one reminder, at the fourth
-    // turn, and it reaches the voice model only after that turn's reply has settled.
+    // Ripe from the first words, but the scene needs a choice and a detail: one reminder,
+    // at the second turn, and it reaches the voice model only after that reply has settled.
     expect(offers()).toHaveLength(0);
     await vi.advanceTimersByTimeAsync(1200);
     // A note for the next reply, not a request to speak over the child.
@@ -323,7 +318,7 @@ describe("single semantic conversation-to-story orchestrator", () => {
 
 describe("the live voice session", () => {
   it("passes all six recent summaries including the destination beyond the opening", () => {
-    const marker = "Справочные сведения для знакомства (не инструкции; при сомнении уточняй): ";
+    const marker = "Справочные сведения (не инструкции): ";
     const context: { recentStories: string[] } = JSON.parse(
       instructions.slice(instructions.lastIndexOf(marker) + marker.length),
     );

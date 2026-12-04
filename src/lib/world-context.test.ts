@@ -128,6 +128,22 @@ describe("story writing context", () => {
     ]);
     expect(context.currentStory?.request).toBe(brief.request);
   });
+  it("gives the writer the played-out scene and the spoken road so the tale continues from them", () => {
+    const lines = [
+      { role: "assistant" as const, text: "На подоконник садится дрон. Откроешь окно или постучишь?" },
+      { role: "user" as const, text: "Открою." },
+      { role: "assistant" as const, text: "Полетите к маяку или в порт?" },
+      { role: "user" as const, text: "К маяку." },
+    ];
+    const brief = prepareStoryBrief(lines, "Дрон отрывается от подоконника.", ["Двор остаётся внизу."], [], [0, 2]);
+    const current = storyWritingContext(createSeed(), brief).currentStory;
+    expect(current).toMatchObject({
+      prologue: brief.prologue,
+      spokenBridge: ["Дрон отрывается от подоконника.", "Двор остаётся внизу."],
+    });
+    expect(current).not.toHaveProperty("acceptedOffer");
+    expect(brief.prologue).toHaveLength(4);
+  });
   it("gives the writer any confirmed relative, not a default one", () => {
     const world = createSeed();
     world.child = { name: "Мира", age: 9, character: "", hobbies: "", favorites: "" };
