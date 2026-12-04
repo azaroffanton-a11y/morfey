@@ -2,6 +2,7 @@ import { childRealityContext } from "./knowledge";
 import type { GeneratedStory } from "./story-generation";
 import type { Story, UniverseState } from "./types";
 import type { StoryBrief } from "./story-brief";
+import { curiosityVectors } from "./child-conversation";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -13,17 +14,30 @@ export function interestInTurn(interests: string[], told: number) {
   return interests.length ? (interests[told % interests.length] ?? null) : null;
 }
 
+// Shared by the author and voice offer: only interests and profile calibration,
+// never possessions, family facts or recorded real-life places.
+export function storyInterestInTurn(
+  interests: string[],
+  child: Pick<UniverseState["child"], "name" | "age">,
+  told: number,
+) {
+  const neighbouring = curiosityVectors(`story-${told}`, child).map((vector) => vector.theme);
+  return told % 2 === 0 && interests.length
+    ? interestInTurn(interests, Math.floor(told / 2))
+    : interestInTurn(neighbouring, 0);
+}
+
 // The form of tonight's story, in turn: the author follows it instead of one habitual
 // find-a-thing-and-follow-the-trail skeleton. The child's own request may call for another.
 // Every form fits one hero, one companion and one wonder; the count stays coprime with 4.
 export const STORY_SHAPES = [
-  "Состязание: гонка, матч или игра с одним необычным соперником по понятным правилам. Первый заход проигран смешно, герой придумывает приём со своей чудесной вещью, и решающий розыгрыш — честная победа, после которой соперники становятся приятелями.",
+  "Состязание: гонка, матч или игра с одним необычным соперником по понятным правилам. Герой придумывает приём со своей чудесной вещью, и решающий розыгрыш — честная победа.",
   "Проводы домой: спутник потерялся или отстал, и герой провожает его к дому через два разных препятствия. У цели спутника ждут его дом и свои, и прощание тёплое.",
   "Успеть до срока: что-то важное вот-вот случится — поднимется вода, погаснет свет, растает лёд, — и герой со спутником должны добраться туда и исправить дело, пока не поздно.",
   "Поиск по следам: пропала понятная вещь или зверёк, и настоящие следы ведут через несколько мест. Первая догадка разумна, но неверна и сразу меняет путь; находка там, где никто не смотрел, а причина пропажи безобидная.",
   "Стройка: герою и спутнику нужно построить то, что доставит их к цели, — плот, мост, воздушного змея. Каждая готовая часть сразу идёт в дело, а в решающую минуту постройку спасает чудесная вещь.",
   "Доставка: герою нужно довезти важную вещь до того, кто её очень ждёт, и успеть к сроку. Дорога каждый раз меняется, а у цели становится видно, зачем эта вещь была так нужна.",
-  "Детектив: что-то случилось, и есть две-три версии. Честные улики показаны так, что слушатель может догадаться сам; чудо помогает лишь увидеть или услышать улику, а вывод делает герой. Виноватый оказывается не злодеем.",
+  "Детектив: что-то случилось, и есть две-три версии. Честные улики показаны так, что слушатель может догадаться сам; вывод делает герой, а чудо даёт возможность проверить догадку действием. Виноватый оказывается не злодеем.",
 ] as const;
 export function storyShapeInTurn(told: number) {
   return STORY_SHAPES[(told * 4 + 1) % STORY_SHAPES.length] ?? STORY_SHAPES[0];
@@ -41,7 +55,8 @@ export function storyWritingContext(
   const earlier = reality.interests.filter((interest) => !newInterests.includes(interest));
   return {
     reality,
-    storyInterest: newInterests[0] ?? interestInTurn(reality.interests, world.stories.length),
+    storyInterest: newInterests[0] ?? storyInterestInTurn(reality.interests, world.child, world.stories.length),
+    neighbouringInterests: curiosityVectors(`story-${world.stories.length}`, world.child).map((vector) => vector.theme),
     newInterests,
     storyShape: storyShapeInTurn(world.stories.length + [...world.child.name].length),
     companionInterest: newInterests.length ? interestInTurn(earlier, world.stories.length) : null,

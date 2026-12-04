@@ -1,3 +1,9 @@
+# Familiar start → new adventure → return — 4 Dec 2026
+- [x] Unify author arc without fixed four-scene numbering; preserve audience min/max and one-pass narration.
+- [x] Align voice offers and interest-only direction with new adventure destinations, confirmed/default familiar starts and recent-story variety; voice receives six complete bounded summaries, and new summaries record the route separately from biography.
+- [x] Verify context isolation, interest rotation and generation/voice regressions: all 369 tests pass; no paid story regeneration or owner-account writes.
+- [ ] Literary acceptance: requires a fresh story and child listening feedback.
+
 # Approved Pixar author prompt — 4 Dec 2026
 - [x] Install the agreed full author prompt with the three approved clarifications; adapt scene wording to the existing age-based min/max range only.
 - [x] Generation/stream/metadata/name regressions: 49 tests pass; agreed text verified, with only scene-range compatibility wording changed. No paid generation or family content edits.

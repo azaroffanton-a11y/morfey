@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { interestInTurn, mergeStory, storagePayload, storyWritingContext, storyShapeInTurn, STORY_SHAPES } from "./world-context";
+import { interestInTurn, storyInterestInTurn, mergeStory, storagePayload, storyWritingContext, storyShapeInTurn, STORY_SHAPES } from "./world-context";
 import { confirmedBrief as prepareStoryBrief } from "@/test/story-intent-fixture";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { COOLDOWN_MS } from "./cooldown";
@@ -21,6 +21,7 @@ describe("story writing context", () => {
       "alreadyTold",
       "companionInterest",
       "currentStory",
+      "neighbouringInterests",
       "newInterests",
       "reality",
       "storyInterest",
@@ -51,6 +52,23 @@ describe("story writing context", () => {
       "Космос",
     ]);
     expect(interestInTurn([], 4)).toBeNull();
+  });
+  it("alternates known interests with profile-suited neighbouring themes", () => {
+    const child = { name: "Антон", age: 7 };
+    const interests = ["Хоккей", "Космос"];
+    expect(storyInterestInTurn(interests, child, 0)).toBe("Хоккей");
+    expect(storyInterestInTurn(interests, child, 2)).toBe("Космос");
+    expect(interests).not.toContain(storyInterestInTurn(interests, child, 1));
+    expect(storyInterestInTurn([], child, 0)).toBeTruthy();
+  });
+  it("changing real-life places cannot change story interest vectors", () => {
+    const world = createSeed();
+    world.knowledge = [{ key: "place", category: "fact", text: "Есть дача", source: "parent", deleted: false }];
+    const first = storyWritingContext(world);
+    const next = storyWritingContext({ ...world, knowledge: [{ key: "place", category: "fact", text: "Занимается на хоккейной площадке", source: "parent", deleted: false }] });
+    expect(first.reality.facts).not.toEqual(next.reality.facts);
+    expect(first.storyInterest).toBe(next.storyInterest);
+    expect(first.neighbouringInterests).toEqual(next.neighbouringInterests);
   });
   it("rotates every story form before repeating one, without changing reality", () => {
     const count = STORY_SHAPES.length;
