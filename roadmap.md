@@ -1,3 +1,9 @@
+# Final clean author prompt — 4 Dec 2026
+- [x] Remove the concrete magic example, repeated-portal wording and checklist-like movement lists; keep one physical wonder and a moving route through the adventure world.
+- [x] Restore the quietly preserved shared secret, repeat the audience scene range in the output contract and make the five-sentence plan a forward causal summary; confirmed real places still rotate with home, room and kitchen.
+- [x] Storycraft and streaming regressions: 13 tests pass; no paid generation or family-account writes.
+- [ ] Literary acceptance: requires a fresh story and child listening feedback.
+
 # Familiar start → new adventure → return — 4 Dec 2026
 - [x] Unify author arc without fixed four-scene numbering; preserve audience min/max and one-pass narration.
 - [x] Align voice offers and interest-only direction with new adventure destinations, confirmed/default familiar starts and recent-story variety; voice receives six complete bounded summaries, and new summaries record the route separately from biography.
