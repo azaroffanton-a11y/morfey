@@ -3,7 +3,7 @@
 - [x] Evening 1 finding: 85-word opening with two questions, child silent, no tale. Fix by structure: the relay names each prologue step in a short note right before it; silence gets the same choice made small, then «рассказывать?».
 - [x] Evening 2 on the new structure reached the tale (3 child turns, first scene written in 52 s). Arbiter: dialogue 8/6, road 6/3, tale 5/6, not passed.
 - [x] Owner's reading of evening 2 (dialogue 2/10, road 1/10, tale 1/10) and the arbiter's audit: the root cause is storyboard-style sensory prose instead of an oral tale. Reform shipped: plain-word oral telling on the whole path; the road is three paragraphs with one small event; step two asks what he takes along and raises no obstacle; soft opening after a news greeting; an awaited event is asked about on one evening only; the tale has one named place, one trouble, one wonder with a stated origin and an honest limit. 382 tests pass.
-- [ ] Evening 3 on the reformed path (paid run, needs the owner's go-ahead), then his reading.
+- [ ] Evening 3 on the reformed path: the owner declined a paid run for now and will first listen to a real evening with the child; run the bench only when he asks.
 - [ ] The bench writes nothing, so consecutive bench evenings repeat the same news greeting and interest; give it its own record of earlier bench evenings before judging variety.
 - [x] Silent child after «рассказывать?»: the owner decided the Sphere waits; no tale without the child's consent.
 - [ ] Contrasting synthetic profiles (enriched facts and interests) in the bench: universality check after the real account passes.
