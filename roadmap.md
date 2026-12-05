@@ -1,3 +1,10 @@
+# Reduce prompt anchoring — 5 Dec 2026
+- [x] Replace fixed opening coordinates, companion traits, road sensations, threshold and construction examples with concrete context-derived principles; keep easy contextual answer options.
+- [x] Align search and detective shape hints with the author's existing no-false-trails rule; keep all seven forms and rotation unchanged.
+- [x] Preserve the greeting, shared prologue, seven road paragraphs, one wonder, author plan, age calibration and generation/audio contracts; no few-shot library, filters or extra production calls.
+- [x] All 376 existing tests across 49 files pass; current application diagnostics report build OK. No paid model calls or family-account writes; generation quality is not established by these regressions.
+- [ ] Multi-evening variety and child enjoyment: require fresh listening feedback; prompt editing alone cannot prove freedom from anchoring.
+
 # Road, companion and wonder — 5 Dec 2026
 - [x] Refine the existing road prompt into one progressing journey with a tangible threshold, completed terrain actions and no new plot obligations; retain seven bounded stretches for the unknown writing wait.
 - [x] Refine the existing companion and wonder blocks: one comic trait and a small goal on the shared route; tactile charm belongs to the same demonstrated magical effect, never an extra power or agency.
