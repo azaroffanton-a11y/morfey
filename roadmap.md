@@ -1,8 +1,16 @@
+# Quality loop — 5 Dec 2026
+- [x] Test bench: one evening on the live models (real voice, orchestrator, author) read-only on the real account, a model plays the child, three judges; full text and verdicts saved for the owner.
+- [x] Evening 1 finding: 85-word opening with two questions, child silent, no tale. Fix by structure: the relay names each prologue step in a short note right before it; silence gets the same choice made small, then «рассказывать?».
+- [x] Evening 2 on the new structure reached the tale (3 child turns, first scene written in 52 s). Arbiter: dialogue 8/6, road 6/3, tale 5/6, not passed.
+- [ ] Next root causes from evening 2, awaiting the owner's reading: the road is seven uneventful paragraphs (about 160 s against a 52 s wait); the tale's trouble, wonder and solution do not grow from one another; the departure settles the prologue's obstacle off-stage; scene replies are still heavy for the ear.
+- [x] Silent child after «рассказывать?»: the owner decided the Sphere waits; no tale without the child's consent.
+- [ ] Contrasting synthetic profiles (enriched facts and interests) in the bench: universality check after the real account passes.
+- [ ] Owner's reading of each evening; listening acceptance with the child.
+
 # Clean prompt rewrite — 5 Dec 2026
 - [x] Rewrite the Sphere conversation, bridge/intent and author briefs from scratch as sectioned texts with each rule once; keep every owner decision, the two-step prologue, seven road paragraphs, eight-point plan and all generation/audio contracts.
 - [x] Fold in the storytelling canon: causal «поэтому/но» chain and spine retell in the plan, chance may cause trouble but only the hero's own act resolves it, feelings shown through action, a motive the child recognises.
 - [x] Universality: no child-specific words in production prompts; neighbouring worlds open to any child of the age. 381 tests pass.
-- [ ] Test bench: one synthetic evening per run on the live models for the real account plus contrasting profiles (enriched facts and interests), judged by child, screenwriter and arbiter agents; owner is the fourth judge. Waits on the owner's go-ahead for paid runs.
 - [ ] Listening acceptance: a real evening with the child.
 
 # Final concept alignment — 5 Dec 2026

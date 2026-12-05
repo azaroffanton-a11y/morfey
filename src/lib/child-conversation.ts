@@ -173,8 +173,10 @@ export const OPENING_FROM_BRIEF =
 
 export type SphereOpening = {
   // "parent": the greeting leads with fresh news about the child, which is let go after
-  // his answer. Everything else opens straight with tonight's shared scene.
-  kind: "parent" | "default";
+  // his answer. "awaited": something he was looking forward to may have come, and the
+  // voice model judges whether to ask about it first. "default": the greeting opens
+  // straight with tonight's shared scene.
+  kind: "parent" | "awaited" | "default";
   // Sent as the greeting command; always within OPENING_COMMAND_BYTES.
   command: string;
   // Appended to the session instructions; the command refers to it by name.
@@ -293,10 +295,17 @@ export function sphereOpening({
           "; ",
         )}. Подходит, только если по прошедшим дням это уже случилось и ты о нём ещё не спрашивал: назови событие и спроси, как это было. Ещё не случилось — не подходит.`,
     );
-  variants.push(
+  // A greeting about the child's own news stands alone: the scene is the next reply,
+  // named to the voice model by the relay, so it is not offered here at all.
+  if (!news.length && !awaited)
+    variants.push(
     `Завязка. Сразу начни первую сцену сказки по разделам «Вечер: общий пролог» и «Сегодняшняя завязка»: место — ${start.place}; там случается одно зримое небывалое событие по storyInterest, и ты называешь две большие ветки приключения на выбор: по storyInterest и по соседнему миру. Не спрашивай, чем он был занят, что делал, чинил или мастерил. Если место или событие выходят похожими на недавние приветствия и сказки — возьми другое знакомое место и другую сторону интереса.`,
   );
-  const kind = news.length ? "parent" : "default";
+  else
+    variants.push(
+      "Ни один вариант выше не подходит — только поздоровайся и скажи одной фразой, что у тебя для него начало новой истории. Сама сцена прозвучит следующей репликой.",
+    );
+  const kind = news.length ? "parent" : awaited ? "awaited" : "default";
   const brief = [
     "Первая реплика этого разговора. Поздоровайся одной тёплой короткой репликой и возьми первый подходящий вариант. Никогда не говори, что тебе об этом рассказали, передали или написали: говори сразу о самом деле, как друг, который в курсе.",
     ...variants.map((text, index) => `${index + 1}) ${text}`),
@@ -324,11 +333,9 @@ export function sphereOpening({
   // what room is left, so the command fits the provider's cap whatever the memory holds.
   const command = (quote: string) =>
     !top
-      ? `Поздоровайся тепло и коротко${
-          awaited
-            ? ". Если в «Первой реплике» названо событие, которое ему предстояло и уже прошло, — назови его и спроси о нём; нет такого — сразу начни сказку по «Завязке» оттуда"
-            : ` и сразу начни сказку, где герой — он сам: место — ${start.name}, одно небывалое событие по storyInterest и две ветки приключения на выбор`
-        }. Без вопроса о его дне, своими словами, иначе, чем в недавних приветствиях.`
+      ? awaited
+        ? "Поздоровайся одной фразой. Есть в «Первой реплике» событие, которое ему предстояло и уже прошло, — назови его и спроси о нём одним вопросом. Нет такого — скажи только, что у тебя для него история. Больше ничего: сцена — после ответа."
+        : `Поздоровайся одной фразой и начни сказку, где герой — он сам: место — ${start.name}; одно небывалое событие по storyInterest в двух коротких фразах и один вопрос с двумя ветками. Без вопроса о его дне.`
       : `Поздоровайся тепло и коротко и покажи, что сам знаешь о ребёнке: «${quote}». Без источника, один лёгкий вопрос об этом, сцену пока не начинай. Не подходит по «Первой реплике» — следующий вариант оттуда.`;
   let limit = 90;
   let text = command(clip(top ?? "", limit));
@@ -365,17 +372,20 @@ export const STORY_OFFER_TURNS = 4;
 // The full rules live in the session instructions; the reminder only says that the
 // moment came (within OPENING_COMMAND_BYTES).
 export const STORY_OFFER_NUDGE =
-  "Пора снаряжаться. Одной фразой подведи сцену к одному препятствию и спроси, что своё, настоящее, герой берёт в дело: вещь, помощника или умение. Два варианта и место для своего. Это последний вопрос: новых развилок не открывай.";
-// The remembered thing that opened the call is a sign of care, not the evening's topic.
-// Once the child has answered it, the voice model is told once to turn to today.
-export const CALLBACK_RELEASE_NUDGE =
-  "Отсылка прозвучала. Если она о сегодняшнем и ребёнок охотно рассказывает — слушай. Иначе откликнись одной фразой и сразу начни сказку по «Завязке» из «Первой реплики»: знакомое место, событие и две ветки на выбор; о старом больше не спрашивай.";
-export function callbackReleaseDue(
-  kind: SphereOpening["kind"] | undefined,
-  childTurns: number,
-  sent: boolean,
-) {
-  return !sent && childTurns >= 1 && kind === "parent";
+  "Следующий ход — не длиннее трёх коротких фраз: его выбор срабатывает одним действием, перед героем одно препятствие, и ты спрашиваешь, что своё, настоящее, он берёт в дело — вещь, помощника или умение: два варианта и место для своего. Это последний вопрос.";
+// The step that follows a greeting which asked about the child's news. The voice model
+// may have opened the scene already (nothing awaited had come): then it is the next step.
+export const SCENE_STEP_NOTE =
+  "Следующий ход — не длиннее трёх коротких фраз. Сцена ещё не начата — пара слов в ответ ему, место, одно небывалое событие и один вопрос с двумя ветками; о старом не спрашивай. Уже идёт — его выбор срабатывает, одно препятствие и вопрос, что своё он берёт в дело.";
+// The voice model keeps a short note it has just been given far better than the long
+// session instructions, so each step of the prologue is named right before it: once the
+// Sphere's reply has settled, the relay says what the next one is. `childTurns` is how
+// many times the child has spoken so far.
+export function stepNote(kind: SphereOpening["kind"] | undefined, childTurns: number) {
+  if (!kind) return null;
+  if (childTurns === 0) return kind === "default" ? "equipment" : "scene";
+  if (childTurns === 1 && kind !== "default") return "equipment";
+  return null;
 }
 // At most two reminders per call, the second only after the child has spoken thrice more.
 export function storyOfferDue(ripe: boolean, childTurns: number, nudgedAt: number[]) {
@@ -413,8 +423,14 @@ export const UNANSWERED_TURN_NUDGE =
 // has fallen asleep or left is not talked at.
 export const CHILD_QUIET_MS = 7000;
 export const QUIET_CONTINUATIONS = 2;
+// The first silence: the choice was too much to hold by ear, so the same choice comes
+// back small. The second: he wants to listen, not to choose.
 export const CHILD_QUIET_NUDGE =
-  "Ребёнок молчит и слушает: он ждёт продолжения. Сам сделай за героя ход поживее, одной-двумя фразами продвинь сцену и дай следующий выбор другими словами; сказанное не повторяй. Если он молчал и до этого — просто спроси, рассказать ли сказку дальше.";
+  "Ребёнок молчит: выбор оказался слишком длинным. Ничего нового не начинай и никого не добавляй. Одной короткой фразой верни тот же выбор совсем просто, чтобы хватило одного слова.";
+export const CHILD_QUIET_LAST =
+  "Он снова молчит: ему хочется слушать, а не выбирать. Сцену не продолжай. Одной тёплой фразой скажи, что дальше расскажешь сам, и спроси только: рассказывать?";
+export const quietNudge = (continued: number) =>
+  continued === 0 ? CHILD_QUIET_NUDGE : CHILD_QUIET_LAST;
 export function quietContinuationDue(
   lastSpeaker: "user" | "assistant" | undefined,
   continued: number,

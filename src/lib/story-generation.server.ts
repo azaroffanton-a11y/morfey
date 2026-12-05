@@ -59,6 +59,33 @@ export const STORY_MODEL = "anthropic/claude-opus-5-5" as const;
 export const STORY_THINKING = { type: "adaptive" } as const;
 export const STORY_EFFORT = { effort: "low" } as const;
 
+// What the author is given, and the request that carries it: one builder each, so a
+// test evening is written from the very brief and settings a real one is.
+export function storyCanonical(
+  world: z.infer<typeof worldSchema>,
+  brief: StoryBrief | null,
+  tonight: string[],
+  parentNotes: ReturnType<typeof parentContext>,
+  voiceNotes: ReturnType<typeof voiceContext>,
+  now: number,
+) {
+  return JSON.stringify({
+    ...storyWritingContext(world, brief, tonight),
+    audience: storyAudience(world.child),
+    ...datedStoryNotes(parentNotes, voiceNotes, now),
+  });
+}
+
+export const storyRequest = (system: string, prompt: string) => ({
+  model: STORY_MODEL,
+  // Reasoning shares this budget with the plan and the prose.
+  max_tokens: 24000,
+  thinking: STORY_THINKING,
+  output_config: STORY_EFFORT,
+  system,
+  messages: [{ role: "user" as const, content: prompt }],
+});
+
 export async function generateOwnedStory(
   context: { supabase: SupabaseClient<Database>; userId: string },
   options: {
@@ -122,23 +149,18 @@ export async function generateOwnedStory(
     const parentNotes = parentContext(parents);
     const voiceNotes = voiceContext(voices);
     const { streamMessage, GatewayError } = await import("@lovable.dev/ai-gateway");
-    const canonical = JSON.stringify({
-      ...storyWritingContext(world, options.brief ?? null, tonight),
-      audience: storyAudience(world.child),
-      ...datedStoryNotes(parentNotes, voiceNotes, Date.now()),
-    });
+    const canonical = storyCanonical(
+      world,
+      options.brief ?? null,
+      tonight,
+      parentNotes,
+      voiceNotes,
+      Date.now(),
+    );
     async function call(system: string, prompt: string) {
       try {
         const response = await streamMessage<typeof STORY_MODEL>(
-          {
-            model: STORY_MODEL,
-            // Reasoning shares this budget with the plan and the prose.
-            max_tokens: 24000,
-            thinking: STORY_THINKING,
-            output_config: STORY_EFFORT,
-            system,
-            messages: [{ role: "user", content: prompt }],
-          },
+          storyRequest(system, prompt),
           {
             ...(options.signal ? { signal: options.signal } : {}),
             ...(options.runId ? { runId: options.runId } : {}),

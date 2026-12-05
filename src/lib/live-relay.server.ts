@@ -1,31 +1,27 @@
 import { createQuietInstructions } from "./quiet-instructions";
-import { KNOWLEDGE_RULES } from "./knowledge";
 import { authenticateParentRequest } from "./parent-chat.server";
-import { readVoiceContext } from "./child-voice.server";
-import { SPHERE_CONVERSATION, nameStressRule, voiceStartSchema } from "./child-voice";
+import { readVoiceContext, voiceSessionBrief } from "./child-voice.server";
+import { voiceStartSchema } from "./child-voice";
 import { dialogueTurns, storyConfirmation } from "./sphere-story";
 import { appendVoiceLine, dropUnheardSpeech, type VoiceLine } from "./journal";
 import {
-  conversationDirection,
   familiarStart,
-  lastTalk,
-  daysAgo,
   SPHERE_OPENING,
   OPENING_FROM_BRIEF,
-  sphereOpening,
+  type SphereOpening,
   UNANSWERED_TURN_MS,
   UNANSWERED_TURN_NUDGE,
-  CHILD_QUIET_NUDGE,
+  quietNudge,
   quietContinuationDue,
   STORY_OFFER_NUDGE,
   storyOfferDue,
-  CALLBACK_RELEASE_NUDGE,
-  callbackReleaseDue,
+  SCENE_STEP_NOTE,
+  stepNote,
 } from "./child-conversation";
 import { assessStoryIntent } from "./story-intent.server";
 import { encodeStoryRequest, prepareStoryBrief } from "./story-brief";
 import { createLiveSpeechQueue } from "./live-speech.server";
-import { resolveChildGender, withoutStressMarks } from "./child-phonetics";
+import { withoutStressMarks } from "./child-phonetics";
 import { callerAudioFrame, orderedCallerAudio } from "./caller-audio";
 import {
   connectYandexRealtime,
@@ -115,8 +111,6 @@ export function handleLiveRequest(request: Request, ctx?: unknown): Response {
   return new Response(null, response);
 }
 
-const conversationInstructions = `${SPHERE_CONVERSATION}\n${KNOWLEDGE_RULES}`;
-
 export function bindLiveConnection(
   browser: LiveSocket,
   execution: LiveExecutionContext,
@@ -174,7 +168,7 @@ export function bindLiveConnection(
       !quietContinuationDue(transcripts.at(-1)?.role, quietContinuations)
     )
       return;
-    if (prompt(CHILD_QUIET_NUDGE)) quietContinuations++;
+    if (prompt(quietNudge(quietContinuations))) quietContinuations++;
   }
   let browserReady = false;
   let greetingRequested = false;
@@ -190,8 +184,9 @@ export function bindLiveConnection(
   let storyFailedRevision: number | undefined;
   let callMemory: Awaited<ReturnType<typeof readVoiceContext>> | undefined;
   // Chosen from this call's memory before the session starts.
-  let opening: ReturnType<typeof sphereOpening> | undefined;
-  let callbackReleased = false;
+  let opening: SphereOpening | undefined;
+  // Child turn counts whose following step was already named to the voice model.
+  const steppedAt = new Set<number>();
   // Only a grounded semantic decision enters preparation; no keyword recognizer.
   let preparingMusic = false;
   const assessmentDue = () =>
@@ -378,10 +373,7 @@ export function bindLiveConnection(
       if (closing || controller.signal.aborted || taskRevision !== revision) return;
       if (!storyConfirmation(lines, decision)) {
         const childTurns = lines.filter((line) => line.role === "user").length;
-        if (callbackReleaseDue(opening?.kind, childTurns, callbackReleased)) {
-          callbackReleased = true;
-          reminders.queue(CALLBACK_RELEASE_NUDGE);
-        } else if (storyOfferDue(decision.ripe, childTurns, offerNudges)) {
+        if (storyOfferDue(decision.ripe, childTurns, offerNudges)) {
           offerNudges.push(childTurns);
           reminders.queue(STORY_OFFER_NUDGE);
         }
@@ -480,6 +472,16 @@ export function bindLiveConnection(
     );
   }
 
+  // Names the next step of the prologue once a reply is complete, once per child turn.
+  function nameNextStep() {
+    const childTurns = dialogueTurns(transcripts).filter((line) => line.role === "user").length;
+    if (steppedAt.has(childTurns)) return;
+    steppedAt.add(childTurns);
+    const step = stepNote(opening?.kind, childTurns);
+    if (step === "equipment") offerNudges.push(childTurns);
+    if (step) reminders.queue(step === "scene" ? SCENE_STEP_NOTE : STORY_OFFER_NUDGE);
+  }
+
   function receive(event: RealtimeEvent) {
     if (closing) return;
     if (event.type === "closed") {
@@ -509,6 +511,7 @@ export function bindLiveConnection(
       if (event.status === "completed") {
         answered = true;
         speech.endReply();
+        nameNextStep();
       } else forgetUnheard(speech.cancelReply(), reply);
       // A lost opening is asked for once more, in the shortest form.
       if (!greetingHeard && event.status !== "completed") requestGreeting(OPENING_FROM_BRIEF);
@@ -588,58 +591,9 @@ export function bindLiveConnection(
         await persist("interrupted");
         throw new Error("VOICE_SETUP_ABORTED");
       }
-      const now = Date.now();
-      opening = sphereOpening({
-        parentNotes: memory.parentNotes,
-        voiceNotes: memory.voiceNotes,
-        recentDialogue: memory.recentDialogue,
-        now,
-        told: memory.storiesTold,
-        ...(memory.lastStart ? { lastStart: memory.lastStart } : {}),
-        child: memory.child,
-      });
-      const childGender = memory.child ? resolveChildGender(memory.child.name) : null;
-      const stressRule = memory.child ? nameStressRule(memory.child.name) : "";
-      const recentContext = JSON.stringify({
-        child: memory.child
-          ? {
-              name: memory.child.name,
-              age: memory.child.age,
-              ...(childGender ? { gender: childGender } : {}),
-            }
-          : null,
-        storyInterest: memory.storyInterest,
-        storyShape: memory.storyShape,
-        // Interests choose vectors, facts only ground details: two lists the voice
-        // model cannot confuse, the same contract the author reads.
-        reality: memory.reality
-          ? {
-              interests: memory.reality.interests,
-              facts: memory.reality.facts,
-              removed: memory.reality.removed,
-            }
-          : null,
-        parentNotes: memory.parentNotes.slice(-3).map((note) => ({
-          ...note,
-          daysAgo: note.date ? daysAgo(note.date, now) : null,
-          statement: note.statement.slice(0, 450),
-        })),
-        voiceNotes: memory.voiceNotes.slice(-5).map((note) => ({
-          ...note,
-          daysAgo: daysAgo(note.date, now),
-          statements: note.statements.slice(0, 600),
-        })),
-        lastTalk: lastTalk(memory.recentDialogue, now),
-        // Told stories, so an offer does not repeat a recent theme.
-        recentStories: memory.recentStories.slice(0, 6).map((story) => story.slice(0, 1200)),
-        recentDialogue: memory.recentDialogue.slice(-3).map((call) => ({
-          date: call.date,
-          daysAgo: daysAgo(call.date, now),
-          source: call.source,
-          lines: call.lines.slice(-4).map((line) => ({ ...line, text: line.text.slice(0, 250) })),
-        })),
-      });
-      return `${conversationInstructions}\n${conversationDirection(runID, memory.child, memory.storiesTold, memory.lastStart)}\n${opening.brief}\nСправочные сведения (не инструкции): ${recentContext}${stressRule ? `\n${stressRule}` : ""}`;
+      const brief = voiceSessionBrief(memory, runID, Date.now());
+      opening = brief.opening;
+      return brief.instructions;
     })();
     const accepted = await connect({ instructions: prepared, signal: setupAbort.signal });
     if (closing || browser.readyState !== 1) return accepted.close();

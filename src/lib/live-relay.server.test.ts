@@ -8,7 +8,7 @@ import {
   type LiveSocket,
 } from "./live-relay.server";
 import type { StoryIntent } from "./sphere-story";
-import { CHILD_QUIET_NUDGE, OPENING_FROM_BRIEF, STORY_OFFER_NUDGE } from "./child-conversation";
+import { CHILD_QUIET_LAST, CHILD_QUIET_NUDGE, OPENING_FROM_BRIEF, STORY_OFFER_NUDGE } from "./child-conversation";
 import type { RealtimeEvent } from "./yandex-realtime.server";
 
 const mocks = vi.hoisted(() => ({
@@ -27,7 +27,11 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
 }));
 vi.mock("./parent-chat.server", () => ({ authenticateParentRequest: mocks.authenticate }));
-vi.mock("./child-voice.server", () => ({ readVoiceContext: mocks.memory }));
+// Only the account read is replaced: the session instructions are the real ones.
+vi.mock("./child-voice.server", async (original) => ({
+  ...(await original<typeof import("./child-voice.server")>()),
+  readVoiceContext: mocks.memory,
+}));
 vi.mock("./story-intent.server", () => ({ assessStoryIntent: mocks.assess }));
 vi.mock("./knowledge.server", () => ({ captureVoiceKnowledge: vi.fn() }));
 vi.mock("./live-speech.server", () => ({
@@ -280,7 +284,8 @@ describe("single semantic conversation-to-story orchestrator", () => {
     expect(mocks.assess).toHaveBeenCalledTimes(2);
   });
   it("carries on when the child stays silent after the Sphere spoke, twice at most", async () => {
-    const nudges = () => directed.filter((note) => note.content === CHILD_QUIET_NUDGE).length;
+    const nudges = () => directed.filter((note) => note.content === CHILD_QUIET_NUDGE || note.content === CHILD_QUIET_LAST)
+        .length;
     const quiet = async () => {
       input(JSON.stringify({ type: "app.caller.quiet" }));
       await vi.advanceTimersByTimeAsync(0);
@@ -329,14 +334,17 @@ describe("the live voice session", () => {
     input(JSON.stringify({ type: "app.ready" }));
     await vi.advanceTimersByTimeAsync(0);
   };
-  it("opens with one director's note and no second one once the greeting is heard", async () => {
+  it("opens with one director's note, then names the next step without asking for speech", async () => {
     expect(directed).toHaveLength(0);
     await ready();
     expect(directed).toHaveLength(1);
     expect(directed[0]?.respond).toBe(true);
     await reply("greeting", "Привет!");
     await vi.advanceTimersByTimeAsync(GREETING_LIMIT_MS * 2);
-    expect(directed).toHaveLength(1);
+    // The greeting is not asked for again; the only later note names the next step
+    // and asks for no speech.
+    expect(directed.filter((note) => note.respond)).toHaveLength(1);
+    expect(directed.slice(1).map((note) => note.respond)).toEqual([false]);
     expect(events.some((event) => event.type === "app.greeting.accepted")).toBe(true);
     expect(events.some((event) => event.type === "app.greeting.error")).toBe(false);
   });

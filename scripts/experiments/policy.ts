@@ -4,6 +4,17 @@ export const TEST_MODELS = {
   authors: ["anthropic/claude-sonnet-5-5", "anthropic/claude-opus-5-5"],
 } as const;
 
+// A test evening: who plays the child and who judges. The production models of the
+// evening itself (live voice, orchestrator, author) are called through production code.
+export const EVENING_MODELS = {
+  childVoice: "anthropic/claude-haiku-5-5",
+  childJudge: "anthropic/claude-haiku-5-5",
+  screenwriter: "anthropic/claude-sonnet-5-5",
+  arbiter: "anthropic/claude-sonnet-5-5",
+} as const;
+// One evening and one story per check (owner, 2 Dec 2026).
+export const EVENING_LIMITS = { childTurns: 8, quietNudges: 2 } as const;
+
 export function assertTestModel(model: string): void {
   const allowed: readonly string[] = [TEST_MODELS.judge, ...TEST_MODELS.authors];
   if (!allowed.includes(model)) throw new Error(`Model not allowed in experiments: ${model}`);

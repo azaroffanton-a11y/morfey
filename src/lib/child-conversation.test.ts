@@ -11,13 +11,13 @@ import {
   familiarStart,
   STORY_OFFER_MIN_TURNS,
   STORY_OFFER_NUDGE,
-  CALLBACK_RELEASE_NUDGE,
+  SCENE_STEP_NOTE,
   CHILD_QUIET_NUDGE,
   UNANSWERED_TURN_NUDGE,
   QUIET_CONTINUATIONS,
   quietContinuationDue,
   callerQuiet,
-  callbackReleaseDue,
+  stepNote,
   STORY_OFFER_TURNS,
   storyOfferDue,
   storyHandoff,
@@ -150,13 +150,19 @@ describe("story offer pacing", () => {
   });
   it("fits the provider's instruction size", () => {
     expect(new TextEncoder().encode(STORY_OFFER_NUDGE).length).toBeLessThanOrEqual(480);
-    expect(new TextEncoder().encode(CALLBACK_RELEASE_NUDGE).length).toBeLessThanOrEqual(480);
+    expect(new TextEncoder().encode(SCENE_STEP_NOTE).length).toBeLessThanOrEqual(480);
   });
-  it("lets a remembered opening go once, after the child has answered it", () => {
-    expect(callbackReleaseDue("parent", 0, false)).toBe(false);
-    expect(callbackReleaseDue("parent", 1, false)).toBe(true);
-    expect(callbackReleaseDue("parent", 2, true)).toBe(false);
-    expect(callbackReleaseDue("default", 1, false)).toBe(false);
+  it("names each step of the prologue right before it", () => {
+    // A greeting that opened with the scene is followed by the equipment question.
+    expect(stepNote("default", 0)).toBe("equipment");
+    expect(stepNote("default", 1)).toBeNull();
+    // A greeting about the child's news is followed by the scene, then the equipment.
+    expect(stepNote("parent", 0)).toBe("scene");
+    expect(stepNote("parent", 1)).toBe("equipment");
+    expect(stepNote("awaited", 0)).toBe("scene");
+    expect(stepNote("awaited", 1)).toBe("equipment");
+    expect(stepNote("parent", 2)).toBeNull();
+    expect(stepNote(undefined, 0)).toBeNull();
   });
 });
 
@@ -213,7 +219,7 @@ describe("what the Sphere opens a conversation with", () => {
         },
       ],
     });
-    expect(opening.kind).toBe("default");
+    expect(opening.kind).toBe("awaited");
     expect(opening.brief).toContain("Завтра идём в кукольный театр");
     expect(opening.brief).toContain("это уже случилось");
     // The command never asserts an unnamed awaited day: the event is named or not asked.
@@ -244,7 +250,7 @@ describe("what the Sphere opens a conversation with", () => {
     const opening = open({ voiceNotes: [railway] });
     expect(opening.kind).toBe("default");
     expect(opening.command).not.toContain("железную дорогу");
-    expect(opening.command).toContain("сразу начни сказку");
+    expect(opening.command).toContain("начни сказку");
     expect(opening.brief).toContain("Фон, а не начало разговора");
     expect(opening.brief).toContain("железную дорогу");
   });
@@ -269,7 +275,7 @@ describe("what the Sphere opens a conversation with", () => {
     const start = familiarStart(0);
     expect(opening.kind).toBe("default");
     expect(opening.command).toContain(start.name);
-    expect(opening.command).toContain("две ветки приключения на выбор");
+    expect(opening.command).toContain("вопрос с двумя ветками");
     expect(opening.brief).toContain(start.place);
     expect(opening.brief).toContain("Не спрашивай, чем он был занят");
     expect(opening.brief).not.toContain("Был у врача");
@@ -342,7 +348,7 @@ describe("what the Sphere opens a conversation with", () => {
         { parentNotes: [awaitedNews], voiceNotes: [told], recentDialogue: earlier },
         seed,
       );
-      expect(both.kind).toBe("default");
+      expect(both.kind).toBe("awaited");
       expect(size(both.command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
       expect(both.command).toContain("которое ему предстояло и уже прошло");
       expect(both.command).not.toContain("Я собирал");
@@ -355,7 +361,7 @@ describe("what the Sphere opens a conversation with", () => {
         { date: "2026-11-24T19:00:00Z", statements: "Я лепил ёжика" },
       ],
     });
-    expect(opening.kind).toBe("default");
+    expect(opening.kind).toBe("awaited");
     expect(opening.brief).toContain("Ребёнок сам ждал");
     expect(opening.brief).toContain("поеду на дачу");
     expect(opening.command).toContain("которое ему предстояло и уже прошло");

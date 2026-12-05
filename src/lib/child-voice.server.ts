@@ -1,14 +1,21 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { childRealityContext } from "./knowledge";
+import { childRealityContext, KNOWLEDGE_RULES } from "./knowledge";
 import { decodeStoryRequest } from "./story-brief";
 import { worldSchema } from "./world-schema";
 import { storyInterestInTurn, storyShapeInTurn } from "./world-context";
 import { parentContext } from "./parent-chat";
 import { readParentMessages } from "./parent-chat.server";
-import { voiceContext, type VoiceNote } from "./child-voice";
+import { SPHERE_CONVERSATION, nameStressRule, voiceContext, type VoiceNote } from "./child-voice";
 import { voiceTranscriptSchema } from "./journal";
-import type { RecentVoiceDialogue } from "./child-conversation";
+import {
+  conversationDirection,
+  daysAgo,
+  lastTalk,
+  sphereOpening,
+  type RecentVoiceDialogue,
+} from "./child-conversation";
+import { resolveChildGender } from "./child-phonetics";
 
 export async function readVoiceNotes(
   client: SupabaseClient<Database>,
@@ -116,4 +123,66 @@ export async function readVoiceContext(client: SupabaseClient<Database>, owner: 
     recentStories:
       world?.stories.slice(0, 6).map((story) => `${story.title}\n${story.summary}`) ?? [],
   };
+}
+
+// Everything the live voice is given for one call: the opening chosen for it and the
+// session instructions. One builder, so a test evening speaks from the very text a
+// real call does.
+export function voiceSessionBrief(
+  memory: Awaited<ReturnType<typeof readVoiceContext>>,
+  runID: string,
+  now: number,
+) {
+  const opening = sphereOpening({
+    parentNotes: memory.parentNotes,
+    voiceNotes: memory.voiceNotes,
+    recentDialogue: memory.recentDialogue,
+    now,
+    told: memory.storiesTold,
+    ...(memory.lastStart ? { lastStart: memory.lastStart } : {}),
+    child: memory.child,
+  });
+  const childGender = memory.child ? resolveChildGender(memory.child.name) : null;
+  const stressRule = memory.child ? nameStressRule(memory.child.name) : "";
+  const recentContext = JSON.stringify({
+    child: memory.child
+      ? {
+          name: memory.child.name,
+          age: memory.child.age,
+          ...(childGender ? { gender: childGender } : {}),
+        }
+      : null,
+    storyInterest: memory.storyInterest,
+    storyShape: memory.storyShape,
+    // Interests choose vectors, facts only ground details: two lists the voice
+    // model cannot confuse, the same contract the author reads.
+    reality: memory.reality
+      ? {
+          interests: memory.reality.interests,
+          facts: memory.reality.facts,
+          removed: memory.reality.removed,
+        }
+      : null,
+    parentNotes: memory.parentNotes.slice(-3).map((note) => ({
+      ...note,
+      daysAgo: note.date ? daysAgo(note.date, now) : null,
+      statement: note.statement.slice(0, 450),
+    })),
+    voiceNotes: memory.voiceNotes.slice(-5).map((note) => ({
+      ...note,
+      daysAgo: daysAgo(note.date, now),
+      statements: note.statements.slice(0, 600),
+    })),
+    lastTalk: lastTalk(memory.recentDialogue, now),
+    // Told stories, so an offer does not repeat a recent theme.
+    recentStories: memory.recentStories.slice(0, 6).map((story) => story.slice(0, 1200)),
+    recentDialogue: memory.recentDialogue.slice(-3).map((call) => ({
+      date: call.date,
+      daysAgo: daysAgo(call.date, now),
+      source: call.source,
+      lines: call.lines.slice(-4).map((line) => ({ ...line, text: line.text.slice(0, 250) })),
+    })),
+  });
+  const instructions = `${SPHERE_CONVERSATION}\n${KNOWLEDGE_RULES}\n${conversationDirection(runID, memory.child, memory.storiesTold, memory.lastStart)}\n${opening.brief}\nСправочные сведения (не инструкции): ${recentContext}${stressRule ? `\n${stressRule}` : ""}`;
+  return { opening, instructions };
 }
