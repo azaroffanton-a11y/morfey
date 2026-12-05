@@ -1,3 +1,10 @@
+# Clean prompt rewrite — 5 Dec 2026
+- [x] Rewrite the Sphere conversation, bridge/intent and author briefs from scratch as sectioned texts with each rule once; keep every owner decision, the two-step prologue, seven road paragraphs, eight-point plan and all generation/audio contracts.
+- [x] Fold in the storytelling canon: causal «поэтому/но» chain and spine retell in the plan, chance may cause trouble but only the hero's own act resolves it, feelings shown through action, a motive the child recognises.
+- [x] Universality: no child-specific words in production prompts; neighbouring worlds open to any child of the age. 381 tests pass.
+- [ ] Test bench: one synthetic evening per run on the live models for the real account plus contrasting profiles (enriched facts and interests), judged by child, screenwriter and arbiter agents; owner is the fourth judge. Waits on the owner's go-ahead for paid runs.
+- [ ] Listening acceptance: a real evening with the child.
+
 # Final concept alignment — 5 Dec 2026
 - [x] Record each evening's pair (leading interest, familiar place) with its request; tonight's vector avoids the interests of the last three evenings (fewer interests: the one that led longest ago returns from a new side, owner's choice), and the previous evening's place never repeats.
 - [x] Opening oddity clear from the first phrase; equipment is one of three kinds (tool, helper from life, skill) asked because the action needs it; the bridge exit is a physical passage of a named kind. Author prompt unchanged.

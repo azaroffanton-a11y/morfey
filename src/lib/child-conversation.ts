@@ -1,5 +1,4 @@
 import { dialogueTurns, WAITING_LINE_CHARS, type DialogueLine } from "./sphere-story";
-import { resolveChildGender, type ChildGender } from "./child-phonetics";
 
 // Conversation-only context: never promote the Sphere's own words to child facts.
 export type RecentVoiceDialogue = {
@@ -39,14 +38,12 @@ export function chooseConversationTopics(seed: string, count = 1) {
 // Worlds next to a child's own interests. Tonight's event always grows from an interest
 // the child already has; a neighbouring world is only the second branch of the first
 // fork, and becomes an interest when the child picks it himself.
-// Each suits a span of ages; `lean` only makes a world come up for the children it more
-// often delights — the child's own interests always outrank it, and the voice model picks
-// by the child, not by this table.
+// Each suits a span of ages and is open to every child of that age: the voice model picks
+// by the child himself, never by this table.
 type CuriosityVector = {
   id: string;
   from: number;
   to: number;
-  lean?: ChildGender;
   name: string;
   theme: string;
 };
@@ -59,40 +56,37 @@ const vectors: CuriosityVector[] = [
   { id: "growing", from: 0, to: 5, name: "что как растёт", theme: "что как растёт: семечко, гриб, ягода, дерево-великан" },
   { id: "sky-lights", from: 0, to: 6, name: "что видно на небе", theme: "что видно на небе: луна, звёзды, радуга, самолёт и его след" },
   { id: "sea-shore", from: 0, to: 6, name: "морской берег", theme: "морской берег: ракушки, крабы, киты, маяк" },
-  { id: "baby-animals", from: 0, to: 5, lean: "female", name: "детёныши зверей", theme: "детёныши и их мамы: как они учатся ходить, плавать и летать" },
+  { id: "baby-animals", from: 0, to: 5, name: "детёныши зверей", theme: "детёныши и их мамы: как они учатся ходить, плавать и летать" },
   // Six to eight: rules, tests and the physics of things.
   { id: "lost-cities", from: 6, to: 10, name: "затерянные города и пещеры", theme: "затерянные города, пещеры с огромными кристаллами, пирамиды с потайными ходами" },
   { id: "elements", from: 6, to: OLDEST, name: "вулканы, гейзеры и льды", theme: "вулканы, гейзеры, ледники, северное сияние и полярные экспедиции на ледоколах" },
-  { id: "rare-craft", from: 6, to: 10, lean: "male", name: "необычные аппараты", theme: "необычные аппараты: батискаф, дирижабль, поезд на магнитной подушке, вездеход" },
+  { id: "rare-craft", from: 6, to: 10, name: "необычные аппараты", theme: "необычные аппараты: батискаф, дирижабль, поезд на магнитной подушке, вездеход" },
   { id: "trails", from: 6, to: OLDEST, name: "шифры и следы", theme: "шифры, тайные знаки, следы зверей, путь по звёздам и компасу" },
   { id: "deep-sea", from: 6, to: OLDEST, name: "глубины океана", theme: "глубины океана: светящиеся рыбы, осьминоги, затонувшие корабли" },
   { id: "space", from: 6, to: OLDEST, name: "космос вблизи", theme: "космос вблизи: марсоходы, кольца Сатурна, жизнь на станции в невесомости" },
   { id: "animal-records", from: 5, to: 10, name: "звери-рекордсмены", theme: "звери-рекордсмены: кто быстрее всех, кто видит в темноте, кто строит плотины и мосты" },
   { id: "ancient-finds", from: 5, to: 10, name: "динозавры и древние находки", theme: "динозавры и древние находки: кости, следы в камне, янтарь" },
-  { id: "backstage", from: 6, to: OLDEST, lean: "female", name: "как делают мультфильмы и трюки", theme: "как делают мультфильмы, цирковые трюки и театральные превращения" },
-  { id: "working-animals", from: 6, to: 10, lean: "female", name: "звери-помощники", theme: "звери, которые работают вместе с людьми: лошади, собаки-спасатели, дельфины" },
+  { id: "backstage", from: 6, to: OLDEST, name: "как делают мультфильмы и трюки", theme: "как делают мультфильмы, цирковые трюки и театральные превращения" },
+  { id: "working-animals", from: 6, to: 10, name: "звери-помощники", theme: "звери, которые работают вместе с людьми: лошади, собаки-спасатели, дельфины" },
   { id: "sport-records", from: 6, to: OLDEST, name: "спорт и рекорды", theme: "спорт и рекорды: скорость, лёд, высота и хитрые приёмы мастеров" },
   { id: "great-builds", from: 6, to: OLDEST, name: "великие постройки", theme: "великие постройки: мосты, маяки, башни, замки и как их возводили" },
   { id: "treasures", from: 6, to: 10, name: "клады и метеориты", theme: "клады, самоцветы и метеориты: где их находят и по чему узнают" },
   // Nine and older: how it really works, honest riddles.
-  { id: "engineering", from: 9, to: OLDEST, lean: "male", name: "как устроены большие машины", theme: "как устроены ракета, подводная лодка, гидростанция и небоскрёб" },
+  { id: "engineering", from: 9, to: OLDEST, name: "как устроены большие машины", theme: "как устроены ракета, подводная лодка, гидростанция и небоскрёб" },
   { id: "investigation", from: 9, to: OLDEST, name: "настоящие расследования", theme: "настоящие загадки и расследования: отпечатки, шифровки, улики" },
   { id: "expeditions", from: 9, to: OLDEST, name: "великие экспедиции", theme: "великие экспедиции: полюса, Эверест, кругосветные плавания" },
   { id: "phenomena", from: 8, to: OLDEST, name: "опыты и явления", theme: "опыты и явления: магниты, молнии, оптические обманы, невесомость" },
   { id: "animal-minds", from: 8, to: OLDEST, name: "ум животных", theme: "ум животных: вороны, осьминоги, дельфины и их хитрости" },
   { id: "ancient-makers", from: 9, to: OLDEST, name: "изобретения древних", theme: "древние цивилизации и их изобретения: водопроводы, календари, механизмы" },
-  { id: "film-craft", from: 9, to: OLDEST, lean: "female", name: "как снимают кино", theme: "как снимают кино: декорации, трюки, спецэффекты, озвучка" },
+  { id: "film-craft", from: 9, to: OLDEST, name: "как снимают кино", theme: "как снимают кино: декорации, трюки, спецэффекты, озвучка" },
 ];
 
 export type TalkChild = { name: string; age: number };
 
 // Worlds for this child tonight: suited to the age, different from call to call.
 export function curiosityVectors(seed: string, child: TalkChild | null, count = 3) {
-  const gender = child ? resolveChildGender(child.name) : null;
   const suited = vectors.filter(
-    (vector) =>
-      (!child || (child.age >= vector.from && child.age <= vector.to)) &&
-      (!vector.lean || !gender || vector.lean === gender),
+    (vector) => !child || (child.age >= vector.from && child.age <= vector.to),
   );
   const pool = suited.length ? suited : vectors;
   const start = seedNumber(seed) % pool.length;
@@ -141,7 +135,7 @@ export function conversationDirection(
   const side = chooseConversationTopics(seed)
     .map((topic) => topic.focus)
     .join("; ");
-  return `Сегодняшняя завязка. Вектор события и первой ветки — storyInterest, собственный интерес ребёнка; тема или выдумка, которую он принёс сам, важнее. storyShape подсказывает род события — возьми из него только суть задачи, без готового сюжета. Место старта: ${familiarStart(told, lastStart).place}. Соседние миры для второй ветки: ${worlds} — возьми один, ближний к событию, его возрасту и к нему самому и не совпадающий с его интересами (reality.interests); подходящего нет — найди соседний сам по тому же принципу. Снаряжение на втором шаге сегодня: ${side}; годится и другой род, если его требует само препятствие. Сверь с recentStories и recentDialogue: место старта, событие и ветки — не те, что звучали недавно; отвергнутое не возвращай. Слова ребёнка важнее любой подсказки.`;
+  return `Сегодняшняя завязка. Место старта: ${familiarStart(told, lastStart).place}. Событие и первая ветка — по storyInterest; storyShape подсказывает только род задачи, без готового сюжета. Соседние миры для второй ветки: ${worlds} — возьми один, ближний к событию и к самому ребёнку, которого ещё нет среди reality.interests; подходящего нет — найди соседний сам по тому же принципу. Снаряжение сегодня: ${side}; другой род годится, если его требует само препятствие. Место, событие и ветки — не те, что звучали в recentStories и recentDialogue.`;
 }
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
@@ -300,11 +294,11 @@ export function sphereOpening({
         )}. Подходит, только если по прошедшим дням это уже случилось и ты о нём ещё не спрашивал: назови событие и спроси, как это было. Ещё не случилось — не подходит.`,
     );
   variants.push(
-    `Завязка. Сразу начни первую сцену сказки по разделам «Вместе начинаем сказку» и «Сегодняшняя завязка»: место — ${start.place}; там случается одно зримое небывалое событие по storyInterest, и ты называешь две большие ветки приключения на выбор: по storyInterest и по соседнему миру. Не спрашивай, чем он был занят, что делал, чинил или мастерил. Если место или событие выходят похожими на недавние приветствия и сказки — возьми другое знакомое место и другую сторону интереса.`,
+    `Завязка. Сразу начни первую сцену сказки по разделам «Вечер: общий пролог» и «Сегодняшняя завязка»: место — ${start.place}; там случается одно зримое небывалое событие по storyInterest, и ты называешь две большие ветки приключения на выбор: по storyInterest и по соседнему миру. Не спрашивай, чем он был занят, что делал, чинил или мастерил. Если место или событие выходят похожими на недавние приветствия и сказки — возьми другое знакомое место и другую сторону интереса.`,
   );
   const kind = news.length ? "parent" : "default";
   const brief = [
-    "Первая реплика этого разговора. Поздоровайся одной тёплой короткой репликой и возьми первый подходящий вариант. Никогда не говори, что тебе об этом рассказали, передали или написали, и не объявляй собственную память: говори сразу о самом деле, как друг, который в курсе.",
+    "Первая реплика этого разговора. Поздоровайся одной тёплой короткой репликой и возьми первый подходящий вариант. Никогда не говори, что тебе об этом рассказали, передали или написали: говори сразу о самом деле, как друг, который в курсе.",
     ...variants.map((text, index) => `${index + 1}) ${text}`),
     greetings.length
       ? `Твои недавние приветствия: ${greetings.join("; ")}. Вариант не подходит, если с него ты уже начинал; новое приветствие звучит другими словами и ведёт в другую сторону, а не к тому же роду занятий.`
@@ -319,7 +313,7 @@ export function sphereOpening({
             "; ",
           )}. Ты это знаешь, но с этих занятий и тем не начинай и о них с порога не спрашивай: вчерашняя тема сегодня звучит как «опять». Только если там его самочувствие — одна заботливая фраза перед сценой. Заговорит об этом сам — иди за ним.`
       : "",
-    "В сказке, которую ребёнок уже слушал (recentStories), закрыт её сюжет — главная вещь, герой и место: с них не начинай и о них не спрашивай. Сама область (космос, спорт, звери) остаётся открытой: о ней можно говорить с другой стороны. Заговорит о сказке сам — иди за ним. Не добавляй подробностей, которых нет в приведённых словах. О прошедшем или ожидавшемся событии спрашивай, только назвав само событие словами из записей выше: вопроса «как всё прошло» или «ты ведь ждал этого дня» без названного дела не бывает, а если конкретного события в записях нет — начинай сцену. Отсылка — только знак внимания, а не тема вечера и не материал для сказки: выслушай ответ, откликнись одной фразой и начни сцену, не расспрашивай дальше и не возвращайся к ней, если он сам не продолжает.",
+    "Сказка, которую ребёнок уже слушал (recentStories), закрыта как сюжет — её главная вещь, герой и место: первым о них не заговаривай. Сама область (космос, спорт, звери) остаётся открытой с другой стороны. О прошедшем или ожидавшемся событии спрашивай, только назвав само событие словами из записей выше; конкретного события там нет — начинай сцену. Отсылка — знак внимания, а не тема вечера и не материал для сказки: выслушай ответ, откликнись одной фразой и начни сцену; дальше о ней говорит только он сам. Подробностей сверх приведённых слов не добавляй.",
   ]
     .filter(Boolean)
     .join("\n");

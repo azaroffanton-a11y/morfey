@@ -70,20 +70,14 @@ describe("conversation diversity and story bridge", () => {
       expect(new Set(curiosityVectors(seed, { name: "Антон", age: 7 }).map((v) => v.id)).size).toBe(3);
     expect(seven.size).toBeGreaterThanOrEqual(10);
   });
-  it("leans by the child's name without closing the shared worlds", () => {
+  it("offers every world suited to the age to any child, whatever the name", () => {
     const seeds = Array.from({ length: 40 }, (_, i) => `call-${i}`);
     const worlds = (name: string) =>
       new Set(seeds.flatMap((seed) => curiosityVectors(seed, { name, age: 7 }).map((v) => v.id)));
-    expect(worlds("Алиса").has("working-animals")).toBe(true);
-    expect(worlds("Алиса").has("rare-craft")).toBe(false);
-    expect(worlds("Антон").has("working-animals")).toBe(false);
-    for (const name of ["Алиса", "Антон", "Саша"]) {
-      expect(worlds(name).has("space")).toBe(true);
-      expect(worlds(name).has("deep-sea")).toBe(true);
-    }
-    // An undecided name is offered everything suited to the age.
-    expect(worlds("Саша").has("rare-craft")).toBe(true);
-    expect(worlds("Саша").has("working-animals")).toBe(true);
+    expect(worlds("Алиса")).toEqual(worlds("Антон"));
+    expect(worlds("Саша")).toEqual(worlds("Антон"));
+    for (const id of ["rare-craft", "working-animals", "backstage", "space", "deep-sea"])
+      expect(worlds("Алиса").has(id)).toBe(true);
   });
   it("rotates the familiar place the shared scene opens in and names it in the direction", () => {
     const order = Array.from({ length: 40 }, (_, i) => familiarStart(i).name);
