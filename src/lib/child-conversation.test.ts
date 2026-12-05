@@ -117,9 +117,9 @@ describe("conversation diversity and story bridge", () => {
     const text = "Ты говорил, что папа был рядом целую минуту.";
     expect(storyHandoff(text, [text])).toBe(text);
   });
-  it("keeps at most seven stretches of the road, including short natural speech", () => {
+  it("keeps the road a short scene: at most four spoken lines, including short natural speech", () => {
     const lines = ["Раз.", "Два.", "Три.", "Четыре.", "Пять.", "Шесть.", "Семь.", "Восемь."];
-    expect(storyWaitingLines(lines)).toEqual(lines.slice(0, 7));
+    expect(storyWaitingLines(lines)).toEqual(lines.slice(0, 4));
   });
   it("keeps a road stretch told as a full paragraph", () => {
     const paragraph = `${"Ты крепко держишься за поручень, и вагон набирает ход. ".repeat(9).trim()}`;
@@ -227,6 +227,30 @@ describe("what the Sphere opens a conversation with", () => {
     expect(opening.command).not.toContain("Настал день");
     expect(opening.brief).toContain("только назвав само событие");
     expect(new TextEncoder().encode(opening.command).length).toBeLessThanOrEqual(480);
+  });
+
+  it("asks about a past event on one evening only, never on the next", () => {
+    const call = (id: string, date: string, text: string) => ({
+      id,
+      date,
+      source: "dialogue_only" as const,
+      lines: [{ role: "assistant" as const, text }],
+    });
+    const game = { date: "2026-11-25T18:00:00Z", statement: "Завтра у Антона игра, пожелай удачи" };
+    const wished = call("wish", "2026-11-25T19:30:00Z", "Привет! Удачи тебе завтра на игре.");
+    const asked = call("asked", "2026-11-26T19:30:00Z", "Привет! Как прошла игра?");
+    // The evening after the wish may ask how it went.
+    expect(open({ parentNotes: [game], recentDialogue: [wished] }).kind).toBe("awaited");
+    // Every evening after that opens with the tale: the event is not named again.
+    const next = open({ parentNotes: [game], recentDialogue: [wished, asked] });
+    expect(next.kind).toBe("default");
+    expect(next.brief).not.toContain("Завтра у Антона игра");
+    // The same holds for what the child himself was looking forward to.
+    const trip = { date: "2026-11-25T19:30:00Z", statements: "Завтра я еду на дачу", when: "ahead" as const };
+    expect(open({ voiceNotes: [trip], recentDialogue: [wished] }).kind).toBe("awaited");
+    const later = open({ voiceNotes: [trip], recentDialogue: [wished, asked] });
+    expect(later.kind).toBe("default");
+    expect(later.brief).not.toContain("еду на дачу");
   });
 
   it("shows a memory once: news the Sphere already had at its last greeting does not open again", () => {

@@ -9,8 +9,8 @@ export type RecentVoiceDialogue = {
 };
 
 // Sides of a child's real life. On the second step of the shared scene the hero needs
-// equipment for the task — a real thing, helper or skill of the child's own; code only
-// varies which side tonight's obstacle invites, so it is not always "a thing from your
+// something of his own for the road — a real thing, helper or skill; code only varies
+// which side tonight's question asks about, so it is not always "a thing from your
 // room". The voice model judges what was already covered.
 // Three kinds of equipment: a tool in the hand or pocket, a helper from life, a skill.
 const topics = [
@@ -135,12 +135,12 @@ export function conversationDirection(
   const side = chooseConversationTopics(seed)
     .map((topic) => topic.focus)
     .join("; ");
-  return `Сегодняшняя завязка. Место старта: ${familiarStart(told, lastStart).place}. Событие и первая ветка — по storyInterest; storyShape подсказывает только род задачи, без готового сюжета. Соседние миры для второй ветки: ${worlds} — возьми один, ближний к событию и к самому ребёнку, которого ещё нет среди reality.interests; подходящего нет — найди соседний сам по тому же принципу. Снаряжение сегодня: ${side}; другой род годится, если его требует само препятствие. Место, событие и ветки — не те, что звучали в recentStories и recentDialogue.`;
+  return `Сегодняшняя завязка. Место старта: ${familiarStart(told, lastStart).place}. Событие и первая ветка — по storyInterest; storyShape подсказывает только род задачи, без готового сюжета. Соседние миры для второй ветки: ${worlds} — возьми один, ближний к событию и к самому ребёнку, которого ещё нет среди reality.interests; подходящего нет — найди соседний сам по тому же принципу. Что взять с собой сегодня: ${side}; другой род годится, если он заметно лучше подходит к выбранной дороге. Место, событие и ветки — не те, что звучали в recentStories и recentDialogue.`;
 }
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
 export const SPHERE_OPENING =
-  "Поздоровайся по-русски одной тёплой короткой фразой и сразу начни сказку, где герой — он сам: у него дома случается одно зримое небывалое событие, и он выбирает одну из двух веток приключения. Без вопроса о том, чем он был занят; не о погоде, вечере и настроении.";
+  "Поздоровайся по-русски одной тёплой короткой фразой и сразу начни сказку, где герой — он сам: у него дома случается одно небывалое событие, простыми словами, и он выбирает одну из двух веток приключения. Без вопроса о его дне; не о погоде, вечере и настроении.";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -156,6 +156,8 @@ export const OPENING_COMMAND_BYTES = 480;
 const PARENT_NEWS_DAYS = 2;
 const CHILD_EVENT_DAYS = 3;
 const CHILD_PLAN_DAYS = 10;
+// A call this long after the one that first spoke of an awaited event is a later evening.
+const FOLLOW_UP_AFTER_MS = 12 * 3_600_000;
 const bytes = (text: string) => new TextEncoder().encode(text).length;
 const oneLine = (text: string) => text.replace(/\s+/gu, " ").trim();
 const clip = (text: string, limit: number) => {
@@ -222,6 +224,20 @@ export function sphereOpening({
   );
   const unseen = (date: string | null) =>
     !Number.isFinite(greetedAt) || (date !== null && Date.parse(date) >= greetedAt);
+  // Something that was still ahead is worth one question once its day has come, and only
+  // one: the chance belongs to the first call after the day it was first spoken of. Any
+  // later call finds it used, whatever was said then, so a past event never opens a
+  // second evening.
+  const spokenAt = recentDialogue
+    .filter((call) => call.lines.some((line) => line.role === "assistant"))
+    .map((call) => Date.parse(call.date))
+    .filter(Number.isFinite);
+  const followUpOpen = (date: string | null) => {
+    const since = date ? Date.parse(date) : Number.NaN;
+    if (!Number.isFinite(since)) return false;
+    const first = spokenAt.find((at) => at >= since) ?? since;
+    return !spokenAt.some((at) => at - first >= FOLLOW_UP_AFTER_MS);
+  };
   const news = parentNotes
     .flatMap((note) => {
       const days = age(note.date);
@@ -232,8 +248,8 @@ export function sphereOpening({
     .slice(-3)
     .reverse();
   // News the Sphere has already greeted with may have spoken of something still ahead
-  // (a trip, a show): once its day has come it is worth one question. The voice model
-  // judges from the words and the elapsed days whether that is so.
+  // (a trip, a show): the voice model judges from the words and the elapsed days whether
+  // its day has come; code gives it that one chance only (`followUpOpen`).
   const expected = parentNotes
     .flatMap((note) => {
       const days = age(note.date);
@@ -241,6 +257,7 @@ export function sphereOpening({
         days >= 1 &&
         days <= CHILD_PLAN_DAYS &&
         !unseen(note.date) &&
+        followUpOpen(note.date) &&
         note.statement.trim()
         ? [{ days, text: note.statement }]
         : [];
@@ -253,7 +270,9 @@ export function sphereOpening({
   });
   // What he was looking forward to: worth one question once its day has come.
   const ahead = heard
-    .filter((note) => note.when === "ahead" && note.days <= CHILD_PLAN_DAYS)
+    .filter(
+      (note) => note.when === "ahead" && note.days <= CHILD_PLAN_DAYS && followUpOpen(note.date),
+    )
     .slice(-3);
   // The last talk's notes while they are fresh: background, not a starting point.
   const lastDate = heard.at(-1)?.date;
@@ -282,7 +301,7 @@ export function sphereOpening({
         .map((note) => `(${when(note.days)}) «${clip(note.text, 300)}»`)
         .join(
           "; ",
-        )}. Подходит, только если там говорилось о том, что ему ещё предстояло, и по прошедшим дням это уже случилось: тогда спроси, как это было, — как о деле, о котором ты и так в курсе. О том, с чего ты уже начинал разговор, второй раз не начинай.`,
+        )}. Подходит, только если там говорилось о том, что ему ещё предстояло, и по прошедшим дням это уже случилось: тогда спроси, как это было, — как о деле, о котором ты и так в курсе. Ещё не случилось — не подходит.`,
     );
   if (ahead.length)
     variants.push(
@@ -299,7 +318,7 @@ export function sphereOpening({
   // named to the voice model by the relay, so it is not offered here at all.
   if (!news.length && !awaited)
     variants.push(
-    `Завязка. Сразу начни первую сцену сказки по разделам «Вечер: общий пролог» и «Сегодняшняя завязка»: место — ${start.place}; там случается одно зримое небывалое событие по storyInterest, и ты называешь две большие ветки приключения на выбор: по storyInterest и по соседнему миру. Не спрашивай, чем он был занят, что делал, чинил или мастерил. Если место или событие выходят похожими на недавние приветствия и сказки — возьми другое знакомое место и другую сторону интереса.`,
+    `Завязка. Сразу начни первую сцену сказки по разделам «Вечер: общий пролог» и «Сегодняшняя завязка»: место — ${start.place}; там случается одно небывалое событие по storyInterest — один гость или одна вещь и одна просьба, простыми словами, — и ты называешь две ветки приключения на выбор: по storyInterest и по соседнему миру. Не спрашивай, чем он был занят, что делал, чинил или мастерил. Если место или событие выходят похожими на недавние приветствия и сказки — возьми другое знакомое место и другую сторону интереса.`,
   );
   else
     variants.push(
@@ -335,7 +354,7 @@ export function sphereOpening({
     !top
       ? awaited
         ? "Поздоровайся одной фразой. Есть в «Первой реплике» событие, которое ему предстояло и уже прошло, — назови его и спроси о нём одним вопросом. Нет такого — скажи только, что у тебя для него история. Больше ничего: сцена — после ответа."
-        : `Поздоровайся одной фразой и начни сказку, где герой — он сам: место — ${start.name}; одно небывалое событие по storyInterest в двух коротких фразах и один вопрос с двумя ветками. Без вопроса о его дне.`
+        : `Поздоровайся одной фразой и начни сказку, где герой — он сам: место — ${start.name}; одно небывалое событие по storyInterest двумя короткими простыми фразами и один вопрос с двумя ветками. Без вопроса о его дне.`
       : `Поздоровайся тепло и коротко и покажи, что сам знаешь о ребёнке: «${quote}». Без источника, один лёгкий вопрос об этом, сцену пока не начинай. Не подходит по «Первой реплике» — следующий вариант оттуда.`;
   let limit = 90;
   let text = command(clip(top ?? "", limit));
@@ -362,9 +381,10 @@ export function lastTalk(recent: RecentVoiceDialogue[], now: number) {
 export const HANDOFF_SAFETY_MS = 90_000;
 
 // The orchestrator, not the voice model, keeps the evening's pace. The scene takes two
-// child turns: a branch of the adventure, then real equipment for the task — and that
-// second answer is the consent that starts the tale. When the branch is chosen but the
-// equipment question still has not been asked, or the talk has simply run long, the
+// child turns: a branch of the adventure, then what of his own he takes along — and that
+// second answer is the consent that starts the tale. The question belongs to the journey,
+// not to an obstacle: an obstacle raised here had to be settled off-stage by the road.
+// When the branch is chosen but the question still has not been asked, or the talk has simply run long, the
 // voice model is told once to ask it. Sent as an instruction, so nothing being said is
 // cut; a direct request or tiredness needs no reminder.
 export const STORY_OFFER_MIN_TURNS = 2;
@@ -372,11 +392,11 @@ export const STORY_OFFER_TURNS = 4;
 // The full rules live in the session instructions; the reminder only says that the
 // moment came (within OPENING_COMMAND_BYTES).
 export const STORY_OFFER_NUDGE =
-  "Следующий ход — не длиннее трёх коротких фраз: его выбор срабатывает одним действием, перед героем одно препятствие, и ты спрашиваешь, что своё, настоящее, он берёт в дело — вещь, помощника или умение: два варианта и место для своего. Это последний вопрос.";
+  "Следующий ход — две-три короткие фразы: его выбор срабатывает, ясно, куда он отправляется, и один вопрос — что или кого из своего, настоящего, он берёт с собой: один известный вариант и место для своего. Новых препятствий не добавляй. Это последний вопрос.";
 // The step that follows a greeting which asked about the child's news. The voice model
 // may have opened the scene already (nothing awaited had come): then it is the next step.
 export const SCENE_STEP_NOTE =
-  "Следующий ход — не длиннее трёх коротких фраз. Сцена ещё не начата — пара слов в ответ ему, место, одно небывалое событие и один вопрос с двумя ветками; о старом не спрашивай. Уже идёт — его выбор срабатывает, одно препятствие и вопрос, что своё он берёт в дело.";
+  "Сцена ещё не начата — живо откликнись на его ответ и позови устроиться поудобнее: начинается сказка. Потом место, одно небывалое событие простыми словами и вопрос с двумя ветками. Уже идёт — его выбор срабатывает, и вопрос, что своё он берёт с собой.";
 // The voice model keeps a short note it has just been given far better than the long
 // session instructions, so each step of the prologue is named right before it: once the
 // Sphere's reply has settled, the relay says what the next one is. `childTurns` is how
@@ -467,10 +487,11 @@ export function storyHandoff(candidate: string, _previous: string[] = []) {
     : clean;
 }
 
-// What the Sphere says while the story is written: the road as one connected scene told
-// in stretches, so the child stays inside the adventure until the first written scene.
-// Without a shared scene these are a few plain reminders instead.
-export const WAITING_RITUAL_LINES = 7;
+// What the Sphere says while the story is written: the road as one short scene of three
+// paragraphs with a single small event, so the child stays inside the adventure until the
+// first written scene. Without a shared scene these are up to four plain reminders.
+// Seven uneventful stretches written only to outlast the wait were heard as filler.
+export const WAITING_RITUAL_LINES = 4;
 export function storyWaitingLines(candidates: string[], _previous: string[] = []) {
   return candidates
     .map((line) => line.trim())
