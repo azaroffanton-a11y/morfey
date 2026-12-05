@@ -203,6 +203,23 @@ evidence — точная непрерывная цитата до 300 знак�
       : groundedContextNotes(result.contextNotes, sourceTurns ?? callerEvidence(input)),
   };
 }
+// What one finished talk adds to memory: lasting tags and dated context notes. The single
+// reading of a transcript, shared by a real call and a test evening.
+export function extractVoiceMemory(
+  lines: { role: "user" | "assistant"; text: string }[],
+  world: UniverseState | null,
+  known: string[],
+) {
+  return extractMemory(
+    lines.map((l) => `${l.role === "user" ? "Ребёнок" : "Сфера"}: ${l.text}`).join("\n"),
+    world,
+    undefined,
+    undefined,
+    lines.filter((line) => line.role === "user").map((line) => line.text),
+    known,
+    dialogueExchanges(lines),
+  );
+}
 export async function captureVoiceKnowledge(
   client: SupabaseClient<Database>,
   userId: string,
@@ -241,15 +258,7 @@ export async function captureVoiceKnowledge(
           return [];
         }
       })();
-      const memory = await extractMemory(
-        lines.map((l) => `${l.role === "user" ? "Ребёнок" : "Сфера"}: ${l.text}`).join("\n"),
-        world,
-        undefined,
-        undefined,
-        lines.filter((line) => line.role === "user").map((line) => line.text),
-        known,
-        dialogueExchanges(lines),
-      );
+      const memory = await extractVoiceMemory(lines, world, known);
       const { error: saveError } = await client.rpc("save_voice_memory", {
         p_run: runId,
         p_tags: memory.tags,

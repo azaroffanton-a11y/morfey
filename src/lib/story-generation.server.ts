@@ -86,6 +86,29 @@ export const storyRequest = (system: string, prompt: string) => ({
   messages: [{ role: "user" as const, content: prompt }],
 });
 
+// The story as it is saved: the prose exactly as written, with its description and
+// sound score attached. One builder for a real evening and a test one.
+export function describedStory(
+  draft: ReturnType<typeof parseProse>,
+  extracted: z.infer<typeof metadataSchema>,
+): GeneratedStory {
+  const { sceneSounds, ...metadata } = extracted;
+  return {
+    ...metadata,
+    summary: metadata.summary.trim() || openingSummary(draft.scenes),
+    title: draft.title,
+    scenes: draft.scenes.map((scene, index) => {
+      const score = sceneSounds?.find((entry) => entry.scene === index);
+      return {
+        ...scene,
+        soundCues: groundedSoundAnchors(scene.text, score?.cues ?? []),
+        ...(score?.ambience ? { ambience: score.ambience } : {}),
+        ...(score?.mood ? { mood: score.mood } : {}),
+      };
+    }),
+  };
+}
+
 export async function generateOwnedStory(
   context: { supabase: SupabaseClient<Database>; userId: string },
   options: {
@@ -262,21 +285,7 @@ export async function generateOwnedStory(
       );
       return metadataSchema.parse({});
     });
-    const { sceneSounds, ...metadata } = extracted;
-    const parsed: GeneratedStory = {
-      ...metadata,
-      summary: metadata.summary.trim() || openingSummary(draft.scenes),
-      title: draft.title,
-      scenes: draft.scenes.map((scene, index) => {
-        const score = sceneSounds?.find((entry) => entry.scene === index);
-        return {
-          ...scene,
-          soundCues: groundedSoundAnchors(scene.text, score?.cues ?? []),
-          ...(score?.ambience ? { ambience: score.ambience } : {}),
-          ...(score?.mood ? { mood: score.mood } : {}),
-        };
-      }),
-    };
+    const parsed = describedStory(draft, extracted);
     const { next, storyId } = mergeStory(world, parsed);
     const audioStatus = await audioTask;
     await firstDelivery;

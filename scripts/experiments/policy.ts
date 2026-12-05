@@ -10,7 +10,9 @@ export const EVENING_MODELS = {
   childVoice: "anthropic/claude-haiku-5-5",
   childJudge: "anthropic/claude-haiku-5-5",
   screenwriter: "anthropic/claude-sonnet-5-5",
-  arbiter: "anthropic/claude-sonnet-5-5",
+  // Another model than the screenwriter's: the decision must not be the same reader twice.
+  arbiter: "anthropic/claude-opus-5-5",
+  editor: "anthropic/claude-opus-5-5",
 } as const;
 // One evening and one story per check (owner, 2 Dec 2026).
 export const EVENING_LIMITS = { childTurns: 8, quietNudges: 2 } as const;

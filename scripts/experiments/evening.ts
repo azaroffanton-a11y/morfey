@@ -1,14 +1,22 @@
-// One test evening on the production path: the live voice, the orchestrator and the
-// author are the real ones, called through the app's own builders. Only the child is
-// played by a model, and three judges read the result. Reads the account, writes nothing
-// to it: no call is registered, no request or story saved, no speech stored.
+// One test evening on the production path: the live voice, the orchestrator, memory
+// extraction and the author are the real ones, called through the app's own builders.
+// Only the child is played by a model; three judges read the result and the Editor plans
+// the change. Reads the account and writes nothing to it. Everything a real evening would
+// have saved (the talk, what the child told, the request, the tale) goes to the bench's
+// own ledger and is laid over the account for the next evening of the same series, one
+// evening a day, so a series behaves like consecutive real evenings.
 //
-// Usage: bun scripts/experiments/evening.ts --account <user id> --out <dir> --name <run>
-//        add --judges-only to re-judge a saved run without replaying the evening.
+// Usage: bun scripts/experiments/evening.ts --account <user id> --name <run>
+//        [--series <name>] [--day <n>] [--owner-review <file>] [--out <dir>]
+//        --judges-only re-reads a saved run with the current judges (old verdicts kept
+//        under the report name given by --as).
 import { createClient } from "@supabase/supabase-js";
 import { streamMessage } from "@lovable.dev/ai-gateway";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { readVoiceContext, voiceSessionBrief } from "../../src/lib/child-voice.server";
+import { readVoiceSources, voiceMemory, voiceSessionBrief } from "../../src/lib/child-voice.server";
+import { extractVoiceMemory } from "../../src/lib/knowledge.server";
+import { extractStoryMetadata } from "../../src/lib/story-metadata.server";
+import { SPHERE_CONVERSATION } from "../../src/lib/child-voice";
 import {
   connectYandexRealtime,
   openSocket,
@@ -24,7 +32,7 @@ import {
   familiarStart,
   storyOfferDue,
 } from "../../src/lib/child-conversation";
-import { assessStoryIntent } from "../../src/lib/story-intent.server";
+import { assessStoryIntent, INTENT_INSTRUCTIONS } from "../../src/lib/story-intent.server";
 import { prepareStoryBrief } from "../../src/lib/story-brief";
 import {
   dialogueTurns,
@@ -34,22 +42,26 @@ import {
 } from "../../src/lib/sphere-story";
 import {
   STORY_SYSTEM,
+  describedStory,
   storyCanonical,
   storyPrompt,
   storyRequest,
 } from "../../src/lib/story-generation.server";
-import { parseProse, storyText } from "../../src/lib/storycraft";
+import { metadataSchema, parseProse, storyText } from "../../src/lib/storycraft";
 import { firstClosedScene } from "../../src/lib/story-stream";
-import { worldSchema } from "../../src/lib/world-schema";
 import { withoutStressMarks } from "../../src/lib/child-phonetics";
 import { EVENING_LIMITS, EVENING_MODELS, assertTestModel } from "./policy";
 import {
   ARBITER_JUDGE,
   CHILD_JUDGE,
   CHILD_VOICE,
+  EDITOR_BRIEF,
   SCREENWRITER_JUDGE,
+  judgement,
+  scoreTable,
   type EveningText,
 } from "./judges";
+import { DAY_MS, appendLedger, readLedger, withBenchEvenings, type BenchEvening } from "./ledger";
 
 const arg = (name: string) => {
   const at = process.argv.indexOf(`--${name}`);
@@ -59,6 +71,14 @@ const account = arg("account");
 const out = arg("out") ?? "/mnt/documents/evenings";
 const name = arg("name") ?? `evening-${new Date().toISOString().slice(0, 16).replace(/[:T]/gu, "-")}`;
 const judgesOnly = process.argv.includes("--judges-only");
+// A series is a run of consecutive bench evenings that remember each other.
+const series = arg("series") ?? "main";
+const ledgerFile = `/mnt/documents/.lovable/evenings/${account ?? "none"}-${series}.json`;
+// How the owner read earlier evenings: calibrates the arbiter's strictness.
+const ownerReviewFile = arg("owner-review");
+const ownerReview = ownerReviewFile ? readFileSync(ownerReviewFile, "utf8").slice(0, 20_000) : "";
+// The report name of a re-reading, so earlier verdicts stay beside it.
+const reportName = arg("as") ?? name;
 // The talk alone, to check a change to the conversation without paying for a tale.
 const dialogueOnly = process.argv.includes("--dialogue-only");
 mkdirSync(out, { recursive: true });
@@ -69,6 +89,8 @@ type Run = {
   startedAt: string;
   child: EveningText["child"];
   given: { storyInterest: string | null; start: string; storyShape: unknown; opening: string };
+  // What this evening left in the bench's memory for the next one.
+  recorded?: { series: string; day: number; earlier: number; interests: string[]; facts: string[]; summary: string };
   log: { speaker: "sphere" | "child" | "director" | "unheard"; text: string; ms?: number }[];
   dialogue: DialogueLine[];
   decision?: StoryIntent;
@@ -98,7 +120,12 @@ async function ask(model: (typeof EVENING_MODELS)[keyof typeof EVENING_MODELS], 
   return text.trim();
 }
 
-const save = (run: Run) => writeFileSync(stateFile, JSON.stringify(run, null, 2));
+// A re-reading keeps its verdicts in a file of its own, beside the evening's first reading.
+const save = (run: Run) =>
+  writeFileSync(
+    reportName === name ? stateFile : `${out}/${reportName}.json`,
+    JSON.stringify(run, null, 2),
+  );
 
 async function playEvening(owner: string): Promise<Run> {
   const url = process.env["SUPABASE_URL"];
@@ -151,12 +178,17 @@ async function playEvening(owner: string): Promise<Run> {
       return typeof value === "function" ? value.bind(target) : value;
     },
   });
-  const memory = await readVoiceContext(reader as never, owner);
-  const stored = await readUniverse();
-  if (!memory.child || !stored) throw new Error("The account has no child profile");
-  const world = worldSchema.parse(stored);
+  const stored = await readVoiceSources(reader as never, owner);
+  const earlier = readLedger(ledgerFile);
+  // The series' clock: each evening is the day after the previous one.
+  const day = Number(arg("day") ?? (earlier.length ? (earlier.at(-1)?.day ?? 0) + 1 : 0));
+  const clock = () => Date.now() + day * DAY_MS;
+  const sources = withBenchEvenings(stored, earlier);
+  const memory = voiceMemory(sources);
+  if (!memory.child || !sources.world) throw new Error("The account has no child profile");
+  const world = sources.world;
   const runID = crypto.randomUUID();
-  const { opening, instructions } = voiceSessionBrief(memory, runID, Date.now());
+  const { opening, instructions } = voiceSessionBrief(memory, runID, clock());
   const child = {
     name: memory.child.name,
     age: memory.child.age,
@@ -318,13 +350,44 @@ async function playEvening(owner: string): Promise<Run> {
   }
   if (!run.dialogue.length) run.dialogue = dialogueTurns(lines);
   save(run);
-  if (!run.decision) {
-    run.notes.push("Согласие на сказку не получено: сказка не писалась.");
+  if (dialogueOnly) {
+    if (run.decision) run.brief = { handoff: run.decision.handoff, waiting: run.decision.waiting };
+    save(run);
     return run;
   }
-  if (dialogueOnly) {
-    run.brief = { handoff: run.decision.handoff, waiting: run.decision.waiting };
+  // What the child told about himself is saved before the tale is written, as in a real
+  // evening: the same reading of the talk, kept in the ledger instead of the account.
+  const transcript = run.dialogue.map((line) => ({ role: line.role, text: line.text }));
+  const told = await extractVoiceMemory(
+    transcript,
+    world,
+    memory.voiceNotes.map((note) => ("about" in note && note.about ? note.about : note.statements)),
+  ).catch(() => {
+    run.notes.push("Память разговора не разобрана: вечер записан без новых сведений.");
+    return { tags: [], contextNotes: [] };
+  });
+  const evening: BenchEvening = {
+    name,
+    day,
+    at: new Date(clock()).toISOString(),
+    session: { id: runID, lines: transcript, contextNotes: told.contextNotes },
+    tags: told.tags,
+  };
+  const record = () => {
+    appendLedger(ledgerFile, evening);
+    run.recorded = {
+      series,
+      day,
+      earlier: earlier.length,
+      interests: told.tags.filter((tag) => tag.category === "interest").map((tag) => tag.text),
+      facts: told.tags.filter((tag) => tag.category !== "interest").map((tag) => tag.text),
+      summary: evening.story?.summary ?? "",
+    };
     save(run);
+  };
+  if (!run.decision) {
+    run.notes.push("Согласие на сказку не получено: сказка не писалась.");
+    record();
     return run;
   }
   const brief = prepareStoryBrief(
@@ -337,9 +400,20 @@ async function playEvening(owner: string): Promise<Run> {
     { interest: memory.storyInterest ?? null, start },
   );
   run.brief = { handoff: brief.handoff, waiting: brief.waiting };
+  evening.brief = brief;
   save(run);
-  // The interests a real evening would have saved from this talk are not extracted here.
-  const canonical = storyCanonical(world, brief, [], memory.parentNotes, memory.voiceNotes, Date.now());
+  // The author reads the account as it stands once tonight's talk is saved.
+  const tonight = withBenchEvenings(stored, [...earlier, evening]);
+  const settled = voiceMemory(tonight);
+  if (!tonight.world) throw new Error("The account has no child profile");
+  const canonical = storyCanonical(
+    tonight.world,
+    brief,
+    told.tags.filter((tag) => tag.category === "interest").map((tag) => tag.text),
+    settled.parentNotes,
+    settled.voiceNotes,
+    clock(),
+  );
   const began = Date.now();
   const stream = await streamMessage(storyRequest(STORY_SYSTEM, storyPrompt(canonical)), {
     maxRetries: 0,
@@ -362,6 +436,11 @@ async function playEvening(owner: string): Promise<Run> {
     scenes: parsed.scenes.map((scene) => ({ title: scene.title, text: scene.text })),
   };
   save(run);
+  // The tale's description, as the real save attaches it: the next evening avoids
+  // repeating this one by its summary.
+  const described = await extractStoryMetadata(prose).catch(() => metadataSchema.parse({}));
+  evening.story = describedStory(parsed, described);
+  record();
   return run;
 }
 
@@ -412,7 +491,8 @@ async function judge(run: Run) {
     const prompt = SCREENWRITER_JUDGE(evening);
     run.judges["screenwriter"] = {
       model: EVENING_MODELS.screenwriter,
-      text: await ask(EVENING_MODELS.screenwriter, prompt.system, prompt.user, 9000),
+      // The inventory and the law table are long, and reasoning shares this budget.
+      text: await ask(EVENING_MODELS.screenwriter, prompt.system, prompt.user, 24000),
     };
     save(run);
   }
@@ -421,10 +501,35 @@ async function judge(run: Run) {
       evening,
       { child: run.judges["child"].text, screenwriter: run.judges["screenwriter"].text },
       facts,
+      ownerReview,
     );
     run.judges["arbiter"] = {
       model: EVENING_MODELS.arbiter,
-      text: await ask(EVENING_MODELS.arbiter, prompt.system, prompt.user, 9000),
+      text: await ask(EVENING_MODELS.arbiter, prompt.system, prompt.user, 20000),
+    };
+    save(run);
+  }
+  // The Editor plans only when the evening did not pass, from the briefs and notes the
+  // service runs on today.
+  if (!run.judges["editor"] && judgement(run.judges["arbiter"].text)?.["pass"] !== true) {
+    const prompt = EDITOR_BRIEF(
+      run.judges["arbiter"].text,
+      {
+        briefs: {
+          "Разговор (живой голос)": SPHERE_CONVERSATION,
+          "Подсказки шагов разговора": [SCENE_STEP_NOTE, STORY_OFFER_NUDGE, quietNudge(0), quietNudge(1)].join("\n"),
+          "Оркестратор: решение, отправление и дорога": INTENT_INSTRUCTIONS,
+          "Автор сказки": STORY_SYSTEM,
+        },
+        architecture: ["AGENTS.md", "src/lib/AGENTS.md", "scripts/experiments/README.md"]
+          .map((file) => `--- ${file} ---\n${readFileSync(file, "utf8")}`)
+          .join("\n\n"),
+      },
+      ownerReview,
+    );
+    run.judges["editor"] = {
+      model: EVENING_MODELS.editor,
+      text: await ask(EVENING_MODELS.editor, prompt.system, prompt.user, 20000),
     };
     save(run);
   }
@@ -438,7 +543,14 @@ function report(run: Run, facts: Record<string, unknown>) {
     "",
     `Ребёнок: ${run.child.name}, ${run.child.age} лет. Ребёнка в разговоре играла модель; голос Сферы, оркестратор и автор — боевые.`,
     `Вектор вечера: ${run.given.storyInterest ?? "—"}. Знакомое место: ${run.given.start}. Первая реплика: ${run.given.opening === "parent" ? "с новости от взрослых" : "сразу со сцены"}.`,
+    run.recorded
+      ? `Серия «${run.recorded.series}», день ${run.recorded.day + 1}; стенд помнил вечеров до этого: ${run.recorded.earlier}. Записано в память стенда: интересы — ${run.recorded.interests.join(", ") || "нет"}; факты — ${run.recorded.facts.join(", ") || "нет"}.`
+      : "Этот вечер сыгран до того, как стенд начал вести собственную память.",
     ...(run.notes.length ? ["", ...run.notes.map((note) => `> ${note}`)] : []),
+    "",
+    "## Итоги оценок",
+    "",
+    scoreTable(run.judges),
     "",
     "## Разговор",
     "",
@@ -461,8 +573,8 @@ function report(run: Run, facts: Record<string, unknown>) {
     JSON.stringify({ ...facts, timings: run.timings }, null, 2),
     "```",
     "",
-    ...(["child", "screenwriter", "arbiter"] as const).flatMap((role) => [
-      `## ${{ child: "Отзыв ребёнка", screenwriter: "Разбор сценариста", arbiter: "Решение арбитра" }[role]}`,
+    ...(["child", "screenwriter", "arbiter", "editor"] as const).flatMap((role) => [
+      `## ${{ child: "Отзыв ребёнка", screenwriter: "Разбор сценариста", arbiter: "Решение арбитра", editor: "План Редактора" }[role]}`,
       "",
       "```json",
       run.judges[role]?.text ?? "(нет)",
@@ -475,7 +587,13 @@ function report(run: Run, facts: Record<string, unknown>) {
 let run: Run;
 if (judgesOnly) {
   if (!existsSync(stateFile)) throw new Error("No saved evening with this name");
-  run = JSON.parse(readFileSync(stateFile, "utf8")) as Run;
+  // A re-reading asks every reader again; an interrupted one resumes from its own file.
+  const reread = `${out}/${reportName}.json`;
+  if (reportName !== name && existsSync(reread)) run = JSON.parse(readFileSync(reread, "utf8")) as Run;
+  else {
+    run = JSON.parse(readFileSync(stateFile, "utf8")) as Run;
+    if (reportName !== name) run.judges = {};
+  }
 } else {
   if (!account) throw new Error("Name the account: --account <user id>");
   if (existsSync(stateFile)) throw new Error("This run exists: choose another --name or use --judges-only");
@@ -486,6 +604,7 @@ if (dialogueOnly) {
   process.exit(0);
 }
 const facts = await judge(run);
-writeFileSync(`${out}/${name}.md`, report(run, facts));
-console.log(JSON.stringify({ report: `${out}/${name}.md`, turns: facts.childTurns, story: run.story?.title ?? null, timings: run.timings }));
+writeFileSync(`${out}/${reportName}.md`, report(run, facts));
+console.log(scoreTable(run.judges));
+console.log(JSON.stringify({ report: `${out}/${reportName}.md`, turns: facts.childTurns, story: run.story?.title ?? null, timings: run.timings }));
 process.exit(0);
