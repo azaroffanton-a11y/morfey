@@ -118,6 +118,11 @@ describe("conversation diversity and story bridge", () => {
     const lines = ["Раз.", "Два.", "Три.", "Четыре.", "Пять.", "Шесть.", "Семь.", "Восемь."];
     expect(storyWaitingLines(lines)).toEqual(lines.slice(0, 7));
   });
+  it("keeps a road stretch told as a full paragraph", () => {
+    const paragraph = `${"Ты крепко держишься за поручень, и вагон набирает ход. ".repeat(9).trim()}`;
+    expect(paragraph.length).toBeGreaterThan(400);
+    expect(storyWaitingLines([paragraph])).toEqual([paragraph]);
+  });
   it("never speaks internal markup or an empty waiting payload", () => {
     expect(storyWaitingLines(["", "<internal>Текст.</internal>", "Незаконченная мысль"])).toEqual(
       [],

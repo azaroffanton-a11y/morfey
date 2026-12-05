@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   latestCallerRequest,
   storyConfirmation,
+  WAITING_LINE_CHARS,
   type DialogueLine,
   type StoryIntent,
 } from "./sphere-story";
@@ -28,7 +29,7 @@ export const storyBriefSchema = z
     // Spoken before and during writing: the departure and the road, which the tale
     // picks up without repeating.
     handoff: z.string().max(1600),
-    waiting: z.array(z.string().max(400)).max(8).default([]),
+    waiting: z.array(z.string().max(WAITING_LINE_CHARS)).max(8).default([]),
     // The listening child's profile name, only so the waiting lines stress it correctly.
     listener: z.string().max(120).optional(),
     // Retired fields of earlier stored requests are accepted and ignored.

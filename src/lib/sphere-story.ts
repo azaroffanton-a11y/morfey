@@ -1,6 +1,9 @@
 import { z } from "zod";
 
 export const SPHERE_NARRATION_BUCKET = "sphere-narration";
+// A road stretch is a spoken paragraph of three or four sentences; a longer one must
+// not cost the whole transition.
+export const WAITING_LINE_CHARS = 700;
 export const storyRequestSchema = z.object({ requestId: z.string().uuid() }).strict();
 export const waitingSpeechSchema = z
   .object({ requestId: z.string().uuid(), index: z.number().int().min(0).max(7) })
@@ -55,7 +58,7 @@ export const storyIntentSchema = z
     // Bounded by the dialogue itself: storyConfirmation checks every index.
     offerTurns: z.array(z.number().int().min(0)),
     handoff: z.string().max(1600),
-    waiting: z.array(z.string().max(400)).max(8),
+    waiting: z.array(z.string().max(WAITING_LINE_CHARS)).max(8),
   })
   .strict();
 export type StoryIntent = z.infer<typeof storyIntentSchema>;

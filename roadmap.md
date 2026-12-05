@@ -355,3 +355,10 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 - [ ] Owner-device acceptance: opening speed, iOS keyboard behaviour and haptics on a real phone (sandbox renders the Sphere in software, so timings here are not representative).
 - [x] Redesign steps 3–5 are implemented above; introduction verification is tracked in Step 5b.
 
+
+# Clear, picturable evening after «Длинные руки Ноля» — current request
+- [x] Dialogue: news greeting is its own reply; whole, self-explanatory opening event; direct answers to the child's questions; forks as a friend's question.
+- [x] Road: seven told paragraphs (35–45 words) covering the author's wait; line limit raised to `WAITING_LINE_CHARS`. One synthetic check: 7 paragraphs, 261 words.
+- [x] Tale: goal clear in one phrase, nameable places and things, companion separate from the wonder, comic manner instead of a verbal tic, a surprising wonder property.
+- [x] 376 tests pass.
+- [ ] Owner listening check with Anton: a real evening on the phone (dialogue and written tale were not re-run live).
