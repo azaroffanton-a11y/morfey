@@ -1,3 +1,10 @@
+# Road, companion and wonder — 5 Dec 2026
+- [x] Refine the existing road prompt into one progressing journey with a tangible threshold, completed terrain actions and no new plot obligations; retain seven bounded stretches for the unknown writing wait.
+- [x] Refine the existing companion and wonder blocks: one comic trait and a small goal on the shared route; tactile charm belongs to the same demonstrated magical effect, never an extra power or agency.
+- [x] Preserve the author model, reasoning, eight-point plan, scene lengths, consent, streaming and sound timing; align author continuation and the existing parallel-bridge contract.
+- [x] Generation, bridge, context and narration regressions: 101 tests pass across eight files; content-route metadata inspected, no model calls or family-account writes.
+- [ ] Literary and seamless listening acceptance: requires a new evening and the child's listening feedback; prompt edits do not establish enjoyment or gapless live playback.
+
 # Final clean author prompt — 4 Dec 2026
 - [x] Remove the concrete magic example, repeated-portal wording and checklist-like movement lists; keep one physical wonder and a moving route through the adventure world.
 - [x] Restore the quietly preserved shared secret, repeat the audience scene range in the output contract and make the five-sentence plan a forward causal summary; confirmed real places still rotate with home, room and kitchen.
