@@ -53,23 +53,30 @@ describe("story writing context", () => {
     ]);
     expect(interestInTurn([], 4)).toBeNull();
   });
-  it("alternates known interests with profile-suited neighbouring themes", () => {
+  it("opens every evening with one of the child's own interests, in turn", () => {
     const child = { name: "Антон", age: 7 };
     const interests = ["Хоккей", "Космос"];
     expect(storyInterestInTurn(interests, child, 0)).toBe("Хоккей");
-    expect(storyInterestInTurn(interests, child, 2)).toBe("Космос");
-    expect(interests).not.toContain(storyInterestInTurn(interests, child, 1));
-    expect(storyInterestInTurn([], child, 0)).toBeTruthy();
+    expect(storyInterestInTurn(interests, child, 1)).toBe("Космос");
+    expect(storyInterestInTurn(interests, child, 2)).toBe("Хоккей");
+    for (let told = 0; told < 40; told += 1)
+      expect(["Хоккей"]).toContain(storyInterestInTurn(["Хоккей"], child, told));
   });
-  it("never returns to a story vector within the next three tales", () => {
+  it("leads with a neighbouring world only while the child has no interests", () => {
     const child = { name: "Антон", age: 7 };
-    for (const interests of [[], ["Хоккей"], ["Хоккей", "Космос"], ["Хоккей", "Космос", "Роботы"]]) {
-      const turns = Array.from({ length: 40 }, (_, told) => storyInterestInTurn(interests, child, told));
-      turns.forEach((vector, told) =>
-        expect(turns.slice(Math.max(0, told - 3), told)).not.toContain(vector),
-      );
-      for (const interest of interests) expect(turns).toContain(interest);
-    }
+    const turns = Array.from({ length: 40 }, (_, told) => storyInterestInTurn([], child, told));
+    turns.forEach((vector, told) => {
+      expect(vector).toBeTruthy();
+      expect(turns.slice(Math.max(0, told - 3), told)).not.toContain(vector);
+    });
+  });
+  it("never returns to an interest within the next three tales when there are four", () => {
+    const child = { name: "Антон", age: 7 };
+    const interests = ["Хоккей", "Космос", "Роботы", "Поезда"];
+    const turns = Array.from({ length: 40 }, (_, told) => storyInterestInTurn(interests, child, told));
+    turns.forEach((vector, told) =>
+      expect(turns.slice(Math.max(0, told - 3), told)).not.toContain(vector),
+    );
   });
   it("changing real-life places cannot change story interest vectors", () => {
     const world = createSeed();

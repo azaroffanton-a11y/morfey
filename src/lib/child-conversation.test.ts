@@ -266,7 +266,7 @@ describe("what the Sphere opens a conversation with", () => {
     const start = familiarStart(0);
     expect(opening.kind).toBe("default");
     expect(opening.command).toContain(start.name);
-    expect(opening.command).toContain("два поступка на выбор");
+    expect(opening.command).toContain("две ветки приключения на выбор");
     expect(opening.brief).toContain(start.place);
     expect(opening.brief).toContain("Не спрашивай, чем он был занят");
     expect(opening.brief).not.toContain("Был у врача");

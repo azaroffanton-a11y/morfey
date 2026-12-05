@@ -369,3 +369,11 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 - [x] Tale: goal clear in one phrase, nameable places and things, companion separate from the wonder, comic manner instead of a verbal tic, a surprising wonder property.
 - [x] 376 tests pass.
 - [ ] Owner listening check with Anton: a real evening on the phone (dialogue and written tale were not re-run live).
+
+# Final concept: two-step prologue → bridge → tale — current request
+- [x] Evening vector only from the child's own interests; a neighbouring world is branch B of the first fork.
+- [x] Dialogue in two steps: event with two branches, then real equipment for the task; that answer starts the tale.
+- [x] Orchestrator builds the physical exit and the road; equipment works on the road and in the tale with real properties.
+- [x] Memory wording follows the new fork and equipment question. 377 tests pass; one synthetic check: branch choice continues, equipment answer starts a seven-paragraph road.
+- [ ] Owner listening check with Anton: a real evening on the phone (live dialogue and a written tale were not run).
+
