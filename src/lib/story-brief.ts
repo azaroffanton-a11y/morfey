@@ -14,9 +14,9 @@ export const storyBriefSchema = z
     request: z.string().trim().min(1).max(8000),
     acceptedOffer: z.string().max(8000),
     callerTurns: z.array(z.string().max(8000)).max(32),
-    // The opening the child and the Sphere played out aloud, in order: the accepted
-    // scene's Sphere lines and everything the child said from its first line on. The
-    // tale continues from its last moment instead of starting over.
+    // Tonight's talk before the tale, in order: the Sphere's accepted lines (hook,
+    // responses, the question about his thing) and everything the child said from the
+    // first of them on. The author takes the child's thing and his own words from it.
     prologue: z
       .array(
         z.object({ speaker: z.enum(["sphere", "child"]), text: z.string().max(8000) }).strict(),
@@ -26,14 +26,17 @@ export const storyBriefSchema = z
     // The Sphere line the request answers when the child did not accept it as the theme:
     // the author needs it to understand "not that one" and must not build on a declined idea.
     answeredLine: z.string().max(8000).default(""),
-    // Spoken before and during writing: the departure and the road, which the tale
+    // Spoken before and during writing: the threshold and the road, which the tale
     // picks up without repeating.
     handoff: z.string().max(1600),
     waiting: z.array(z.string().max(WAITING_LINE_CHARS)).max(8).default([]),
-    // The pair the evening opened with — the interest that led and the familiar place —
-    // recorded by the server so the next evenings turn away from both.
+    // The interest that led the evening, recorded by the server so the next evenings
+    // turn away from it. `start` is a retired field of earlier stored requests.
     evening: z
-      .object({ interest: z.string().max(300).nullable(), start: z.string().max(120) })
+      .object({
+        interest: z.string().max(300).nullable(),
+        start: z.string().max(120).optional(),
+      })
       .strict()
       .optional(),
     // The listening child's profile name, only so the waiting lines stress it correctly.
@@ -61,7 +64,7 @@ export function prepareStoryBrief(
   previousSpeech: string[] = [],
   decision: StoryIntent,
   listener?: string,
-  evening?: { interest: string | null; start: string },
+  evening?: { interest: string | null },
 ): StoryBrief {
   const { text } = latestCallerRequest(lines);
   if (!storyConfirmation(lines, decision)) throw new Error("Story needs current confirmation");
@@ -105,7 +108,7 @@ export function prepareStoryBrief(
     waiting: storyWaitingLines(waiting, previousSpeech),
     ...(listener?.trim() ? { listener: listener.trim().slice(0, 120) } : {}),
     ...(evening
-      ? { evening: { interest: evening.interest?.slice(0, 300) ?? null, start: evening.start } }
+      ? { evening: { interest: evening.interest?.slice(0, 300) ?? null } }
       : {}),
   });
 }

@@ -24,12 +24,11 @@ import {
   type RealtimeSocket,
 } from "../../src/lib/yandex-realtime.server";
 import {
-  SCENE_STEP_NOTE,
+  HOOK_STEP_NOTE,
   quietNudge,
   OPENING_FROM_BRIEF,
-  STORY_OFFER_NUDGE,
+  ITEM_STEP_NOTE,
   stepNote,
-  familiarStart,
   storyOfferDue,
 } from "../../src/lib/child-conversation";
 import { assessStoryIntent, INTENT_INSTRUCTIONS } from "../../src/lib/story-intent.server";
@@ -88,7 +87,7 @@ type Run = {
   name: string;
   startedAt: string;
   child: EveningText["child"];
-  given: { storyInterest: string | null; start: string; storyShape: unknown; opening: string };
+  given: { storyInterest: string | null; storyShape: unknown; opening: string };
   // What this evening left in the bench's memory for the next one.
   recorded?: { series: string; day: number; earlier: number; interests: string[]; facts: string[]; summary: string };
   log: { speaker: "sphere" | "child" | "director" | "unheard"; text: string; ms?: number }[];
@@ -194,14 +193,12 @@ async function playEvening(owner: string): Promise<Run> {
     age: memory.child.age,
     interests: memory.reality?.interests ?? [],
   };
-  const start = familiarStart(memory.storiesTold, memory.lastStart).name;
   const run: Run = {
     name,
     startedAt: new Date().toISOString(),
     child,
     given: {
       storyInterest: memory.storyInterest ?? null,
-      start,
       storyShape: memory.storyShape,
       opening: opening.kind,
     },
@@ -276,8 +273,8 @@ async function playEvening(owner: string): Promise<Run> {
       if (stepped.has(turns)) return null;
       stepped.add(turns);
       const step = stepNote(opening.kind, turns);
-      if (step === "equipment") nudged.push(turns);
-      if (step) direct(step === "scene" ? SCENE_STEP_NOTE : STORY_OFFER_NUDGE, false);
+      if (step === "item") nudged.push(turns);
+      if (step) direct(step === "hook" ? HOOK_STEP_NOTE : ITEM_STEP_NOTE, false);
       return step;
     };
     nextStep(0);
@@ -327,7 +324,11 @@ async function playEvening(owner: string): Promise<Run> {
       const began = Date.now();
       const [answer, decision] = await Promise.all([
         reply(),
-        assessStoryIntent(snapshot, new AbortController().signal, runID, previousSpeech),
+        assessStoryIntent(snapshot, new AbortController().signal, runID, previousSpeech, undefined, {
+          storyInterest: memory.storyInterest ?? null,
+          storyShape: memory.storyShape ?? null,
+          childAge: memory.child?.age ?? null,
+        }),
       ]);
       run.timings[`intent_turn_${turn}_ms`] = Date.now() - began;
       if (storyConfirmation(snapshot, decision)) {
@@ -342,7 +343,7 @@ async function playEvening(owner: string): Promise<Run> {
       const step = nextStep(turn);
       if (!step && storyOfferDue(decision.ripe, turn, nudged)) {
         nudged.push(turn);
-        direct(STORY_OFFER_NUDGE, false);
+        direct(ITEM_STEP_NOTE, false);
       }
     }
   } finally {
@@ -397,7 +398,7 @@ async function playEvening(owner: string): Promise<Run> {
     previousSpeech,
     run.decision,
     child.name,
-    { interest: memory.storyInterest ?? null, start },
+    { interest: memory.storyInterest ?? null },
   );
   run.brief = { handoff: brief.handoff, waiting: brief.waiting };
   evening.brief = brief;
@@ -517,8 +518,8 @@ async function judge(run: Run) {
       {
         briefs: {
           "Разговор (живой голос)": SPHERE_CONVERSATION,
-          "Подсказки шагов разговора": [SCENE_STEP_NOTE, STORY_OFFER_NUDGE, quietNudge(0), quietNudge(1)].join("\n"),
-          "Оркестратор: решение, отправление и дорога": INTENT_INSTRUCTIONS,
+          "Подсказки шагов разговора": [HOOK_STEP_NOTE, ITEM_STEP_NOTE, quietNudge(0), quietNudge(1)].join("\n"),
+          "Оркестратор: решение, порог и дорога": INTENT_INSTRUCTIONS,
           "Автор сказки": STORY_SYSTEM,
         },
         architecture: ["AGENTS.md", "src/lib/AGENTS.md", "scripts/experiments/README.md"]
@@ -542,7 +543,7 @@ function report(run: Run, facts: Record<string, unknown>) {
     `# Тестовый вечер «${run.name}»`,
     "",
     `Ребёнок: ${run.child.name}, ${run.child.age} лет. Ребёнка в разговоре играла модель; голос Сферы, оркестратор и автор — боевые.`,
-    `Вектор вечера: ${run.given.storyInterest ?? "—"}. Знакомое место: ${run.given.start}. Первая реплика: ${run.given.opening === "parent" ? "с новости от взрослых" : "сразу со сцены"}.`,
+    `Вектор вечера: ${run.given.storyInterest ?? "—"}. Первая реплика: ${run.given.opening === "parent" ? "с новости от взрослых" : "сразу с затравки"}.`,
     run.recorded
       ? `Серия «${run.recorded.series}», день ${run.recorded.day + 1}; стенд помнил вечеров до этого: ${run.recorded.earlier}. Записано в память стенда: интересы — ${run.recorded.interests.join(", ") || "нет"}; факты — ${run.recorded.facts.join(", ") || "нет"}.`
       : "Этот вечер сыгран до того, как стенд начал вести собственную память.",

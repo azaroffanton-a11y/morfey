@@ -48,7 +48,7 @@ describe("the test bench remembers its own evenings", () => {
     brief: {
       handoff: "Ты открываешь окно.",
       waiting: ["Лодка отходит от берега."],
-      evening: { interest: first.storyInterest, start: "его комната" },
+      evening: { interest: first.storyInterest },
     },
     story: {
       title: "Кит у маяка",
@@ -60,10 +60,9 @@ describe("the test bench remembers its own evenings", () => {
     },
   } as unknown as BenchEvening;
 
-  it("gives the next evening another interest, place, greeting history and told tale", () => {
+  it("gives the next evening another interest, greeting history and told tale", () => {
     const next = voiceMemory(withBenchEvenings(sources(), [evening]));
     expect(next.storyInterest).not.toBe(first.storyInterest);
-    expect(next.lastStart).toBe("его комната");
     expect(next.storiesTold).toBe(1);
     expect(next.recentStories[0]).toContain("Кит у маяка");
     expect(next.recentTransitions).toEqual(["Ты открываешь окно.", "Лодка отходит от берега."]);

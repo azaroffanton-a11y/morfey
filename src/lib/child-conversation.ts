@@ -8,17 +8,28 @@ export type RecentVoiceDialogue = {
   lines: DialogueLine[];
 };
 
-// Sides of a child's real life. On the second step of the shared scene the hero needs
-// something of his own for the road — a real thing, helper or skill; code only varies
-// which side tonight's question asks about, so it is not always "a thing from your
-// room". The voice model judges what was already covered.
-// Three kinds of equipment: a tool in the hand or pocket, a helper from life, a skill.
-const topics = [
-  { id: "tool", focus: "инструмент — какую свою настоящую вещь он взял бы в руки или в карман" },
-  { id: "friend", focus: "напарник из жизни — кого из своих друзей или близких он позвал бы на помощь" },
-  { id: "skill", focus: "навык — какое своё умение или привычку он пустил бы в ход" },
-  { id: "pet", focus: "напарник из жизни — какое животное, своё или знакомое, он взял бы в спутники" },
-  { id: "sport", focus: "навык — какая сноровка из его спорта, игры или занятия помогла бы справиться" },
+// Ways to start a talk in which the child tells about himself of his own accord. A report
+// question («как дела?», «что ты любишь?») is answered in one word; a child speaks freely
+// when his pride as an expert is touched, when a friend is honestly amazed or does not
+// understand, or when offered a simple «what if». Code only varies the way from call to
+// call; the voice model fits it to the child and to tonight's interest.
+const hooks = [
+  {
+    id: "expert",
+    way: "спор знатока — скажи одну верную любопытную вещь из мира его интереса так, будто сам в ней сомневаешься, и спроси его как знатока, так ли это и как бывает у него",
+  },
+  {
+    id: "what-if",
+    way: "«а что если» — одна простая небывалая возможность в мире его интереса, которую легко представить, и вопрос, что он тогда сделал бы первым",
+  },
+  {
+    id: "amazing",
+    way: "удивительная правда — одна верная поразительная подробность из мира его интереса и вопрос, видел ли или пробовал ли он сам похожее",
+  },
+  {
+    id: "teach",
+    way: "научи меня — признайся, что одну простую вещь в его деле ты не понимаешь, и попроси объяснить, как это делает он сам",
+  },
 ] as const;
 
 function seedNumber(seed: string) {
@@ -27,17 +38,13 @@ function seedNumber(seed: string) {
   return number;
 }
 
-// A different handful each call, in a different order.
-export function chooseConversationTopics(seed: string, count = 1) {
-  const start = seedNumber(seed) % topics.length;
-  return topics
-    .map((_, index) => topics[(start + index * 3) % topics.length] ?? topics[0])
-    .slice(0, count);
+export function conversationHook(seed: string) {
+  return hooks[seedNumber(seed) % hooks.length] ?? hooks[0];
 }
 
-// Worlds next to a child's own interests. Tonight's event always grows from an interest
-// the child already has; a neighbouring world is only the second branch of the first
-// fork, and becomes an interest when the child picks it himself.
+// Worlds next to a child's own interests. Tonight's talk always starts from an interest
+// the child already has; a neighbouring world is only a spare direction when that one did
+// not catch, and becomes an interest when the child himself speaks of it with pull.
 // Each suits a span of ages and is open to every child of that age: the voice model picks
 // by the child himself, never by this table.
 type CuriosityVector = {
@@ -99,48 +106,16 @@ export function curiosityVectors(seed: string, child: TalkChild | null, count = 
 }
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 
-// Where tonight's shared scene opens. Home, the child's room and the kitchen need no
-// saved fact; a confirmed place of his life takes its turn between them, so neither one
-// room nor one remembered place opens every evening.
-const familiarStarts = [
-  { name: "его комната", place: "его комната" },
-  {
-    name: "знакомое место из его жизни",
-    place:
-      "подтверждённое место его жизни из reality.facts, не то, с которого начинались недавние сказки и разговоры; если такого нет — дом",
-  },
-  { name: "кухня", place: "кухня у него дома" },
-  { name: "дом", place: "его дом, без выдуманной обстановки" },
-] as const;
-// In turn by the number of tales already told, so each kind of place returns only after
-// the three others. `last` is the place the previous evening really opened in: the same
-// one never opens two evenings in a row, even when the count did not move on.
-export function familiarStart(told: number, last?: string) {
-  const index = Math.max(0, told) % familiarStarts.length;
-  const start = familiarStarts[index] ?? familiarStarts[0];
-  return last && start.name === last
-    ? (familiarStarts[(index + 1) % familiarStarts.length] ?? familiarStarts[0])
-    : start;
-}
-
-export function conversationDirection(
-  seed: string,
-  child: TalkChild | null = null,
-  told = 0,
-  lastStart?: string,
-) {
+export function conversationDirection(seed: string, child: TalkChild | null = null) {
   const worlds = curiosityVectors(seed, child)
     .map((vector) => vector.theme)
     .join("; ");
-  const side = chooseConversationTopics(seed)
-    .map((topic) => topic.focus)
-    .join("; ");
-  return `Сегодняшняя завязка. Место старта: ${familiarStart(told, lastStart).place}. Событие и первая ветка — по storyInterest; storyShape подсказывает только род задачи, без готового сюжета. Соседние миры для второй ветки: ${worlds} — возьми один, ближний к событию и к самому ребёнку, которого ещё нет среди reality.interests; подходящего нет — найди соседний сам по тому же принципу. Что взять с собой сегодня: ${side}; другой род годится, если он заметно лучше подходит к выбранной дороге. Место, событие и ветки — не те, что звучали в recentStories и recentDialogue.`;
+  return `Сегодняшний разговор. Тема затравки — storyInterest. Способ: ${conversationHook(seed).way}; другой способ годится, если он заметно лучше подходит этому ребёнку и теме. Запасные темы, если эта его не зацепила: ${worlds} — возьми одну, ближнюю к нему самому, которой ещё нет среди reality.interests. Затравка заходит с другой стороны интереса, чем звучало в recentDialogue и recentStories.`;
 }
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
 export const SPHERE_OPENING =
-  "Поздоровайся по-русски одной тёплой короткой фразой и сразу начни сказку, где герой — он сам: у него дома случается одно небывалое событие, простыми словами, и он выбирает одну из двух веток приключения. Без вопроса о его дне; не о погоде, вечере и настроении.";
+  "Поздоровайся по-русски одной тёплой короткой фразой и сразу заинтригуй: скажи одну верную удивительную вещь о том, чем увлекаются дети, и спроси, как с этим у него. Без вопроса о его дне; не о погоде, вечере и настроении.";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -177,7 +152,7 @@ export type SphereOpening = {
   // "parent": the greeting leads with fresh news about the child, which is let go after
   // his answer. "awaited": something he was looking forward to may have come, and the
   // voice model judges whether to ask about it first. "default": the greeting opens
-  // straight with tonight's shared scene.
+  // straight with tonight's hook.
   kind: "parent" | "awaited" | "default";
   // Sent as the greeting command; always within OPENING_COMMAND_BYTES.
   command: string;
@@ -186,8 +161,8 @@ export type SphereOpening = {
 };
 
 // The server, not the voice model, decides what the first words are about: fresh news
-// about the child, something awaited whose day has come, else the first scene of
-// tonight's tale in a familiar place that changes from call to call. What the child talked about last time is background knowledge, never
+// about the child, something awaited whose day has come, else tonight's hook: a way into
+// his interest that changes from call to call. What the child talked about last time is background knowledge, never
 // the obligatory start: yesterday's topic opening today's talk was met with «опять». The model only judges meaning
 // (is this news about the child, was it already greeted with) from the text given here.
 export function sphereOpening({
@@ -195,8 +170,6 @@ export function sphereOpening({
   voiceNotes,
   recentDialogue,
   now,
-  told = 0,
-  lastStart,
 }: {
   parentNotes: { date: string | null; statement: string }[];
   voiceNotes: {
@@ -208,10 +181,6 @@ export function sphereOpening({
   }[];
   recentDialogue: RecentVoiceDialogue[];
   now: number;
-  // How many tales the child has heard: turns the familiar place the scene opens in.
-  told?: number;
-  // The familiar place the previous evening opened in, never repeated the next evening.
-  lastStart?: string;
   child?: TalkChild | null;
 }): SphereOpening {
   const age = (date: string | null) => (date ? daysAgo(date, now) : null);
@@ -285,7 +254,6 @@ export function sphereOpening({
     const days = age(call.date);
     return first && days !== null ? [`(${when(days)}) «${clip(first.text, 200)}»`] : [];
   });
-  const start = familiarStart(told, lastStart);
   const variants: string[] = [];
   if (news.length)
     variants.push(
@@ -293,7 +261,7 @@ export function sphereOpening({
         .map((note) => `(${when(note.days)}) «${clip(note.text, 400)}»`)
         .join(
           "; ",
-        )}. Возьми самую свежую запись, которая по смыслу — новость о самом ребёнке: его самочувствие, событие с ним или то, чего он ждёт. Скажи о ней как о том, что знаешь сам, порадуйся или посочувствуй и задай один лёгкий вопрос о ней; если там просят что-то ему пожелать — пожелай это от себя одной фразой. На этом реплика кончается: сцену и развилку в ней не начинай, они прозвучат после его ответа. Поручения о сказках, памяти и разговоре новостью не считаются.`,
+        )}. Возьми самую свежую запись, которая по смыслу — новость о самом ребёнке: его самочувствие, событие с ним или то, чего он ждёт. Скажи о ней как о том, что знаешь сам, порадуйся или посочувствуй и задай один лёгкий вопрос о ней; если там просят что-то ему пожелать — пожелай это от себя одной фразой. На этом реплика кончается: затравку не начинай, она прозвучит после его ответа. Поручения о сказках, памяти и разговоре новостью не считаются.`,
     );
   if (expected.length)
     variants.push(
@@ -314,15 +282,15 @@ export function sphereOpening({
           "; ",
         )}. Подходит, только если по прошедшим дням это уже случилось и ты о нём ещё не спрашивал: назови событие и спроси, как это было. Ещё не случилось — не подходит.`,
     );
-  // A greeting about the child's own news stands alone: the scene is the next reply,
+  // A greeting about the child's own news stands alone: the hook is the next reply,
   // named to the voice model by the relay, so it is not offered here at all.
   if (!news.length && !awaited)
     variants.push(
-    `Завязка. Сразу начни первую сцену сказки по разделам «Вечер: общий пролог» и «Сегодняшняя завязка»: место — ${start.place}; там случается одно небывалое событие по storyInterest — один гость или одна вещь и одна просьба, простыми словами, — и ты называешь две ветки приключения на выбор: по storyInterest и по соседнему миру. Не спрашивай, чем он был занят, что делал, чинил или мастерил. Если место или событие выходят похожими на недавние приветствия и сказки — возьми другое знакомое место и другую сторону интереса.`,
-  );
+      "Затравка. Сразу после приветствия начни разговор по разделам «Вечер: разговор перед сказкой» и «Сегодняшний разговор»: одна-две короткие фразы о storyInterest указанным там способом и один лёгкий вопрос, на который ему хочется ответить о своём. Не спрашивай, чем он был занят, что делал и как прошёл день. Если затравка выходит похожей на недавние приветствия — зайди с другой стороны интереса.",
+    );
   else
     variants.push(
-      "Ни один вариант выше не подходит — только поздоровайся и скажи одной фразой, что у тебя для него начало новой истории. Сама сцена прозвучит следующей репликой.",
+      "Ни один вариант выше не подходит — поздоровайся и сразу начни затравку по разделу «Сегодняшний разговор».",
     );
   const kind = news.length ? "parent" : awaited ? "awaited" : "default";
   const brief = [
@@ -339,9 +307,9 @@ export function sphereOpening({
           )
           .join(
             "; ",
-          )}. Ты это знаешь, но с этих занятий и тем не начинай и о них с порога не спрашивай: вчерашняя тема сегодня звучит как «опять». Только если там его самочувствие — одна заботливая фраза перед сценой. Заговорит об этом сам — иди за ним.`
+          )}. Ты это знаешь, но с этих занятий и тем не начинай и о них с порога не спрашивай: вчерашняя тема сегодня звучит как «опять». Только если там его самочувствие — одна заботливая фраза перед затравкой. Заговорит об этом сам — иди за ним.`
       : "",
-    "Сказка, которую ребёнок уже слушал (recentStories), закрыта как сюжет — её главная вещь, герой и место: первым о них не заговаривай. Сама область (космос, спорт, звери) остаётся открытой с другой стороны. О прошедшем или ожидавшемся событии спрашивай, только назвав само событие словами из записей выше; конкретного события там нет — начинай сцену. Отсылка — знак внимания, а не тема вечера и не материал для сказки: выслушай ответ, откликнись одной фразой и начни сцену; дальше о ней говорит только он сам. Подробностей сверх приведённых слов не добавляй.",
+    "Сказка, которую ребёнок уже слушал (recentStories), закрыта как сюжет — её главная вещь, герой и место: первым о них не заговаривай. Сама область (космос, спорт, звери) остаётся открытой с другой стороны. О прошедшем или ожидавшемся событии спрашивай, только назвав само событие словами из записей выше; конкретного события там нет — начинай с затравки. Отсылка — знак внимания, а не тема вечера и не материал для сказки: выслушай ответ, откликнись одной фразой и переходи к затравке; дальше о ней говорит только он сам. Подробностей сверх приведённых слов не добавляй.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -353,9 +321,9 @@ export function sphereOpening({
   const command = (quote: string) =>
     !top
       ? awaited
-        ? "Поздоровайся одной фразой. Есть в «Первой реплике» событие, которое ему предстояло и уже прошло, — назови его и спроси о нём одним вопросом. Нет такого — скажи только, что у тебя для него история. Больше ничего: сцена — после ответа."
-        : `Поздоровайся одной фразой и начни сказку, где герой — он сам: место — ${start.name}; одно небывалое событие по storyInterest двумя короткими простыми фразами и один вопрос с двумя ветками. Без вопроса о его дне.`
-      : `Поздоровайся тепло и коротко и покажи, что сам знаешь о ребёнке: «${quote}». Без источника, один лёгкий вопрос об этом, сцену пока не начинай. Не подходит по «Первой реплике» — следующий вариант оттуда.`;
+        ? "Поздоровайся одной фразой. Есть в «Первой реплике» событие, которое ему предстояло и уже прошло, — назови его и спроси о нём одним вопросом, больше ничего. Нет такого — сразу затравка по «Сегодняшнему разговору»."
+        : "Поздоровайся одной фразой и сразу заинтригуй его по storyInterest способом из «Сегодняшнего разговора»: одна-две короткие фразы и один лёгкий вопрос, на который хочется ответить о своём. Без вопроса о его дне."
+      : `Поздоровайся тепло и коротко и покажи, что сам знаешь о ребёнке: «${quote}». Без источника, один лёгкий вопрос об этом, больше ничего. Не подходит по «Первой реплике» — следующий вариант оттуда.`;
   let limit = 90;
   let text = command(clip(top ?? "", limit));
   while (bytes(text) > OPENING_COMMAND_BYTES && limit > 0) {
@@ -380,31 +348,30 @@ export function lastTalk(recent: RecentVoiceDialogue[], now: number) {
 }
 export const HANDOFF_SAFETY_MS = 90_000;
 
-// The orchestrator, not the voice model, keeps the evening's pace. The scene takes two
-// child turns: a branch of the adventure, then what of his own he takes along — and that
-// second answer is the consent that starts the tale. The question belongs to the journey,
-// not to an obstacle: an obstacle raised here had to be settled off-stage by the road.
-// When the branch is chosen but the question still has not been asked, or the talk has simply run long, the
-// voice model is told once to ask it. Sent as an instruction, so nothing being said is
-// cut; a direct request or tiredness needs no reminder.
+// The orchestrator, not the voice model, keeps the evening's pace. The talk takes two
+// child turns: what he tells in answer to the hook, then one real thing of his own that
+// goes with him — and that second answer is the consent that starts the tale. When he
+// has told his own but the question still has not been asked, or the talk has simply run
+// long, the voice model is told once to ask it. Sent as an instruction, so nothing being
+// said is cut; a direct request or tiredness needs no reminder.
 export const STORY_OFFER_MIN_TURNS = 2;
 export const STORY_OFFER_TURNS = 4;
-// The full rules live in the session instructions; the reminder only says that the
-// moment came (within OPENING_COMMAND_BYTES).
-export const STORY_OFFER_NUDGE =
-  "Следующий ход — две-три короткие фразы: его выбор срабатывает, ясно, куда он отправляется, и один вопрос — что или кого из своего, настоящего, он берёт с собой: один известный вариант и место для своего. Новых препятствий не добавляй. Это последний вопрос.";
+// The full rules live in the session instructions; a note only says that the moment came
+// (within OPENING_COMMAND_BYTES).
+export const ITEM_STEP_NOTE =
+  "Следующий ход — две короткие фразы: живо, как друг, откликнись на его слова и спроси об одной его настоящей вещи, связанной с тем, о чём он рассказал: рядом ли она сейчас. Рассказывает взахлёб — сначала дослушай. Это последний вопрос.";
 // The step that follows a greeting which asked about the child's news. The voice model
-// may have opened the scene already (nothing awaited had come): then it is the next step.
-export const SCENE_STEP_NOTE =
-  "Сцена ещё не начата — живо откликнись на его ответ и позови устроиться поудобнее: начинается сказка. Потом место, одно небывалое событие простыми словами и вопрос с двумя ветками. Уже идёт — его выбор срабатывает, и вопрос, что своё он берёт с собой.";
+// may have given the hook already (nothing awaited had come): then it is the next step.
+export const HOOK_STEP_NOTE =
+  "Затравка ещё не звучала — живо откликнись на его ответ и заинтригуй по storyInterest: одна-две короткие фразы и лёгкий вопрос о своём. Уже звучала — откликнись на его слова и спроси об одной его настоящей вещи, связанной с ними: рядом ли она.";
 // The voice model keeps a short note it has just been given far better than the long
-// session instructions, so each step of the prologue is named right before it: once the
+// session instructions, so each step of the talk is named right before it: once the
 // Sphere's reply has settled, the relay says what the next one is. `childTurns` is how
 // many times the child has spoken so far.
 export function stepNote(kind: SphereOpening["kind"] | undefined, childTurns: number) {
   if (!kind) return null;
-  if (childTurns === 0) return kind === "default" ? "equipment" : "scene";
-  if (childTurns === 1 && kind !== "default") return "equipment";
+  if (childTurns === 0) return kind === "default" ? "item" : "hook";
+  if (childTurns === 1 && kind !== "default") return "item";
   return null;
 }
 // At most two reminders per call, the second only after the child has spoken thrice more.
@@ -435,7 +402,7 @@ export function interruptsReply(
 // A child's finished short answer must never be met with mutual silence.
 export const UNANSWERED_TURN_MS = 4500;
 export const UNANSWERED_TURN_NUDGE =
-  "Ребёнок закончил говорить и ждёт твоего ответа. Сразу подхвати его последние слова: продвинь сцену одним действием и оставь ему следующий ход.";
+  "Ребёнок закончил говорить и ждёт твоего ответа. Сразу подхвати его последние слова: откликнись по-дружески и оставь ему следующий ход.";
 
 // A child in a quiet room does not fill a pause: after a reply that asked nothing he
 // waits for the rest. The browser reports real silence at the open microphone and the
@@ -443,12 +410,12 @@ export const UNANSWERED_TURN_NUDGE =
 // has fallen asleep or left is not talked at.
 export const CHILD_QUIET_MS = 7000;
 export const QUIET_CONTINUATIONS = 2;
-// The first silence: the choice was too much to hold by ear, so the same choice comes
-// back small. The second: he wants to listen, not to choose.
+// The first silence: the question was too much to hold by ear, so the same one comes
+// back small. The second: he wants to listen, not to answer.
 export const CHILD_QUIET_NUDGE =
-  "Ребёнок молчит: выбор оказался слишком длинным. Ничего нового не начинай и никого не добавляй. Одной короткой фразой верни тот же выбор совсем просто, чтобы хватило одного слова.";
+  "Ребёнок молчит: вопрос оказался трудным. Ничего нового не начинай. Одной короткой фразой спроси о том же совсем просто, чтобы хватило одного слова.";
 export const CHILD_QUIET_LAST =
-  "Он снова молчит: ему хочется слушать, а не выбирать. Сцену не продолжай. Одной тёплой фразой скажи, что дальше расскажешь сам, и спроси только: рассказывать?";
+  "Он снова молчит: ему хочется слушать, а не отвечать. Больше не расспрашивай. Одной тёплой фразой скажи, что у тебя для него сказка, и спроси только: рассказывать?";
 export const quietNudge = (continued: number) =>
   continued === 0 ? CHILD_QUIET_NUDGE : CHILD_QUIET_LAST;
 export function quietContinuationDue(
@@ -474,7 +441,7 @@ const speechPayload = (text: string) =>
     );
   });
 
-// The departure spoken between the shared scene and the tale. Invalid speech degrades
+// The threshold spoken between the talk and the tale. Invalid speech degrades
 // to the continuous music bed, never to assembled stock lines.
 export function storyHandoff(candidate: string, _previous: string[] = []) {
   const clean = candidate.trim();
@@ -488,8 +455,9 @@ export function storyHandoff(candidate: string, _previous: string[] = []) {
 }
 
 // What the Sphere says while the story is written: the road as one short scene of three
-// paragraphs with a single small event, so the child stays inside the adventure until the
-// first written scene. Without a shared scene these are up to four plain reminders.
+// paragraphs (out of the room, the companion, the first proof of the wonder), so the
+// child is inside the adventure until the first written scene. After a direct request
+// with no talk these are up to four plain reminders.
 // Seven uneventful stretches written only to outlast the wait were heard as filler.
 export const WAITING_RITUAL_LINES = 4;
 export function storyWaitingLines(candidates: string[], _previous: string[] = []) {

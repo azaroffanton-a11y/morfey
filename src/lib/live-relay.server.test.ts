@@ -8,7 +8,7 @@ import {
   type LiveSocket,
 } from "./live-relay.server";
 import type { StoryIntent } from "./sphere-story";
-import { CHILD_QUIET_LAST, CHILD_QUIET_NUDGE, OPENING_FROM_BRIEF, STORY_OFFER_NUDGE } from "./child-conversation";
+import { CHILD_QUIET_LAST, CHILD_QUIET_NUDGE, OPENING_FROM_BRIEF, ITEM_STEP_NOTE } from "./child-conversation";
 import type { RealtimeEvent } from "./yandex-realtime.server";
 
 const mocks = vi.hoisted(() => ({
@@ -242,7 +242,7 @@ describe("single semantic conversation-to-story orchestrator", () => {
     await vi.advanceTimersByTimeAsync(0);
   });
   it("tells the voice model once to offer a story when the talk is ripe", async () => {
-    const offers = () => directed.filter((note) => note.content === STORY_OFFER_NUDGE);
+    const offers = () => directed.filter((note) => note.content === ITEM_STEP_NOTE);
     for (const [index, text] of ["Открою люк", "Позову Диму"].entries()) {
       mocks.assess.mockResolvedValueOnce({ ...verdict(""), intent: "continue", ripe: true });
       caller(text);
@@ -250,12 +250,12 @@ describe("single semantic conversation-to-story orchestrator", () => {
       await reply(`reply-${index}`, "Понятно. А дальше?");
       await vi.advanceTimersByTimeAsync(400);
     }
-    // Ripe from the first words, but the scene needs a choice and a detail: one reminder,
+    // Ripe from the first words, but the talk needs his own story first: one reminder,
     // at the second turn, and it reaches the voice model only after that reply has settled.
     expect(offers()).toHaveLength(0);
     await vi.advanceTimersByTimeAsync(1200);
     // A note for the next reply, not a request to speak over the child.
-    expect(offers()).toEqual([{ content: STORY_OFFER_NUDGE, respond: false }]);
+    expect(offers()).toEqual([{ content: ITEM_STEP_NOTE, respond: false }]);
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
   it("does not start music or write a request for an ordinary yes", async () => {

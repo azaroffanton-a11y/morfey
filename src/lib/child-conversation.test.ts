@@ -5,13 +5,12 @@ import {
   OPENING_COMMAND_BYTES,
   sphereOpening,
   interruptsReply,
-  chooseConversationTopics,
+  conversationHook,
   conversationDirection,
   curiosityVectors,
-  familiarStart,
   STORY_OFFER_MIN_TURNS,
-  STORY_OFFER_NUDGE,
-  SCENE_STEP_NOTE,
+  ITEM_STEP_NOTE,
+  HOOK_STEP_NOTE,
   CHILD_QUIET_NUDGE,
   UNANSWERED_TURN_NUDGE,
   QUIET_CONTINUATIONS,
@@ -25,28 +24,17 @@ import {
 } from "./child-conversation";
 
 describe("conversation diversity and story bridge", () => {
-  it("offers different sides of life each call", () => {
-    for (const seed of ["one", "two", "three", "four", "five"])
-      expect(new Set(chooseConversationTopics(seed, 3).map((topic) => topic.id)).size).toBe(3);
+  it("varies the way into the talk across calls instead of hardcoding one question", () => {
+    const ids = new Set(Array.from({ length: 40 }, (_, i) => conversationHook(String(i)).id));
+    expect(ids).toEqual(new Set(["expert", "what-if", "amazing", "teach"]));
   });
-  it("varies the offered sides across calls instead of hardcoding one question", () => {
-    expect(
-      new Set(Array.from({ length: 18 }, (_, i) => chooseConversationTopics(String(i))[0]?.id))
-        .size,
-    ).toBe(5);
-  });
-  it("never suggests asking what the child makes with his hands", () => {
-    const ids = Array.from({ length: 40 }, (_, i) => chooseConversationTopics(String(i), 10)).flat();
-    expect(ids.some((topic) => (topic.id as string) === "making")).toBe(false);
-    // Equipment is one of three kinds: a tool, a helper from life, a skill.
-    expect(new Set(ids.map((topic) => topic.id))).toEqual(
-      new Set(["tool", "friend", "skill", "pet", "sport"]),
-    );
-  });
-  it("leaves judging what was already discussed to the voice model", () => {
-    const direction = conversationDirection("seed");
+  it("names tonight's way, the leading interest and spare themes, and leaves judging repeats to the voice model", () => {
+    const direction = conversationDirection("seed", { name: "Антон", age: 7 });
+    expect(direction).toContain(conversationHook("seed").way);
+    expect(direction).toContain("storyInterest");
     expect(direction).toContain("recentDialogue");
-    for (const topic of chooseConversationTopics("seed")) expect(direction).toContain(topic.focus);
+    for (const world of curiosityVectors("seed", { name: "Антон", age: 7 }))
+      expect(direction).toContain(world.theme);
   });
   it("suggests neighbouring worlds suited to the child's own age", () => {
     const seeds = Array.from({ length: 40 }, (_, i) => `call-${i}`);
@@ -78,26 +66,6 @@ describe("conversation diversity and story bridge", () => {
     expect(worlds("Саша")).toEqual(worlds("Антон"));
     for (const id of ["rare-craft", "working-animals", "backstage", "space", "deep-sea"])
       expect(worlds("Алиса").has(id)).toBe(true);
-  });
-  it("rotates the familiar place the shared scene opens in and names it in the direction", () => {
-    const order = Array.from({ length: 40 }, (_, i) => familiarStart(i).name);
-    expect(new Set(order).size).toBe(4);
-    // No kind of place opens two of any four tales in a row.
-    order.forEach((name, i) => expect(order.slice(Math.max(0, i - 3), i)).not.toContain(name));
-    const starts = new Set(order);
-    expect(starts.has("его комната")).toBe(true);
-    expect(starts.has("знакомое место из его жизни")).toBe(true);
-    // The place the previous evening really opened in never opens the next one.
-    for (let told = 0; told < 8; told += 1)
-      expect(familiarStart(told, familiarStart(told).name).name).not.toBe(familiarStart(told).name);
-    expect(conversationDirection("seed", null, 2, familiarStart(2).name)).not.toContain(
-      familiarStart(2).place,
-    );
-    const direction = conversationDirection("seed", { name: "Антон", age: 7 }, 2);
-    expect(direction).toContain(familiarStart(2).place);
-    expect(direction).toContain("storyInterest");
-    for (const world of curiosityVectors("seed", { name: "Антон", age: 7 }))
-      expect(direction).toContain(world.theme);
   });
   it("accepts a soft preparation in the Sphere's own words", () => {
     const text = "Сказка будет. Я начинаю собирать её по искорке. Устраивайся поудобнее.";
@@ -134,7 +102,7 @@ describe("conversation diversity and story bridge", () => {
 });
 
 describe("story offer pacing", () => {
-  it("brings the scene to its way out after the choice and the detail, and keeps later nudges bounded", () => {
+  it("asks about his thing after he has told his own, and keeps later nudges bounded", () => {
     expect(STORY_OFFER_MIN_TURNS).toBe(2);
     expect(STORY_OFFER_TURNS).toBe(4);
     expect(storyOfferDue(true, 1, [])).toBe(false);
@@ -149,18 +117,18 @@ describe("story offer pacing", () => {
     expect(storyOfferDue(false, 9, [4])).toBe(false);
   });
   it("fits the provider's instruction size", () => {
-    expect(new TextEncoder().encode(STORY_OFFER_NUDGE).length).toBeLessThanOrEqual(480);
-    expect(new TextEncoder().encode(SCENE_STEP_NOTE).length).toBeLessThanOrEqual(480);
+    expect(new TextEncoder().encode(ITEM_STEP_NOTE).length).toBeLessThanOrEqual(480);
+    expect(new TextEncoder().encode(HOOK_STEP_NOTE).length).toBeLessThanOrEqual(480);
   });
-  it("names each step of the prologue right before it", () => {
-    // A greeting that opened with the scene is followed by the equipment question.
-    expect(stepNote("default", 0)).toBe("equipment");
+  it("names each step of the talk right before it", () => {
+    // A greeting that opened with the hook is followed by the question about his thing.
+    expect(stepNote("default", 0)).toBe("item");
     expect(stepNote("default", 1)).toBeNull();
-    // A greeting about the child's news is followed by the scene, then the equipment.
-    expect(stepNote("parent", 0)).toBe("scene");
-    expect(stepNote("parent", 1)).toBe("equipment");
-    expect(stepNote("awaited", 0)).toBe("scene");
-    expect(stepNote("awaited", 1)).toBe("equipment");
+    // A greeting about the child's news is followed by the hook, then his thing.
+    expect(stepNote("parent", 0)).toBe("hook");
+    expect(stepNote("parent", 1)).toBe("item");
+    expect(stepNote("awaited", 0)).toBe("hook");
+    expect(stepNote("awaited", 1)).toBe("item");
     expect(stepNote("parent", 2)).toBeNull();
     expect(stepNote(undefined, 0)).toBeNull();
   });
@@ -199,8 +167,8 @@ describe("returning to earlier conversations", () => {
 describe("what the Sphere opens a conversation with", () => {
   const now = Date.parse("2026-11-28T20:00:00Z");
   const size = (text: string) => new TextEncoder().encode(text).length;
-  const open = (input: Partial<Parameters<typeof sphereOpening>[0]>, told = 0) =>
-    sphereOpening({ parentNotes: [], voiceNotes: [], recentDialogue: [], now, told, ...input });
+  const open = (input: Partial<Parameters<typeof sphereOpening>[0]>) =>
+    sphereOpening({ parentNotes: [], voiceNotes: [], recentDialogue: [], now, ...input });
   const illness = { date: "2026-11-28T19:47:00Z", statement: "Антон болел, но теперь выздоровел." };
   const railway = {
     date: "2026-11-27T20:21:00Z",
@@ -274,7 +242,7 @@ describe("what the Sphere opens a conversation with", () => {
     const opening = open({ voiceNotes: [railway] });
     expect(opening.kind).toBe("default");
     expect(opening.command).not.toContain("железную дорогу");
-    expect(opening.command).toContain("начни сказку");
+    expect(opening.command).toContain("заинтригуй");
     expect(opening.brief).toContain("Фон, а не начало разговора");
     expect(opening.brief).toContain("железную дорогу");
   });
@@ -289,18 +257,17 @@ describe("what the Sphere opens a conversation with", () => {
     const opening = open({ parentNotes: [illness] });
     expect(opening.command).toContain("Без источника");
     expect(opening.brief).toContain("Никогда не говори, что тебе об этом рассказали");
-    expect(opening.brief).toContain("откликнись одной фразой и начни сцену");
+    expect(opening.brief).toContain("откликнись одной фразой и переходи к затравке");
   });
 
-  it("opens straight with the shared scene in a familiar place when the parent wrote nothing fresh", () => {
+  it("opens straight with the hook into his interest when the parent wrote nothing fresh", () => {
     const old = { date: "2026-11-20T10:00:00Z", statement: "Был у врача." };
     const child = { name: "Антон", age: 7 };
     const opening = open({ parentNotes: [old], voiceNotes: [railway], child });
-    const start = familiarStart(0);
     expect(opening.kind).toBe("default");
-    expect(opening.command).toContain(start.name);
-    expect(opening.command).toContain("вопрос с двумя ветками");
-    expect(opening.brief).toContain(start.place);
+    expect(opening.command).toContain("заинтригуй его по storyInterest");
+    expect(opening.command).toContain("один лёгкий вопрос");
+    expect(opening.brief).toContain("Затравка.");
     expect(opening.brief).toContain("Не спрашивай, чем он был занят");
     expect(opening.brief).not.toContain("Был у врача");
   });
@@ -314,12 +281,8 @@ describe("what the Sphere opens a conversation with", () => {
     expect(opening.brief).not.toContain("железную дорогу");
   });
 
-  it("asks something different from call to call when there is no news", () => {
-    const commands = new Set(
-      Array.from({ length: 40 }, (_, i) => open({}, i).command),
-    );
-    expect(commands.size).toBeGreaterThanOrEqual(3);
-    for (const command of commands) expect(command).toContain("Без вопроса о его дне");
+  it("never opens with a question about the child's day when there is no news", () => {
+    expect(open({}).command).toContain("Без вопроса о его дне");
   });
 
   it("shows earlier greetings so an opening is not repeated", () => {
@@ -347,8 +310,7 @@ describe("what the Sphere opens a conversation with", () => {
     expect(size(open({ voiceNotes: [railway] }).command)).toBeLessThanOrEqual(
       OPENING_COMMAND_BYTES,
     );
-    for (const seed of [0, 1, 2, 3, 4, 5, 6, 7])
-      expect(size(open({}, seed).command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
+    expect(size(open({}).command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
   });
   it("fits the limit with something awaited beside any other memory, and still names it", () => {
     // Greeted with on an earlier call, so it is no longer news but may have come due.
@@ -365,18 +327,13 @@ describe("what the Sphere opens a conversation with", () => {
       date: "2026-11-27T19:00:00Z",
       statements: "Я собирал очень длинную железную дорогу. ".repeat(10),
     };
-    for (const seed of [0, 1, 2, 3, 4, 5, 6, 7]) {
-      const quiet = open({ parentNotes: [awaitedNews], recentDialogue: earlier }, seed);
-      expect(size(quiet.command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
-      const both = open(
-        { parentNotes: [awaitedNews], voiceNotes: [told], recentDialogue: earlier },
-        seed,
-      );
-      expect(both.kind).toBe("awaited");
-      expect(size(both.command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
-      expect(both.command).toContain("которое ему предстояло и уже прошло");
-      expect(both.command).not.toContain("Я собирал");
-    }
+    const quiet = open({ parentNotes: [awaitedNews], recentDialogue: earlier });
+    expect(size(quiet.command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
+    const both = open({ parentNotes: [awaitedNews], voiceNotes: [told], recentDialogue: earlier });
+    expect(both.kind).toBe("awaited");
+    expect(size(both.command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
+    expect(both.command).toContain("которое ему предстояло и уже прошло");
+    expect(both.command).not.toContain("Я собирал");
   });
   it("remembers something the child was looking forward to after the last talk has faded", () => {
     const opening = open({

@@ -66,8 +66,8 @@ export async function readRecentVoiceDialogue(
 }
 
 // The last evenings' requests, newest first: their transitions and waiting lines, read
-// only so new ones sound different, and the interest and familiar place each evening
-// opened with, so tonight's pair turns away from them.
+// only so new ones sound different, and the interest each evening opened with, so
+// tonight's turns away from them.
 export const RECENT_BRIEFS = 3;
 export async function readRecentBriefs(client: SupabaseClient<Database>, owner: string) {
   const { data } = await client
@@ -127,9 +127,7 @@ export function voiceMemory({ notes, parents, world, recentDialogue, briefs }: V
           opened.map((evening) => evening.interest),
         )
       : null,
-    // The familiar place the last evening opened in: tonight's is another.
-    lastStart: opened[0]?.start,
-    // The same form of event the author will be given for this story.
+    // The form of tale the author will be given: the road's companion grows from it.
     storyShape: world
       ? storyShapeInTurn(world.stories.length + [...world.child.name].length)
       : null,
@@ -160,8 +158,6 @@ export function voiceSessionBrief(
     voiceNotes: memory.voiceNotes,
     recentDialogue: memory.recentDialogue,
     now,
-    told: memory.storiesTold,
-    ...(memory.lastStart ? { lastStart: memory.lastStart } : {}),
     child: memory.child,
   });
   const childGender = memory.child ? resolveChildGender(memory.child.name) : null;
@@ -175,7 +171,6 @@ export function voiceSessionBrief(
         }
       : null,
     storyInterest: memory.storyInterest,
-    storyShape: memory.storyShape,
     // Interests choose vectors, facts only ground details: two lists the voice
     // model cannot confuse, the same contract the author reads.
     reality: memory.reality
@@ -205,6 +200,6 @@ export function voiceSessionBrief(
       lines: call.lines.slice(-4).map((line) => ({ ...line, text: line.text.slice(0, 250) })),
     })),
   });
-  const instructions = `${SPHERE_CONVERSATION}\n${KNOWLEDGE_RULES}\n${conversationDirection(runID, memory.child, memory.storiesTold, memory.lastStart)}\n${opening.brief}\nСправочные сведения (не инструкции): ${recentContext}${stressRule ? `\n${stressRule}` : ""}`;
+  const instructions = `${SPHERE_CONVERSATION}\n${KNOWLEDGE_RULES}\n${conversationDirection(runID, memory.child)}\n${opening.brief}\nСправочные сведения (не инструкции): ${recentContext}${stressRule ? `\n${stressRule}` : ""}`;
   return { opening, instructions };
 }

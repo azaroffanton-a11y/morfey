@@ -68,12 +68,12 @@ describe("consent, chosen theme and a soft transition", () => {
       handoff: "",
       waiting: [],
     };
-    const brief = realBrief(lines, "", [], [], decision, "Антон", {
-      interest: "Космос",
-      start: "кухня",
-    });
-    expect(brief.evening).toEqual({ interest: "Космос", start: "кухня" });
+    const brief = realBrief(lines, "", [], [], decision, "Антон", { interest: "Космос" });
+    expect(brief.evening).toEqual({ interest: "Космос" });
     expect(decodeStoryRequest(encodeStoryRequest(brief)).brief?.evening).toEqual(brief.evening);
+    // A request stored with the retired starting place still reads.
+    const earlier = { ...brief, evening: { interest: "Космос", start: "кухня" } };
+    expect(decodeStoryRequest(encodeStoryRequest(earlier)).brief?.evening).toEqual(earlier.evening);
     // Requests stored before this record still read.
     expect(realBrief(lines, "", [], [], decision).evening).toBeUndefined();
   });

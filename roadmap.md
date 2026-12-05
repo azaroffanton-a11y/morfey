@@ -3,7 +3,7 @@
 - [x] Evening 1 finding: 85-word opening with two questions, child silent, no tale. Fix by structure: the relay names each prologue step in a short note right before it; silence gets the same choice made small, then «рассказывать?».
 - [x] Evening 2 on the new structure reached the tale (3 child turns, first scene written in 52 s). Arbiter: dialogue 8/6, road 6/3, tale 5/6, not passed.
 - [x] Owner's reading of evening 2 (dialogue 2/10, road 1/10, tale 1/10) and the arbiter's audit: the root cause is storyboard-style sensory prose instead of an oral tale. Reform shipped: plain-word oral telling on the whole path; the road is three paragraphs with one small event; step two asks what he takes along and raises no obstacle; soft opening after a news greeting; an awaited event is asked about on one evening only; the tale has one named place, one trouble, one wonder with a stated origin and an honest limit. 382 tests pass.
-- [ ] Evening 3 on the reformed path: the owner declined a paid run for now and will first listen to a real evening with the child; run the bench only when he asks.
+- [x] Evening 3 on the reformed path: run on 5 Dec 2026 at the owner's request (see the last entries).
 - [x] The bench keeps its own ledger of earlier evenings (talk, extracted memory, request, tale) laid over the account, one evening a day per series; judges have separate lenses with evidence-bound score caps; the arbiter runs on another model; the Editor has a written brief and returns a change plan; reports open with the score table.
 - [x] Silent child after «рассказывать?»: the owner decided the Sphere waits; no tale without the child's consent.
 - [ ] Contrasting synthetic profiles (enriched facts and interests) in the bench: universality check after the real account passes.
@@ -399,3 +399,5 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 - [x] Memory wording follows the new fork and equipment question. 377 tests pass; one synthetic check: branch choice continues, equipment answer starts a seven-paragraph road.
 - [ ] Owner listening check with Anton: a real evening on the phone (live dialogue and a written tale were not run).
 
+- [x] Evening 3 judged (arbiter: talk 6/5, road 3/2, tale 4/4). Owner's decision, 6 Dec 2026: rebuild the path from the wanted result backwards. Shipped: talk «hook → live response → one real thing»; threshold and a three-paragraph road with the companion and the first proof of the wonder; the child's thing is the tale's only wonder; forks, helpers, skills and the rotating starting place removed.
+- [ ] Evening 4 on the rebuilt path (paid run, needs the owner's go-ahead), then the owner's own reading.

@@ -5,7 +5,6 @@ import { voiceStartSchema } from "./child-voice";
 import { dialogueTurns, storyConfirmation } from "./sphere-story";
 import { appendVoiceLine, dropUnheardSpeech, type VoiceLine } from "./journal";
 import {
-  familiarStart,
   SPHERE_OPENING,
   OPENING_FROM_BRIEF,
   type SphereOpening,
@@ -13,9 +12,9 @@ import {
   UNANSWERED_TURN_NUDGE,
   quietNudge,
   quietContinuationDue,
-  STORY_OFFER_NUDGE,
+  ITEM_STEP_NOTE,
   storyOfferDue,
-  SCENE_STEP_NOTE,
+  HOOK_STEP_NOTE,
   stepNote,
 } from "./child-conversation";
 import { assessStoryIntent } from "./story-intent.server";
@@ -369,13 +368,18 @@ export function bindLiveConnection(
         (intent) => {
           if (intent === "continue" && !closing && taskRevision === revision) speech.release();
         },
+        {
+          storyInterest: callMemory?.storyInterest ?? null,
+          storyShape: callMemory?.storyShape ?? null,
+          childAge: callMemory?.child?.age ?? null,
+        },
       );
       if (closing || controller.signal.aborted || taskRevision !== revision) return;
       if (!storyConfirmation(lines, decision)) {
         const childTurns = lines.filter((line) => line.role === "user").length;
         if (storyOfferDue(decision.ripe, childTurns, offerNudges)) {
           offerNudges.push(childTurns);
-          reminders.queue(STORY_OFFER_NUDGE);
+          reminders.queue(ITEM_STEP_NOTE);
         }
         return;
       }
@@ -396,10 +400,7 @@ export function bindLiveConnection(
         decision,
         callMemory?.child?.name,
         callMemory
-          ? {
-              interest: callMemory.storyInterest ?? null,
-              start: familiarStart(callMemory.storiesTold ?? 0, callMemory.lastStart).name,
-            }
+          ? { interest: callMemory.storyInterest ?? null }
           : undefined,
       );
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -478,8 +479,8 @@ export function bindLiveConnection(
     if (steppedAt.has(childTurns)) return;
     steppedAt.add(childTurns);
     const step = stepNote(opening?.kind, childTurns);
-    if (step === "equipment") offerNudges.push(childTurns);
-    if (step) reminders.queue(step === "scene" ? SCENE_STEP_NOTE : STORY_OFFER_NUDGE);
+    if (step === "item") offerNudges.push(childTurns);
+    if (step) reminders.queue(step === "hook" ? HOOK_STEP_NOTE : ITEM_STEP_NOTE);
   }
 
   function receive(event: RealtimeEvent) {
