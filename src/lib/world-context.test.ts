@@ -62,6 +62,36 @@ describe("story writing context", () => {
     for (let told = 0; told < 40; told += 1)
       expect(["Хоккей"]).toContain(storyInterestInTurn(["Хоккей"], child, told));
   });
+  it("keeps the interests that led the last three evenings out of tonight's vector", () => {
+    const child = { name: "Антон", age: 7 };
+    const interests = ["Хоккей", "Космос", "Роботы", "Поезда", "Динозавры"];
+    // Newest first, as recorded with the evenings' requests.
+    expect(storyInterestInTurn(interests, child, 0, ["Хоккей", "Космос", "Роботы"])).toBe("Поезда");
+    expect(storyInterestInTurn(interests, child, 1, ["Космос", null, "Роботы"])).toBe("Поезда");
+    // Only the last three count.
+    expect(storyInterestInTurn(interests, child, 0, ["Космос", "Роботы", "Поезда", "Хоккей"])).toBe(
+      "Хоккей",
+    );
+  });
+  it("returns the interest that led longest ago when all led the last three evenings", () => {
+    const child = { name: "Антон", age: 7 };
+    expect(storyInterestInTurn(["Хоккей", "Космос"], child, 5, ["Космос", "Хоккей", "Космос"])).toBe(
+      "Хоккей",
+    );
+    expect(
+      storyInterestInTurn(["Хоккей", "Космос", "Роботы"], child, 0, ["Хоккей", "Роботы", "Космос"]),
+    ).toBe("Космос");
+    // Never a neighbouring world in place of his own interest.
+    expect(storyInterestInTurn(["Хоккей"], child, 3, ["Хоккей", "Хоккей", "Хоккей"])).toBe("Хоккей");
+  });
+  it("gives the author the vector the evening opened with", () => {
+    const world = createSeed();
+    const brief = {
+      ...prepareStoryBrief([{ role: "user", text: "Расскажи сказку." }], ""),
+      evening: { interest: "Глубины океана", start: "кухня" },
+    };
+    expect(storyWritingContext(world, brief).storyInterest).toBe("Глубины океана");
+  });
   it("leads with a neighbouring world only while the child has no interests", () => {
     const child = { name: "Антон", age: 7 };
     const turns = Array.from({ length: 40 }, (_, told) => storyInterestInTurn([], child, told));

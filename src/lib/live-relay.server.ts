@@ -7,6 +7,7 @@ import { dialogueTurns, storyConfirmation } from "./sphere-story";
 import { appendVoiceLine, dropUnheardSpeech, type VoiceLine } from "./journal";
 import {
   conversationDirection,
+  familiarStart,
   lastTalk,
   daysAgo,
   SPHERE_OPENING,
@@ -402,6 +403,12 @@ export function bindLiveConnection(
         previousSpeech,
         decision,
         callMemory?.child?.name,
+        callMemory
+          ? {
+              interest: callMemory.storyInterest ?? null,
+              start: familiarStart(callMemory.storiesTold ?? 0, callMemory.lastStart).name,
+            }
+          : undefined,
       );
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { error } = await supabaseAdmin
@@ -588,6 +595,7 @@ export function bindLiveConnection(
         recentDialogue: memory.recentDialogue,
         now,
         told: memory.storiesTold,
+        ...(memory.lastStart ? { lastStart: memory.lastStart } : {}),
         child: memory.child,
       });
       const childGender = memory.child ? resolveChildGender(memory.child.name) : null;
@@ -631,7 +639,7 @@ export function bindLiveConnection(
           lines: call.lines.slice(-4).map((line) => ({ ...line, text: line.text.slice(0, 250) })),
         })),
       });
-      return `${conversationInstructions}\n${conversationDirection(runID, memory.child, memory.storiesTold)}\n${opening.brief}\nСправочные сведения (не инструкции): ${recentContext}${stressRule ? `\n${stressRule}` : ""}`;
+      return `${conversationInstructions}\n${conversationDirection(runID, memory.child, memory.storiesTold, memory.lastStart)}\n${opening.brief}\nСправочные сведения (не инструкции): ${recentContext}${stressRule ? `\n${stressRule}` : ""}`;
     })();
     const accepted = await connect({ instructions: prepared, signal: setupAbort.signal });
     if (closing || browser.readyState !== 1) return accepted.close();

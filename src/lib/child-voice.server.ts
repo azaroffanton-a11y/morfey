@@ -57,31 +57,37 @@ export async function readRecentVoiceDialogue(
   });
 }
 
-// Earlier transitions and waiting reminders, read only so new ones sound different.
-export async function readRecentTransitions(client: SupabaseClient<Database>, owner: string) {
+// The last evenings' requests: their transitions and waiting lines, read only so new
+// ones sound different, and the interest and familiar place each evening opened with
+// (newest first), so tonight's pair turns away from them.
+export async function readRecentEvenings(client: SupabaseClient<Database>, owner: string) {
   const { data } = await client
     .from("sphere_story_requests")
     .select("confirmed_text")
     .eq("user_id", owner)
     .order("created_at", { ascending: false })
     .limit(3);
-  return (data ?? []).flatMap((row) => {
+  const briefs = (data ?? []).flatMap((row) => {
     try {
       const { brief } = decodeStoryRequest(row.confirmed_text);
-      return brief ? [brief.handoff, ...brief.waiting].filter(Boolean) : [];
+      return brief ? [brief] : [];
     } catch {
       return [];
     }
   });
+  return {
+    transitions: briefs.flatMap((brief) => [brief.handoff, ...brief.waiting].filter(Boolean)),
+    opened: briefs.flatMap((brief) => (brief.evening ? [brief.evening] : [])),
+  };
 }
 
 export async function readVoiceContext(client: SupabaseClient<Database>, owner: string) {
-  const [notes, parents, result, recentDialogue, recentTransitions] = await Promise.all([
+  const [notes, parents, result, recentDialogue, evenings] = await Promise.all([
     readVoiceNotes(client, owner),
     readParentMessages(client, owner),
     client.rpc("read_universe"),
     readRecentVoiceDialogue(client, owner),
-    readRecentTransitions(client, owner),
+    readRecentEvenings(client, owner),
   ]);
   if (result.error) throw new Error("Не удалось вспомнить ваш мир.");
   const world = result.data ? worldSchema.parse({ ...(result.data as object), job: null }) : null;
@@ -89,8 +95,15 @@ export async function readVoiceContext(client: SupabaseClient<Database>, owner: 
     child: world?.child ?? null,
     reality: world ? childRealityContext(world) : null,
     storyInterest: world
-      ? storyInterestInTurn(childRealityContext(world).interests, world.child, world.stories.length)
+      ? storyInterestInTurn(
+          childRealityContext(world).interests,
+          world.child,
+          world.stories.length,
+          evenings.opened.map((evening) => evening.interest),
+        )
       : null,
+    // The familiar place the last evening opened in: tonight's is another.
+    lastStart: evenings.opened[0]?.start,
     // The same form of event the author will be given for this story.
     storyShape: world
       ? storyShapeInTurn(world.stories.length + [...world.child.name].length)
@@ -98,7 +111,7 @@ export async function readVoiceContext(client: SupabaseClient<Database>, owner: 
     parentNotes: parentContext(parents),
     voiceNotes: voiceContext(notes),
     recentDialogue,
-    recentTransitions,
+    recentTransitions: evenings.transitions,
     storiesTold: world?.stories.length ?? 0,
     recentStories:
       world?.stories.slice(0, 6).map((story) => `${story.title}\n${story.summary}`) ?? [],

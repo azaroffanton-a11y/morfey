@@ -13,17 +13,13 @@ export type RecentVoiceDialogue = {
 // equipment for the task — a real thing, helper or skill of the child's own; code only
 // varies which side tonight's obstacle invites, so it is not always "a thing from your
 // room". The voice model judges what was already covered.
+// Three kinds of equipment: a tool in the hand or pocket, a helper from life, a skill.
 const topics = [
-  { id: "people", focus: "кого из своих друзей или близких он позвал бы с собой или на помощь" },
-  { id: "places", focus: "какое знакомое ему место подошло бы, чтобы это спрятать, запустить или рассмотреть" },
-  { id: "hobbies", focus: "какое своё увлечение или занятие ему здесь пригодилось бы" },
-  { id: "play", focus: "какая его игра и её правила выручили бы здесь" },
-  { id: "nature", focus: "какое животное из его жизни — своё или знакомое — он взял бы в спутники" },
-  { id: "discoveries", focus: "что он сам знает о таком и подсказал бы как знаток" },
-  { id: "treasures", focus: "какую свою вещь он взял бы с собой" },
-  { id: "skills", focus: "какое своё умение он пустил бы в ход" },
-  { id: "movement", focus: "какой его спорт или подвижная игра помогли бы справиться" },
-  { id: "journeys", focus: "на чём своём он поехал бы или куда из знакомых мест заглянул бы по пути" },
+  { id: "tool", focus: "инструмент — какую свою настоящую вещь он взял бы в руки или в карман" },
+  { id: "friend", focus: "напарник из жизни — кого из своих друзей или близких он позвал бы на помощь" },
+  { id: "skill", focus: "навык — какое своё умение или привычку он пустил бы в ход" },
+  { id: "pet", focus: "напарник из жизни — какое животное, своё или знакомое, он взял бы в спутники" },
+  { id: "sport", focus: "навык — какая сноровка из его спорта, игры или занятия помогла бы справиться" },
 ] as const;
 
 function seedNumber(seed: string) {
@@ -122,16 +118,22 @@ const familiarStarts = [
   { name: "кухня", place: "кухня у него дома" },
   { name: "дом", place: "его дом, без выдуманной обстановки" },
 ] as const;
-// In turn by the number of tales already told, so two tales in a row never open in the
-// same kind of place and each kind returns only after the three others.
-export function familiarStart(told: number) {
-  return familiarStarts[Math.max(0, told) % familiarStarts.length] ?? familiarStarts[0];
+// In turn by the number of tales already told, so each kind of place returns only after
+// the three others. `last` is the place the previous evening really opened in: the same
+// one never opens two evenings in a row, even when the count did not move on.
+export function familiarStart(told: number, last?: string) {
+  const index = Math.max(0, told) % familiarStarts.length;
+  const start = familiarStarts[index] ?? familiarStarts[0];
+  return last && start.name === last
+    ? (familiarStarts[(index + 1) % familiarStarts.length] ?? familiarStarts[0])
+    : start;
 }
 
 export function conversationDirection(
   seed: string,
   child: TalkChild | null = null,
   told = 0,
+  lastStart?: string,
 ) {
   const worlds = curiosityVectors(seed, child)
     .map((vector) => vector.theme)
@@ -139,7 +141,7 @@ export function conversationDirection(
   const side = chooseConversationTopics(seed)
     .map((topic) => topic.focus)
     .join("; ");
-  return `Сегодняшняя завязка. Вектор события и первой ветки — storyInterest, собственный интерес ребёнка; тема или выдумка, которую он принёс сам, важнее. storyShape подсказывает род события — возьми из него только суть задачи, без готового сюжета. Место старта: ${familiarStart(told).place}. Соседние миры для второй ветки: ${worlds} — возьми один, ближний к событию, его возрасту и к нему самому и не совпадающий с его интересами (reality.interests); подходящего нет — найди соседний сам по тому же принципу. Снаряжение на втором шаге сегодня — с этой стороны его жизни: ${side}; годится и другая, если её требует само препятствие. Сверь с recentStories и recentDialogue: место старта, событие и ветки — не те, что звучали недавно; отвергнутое не возвращай. Слова ребёнка важнее любой подсказки.`;
+  return `Сегодняшняя завязка. Вектор события и первой ветки — storyInterest, собственный интерес ребёнка; тема или выдумка, которую он принёс сам, важнее. storyShape подсказывает род события — возьми из него только суть задачи, без готового сюжета. Место старта: ${familiarStart(told, lastStart).place}. Соседние миры для второй ветки: ${worlds} — возьми один, ближний к событию, его возрасту и к нему самому и не совпадающий с его интересами (reality.interests); подходящего нет — найди соседний сам по тому же принципу. Снаряжение на втором шаге сегодня: ${side}; годится и другой род, если его требует само препятствие. Сверь с recentStories и recentDialogue: место старта, событие и ветки — не те, что звучали недавно; отвергнутое не возвращай. Слова ребёнка важнее любой подсказки.`;
 }
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
@@ -196,6 +198,7 @@ export function sphereOpening({
   recentDialogue,
   now,
   told = 0,
+  lastStart,
 }: {
   parentNotes: { date: string | null; statement: string }[];
   voiceNotes: {
@@ -209,6 +212,8 @@ export function sphereOpening({
   now: number;
   // How many tales the child has heard: turns the familiar place the scene opens in.
   told?: number;
+  // The familiar place the previous evening opened in, never repeated the next evening.
+  lastStart?: string;
   child?: TalkChild | null;
 }): SphereOpening {
   const age = (date: string | null) => (date ? daysAgo(date, now) : null);
@@ -265,7 +270,7 @@ export function sphereOpening({
     const days = age(call.date);
     return first && days !== null ? [`(${when(days)}) «${clip(first.text, 200)}»`] : [];
   });
-  const start = familiarStart(told);
+  const start = familiarStart(told, lastStart);
   const variants: string[] = [];
   if (news.length)
     variants.push(

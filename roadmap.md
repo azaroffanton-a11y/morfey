@@ -1,3 +1,8 @@
+# Final concept alignment — 5 Dec 2026
+- [x] Record each evening's pair (leading interest, familiar place) with its request; tonight's vector avoids the interests of the last three evenings (fewer interests: the one that led longest ago returns from a new side, owner's choice), and the previous evening's place never repeats.
+- [x] Opening oddity clear from the first phrase; equipment is one of three kinds (tool, helper from life, skill) asked because the action needs it; the bridge exit is a physical passage of a named kind. Author prompt unchanged.
+- [ ] Listening acceptance: a real evening with the child; prompt edits and unit tests do not establish it.
+
 # Reduce prompt anchoring — 5 Dec 2026
 - [x] Replace fixed opening coordinates, companion traits, road sensations, threshold and construction examples with concrete context-derived principles; keep easy contextual answer options.
 - [x] Align search and detective shape hints with the author's existing no-false-trails rule; keep all seven forms and rotation unchanged.

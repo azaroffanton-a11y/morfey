@@ -33,12 +33,15 @@ describe("conversation diversity and story bridge", () => {
     expect(
       new Set(Array.from({ length: 18 }, (_, i) => chooseConversationTopics(String(i))[0]?.id))
         .size,
-    ).toBeGreaterThanOrEqual(8);
+    ).toBe(5);
   });
   it("never suggests asking what the child makes with his hands", () => {
     const ids = Array.from({ length: 40 }, (_, i) => chooseConversationTopics(String(i), 10)).flat();
     expect(ids.some((topic) => (topic.id as string) === "making")).toBe(false);
-    expect(new Set(ids.map((topic) => topic.id)).size).toBe(10);
+    // Equipment is one of three kinds: a tool, a helper from life, a skill.
+    expect(new Set(ids.map((topic) => topic.id))).toEqual(
+      new Set(["tool", "friend", "skill", "pet", "sport"]),
+    );
   });
   it("leaves judging what was already discussed to the voice model", () => {
     const direction = conversationDirection("seed");
@@ -90,6 +93,12 @@ describe("conversation diversity and story bridge", () => {
     const starts = new Set(order);
     expect(starts.has("его комната")).toBe(true);
     expect(starts.has("знакомое место из его жизни")).toBe(true);
+    // The place the previous evening really opened in never opens the next one.
+    for (let told = 0; told < 8; told += 1)
+      expect(familiarStart(told, familiarStart(told).name).name).not.toBe(familiarStart(told).name);
+    expect(conversationDirection("seed", null, 2, familiarStart(2).name)).not.toContain(
+      familiarStart(2).place,
+    );
     const direction = conversationDirection("seed", { name: "Антон", age: 7 }, 2);
     expect(direction).toContain(familiarStart(2).place);
     expect(direction).toContain("storyInterest");

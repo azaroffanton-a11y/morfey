@@ -16,18 +16,31 @@ export function interestInTurn(interests: string[], told: number) {
 
 // Shared by the author and voice offer: only interests and profile calibration,
 // never possessions, family facts or recorded real-life places. Tonight's vector is
-// always one of the child's own interests, in turn, so the evening opens with something
-// he already loves and four or more interests never return within the next three tales.
+// always one of the child's own interests: the first in turn that did not lead any of
+// the last three evenings (`recent`, newest first, as recorded with their requests).
+// When every interest led one of them, the one that led longest ago returns.
 // Neighbouring worlds suited to his age and name lead only while he has no interests
 // yet; otherwise they are offered as the second branch of the opening fork.
+export const RECENT_EVENINGS = 3;
 export function storyInterestInTurn(
   interests: string[],
   child: Pick<UniverseState["child"], "name" | "age">,
   told: number,
+  recent: (string | null)[] = [],
 ) {
-  if (interests.length) return interestInTurn(interests, told);
-  const neighbouring = curiosityVectors("stories", child, Infinity).map((vector) => vector.theme);
-  return interestInTurn(neighbouring, told);
+  const pool = interests.length
+    ? interests
+    : curiosityVectors("stories", child, Infinity).map((vector) => vector.theme);
+  if (!pool.length) return null;
+  const start = Math.max(0, told) % pool.length;
+  const order = [...pool.slice(start), ...pool.slice(0, start)];
+  const led = recent.slice(0, RECENT_EVENINGS);
+  return (
+    order.find((interest) => !led.includes(interest)) ??
+    order.reduce((oldest, interest) =>
+      led.indexOf(interest) > led.indexOf(oldest) ? interest : oldest,
+    )
+  );
 }
 
 // The form of tonight's story, in turn: the author follows it instead of one habitual
@@ -58,7 +71,11 @@ export function storyWritingContext(
   const earlier = reality.interests.filter((interest) => !newInterests.includes(interest));
   return {
     reality,
-    storyInterest: newInterests[0] ?? storyInterestInTurn(reality.interests, world.child, world.stories.length),
+    // The vector the evening actually opened with, when its request recorded one.
+    storyInterest:
+      newInterests[0] ??
+      brief?.evening?.interest ??
+      storyInterestInTurn(reality.interests, world.child, world.stories.length),
     neighbouringInterests: curiosityVectors(`story-${world.stories.length}`, world.child).map((vector) => vector.theme),
     newInterests,
     storyShape: storyShapeInTurn(world.stories.length + [...world.child.name].length),

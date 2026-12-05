@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeStoryRequest, encodeStoryRequest } from "./story-brief";
+import { decodeStoryRequest, encodeStoryRequest, prepareStoryBrief as realBrief } from "./story-brief";
 import { confirmedBrief as prepareStoryBrief } from "@/test/story-intent-fixture";
 
 const soft =
@@ -54,6 +54,28 @@ describe("consent, chosen theme and a soft transition", () => {
       { speaker: "child", text: "К маяку." },
     ]);
     expect(decodeStoryRequest(encodeStoryRequest(brief)).brief).toEqual(brief);
+  });
+  it("records the interest and familiar place the evening opened with", () => {
+    const lines = [
+      { role: "assistant" as const, text: "На кухне что-то гудит. Заглянешь?" },
+      { role: "user" as const, text: "Расскажи сказку про библиотеку.", final: true },
+    ];
+    const decision = {
+      intent: "prepare" as const,
+      ripe: false,
+      confirmation: "Расскажи сказку про библиотеку.",
+      offerTurns: [],
+      handoff: "",
+      waiting: [],
+    };
+    const brief = realBrief(lines, "", [], [], decision, "Антон", {
+      interest: "Космос",
+      start: "кухня",
+    });
+    expect(brief.evening).toEqual({ interest: "Космос", start: "кухня" });
+    expect(decodeStoryRequest(encodeStoryRequest(brief)).brief?.evening).toEqual(brief.evening);
+    // Requests stored before this record still read.
+    expect(realBrief(lines, "", [], [], decision).evening).toBeUndefined();
   });
   it("has no prologue when the child asked for a tale of his own", () => {
     const brief = prepareStoryBrief(

@@ -30,6 +30,12 @@ export const storyBriefSchema = z
     // picks up without repeating.
     handoff: z.string().max(1600),
     waiting: z.array(z.string().max(WAITING_LINE_CHARS)).max(8).default([]),
+    // The pair the evening opened with — the interest that led and the familiar place —
+    // recorded by the server so the next evenings turn away from both.
+    evening: z
+      .object({ interest: z.string().max(300).nullable(), start: z.string().max(120) })
+      .strict()
+      .optional(),
     // The listening child's profile name, only so the waiting lines stress it correctly.
     listener: z.string().max(120).optional(),
     // Retired fields of earlier stored requests are accepted and ignored.
@@ -55,6 +61,7 @@ export function prepareStoryBrief(
   previousSpeech: string[] = [],
   decision: StoryIntent,
   listener?: string,
+  evening?: { interest: string | null; start: string },
 ): StoryBrief {
   const { text } = latestCallerRequest(lines);
   if (!storyConfirmation(lines, decision)) throw new Error("Story needs current confirmation");
@@ -97,6 +104,9 @@ export function prepareStoryBrief(
     handoff: storyHandoff(candidate, previousSpeech),
     waiting: storyWaitingLines(waiting, previousSpeech),
     ...(listener?.trim() ? { listener: listener.trim().slice(0, 120) } : {}),
+    ...(evening
+      ? { evening: { interest: evening.interest?.slice(0, 300) ?? null, start: evening.start } }
+      : {}),
   });
 }
 
