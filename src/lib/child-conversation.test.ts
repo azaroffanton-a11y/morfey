@@ -5,20 +5,15 @@ import {
   OPENING_COMMAND_BYTES,
   sphereOpening,
   interruptsReply,
-  conversationHook,
   conversationDirection,
   curiosityVectors,
   STORY_OFFER_MIN_TURNS,
-  FOLLOW_STEP_NOTE,
   INVITE_STEP_NOTE,
-  HOOK_STEP_NOTE,
   CHILD_QUIET_NUDGE,
   UNANSWERED_TURN_NUDGE,
   QUIET_CONTINUATIONS,
   quietContinuationDue,
   callerQuiet,
-  stepNote,
-  STEP_NOTES,
   STORY_OFFER_TURNS,
   storyOfferDue,
   storyHandoff,
@@ -26,13 +21,8 @@ import {
 } from "./child-conversation";
 
 describe("conversation diversity and story bridge", () => {
-  it("varies the way into the talk across calls instead of hardcoding one question", () => {
-    const ids = new Set(Array.from({ length: 40 }, (_, i) => conversationHook(String(i)).id));
-    expect(ids).toEqual(new Set(["dispute", "guess", "best", "wish", "amazing"]));
-  });
   it("names tonight's way, the leading interest and spare themes, and leaves judging repeats to the voice model", () => {
     const direction = conversationDirection("seed", { name: "Антон", age: 7 });
-    expect(direction).toContain(conversationHook("seed").way);
     expect(direction).toContain("storyInterest");
     expect(direction).toContain("recentDialogue");
     for (const world of curiosityVectors("seed", { name: "Антон", age: 7 }))
@@ -119,26 +109,7 @@ describe("story offer pacing", () => {
     expect(storyOfferDue(false, 9, [4])).toBe(false);
   });
   it("fits the provider's instruction size", () => {
-    expect(new TextEncoder().encode(FOLLOW_STEP_NOTE).length).toBeLessThanOrEqual(480);
-    expect(new TextEncoder().encode(HOOK_STEP_NOTE).length).toBeLessThanOrEqual(480);
     expect(new TextEncoder().encode(INVITE_STEP_NOTE).length).toBeLessThanOrEqual(480);
-  });
-  it("names each step of the talk right before it", () => {
-    // A greeting that opened with the hook is followed by a response to what he told.
-    expect(stepNote("default", 0)).toBe("follow");
-    // Nothing is asked for the tale's sake: no step asks him to name a thing.
-    expect(Object.keys(STEP_NOTES)).toEqual(["hook", "follow", "invite"]);
-    // Then the Sphere invites him, and only his consent starts the tale.
-    expect(stepNote("default", 1)).toBe("invite");
-    expect(stepNote("default", 2)).toBeNull();
-    // A greeting about the child's news is followed by the hook, then the response.
-    expect(stepNote("parent", 0)).toBe("hook");
-    expect(stepNote("parent", 1)).toBe("follow");
-    expect(stepNote("awaited", 0)).toBe("hook");
-    expect(stepNote("awaited", 1)).toBe("follow");
-    expect(stepNote("parent", 2)).toBe("invite");
-    expect(stepNote("parent", 3)).toBeNull();
-    expect(stepNote(undefined, 0)).toBeNull();
   });
 });
 
@@ -201,7 +172,6 @@ describe("what the Sphere opens a conversation with", () => {
     // The command never asserts an unnamed awaited day: the event is named or not asked.
     expect(opening.command).toContain("назови его и спроси о нём");
     expect(opening.command).not.toContain("Настал день");
-    expect(opening.brief).toContain("только назвав само событие");
     expect(new TextEncoder().encode(opening.command).length).toBeLessThanOrEqual(480);
   });
 
@@ -250,7 +220,7 @@ describe("what the Sphere opens a conversation with", () => {
     const opening = open({ voiceNotes: [railway] });
     expect(opening.kind).toBe("default");
     expect(opening.command).not.toContain("железную дорогу");
-    expect(opening.command).toContain("заинтригуй");
+    expect(opening.command).toContain("что ему интересно");
     expect(opening.brief).toContain("Фон, а не начало разговора");
     expect(opening.brief).toContain("железную дорогу");
   });
@@ -261,36 +231,19 @@ describe("what the Sphere opens a conversation with", () => {
     expect(opening.brief).toContain("железную дорогу");
   });
 
-  it("never tells the child that adults passed the news on, and lets the topic go", () => {
-    const opening = open({ parentNotes: [illness] });
-    expect(opening.command).toContain("Без источника");
-    expect(opening.brief).toContain("Никогда не говори, что тебе об этом рассказали");
-    expect(opening.brief).toContain("откликнись одной фразой и переходи к затравке");
-  });
-
   it("opens straight with the hook into his interest when the parent wrote nothing fresh", () => {
     const old = { date: "2026-11-20T10:00:00Z", statement: "Был у врача." };
     const child = { name: "Антон", age: 7 };
     const opening = open({ parentNotes: [old], voiceNotes: [railway], child });
     expect(opening.kind).toBe("default");
-    expect(opening.command).toContain("заинтригуй его по storyInterest");
-    expect(opening.command).toContain("один лёгкий вопрос");
-    expect(opening.brief).toContain("Затравка.");
-    expect(opening.brief).toContain("Не спрашивай, чем он был занят");
+    expect(opening.command).toContain("одним лёгким вопросом");
+    expect(opening.brief).toContain("storyInterest");
     expect(opening.brief).not.toContain("Был у врача");
   });
-  it("closes only the told story's plot, not its whole field", () => {
-    expect(open({}).brief).toContain("Сама область (космос, спорт, звери) остаётся открытой");
-  });
-
   it("does not bring back a talk older than three days", () => {
     const opening = open({ voiceNotes: [{ ...railway, date: "2026-11-23T20:00:00Z" }] });
     expect(opening.kind).toBe("default");
     expect(opening.brief).not.toContain("железную дорогу");
-  });
-
-  it("never opens with a question about the child's day when there is no news", () => {
-    expect(open({}).command).toContain("Без вопроса о его дне");
   });
 
   it("shows earlier greetings so an opening is not repeated", () => {

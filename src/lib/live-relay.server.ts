@@ -13,9 +13,7 @@ import {
   quietNudge,
   quietContinuationDue,
   INVITE_STEP_NOTE,
-  STEP_NOTES,
   storyOfferDue,
-  stepNote,
 } from "./child-conversation";
 import { assessStoryIntent, intentEvening } from "./story-intent.server";
 import { encodeStoryRequest, prepareStoryBrief } from "./story-brief";
@@ -185,7 +183,6 @@ export function bindLiveConnection(
   // Chosen from this call's memory before the session starts.
   let opening: SphereOpening | undefined;
   // Child turn counts whose following step was already named to the voice model.
-  const steppedAt = new Set<number>();
   // Only a grounded semantic decision enters preparation; no keyword recognizer.
   let preparingMusic = false;
   const assessmentDue = () =>
@@ -469,16 +466,6 @@ export function bindLiveConnection(
     );
   }
 
-  // Names the next step of the prologue once a reply is complete, once per child turn.
-  function nameNextStep() {
-    const childTurns = dialogueTurns(transcripts).filter((line) => line.role === "user").length;
-    if (steppedAt.has(childTurns)) return;
-    steppedAt.add(childTurns);
-    const step = stepNote(opening?.kind, childTurns);
-    if (step === "invite") offerNudges.push(childTurns);
-    if (step) reminders.queue(STEP_NOTES[step]);
-  }
-
   function receive(event: RealtimeEvent) {
     if (closing) return;
     if (event.type === "closed") {
@@ -508,7 +495,6 @@ export function bindLiveConnection(
       if (event.status === "completed") {
         answered = true;
         speech.endReply();
-        nameNextStep();
       } else forgetUnheard(speech.cancelReply(), reply);
       // A lost opening is asked for once more, in the shortest form.
       if (!greetingHeard && event.status !== "completed") requestGreeting(OPENING_FROM_BRIEF);

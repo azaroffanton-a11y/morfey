@@ -25,10 +25,8 @@ import {
 } from "../../src/lib/yandex-realtime.server";
 import {
   INVITE_STEP_NOTE,
-  STEP_NOTES,
   quietNudge,
   OPENING_FROM_BRIEF,
-  stepNote,
   storyOfferDue,
 } from "../../src/lib/child-conversation";
 import { assessStoryIntent, intentEvening, INTENT_INSTRUCTIONS } from "../../src/lib/story-intent.server";
@@ -267,17 +265,6 @@ async function playEvening(owner: string): Promise<Run> {
     const facts = (memory.reality?.facts ?? []).slice(0, 24);
     let quiet = 0;
     const nudged: number[] = [];
-    const stepped = new Set<number>();
-    // The relay names the next step once a reply is complete, once per child turn.
-    const nextStep = (turns: number) => {
-      if (stepped.has(turns)) return null;
-      stepped.add(turns);
-      const step = stepNote(opening.kind, turns);
-      if (step === "invite") nudged.push(turns);
-      if (step) direct(STEP_NOTES[step], false);
-      return step;
-    };
-    nextStep(0);
     for (let turn = 0; turn < EVENING_LIMITS.childTurns; ) {
       const said = (
         await ask(
@@ -336,8 +323,7 @@ async function playEvening(owner: string): Promise<Run> {
       }
       if (answer.status === "completed" && answer.text) heard(answer.text, answer.ms);
       else run.notes.push(`Ответ Сферы на реплику ${turn} не прозвучал (${answer.status}).`);
-      const step = nextStep(turn);
-      if (!step && storyOfferDue(decision.ripe, turn, nudged)) {
+      if (storyOfferDue(decision.ripe, turn, nudged)) {
         nudged.push(turn);
         direct(INVITE_STEP_NOTE, false);
       }
@@ -514,8 +500,8 @@ async function judge(run: Run) {
       {
         briefs: {
           "Разговор (живой голос)": SPHERE_CONVERSATION,
-          "Подсказки шагов разговора": [...Object.values(STEP_NOTES), quietNudge(0), quietNudge(1)].join("\n"),
-          "Оркестратор: решение, порог и дорога": INTENT_INSTRUCTIONS,
+          "Подсказки оркестратора голосу": [INVITE_STEP_NOTE, quietNudge(0), quietNudge(1)].join("\n"),
+          "Оркестратор: решение и начало сказки": INTENT_INSTRUCTIONS,
           "Автор сказки": STORY_SYSTEM,
         },
         architecture: ["AGENTS.md", "src/lib/AGENTS.md", "scripts/experiments/README.md"]

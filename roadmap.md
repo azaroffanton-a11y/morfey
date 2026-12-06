@@ -404,5 +404,7 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 - [x] Rebuilt after evening 4: consent gate (thing → invitation → yes), `heroThing` contract, opening «Представь… и вдруг…» with a third-person road, universal threshold, openly magical land, domino obstacles solved by wit, clear easy way home; judges no longer see scene headings.
 - [x] Evening 5 run and judged (arbiter: talk 5/3, road 3/3, tale 3/4; owner 5/3, 3/3, 4/3).
 - [x] Rebuilt after evening 5 (owner's go-ahead, 6 Dec 2026): talk without the thing question (short hooks, response to his words, invitation about what lit him up, length follows the child); wonder card `wonder` decided before the road and shared with the author; the find is the only magic and the keepsake; slow mystery before the threshold; real varied start place; family warmth at start and haven; no real names for fairy beings; varied obstacles with one honest shortfall of the wonder. Judges and Editor briefs follow. 362 tests pass.
-- [ ] Evening 6 on this path (paid run, needs the owner's go-ahead), then the owner's own reading.
+- [x] Evening 6 run and judged (arbiter: talk 6/4, road 4/4, tale 3/4).
+- [x] «Pixar minimal» experiment (owner, 6 Dec 2026): talk, transition and tale on minimal instructions without bans; step notes removed.
+- [ ] Evening 7 on the minimal path: judged run, then the owner's own reading and the decision whether to keep it.
 

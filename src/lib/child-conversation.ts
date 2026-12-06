@@ -8,44 +8,10 @@ export type RecentVoiceDialogue = {
   lines: DialogueLine[];
 };
 
-// Ways to start a talk in which the child tells about himself of his own accord. A report
-// question («как дела?», «что ты любишь?») is answered in one word, and a «what if» with
-// conditions is too much to hold by ear at bedtime. A child speaks freely when the question
-// is short and concrete and touches something he is sure of: his verdict in a dispute, a
-// friend's wrong guess he can correct, his own «самое-самое», his know-how, a simple wish.
-// Code only varies the way from call to call; the voice model fits it to the child and to
-// tonight's interest.
-const hooks = [
-  {
-    id: "dispute",
-    way: "спор — назови две знакомые ему вещи из мира его интереса и спроси, какая из них, по его мнению, сильнее, быстрее или нужнее",
-  },
-  {
-    id: "guess",
-    way: "угадайка — вслух угадай одну простую вещь о том, как это дело бывает у него самого, честно как догадку, и спроси, угадал ли ты",
-  },
-  {
-    id: "best",
-    way: "самое-самое — спроси, что в его деле самое классное или самое трудное, как у знатока",
-  },
-  {
-    id: "wish",
-    way: "вот бы — одна простая мечта из мира его интереса, без условий и оговорок: будь у него такое своё, что бы оно делало первым",
-  },
-  {
-    id: "amazing",
-    way: "удивительная правда — одна верная поразительная подробность из мира его интереса короткой фразой и вопрос, видел ли или пробовал ли он сам похожее",
-  },
-] as const;
-
 function seedNumber(seed: string) {
   let number = 0;
   for (const character of seed) number = (number * 31 + character.charCodeAt(0)) >>> 0;
   return number;
-}
-
-export function conversationHook(seed: string) {
-  return hooks[seedNumber(seed) % hooks.length] ?? hooks[0];
 }
 
 // Worlds next to a child's own interests. Tonight's talk always starts from an interest
@@ -116,12 +82,12 @@ export function conversationDirection(seed: string, child: TalkChild | null = nu
   const worlds = curiosityVectors(seed, child)
     .map((vector) => vector.theme)
     .join("; ");
-  return `Сегодняшний разговор. Тема затравки — storyInterest. Способ: ${conversationHook(seed).way}; другой способ годится, если он заметно лучше подходит этому ребёнку и теме. Затравка — одна короткая фраза и один простой вопрос не длиннее десяти слов. Запасные темы, если эта его не зацепила: ${worlds} — возьми одну, ближнюю к нему самому, которой ещё нет среди reality.interests. Затравка заходит с другой стороны интереса, чем звучало в recentDialogue и recentStories.`;
+  return `Сегодня легко начать с storyInterest. Рядом есть и другие темы, если захочется: ${worlds}. recentDialogue и recentStories — прошлые вечера и сказки, чтобы не повторяться.`;
 }
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
 export const SPHERE_OPENING =
-  "Поздоровайся по-русски одной тёплой короткой фразой и сразу заинтригуй: скажи одну верную удивительную вещь о том, чем увлекаются дети, и одним простым коротким вопросом спроси, как с этим у него. Без вопроса о его дне; не о погоде, вечере и настроении.";
+  "Поздоровайся по-русски одной тёплой короткой фразой и начни разговор о том, что ему интересно, одним лёгким вопросом.";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -267,7 +233,7 @@ export function sphereOpening({
         .map((note) => `(${when(note.days)}) «${clip(note.text, 400)}»`)
         .join(
           "; ",
-        )}. Возьми самую свежую запись, которая по смыслу — новость о самом ребёнке: его самочувствие, событие с ним или то, чего он ждёт. Скажи о ней как о том, что знаешь сам, порадуйся или посочувствуй и задай один лёгкий вопрос о ней; если там просят что-то ему пожелать — пожелай это от себя одной фразой. На этом реплика кончается: затравку не начинай, она прозвучит после его ответа. Поручения о сказках, памяти и разговоре новостью не считаются.`,
+        )}. Если это новость о нём самом — скажи о ней по-дружески и задай один лёгкий вопрос.`,
     );
   if (expected.length)
     variants.push(
@@ -275,7 +241,7 @@ export function sphereOpening({
         .map((note) => `(${when(note.days)}) «${clip(note.text, 300)}»`)
         .join(
           "; ",
-        )}. Подходит, только если там говорилось о том, что ему ещё предстояло, и по прошедшим дням это уже случилось: тогда спроси, как это было, — как о деле, о котором ты и так в курсе. Ещё не случилось — не подходит.`,
+        )}. Если это ему предстояло и по прошедшим дням это уже случилось — спроси, как это было.`,
     );
   if (ahead.length)
     variants.push(
@@ -286,36 +252,35 @@ export function sphereOpening({
         )
         .join(
           "; ",
-        )}. Подходит, только если по прошедшим дням это уже случилось и ты о нём ещё не спрашивал: назови событие и спроси, как это было. Ещё не случилось — не подходит.`,
+        )}. Если по прошедшим дням это уже случилось — назови событие и спроси, как это было.`,
     );
   // A greeting about the child's own news stands alone: the hook is the next reply,
   // named to the voice model by the relay, so it is not offered here at all.
   if (!news.length && !awaited)
     variants.push(
-      "Затравка. Сразу после приветствия начни разговор по разделам «Вечер: разговор перед сказкой» и «Сегодняшний разговор»: одна короткая фраза о storyInterest указанным там способом и один лёгкий вопрос не длиннее десяти слов, на который ему хочется ответить о своём. Не спрашивай, чем он был занят, что делал и как прошёл день. Если затравка выходит похожей на недавние приветствия — зайди с другой стороны интереса.",
+      "Начни разговор о том, что ему интересно (storyInterest), одним лёгким вопросом.",
     );
   else
     variants.push(
-      "Ни один вариант выше не подходит — поздоровайся и сразу начни затравку по разделу «Сегодняшний разговор».",
+      "Ничего не подошло — просто начни разговор о том, что ему интересно.",
     );
   const kind = news.length ? "parent" : awaited ? "awaited" : "default";
   const brief = [
-    "Первая реплика этого разговора. Поздоровайся одной тёплой короткой репликой и возьми первый подходящий вариант. Никогда не говори, что тебе об этом рассказали, передали или написали: говори сразу о самом деле, как друг, который в курсе.",
+    "Первая реплика этого разговора. Поздоровайся одной тёплой короткой репликой и возьми первый подходящий вариант; говори о деле как друг, который сам в курсе.",
     ...variants.map((text, index) => `${index + 1}) ${text}`),
     greetings.length
-      ? `Твои недавние приветствия: ${greetings.join("; ")}. Вариант не подходит, если с него ты уже начинал; новое приветствие звучит другими словами и ведёт в другую сторону, а не к тому же роду занятий.`
+      ? `Твои недавние приветствия: ${greetings.join("; ")}. Сегодня начни по-другому.`
       : "",
     background.length
-      ? `Фон, а не начало разговора. В прошлый раз ребёнок рассказывал: ${background
+      ? `Фон, а не начало разговора: в прошлый раз ребёнок рассказывал ${background
           .map(
             (note) =>
               `(${when(note.days)}${note.imagined ? ", его выдумка" : ""}) ${note.about ? `${clip(note.about, 120)}: ` : ""}«${clip(note.statements, 200)}»`,
           )
           .join(
             "; ",
-          )}. Ты это знаешь, но с этих занятий и тем не начинай и о них с порога не спрашивай: вчерашняя тема сегодня звучит как «опять». Только если там его самочувствие — одна заботливая фраза перед затравкой. Заговорит об этом сам — иди за ним.`
+          )}.`
       : "",
-    "Сказка, которую ребёнок уже слушал (recentStories), закрыта как сюжет — её главная вещь, герой и место: первым о них не заговаривай. Сама область (космос, спорт, звери) остаётся открытой с другой стороны. О прошедшем или ожидавшемся событии спрашивай, только назвав само событие словами из записей выше; конкретного события там нет — начинай с затравки. Отсылка — знак внимания, а не тема вечера и не материал для сказки: выслушай ответ, откликнись одной фразой и переходи к затравке; дальше о ней говорит только он сам. Подробностей сверх приведённых слов не добавляй.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -327,9 +292,9 @@ export function sphereOpening({
   const command = (quote: string) =>
     !top
       ? awaited
-        ? "Поздоровайся одной фразой. Есть в «Первой реплике» событие, которое ему предстояло и уже прошло, — назови его и спроси о нём одним вопросом, больше ничего. Нет такого — сразу затравка по «Сегодняшнему разговору»."
-        : "Поздоровайся одной фразой и сразу заинтригуй его по storyInterest способом из «Сегодняшнего разговора»: одна короткая фраза и один лёгкий вопрос не длиннее десяти слов о своём. Без вопроса о его дне."
-      : `Поздоровайся тепло и коротко и покажи, что сам знаешь о ребёнке: «${quote}». Без источника, один лёгкий вопрос об этом, больше ничего. Не подходит по «Первой реплике» — следующий вариант оттуда.`;
+        ? "Поздоровайся одной фразой. Есть в «Первой реплике» событие, которое ему предстояло и уже прошло, — назови его и спроси о нём. Нет такого — начни разговор о том, что ему интересно."
+        : "Поздоровайся одной фразой и начни разговор о том, что ему интересно, одним лёгким вопросом."
+      : `Поздоровайся тепло и коротко и покажи, что сам знаешь о ребёнке: «${quote}». Один лёгкий вопрос об этом.`;
   let limit = 90;
   let text = command(clip(top ?? "", limit));
   while (bytes(text) > OPENING_COMMAND_BYTES && limit > 0) {
@@ -354,47 +319,15 @@ export function lastTalk(recent: RecentVoiceDialogue[], now: number) {
 }
 export const HANDOFF_SAFETY_MS = 90_000;
 
-// The orchestrator, not the voice model, keeps the evening's pace. The talk is as long as
-// the child wants it: a quiet one answers the hook and is invited at once, a talkative one
-// is listened to and asked one thing from inside his own story first. Only his «yes» to
-// the invitation (or his own request) starts the tale. When he has told his own but was
-// not invited, or the talk has simply run long, the voice model is told once to invite
-// him. Sent as an instruction, so nothing being said is cut.
+// «Pixar minimal» experiment (owner, 6 Dec 2026): the voice model leads the talk freely;
+// nothing names its steps. The orchestrator only reminds it once to invite the child when
+// he has told his own but was not invited, or the talk has run long. Only his «yes» (or
+// his own request) starts the tale.
 export const STORY_OFFER_MIN_TURNS = 2;
 export const STORY_OFFER_TURNS = 4;
-// The full rules live in the session instructions; a note only says that the moment came
-// (within OPENING_COMMAND_BYTES).
-// After his answer to the hook: a friend's response and one question from inside what he
-// told. The inventory question («чем бы ты его собирал?») sounded like a customs check and
-// pulled the talk away from what had lit him up, so nothing is asked for the tale's sake.
-export const FOLLOW_STEP_NOTE =
-  "Следующий ход — две короткие фразы: живо откликнись на то самое, что он сказал, и спроси одно простое изнутри его рассказа: что там самое классное или чего бы ему хотелось. Ответил одним словом или вяло — не расспрашивай, сразу позови в сказку про это.";
-// The invitation promises a tale about what lit him up, named in his own words.
+// Within OPENING_COMMAND_BYTES.
 export const INVITE_STEP_NOTE =
-  "Следующий ход — две короткие фразы: откликнись как друг и скажи, что у тебя есть сказка как раз про то, что его сейчас зажгло, — назови это его словами; спроси только, рассказывать ли. Говорит взахлёб — сначала дослушай. Сюжет не раскрывай.";
-// The step that follows a greeting which asked about the child's news. The voice model
-// may have given the hook already (nothing awaited had come): then it is the next step.
-export const HOOK_STEP_NOTE =
-  "Затравка ещё не звучала — живо откликнись на его ответ и начни её по storyInterest: одна короткая фраза и один простой вопрос о своём. Уже звучала — откликнись на его слова и спроси одно простое изнутри его рассказа.";
-export const STEP_NOTES = {
-  hook: HOOK_STEP_NOTE,
-  follow: FOLLOW_STEP_NOTE,
-  invite: INVITE_STEP_NOTE,
-} as const;
-export type TalkStep = keyof typeof STEP_NOTES;
-// The voice model keeps a short note it has just been given far better than the long
-// session instructions, so each step of the talk is named right before it: once the
-// Sphere's reply has settled, the relay says what the next one is. `childTurns` is how
-// many times the child has spoken so far.
-export function stepNote(
-  kind: SphereOpening["kind"] | undefined,
-  childTurns: number,
-): TalkStep | null {
-  if (!kind) return null;
-  const steps: TalkStep[] =
-    kind === "default" ? ["follow", "invite"] : ["hook", "follow", "invite"];
-  return steps[childTurns] ?? null;
-}
+  "Он уже рассказал своё: предложи сказку про то, что его зажгло, и спроси, рассказывать ли.";
 // At most two reminders per call, the second only after the child has spoken thrice more.
 export function storyOfferDue(ripe: boolean, childTurns: number, nudgedAt: number[]) {
   if (nudgedAt.length >= 2) return false;
@@ -475,11 +408,8 @@ export function storyHandoff(candidate: string, _previous: string[] = []) {
     : clean;
 }
 
-// What the Sphere says while the story is written: the road as one short scene of three
-// paragraphs (the mystery and the find, the meeting and the step, the first proof) told as the tale
-// itself, so the child is inside the adventure until the first written scene. After a direct request
-// with no talk these are up to four plain reminders.
-// Seven uneventful stretches written only to outlast the wait were heard as filler.
+// What the Sphere says while the story is written: the tale's own opening in a few short
+// paragraphs, which the author then continues.
 export const WAITING_RITUAL_LINES = 4;
 export function storyWaitingLines(candidates: string[], _previous: string[] = []) {
   return candidates
@@ -489,8 +419,7 @@ export function storyWaitingLines(candidates: string[], _previous: string[] = []
         Boolean(line) &&
         line.length <= WAITING_LINE_CHARS &&
         speechPayload(line) &&
-        /[.!…][»”"]?$/u.test(line) &&
-        !line.includes("?"),
+        /[.!?…][»”"]?$/u.test(line),
     )
     .slice(0, WAITING_RITUAL_LINES);
 }

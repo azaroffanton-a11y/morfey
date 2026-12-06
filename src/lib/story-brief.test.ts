@@ -202,7 +202,10 @@ describe("consent, chosen theme and a soft transition", () => {
       ["Вчерашняя фраза про лунный клубок сказки."],
     );
     expect(brief.handoff).toBe("");
+    // A question inside the tale's spoken opening is ordinary speech; only the handoff,
+    // addressed to the child with the microphone closed, may not ask.
     expect(brief.waiting).toEqual([
+      "Ты ещё не спишь?",
       "Я помню, как ты говорил про минуту рядом с папой.",
       "Вчерашняя фраза про лунный клубок сказки.",
     ]);
