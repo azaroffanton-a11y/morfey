@@ -10,6 +10,7 @@ import {
   curiosityVectors,
   STORY_OFFER_MIN_TURNS,
   ITEM_STEP_NOTE,
+  INVITE_STEP_NOTE,
   HOOK_STEP_NOTE,
   CHILD_QUIET_NUDGE,
   UNANSWERED_TURN_NUDGE,
@@ -119,17 +120,21 @@ describe("story offer pacing", () => {
   it("fits the provider's instruction size", () => {
     expect(new TextEncoder().encode(ITEM_STEP_NOTE).length).toBeLessThanOrEqual(480);
     expect(new TextEncoder().encode(HOOK_STEP_NOTE).length).toBeLessThanOrEqual(480);
+    expect(new TextEncoder().encode(INVITE_STEP_NOTE).length).toBeLessThanOrEqual(480);
   });
   it("names each step of the talk right before it", () => {
     // A greeting that opened with the hook is followed by the question about his thing.
     expect(stepNote("default", 0)).toBe("item");
-    expect(stepNote("default", 1)).toBeNull();
+    // His thing is named: the Sphere invites him, and only his consent starts the tale.
+    expect(stepNote("default", 1)).toBe("invite");
+    expect(stepNote("default", 2)).toBeNull();
     // A greeting about the child's news is followed by the hook, then his thing.
     expect(stepNote("parent", 0)).toBe("hook");
     expect(stepNote("parent", 1)).toBe("item");
     expect(stepNote("awaited", 0)).toBe("hook");
     expect(stepNote("awaited", 1)).toBe("item");
-    expect(stepNote("parent", 2)).toBeNull();
+    expect(stepNote("parent", 2)).toBe("invite");
+    expect(stepNote("parent", 3)).toBeNull();
     expect(stepNote(undefined, 0)).toBeNull();
   });
 });

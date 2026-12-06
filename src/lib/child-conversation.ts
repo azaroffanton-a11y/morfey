@@ -348,31 +348,41 @@ export function lastTalk(recent: RecentVoiceDialogue[], now: number) {
 }
 export const HANDOFF_SAFETY_MS = 90_000;
 
-// The orchestrator, not the voice model, keeps the evening's pace. The talk takes two
-// child turns: what he tells in answer to the hook, then one real thing of his own that
-// goes with him — and that second answer is the consent that starts the tale. When he
-// has told his own but the question still has not been asked, or the talk has simply run
-// long, the voice model is told once to ask it. Sent as an instruction, so nothing being
-// said is cut; a direct request or tiredness needs no reminder.
+// The orchestrator, not the voice model, keeps the evening's pace. The talk takes three
+// child turns: what he tells in answer to the hook, one real thing of his own, and his
+// «yes» to the invitation — only that consent (or his own request) starts the tale. When
+// he has told his own but was not invited, or the talk has simply run long, the voice
+// model is told once to invite him. Sent as an instruction, so nothing being said is cut.
 export const STORY_OFFER_MIN_TURNS = 2;
 export const STORY_OFFER_TURNS = 4;
 // The full rules live in the session instructions; a note only says that the moment came
 // (within OPENING_COMMAND_BYTES).
 export const ITEM_STEP_NOTE =
-  "Следующий ход — две короткие фразы: живо, как друг, откликнись на его слова и спроси об одной его настоящей вещи, связанной с тем, о чём он рассказал: рядом ли она сейчас. Рассказывает взахлёб — сначала дослушай. Это последний вопрос.";
+  "Следующий ход — две короткие фразы: живо, как друг, откликнись на его слова и спроси об одной его настоящей вещи для этого дела: что у него для этого самое главное. Где она сейчас — неважно. Рассказывает взахлёб — сначала дослушай.";
+// The invitation: the thing he named goes into the tale as it is, wherever it lies.
+export const INVITE_STEP_NOTE =
+  "Следующий ход — две короткие фразы: откликнись как друг на его слова о вещи и скажи, что у тебя есть сказка про него и эту самую вещь; спроси только, рассказывать ли. Вещь не заменяй; не назвал — сказка просто про него. Сюжет не раскрывай.";
 // The step that follows a greeting which asked about the child's news. The voice model
 // may have given the hook already (nothing awaited had come): then it is the next step.
 export const HOOK_STEP_NOTE =
-  "Затравка ещё не звучала — живо откликнись на его ответ и заинтригуй по storyInterest: одна-две короткие фразы и лёгкий вопрос о своём. Уже звучала — откликнись на его слова и спроси об одной его настоящей вещи, связанной с ними: рядом ли она.";
+  "Затравка ещё не звучала — живо откликнись на его ответ и заинтригуй по storyInterest: одна-две короткие фразы и лёгкий вопрос о своём. Уже звучала — откликнись на его слова и спроси об одной его настоящей вещи для этого дела.";
+export const STEP_NOTES = {
+  hook: HOOK_STEP_NOTE,
+  item: ITEM_STEP_NOTE,
+  invite: INVITE_STEP_NOTE,
+} as const;
+export type TalkStep = keyof typeof STEP_NOTES;
 // The voice model keeps a short note it has just been given far better than the long
 // session instructions, so each step of the talk is named right before it: once the
 // Sphere's reply has settled, the relay says what the next one is. `childTurns` is how
 // many times the child has spoken so far.
-export function stepNote(kind: SphereOpening["kind"] | undefined, childTurns: number) {
+export function stepNote(
+  kind: SphereOpening["kind"] | undefined,
+  childTurns: number,
+): TalkStep | null {
   if (!kind) return null;
-  if (childTurns === 0) return kind === "default" ? "item" : "hook";
-  if (childTurns === 1 && kind !== "default") return "item";
-  return null;
+  const steps: TalkStep[] = kind === "default" ? ["item", "invite"] : ["hook", "item", "invite"];
+  return steps[childTurns] ?? null;
 }
 // At most two reminders per call, the second only after the child has spoken thrice more.
 export function storyOfferDue(ripe: boolean, childTurns: number, nudgedAt: number[]) {
@@ -441,7 +451,7 @@ const speechPayload = (text: string) =>
     );
   });
 
-// The threshold spoken between the talk and the tale. Invalid speech degrades
+// The opening spoken between the talk and the tale («Представь: ты… и вдруг…»). Invalid speech degrades
 // to the continuous music bed, never to assembled stock lines.
 export function storyHandoff(candidate: string, _previous: string[] = []) {
   const clean = candidate.trim();
@@ -455,8 +465,8 @@ export function storyHandoff(candidate: string, _previous: string[] = []) {
 }
 
 // What the Sphere says while the story is written: the road as one short scene of three
-// paragraphs (out of the room, the companion, the first proof of the wonder), so the
-// child is inside the adventure until the first written scene. After a direct request
+// paragraphs (the call, the threshold, the first proof of the wonder) told as the tale
+// itself, so the child is inside the adventure until the first written scene. After a direct request
 // with no talk these are up to four plain reminders.
 // Seven uneventful stretches written only to outlast the wait were heard as filler.
 export const WAITING_RITUAL_LINES = 4;

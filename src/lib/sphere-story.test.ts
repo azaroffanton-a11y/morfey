@@ -9,6 +9,7 @@ import {
 } from "./sphere-story";
 
 const prepare = (confirmation: string, offerTurns: number[] = []): StoryIntent => ({
+  heroThing: "",
   intent: "prepare",
   ripe: false,
   confirmation,

@@ -24,10 +24,10 @@ import {
   type RealtimeSocket,
 } from "../../src/lib/yandex-realtime.server";
 import {
-  HOOK_STEP_NOTE,
+  INVITE_STEP_NOTE,
+  STEP_NOTES,
   quietNudge,
   OPENING_FROM_BRIEF,
-  ITEM_STEP_NOTE,
   stepNote,
   storyOfferDue,
 } from "../../src/lib/child-conversation";
@@ -273,8 +273,8 @@ async function playEvening(owner: string): Promise<Run> {
       if (stepped.has(turns)) return null;
       stepped.add(turns);
       const step = stepNote(opening.kind, turns);
-      if (step === "item") nudged.push(turns);
-      if (step) direct(step === "hook" ? HOOK_STEP_NOTE : ITEM_STEP_NOTE, false);
+      if (step === "invite") nudged.push(turns);
+      if (step) direct(STEP_NOTES[step], false);
       return step;
     };
     nextStep(0);
@@ -328,6 +328,7 @@ async function playEvening(owner: string): Promise<Run> {
           storyInterest: memory.storyInterest ?? null,
           storyShape: memory.storyShape ?? null,
           childAge: memory.child?.age ?? null,
+          childName: memory.child?.name ?? null,
         }),
       ]);
       run.timings[`intent_turn_${turn}_ms`] = Date.now() - began;
@@ -343,7 +344,7 @@ async function playEvening(owner: string): Promise<Run> {
       const step = nextStep(turn);
       if (!step && storyOfferDue(decision.ripe, turn, nudged)) {
         nudged.push(turn);
-        direct(ITEM_STEP_NOTE, false);
+        direct(INVITE_STEP_NOTE, false);
       }
     }
   } finally {
@@ -518,7 +519,7 @@ async function judge(run: Run) {
       {
         briefs: {
           "Разговор (живой голос)": SPHERE_CONVERSATION,
-          "Подсказки шагов разговора": [HOOK_STEP_NOTE, ITEM_STEP_NOTE, quietNudge(0), quietNudge(1)].join("\n"),
+          "Подсказки шагов разговора": [...Object.values(STEP_NOTES), quietNudge(0), quietNudge(1)].join("\n"),
           "Оркестратор: решение, порог и дорога": INTENT_INSTRUCTIONS,
           "Автор сказки": STORY_SYSTEM,
         },

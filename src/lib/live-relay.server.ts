@@ -12,9 +12,9 @@ import {
   UNANSWERED_TURN_NUDGE,
   quietNudge,
   quietContinuationDue,
-  ITEM_STEP_NOTE,
+  INVITE_STEP_NOTE,
+  STEP_NOTES,
   storyOfferDue,
-  HOOK_STEP_NOTE,
   stepNote,
 } from "./child-conversation";
 import { assessStoryIntent } from "./story-intent.server";
@@ -372,6 +372,7 @@ export function bindLiveConnection(
           storyInterest: callMemory?.storyInterest ?? null,
           storyShape: callMemory?.storyShape ?? null,
           childAge: callMemory?.child?.age ?? null,
+          childName: callMemory?.child?.name ?? null,
         },
       );
       if (closing || controller.signal.aborted || taskRevision !== revision) return;
@@ -379,7 +380,7 @@ export function bindLiveConnection(
         const childTurns = lines.filter((line) => line.role === "user").length;
         if (storyOfferDue(decision.ripe, childTurns, offerNudges)) {
           offerNudges.push(childTurns);
-          reminders.queue(ITEM_STEP_NOTE);
+          reminders.queue(INVITE_STEP_NOTE);
         }
         return;
       }
@@ -479,8 +480,8 @@ export function bindLiveConnection(
     if (steppedAt.has(childTurns)) return;
     steppedAt.add(childTurns);
     const step = stepNote(opening?.kind, childTurns);
-    if (step === "item") offerNudges.push(childTurns);
-    if (step) reminders.queue(step === "hook" ? HOOK_STEP_NOTE : ITEM_STEP_NOTE);
+    if (step === "invite") offerNudges.push(childTurns);
+    if (step) reminders.queue(STEP_NOTES[step]);
   }
 
   function receive(event: RealtimeEvent) {

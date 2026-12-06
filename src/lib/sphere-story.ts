@@ -59,12 +59,17 @@ export const storyIntentSchema = z
     offerTurns: z.array(z.number().int().min(0)),
     handoff: z.string().max(1600),
     waiting: z.array(z.string().max(WAITING_LINE_CHARS)).max(8),
+    // The thing the hero takes into the tale, in the child's own word; empty when the
+    // tale has no road.
+    heroThing: z.string().max(120).default(""),
   })
   .strict();
 export type StoryIntent = z.infer<typeof storyIntentSchema>;
+// A decision as it may be supplied: defaulted fields are optional.
+export type StoryIntentInput = z.input<typeof storyIntentSchema>;
 
 // Meaning is assessed server-side by the model; code verifies evidence, not language.
-export function storyConfirmation(lines: DialogueLine[], decision: StoryIntent): boolean {
+export function storyConfirmation(lines: DialogueLine[], decision: StoryIntentInput): boolean {
   const { text } = latestCallerRequest(lines);
   return (
     decision.intent === "prepare" &&

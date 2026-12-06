@@ -146,6 +146,27 @@ describe("consent, chosen theme and a soft transition", () => {
       ),
     ).toThrow("current confirmation");
   });
+  it("carries the thing the child named to the author unchanged, after his consent", () => {
+    const lines = [
+      { role: "assistant" as const, text: "Чем ты откручиваешь винтики?" },
+      { role: "user" as const, text: "Отвёрткой. Она в гараже." },
+      { role: "assistant" as const, text: "Есть сказка про тебя и твою отвёртку. Рассказывать?" },
+      { role: "user" as const, text: "Да" },
+    ];
+    const opening =
+      "Устраивайся поудобнее и закрывай глаза. Представь: ты в гараже крутишь винтик своей отвёрткой, и вдруг…";
+    const brief = realBrief(lines, opening, ["Из-за верстака выкатилась дрезина."], [], {
+      intent: "prepare",
+      confirmation: "Да",
+      offerTurns: [0, 2],
+      handoff: opening,
+      waiting: [],
+      heroThing: " отвёртка ",
+    });
+    expect(brief.heroThing).toBe("отвёртка");
+    expect(brief.handoff).toBe(opening);
+    expect(decodeStoryRequest(encodeStoryRequest(brief)).brief?.heroThing).toBe("отвёртка");
+  });
   it("stores the spoken transition and waiting reminders exactly", () => {
     const waiting = [
       "Я ещё думаю, сказка только просыпается.",

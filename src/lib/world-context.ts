@@ -89,6 +89,7 @@ export function storyWritingContext(
             ? {
                 prologue: brief.prologue,
                 spokenBridge: [brief.handoff, ...brief.waiting].filter(Boolean),
+                ...(brief.heroThing ? { heroThing: brief.heroThing } : {}),
               }
             : { acceptedOffer: brief.acceptedOffer }),
           ...(brief.answeredLine ? { answeredLine: brief.answeredLine } : {}),

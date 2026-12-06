@@ -4,7 +4,7 @@ import {
   storyConfirmation,
   WAITING_LINE_CHARS,
   type DialogueLine,
-  type StoryIntent,
+  type StoryIntentInput,
 } from "./sphere-story";
 import { storyHandoff, storyWaitingLines } from "./child-conversation";
 
@@ -30,6 +30,8 @@ export const storyBriefSchema = z
     // picks up without repeating.
     handoff: z.string().max(1600),
     waiting: z.array(z.string().max(WAITING_LINE_CHARS)).max(8).default([]),
+    // The child's own thing, the tale's only magic tool: the author may not replace it.
+    heroThing: z.string().max(120).default(""),
     // The interest that led the evening, recorded by the server so the next evenings
     // turn away from it. `start` is a retired field of earlier stored requests.
     evening: z
@@ -62,7 +64,7 @@ export function prepareStoryBrief(
   waiting: string[] = [],
   // Retained caller contract; variation is handled by the intent model, not text filters.
   previousSpeech: string[] = [],
-  decision: StoryIntent,
+  decision: StoryIntentInput,
   listener?: string,
   evening?: { interest: string | null },
 ): StoryBrief {
@@ -106,6 +108,7 @@ export function prepareStoryBrief(
       .map((line) => line.text),
     handoff: storyHandoff(candidate, previousSpeech),
     waiting: storyWaitingLines(waiting, previousSpeech),
+    heroThing: (decision.heroThing ?? "").replace(/\s+/gu, " ").trim(),
     ...(listener?.trim() ? { listener: listener.trim().slice(0, 120) } : {}),
     ...(evening
       ? { evening: { interest: evening.interest?.slice(0, 300) ?? null } }

@@ -17,5 +17,6 @@ export function confirmedBrief(
     offerTurns,
     handoff: candidate,
     waiting,
+    heroThing: "",
   });
 }

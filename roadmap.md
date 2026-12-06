@@ -400,4 +400,6 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 - [ ] Owner listening check with Anton: a real evening on the phone (live dialogue and a written tale were not run).
 
 - [x] Evening 3 judged (arbiter: talk 6/5, road 3/2, tale 4/4). Owner's decision, 6 Dec 2026: rebuild the path from the wanted result backwards. Shipped: talk «hook → live response → one real thing»; threshold and a three-paragraph road with the companion and the first proof of the wonder; the child's thing is the tale's only wonder; forks, helpers, skills and the rotating starting place removed.
-- [ ] Evening 4 on the rebuilt path (paid run, needs the owner's go-ahead), then the owner's own reading.
+- [x] Evening 4 judged (arbiter: talk 4/3, road 4/4, tale 4/5; owner 4/4, 4/2, 6/3): tale started without consent, the named screwdriver became a pencil.
+- [x] Rebuilt after evening 4: consent gate (thing → invitation → yes), `heroThing` contract, opening «Представь… и вдруг…» with a third-person road, universal threshold, openly magical land, domino obstacles solved by wit, clear easy way home; judges no longer see scene headings.
+- [ ] Evening 5 on this path (paid run, needs the owner's go-ahead), then the owner's own reading. Check there that the thing and place the child names are saved as facts.

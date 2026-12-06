@@ -22,7 +22,7 @@ const spoken = (evening: EveningText) =>
     "",
     "СКАЗКА",
     evening.story
-      ? `${evening.story.title}\n\n${evening.story.scenes.map((scene) => `— ${scene.title} —\n${scene.text}`).join("\n\n")}`
+      ? `${evening.story.title}\n\n${evening.story.scenes.map((scene) => scene.text).join("\n\n")}`
       : "(сказка не началась)",
   ].join("\n");
 

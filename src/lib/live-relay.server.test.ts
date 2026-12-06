@@ -8,7 +8,7 @@ import {
   type LiveSocket,
 } from "./live-relay.server";
 import type { StoryIntent } from "./sphere-story";
-import { CHILD_QUIET_LAST, CHILD_QUIET_NUDGE, OPENING_FROM_BRIEF, ITEM_STEP_NOTE } from "./child-conversation";
+import { CHILD_QUIET_LAST, CHILD_QUIET_NUDGE, OPENING_FROM_BRIEF, INVITE_STEP_NOTE } from "./child-conversation";
 import type { RealtimeEvent } from "./yandex-realtime.server";
 
 const mocks = vi.hoisted(() => ({
@@ -164,6 +164,7 @@ async function reply(id: string, text: string, status: "completed" | "cancelled"
   await vi.advanceTimersByTimeAsync(0);
 }
 const verdict = (confirmation: string): StoryIntent => ({
+  heroThing: "",
   intent: "prepare",
   ripe: false,
   confirmation,
@@ -242,7 +243,7 @@ describe("single semantic conversation-to-story orchestrator", () => {
     await vi.advanceTimersByTimeAsync(0);
   });
   it("tells the voice model once to offer a story when the talk is ripe", async () => {
-    const offers = () => directed.filter((note) => note.content === ITEM_STEP_NOTE);
+    const offers = () => directed.filter((note) => note.content === INVITE_STEP_NOTE);
     for (const [index, text] of ["Открою люк", "Позову Диму"].entries()) {
       mocks.assess.mockResolvedValueOnce({ ...verdict(""), intent: "continue", ripe: true });
       caller(text);
@@ -255,7 +256,7 @@ describe("single semantic conversation-to-story orchestrator", () => {
     expect(offers()).toHaveLength(0);
     await vi.advanceTimersByTimeAsync(1200);
     // A note for the next reply, not a request to speak over the child.
-    expect(offers()).toEqual([{ content: ITEM_STEP_NOTE, respond: false }]);
+    expect(offers()).toEqual([{ content: INVITE_STEP_NOTE, respond: false }]);
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
   it("does not start music or write a request for an ordinary yes", async () => {
