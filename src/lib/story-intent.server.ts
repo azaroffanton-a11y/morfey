@@ -14,7 +14,7 @@ export const INTENT_INSTRUCTIONS = `Ты невидимый оркестрато
 РЕШЕНИЕ
 prepare — ребёнок согласился слушать сказку или сам попросил её. continue — всё остальное.
 ripe — true, когда ребёнок уже рассказал своё или устал, а Сфера ещё не позвала его в сказку; для prepare — false.
-confirmation — последняя реплика ребёнка точно из currentCallerText. offerTurns — индексы реплик assistant сегодняшнего разговора, из которого выросла сказка; если он попросил свою тему — пустой массив. Для continue handoff, waiting и offerTurns пустые. Поля wonder — всегда пустые строки.
+confirmation — последняя реплика ребёнка точно из currentCallerText. offerTurns — индексы реплик assistant сегодняшнего разговора, из которого выросла сказка; если он попросил свою тему — пустой массив. Для continue handoff, waiting и offerTurns пустые.
 
 НАЧАЛО СКАЗКИ (только для prepare)
 Ты добрый сказочник. Пока автор пишет продолжение, Сфера тем же голосом произнесёт твои слова поверх тихой музыки.
@@ -96,17 +96,6 @@ export async function assessStoryIntent(
               ripe: { type: "boolean" },
               confirmation: { type: "string" },
               offerTurns: { type: "array", items: { type: "integer" } },
-              wonder: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  thing: { type: "string" },
-                  move: { type: "string" },
-                  effect: { type: "string" },
-                  limit: { type: "string" },
-                },
-                required: ["thing", "move", "effect", "limit"],
-              },
               handoff: { type: "string" },
               waiting: { type: "array", items: { type: "string" } },
             },
@@ -115,7 +104,6 @@ export async function assessStoryIntent(
               "ripe",
               "confirmation",
               "offerTurns",
-              "wonder",
               "handoff",
               "waiting",
             ],

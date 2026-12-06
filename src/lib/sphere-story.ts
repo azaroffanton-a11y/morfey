@@ -74,8 +74,8 @@ export const storyIntentSchema = z
     offerTurns: z.array(z.number().int().min(0)),
     handoff: z.string().max(1600),
     waiting: z.array(z.string().max(WAITING_LINE_CHARS)).max(8),
-    // Empty fields when the tale has no road.
-    wonder: wonderSchema.default(EMPTY_WONDER),
+    // Accepted for earlier decisions; current intent generation does not request it.
+    wonder: wonderSchema.optional(),
   })
   .strict();
 export type StoryIntent = z.infer<typeof storyIntentSchema>;

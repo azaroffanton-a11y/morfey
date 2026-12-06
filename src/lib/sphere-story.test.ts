@@ -18,6 +18,21 @@ const prepare = (confirmation: string, offerTurns: number[] = []): StoryIntent =
   waiting: [],
 });
 describe("semantic story evidence", () => {
+  it("accepts an intent without wonder without inserting empty fields", () => {
+    const { wonder: _wonder, ...input } = prepare("Да", [0]);
+    const decision = storyIntentSchema.parse(input);
+    expect(decision).not.toHaveProperty("wonder");
+    expect(storyConfirmation([
+      { role: "assistant", text: "Хочешь сказку?" },
+      { role: "user", text: "Да" },
+    ], decision)).toBe(true);
+  });
+  it("still validates wonder when an earlier decision includes it", () => {
+    expect(storyIntentSchema.parse(prepare("Да")).wonder).toEqual({
+      thing: "", move: "", effect: "", limit: "",
+    });
+    expect(storyIntentSchema.safeParse({ ...prepare("Да"), wonder: { thing: "ключ" } }).success).toBe(false);
+  });
   it("accepts any wording when its semantic decision cites the current caller turn", () => {
     for (const text of ["Давай. А про что?", "Я готов слушать", "Начинай уже", "Мне бы про море"]) {
       expect(storyConfirmation([{ role: "user", text }], prepare(text))).toBe(true);
