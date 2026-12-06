@@ -17,6 +17,6 @@ export function confirmedBrief(
     offerTurns,
     handoff: candidate,
     waiting,
-    heroThing: "",
+    wonder: { thing: "", move: "", effect: "", limit: "" },
   });
 }

@@ -146,26 +146,31 @@ describe("consent, chosen theme and a soft transition", () => {
       ),
     ).toThrow("current confirmation");
   });
-  it("carries the thing the child named to the author unchanged, after his consent", () => {
+  it("carries the one wonder decided before the road to the author unchanged, after his consent", () => {
     const lines = [
-      { role: "assistant" as const, text: "Чем ты откручиваешь винтики?" },
-      { role: "user" as const, text: "Отвёрткой. Она в гараже." },
-      { role: "assistant" as const, text: "Есть сказка про тебя и твою отвёртку. Рассказывать?" },
+      { role: "assistant" as const, text: "Что в гараже самое интересное?" },
+      { role: "user" as const, text: "Винтики крутить. Вот бы робота собрать." },
+      { role: "assistant" as const, text: "Есть сказка как раз про робота. Рассказывать?" },
       { role: "user" as const, text: "Да" },
     ];
     const opening =
-      "Устраивайся поудобнее и закрывай глаза. Представь: ты в гараже крутишь винтик своей отвёрткой, и вдруг…";
-    const brief = realBrief(lines, opening, ["Из-за верстака выкатилась дрезина."], [], {
+      "Устраивайся поудобнее и закрывай глаза. Представь: ты в гараже крутишь винтики, и вдруг…";
+    const brief = realBrief(lines, opening, ["За верстаком что-то тихо звякнуло."], [], {
       intent: "prepare",
       confirmation: "Да",
       offerTurns: [0, 2],
       handoff: opening,
       waiting: [],
-      heroThing: " отвёртка ",
+      wonder: { thing: " медный свисток ", move: "дунуть в него", effect: "всё железное вокруг замирает на месте", limit: "пока хватает одного выдоха" },
     });
-    expect(brief.heroThing).toBe("отвёртка");
+    expect(brief.wonder?.thing).toBe("медный свисток");
     expect(brief.handoff).toBe(opening);
-    expect(decodeStoryRequest(encodeStoryRequest(brief)).brief?.heroThing).toBe("отвёртка");
+    expect(decodeStoryRequest(encodeStoryRequest(brief)).brief?.wonder).toEqual(brief.wonder);
+    // A request stored before the find existed still reads.
+    const legacy = JSON.parse(encodeStoryRequest(brief));
+    delete legacy.brief.wonder;
+    legacy.brief.heroThing = "отвёртка";
+    expect(decodeStoryRequest(JSON.stringify(legacy)).brief?.wonder).toBeUndefined();
   });
   it("stores the spoken transition and waiting reminders exactly", () => {
     const waiting = [

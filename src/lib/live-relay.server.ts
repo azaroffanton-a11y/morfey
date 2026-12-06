@@ -17,7 +17,7 @@ import {
   storyOfferDue,
   stepNote,
 } from "./child-conversation";
-import { assessStoryIntent } from "./story-intent.server";
+import { assessStoryIntent, intentEvening } from "./story-intent.server";
 import { encodeStoryRequest, prepareStoryBrief } from "./story-brief";
 import { createLiveSpeechQueue } from "./live-speech.server";
 import { withoutStressMarks } from "./child-phonetics";
@@ -368,12 +368,7 @@ export function bindLiveConnection(
         (intent) => {
           if (intent === "continue" && !closing && taskRevision === revision) speech.release();
         },
-        {
-          storyInterest: callMemory?.storyInterest ?? null,
-          storyShape: callMemory?.storyShape ?? null,
-          childAge: callMemory?.child?.age ?? null,
-          childName: callMemory?.child?.name ?? null,
-        },
+        intentEvening(callMemory),
       );
       if (closing || controller.signal.aborted || taskRevision !== revision) return;
       if (!storyConfirmation(lines, decision)) {

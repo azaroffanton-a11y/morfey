@@ -3,6 +3,7 @@ import {
   latestCallerRequest,
   storyConfirmation,
   WAITING_LINE_CHARS,
+  wonderSchema,
   type DialogueLine,
   type StoryIntentInput,
 } from "./sphere-story";
@@ -15,8 +16,8 @@ export const storyBriefSchema = z
     acceptedOffer: z.string().max(8000),
     callerTurns: z.array(z.string().max(8000)).max(32),
     // Tonight's talk before the tale, in order: the Sphere's accepted lines (hook,
-    // responses, the question about his thing) and everything the child said from the
-    // first of them on. The author takes the child's thing and his own words from it.
+    // responses, invitation) and everything the child said from the first of them on.
+    // The author takes from it what the child told about himself and what lit him up.
     prologue: z
       .array(
         z.object({ speaker: z.enum(["sphere", "child"]), text: z.string().max(8000) }).strict(),
@@ -30,8 +31,10 @@ export const storyBriefSchema = z
     // picks up without repeating.
     handoff: z.string().max(1600),
     waiting: z.array(z.string().max(WAITING_LINE_CHARS)).max(8).default([]),
-    // The child's own thing, the tale's only magic tool: the author may not replace it.
-    heroThing: z.string().max(120).default(""),
+    // The tale's only wonder, as decided before the road was written; absent when the
+    // tale has no road. `heroThing` is a retired field of earlier stored requests.
+    wonder: wonderSchema.optional(),
+    heroThing: z.string().max(120).optional(),
     // The interest that led the evening, recorded by the server so the next evenings
     // turn away from it. `start` is a retired field of earlier stored requests.
     evening: z
@@ -96,6 +99,13 @@ export function prepareStoryBrief(
     before >= 0 && !decision.offerTurns.includes(before)
       ? (lines[before]?.text.trim() ?? "").slice(-8000)
       : "";
+  const tidy = (text: string | undefined) => (text ?? "").replace(/\s+/gu, " ").trim();
+  const wonder = {
+    thing: tidy(decision.wonder?.thing),
+    move: tidy(decision.wonder?.move),
+    effect: tidy(decision.wonder?.effect),
+    limit: tidy(decision.wonder?.limit),
+  };
   return storyBriefSchema.parse({
     source: "confirmed_dialogue",
     request: text,
@@ -108,7 +118,7 @@ export function prepareStoryBrief(
       .map((line) => line.text),
     handoff: storyHandoff(candidate, previousSpeech),
     waiting: storyWaitingLines(waiting, previousSpeech),
-    heroThing: (decision.heroThing ?? "").replace(/\s+/gu, " ").trim(),
+    ...(wonder.thing ? { wonder } : {}),
     ...(listener?.trim() ? { listener: listener.trim().slice(0, 120) } : {}),
     ...(evening
       ? { evening: { interest: evening.interest?.slice(0, 300) ?? null } }

@@ -9,26 +9,32 @@ export type RecentVoiceDialogue = {
 };
 
 // Ways to start a talk in which the child tells about himself of his own accord. A report
-// question («как дела?», «что ты любишь?») is answered in one word; a child speaks freely
-// when his pride as an expert is touched, when a friend is honestly amazed or does not
-// understand, or when offered a simple «what if». Code only varies the way from call to
-// call; the voice model fits it to the child and to tonight's interest.
+// question («как дела?», «что ты любишь?») is answered in one word, and a «what if» with
+// conditions is too much to hold by ear at bedtime. A child speaks freely when the question
+// is short and concrete and touches something he is sure of: his verdict in a dispute, a
+// friend's wrong guess he can correct, his own «самое-самое», his know-how, a simple wish.
+// Code only varies the way from call to call; the voice model fits it to the child and to
+// tonight's interest.
 const hooks = [
   {
-    id: "expert",
-    way: "спор знатока — скажи одну верную любопытную вещь из мира его интереса так, будто сам в ней сомневаешься, и спроси его как знатока, так ли это и как бывает у него",
+    id: "dispute",
+    way: "спор — назови две знакомые ему вещи из мира его интереса и спроси, какая из них, по его мнению, сильнее, быстрее или нужнее",
   },
   {
-    id: "what-if",
-    way: "«а что если» — одна простая небывалая возможность в мире его интереса, которую легко представить, и вопрос, что он тогда сделал бы первым",
+    id: "guess",
+    way: "угадайка — вслух угадай одну простую вещь о том, как это дело бывает у него самого, честно как догадку, и спроси, угадал ли ты",
+  },
+  {
+    id: "best",
+    way: "самое-самое — спроси, что в его деле самое классное или самое трудное, как у знатока",
+  },
+  {
+    id: "wish",
+    way: "вот бы — одна простая мечта из мира его интереса, без условий и оговорок: будь у него такое своё, что бы оно делало первым",
   },
   {
     id: "amazing",
-    way: "удивительная правда — одна верная поразительная подробность из мира его интереса и вопрос, видел ли или пробовал ли он сам похожее",
-  },
-  {
-    id: "teach",
-    way: "научи меня — признайся, что одну простую вещь в его деле ты не понимаешь, и попроси объяснить, как это делает он сам",
+    way: "удивительная правда — одна верная поразительная подробность из мира его интереса короткой фразой и вопрос, видел ли или пробовал ли он сам похожее",
   },
 ] as const;
 
@@ -110,12 +116,12 @@ export function conversationDirection(seed: string, child: TalkChild | null = nu
   const worlds = curiosityVectors(seed, child)
     .map((vector) => vector.theme)
     .join("; ");
-  return `Сегодняшний разговор. Тема затравки — storyInterest. Способ: ${conversationHook(seed).way}; другой способ годится, если он заметно лучше подходит этому ребёнку и теме. Запасные темы, если эта его не зацепила: ${worlds} — возьми одну, ближнюю к нему самому, которой ещё нет среди reality.interests. Затравка заходит с другой стороны интереса, чем звучало в recentDialogue и recentStories.`;
+  return `Сегодняшний разговор. Тема затравки — storyInterest. Способ: ${conversationHook(seed).way}; другой способ годится, если он заметно лучше подходит этому ребёнку и теме. Затравка — одна короткая фраза и один простой вопрос не длиннее десяти слов. Запасные темы, если эта его не зацепила: ${worlds} — возьми одну, ближнюю к нему самому, которой ещё нет среди reality.interests. Затравка заходит с другой стороны интереса, чем звучало в recentDialogue и recentStories.`;
 }
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
 export const SPHERE_OPENING =
-  "Поздоровайся по-русски одной тёплой короткой фразой и сразу заинтригуй: скажи одну верную удивительную вещь о том, чем увлекаются дети, и спроси, как с этим у него. Без вопроса о его дне; не о погоде, вечере и настроении.";
+  "Поздоровайся по-русски одной тёплой короткой фразой и сразу заинтригуй: скажи одну верную удивительную вещь о том, чем увлекаются дети, и одним простым коротким вопросом спроси, как с этим у него. Без вопроса о его дне; не о погоде, вечере и настроении.";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -286,7 +292,7 @@ export function sphereOpening({
   // named to the voice model by the relay, so it is not offered here at all.
   if (!news.length && !awaited)
     variants.push(
-      "Затравка. Сразу после приветствия начни разговор по разделам «Вечер: разговор перед сказкой» и «Сегодняшний разговор»: одна-две короткие фразы о storyInterest указанным там способом и один лёгкий вопрос, на который ему хочется ответить о своём. Не спрашивай, чем он был занят, что делал и как прошёл день. Если затравка выходит похожей на недавние приветствия — зайди с другой стороны интереса.",
+      "Затравка. Сразу после приветствия начни разговор по разделам «Вечер: разговор перед сказкой» и «Сегодняшний разговор»: одна короткая фраза о storyInterest указанным там способом и один лёгкий вопрос не длиннее десяти слов, на который ему хочется ответить о своём. Не спрашивай, чем он был занят, что делал и как прошёл день. Если затравка выходит похожей на недавние приветствия — зайди с другой стороны интереса.",
     );
   else
     variants.push(
@@ -322,7 +328,7 @@ export function sphereOpening({
     !top
       ? awaited
         ? "Поздоровайся одной фразой. Есть в «Первой реплике» событие, которое ему предстояло и уже прошло, — назови его и спроси о нём одним вопросом, больше ничего. Нет такого — сразу затравка по «Сегодняшнему разговору»."
-        : "Поздоровайся одной фразой и сразу заинтригуй его по storyInterest способом из «Сегодняшнего разговора»: одна-две короткие фразы и один лёгкий вопрос, на который хочется ответить о своём. Без вопроса о его дне."
+        : "Поздоровайся одной фразой и сразу заинтригуй его по storyInterest способом из «Сегодняшнего разговора»: одна короткая фраза и один лёгкий вопрос не длиннее десяти слов о своём. Без вопроса о его дне."
       : `Поздоровайся тепло и коротко и покажи, что сам знаешь о ребёнке: «${quote}». Без источника, один лёгкий вопрос об этом, больше ничего. Не подходит по «Первой реплике» — следующий вариант оттуда.`;
   let limit = 90;
   let text = command(clip(top ?? "", limit));
@@ -348,27 +354,31 @@ export function lastTalk(recent: RecentVoiceDialogue[], now: number) {
 }
 export const HANDOFF_SAFETY_MS = 90_000;
 
-// The orchestrator, not the voice model, keeps the evening's pace. The talk takes three
-// child turns: what he tells in answer to the hook, one real thing of his own, and his
-// «yes» to the invitation — only that consent (or his own request) starts the tale. When
-// he has told his own but was not invited, or the talk has simply run long, the voice
-// model is told once to invite him. Sent as an instruction, so nothing being said is cut.
+// The orchestrator, not the voice model, keeps the evening's pace. The talk is as long as
+// the child wants it: a quiet one answers the hook and is invited at once, a talkative one
+// is listened to and asked one thing from inside his own story first. Only his «yes» to
+// the invitation (or his own request) starts the tale. When he has told his own but was
+// not invited, or the talk has simply run long, the voice model is told once to invite
+// him. Sent as an instruction, so nothing being said is cut.
 export const STORY_OFFER_MIN_TURNS = 2;
 export const STORY_OFFER_TURNS = 4;
 // The full rules live in the session instructions; a note only says that the moment came
 // (within OPENING_COMMAND_BYTES).
-export const ITEM_STEP_NOTE =
-  "Следующий ход — две короткие фразы: живо, как друг, откликнись на его слова и спроси об одной его настоящей вещи для этого дела: что у него для этого самое главное. Где она сейчас — неважно. Рассказывает взахлёб — сначала дослушай.";
-// The invitation: the thing he named goes into the tale as it is, wherever it lies.
+// After his answer to the hook: a friend's response and one question from inside what he
+// told. The inventory question («чем бы ты его собирал?») sounded like a customs check and
+// pulled the talk away from what had lit him up, so nothing is asked for the tale's sake.
+export const FOLLOW_STEP_NOTE =
+  "Следующий ход — две короткие фразы: живо откликнись на то самое, что он сказал, и спроси одно простое изнутри его рассказа: что там самое классное или чего бы ему хотелось. Ответил одним словом или вяло — не расспрашивай, сразу позови в сказку про это.";
+// The invitation promises a tale about what lit him up, named in his own words.
 export const INVITE_STEP_NOTE =
-  "Следующий ход — две короткие фразы: откликнись как друг на его слова о вещи и скажи, что у тебя есть сказка про него и эту самую вещь; спроси только, рассказывать ли. Вещь не заменяй; не назвал — сказка просто про него. Сюжет не раскрывай.";
+  "Следующий ход — две короткие фразы: откликнись как друг и скажи, что у тебя есть сказка как раз про то, что его сейчас зажгло, — назови это его словами; спроси только, рассказывать ли. Говорит взахлёб — сначала дослушай. Сюжет не раскрывай.";
 // The step that follows a greeting which asked about the child's news. The voice model
 // may have given the hook already (nothing awaited had come): then it is the next step.
 export const HOOK_STEP_NOTE =
-  "Затравка ещё не звучала — живо откликнись на его ответ и заинтригуй по storyInterest: одна-две короткие фразы и лёгкий вопрос о своём. Уже звучала — откликнись на его слова и спроси об одной его настоящей вещи для этого дела.";
+  "Затравка ещё не звучала — живо откликнись на его ответ и начни её по storyInterest: одна короткая фраза и один простой вопрос о своём. Уже звучала — откликнись на его слова и спроси одно простое изнутри его рассказа.";
 export const STEP_NOTES = {
   hook: HOOK_STEP_NOTE,
-  item: ITEM_STEP_NOTE,
+  follow: FOLLOW_STEP_NOTE,
   invite: INVITE_STEP_NOTE,
 } as const;
 export type TalkStep = keyof typeof STEP_NOTES;
@@ -381,7 +391,8 @@ export function stepNote(
   childTurns: number,
 ): TalkStep | null {
   if (!kind) return null;
-  const steps: TalkStep[] = kind === "default" ? ["item", "invite"] : ["hook", "item", "invite"];
+  const steps: TalkStep[] =
+    kind === "default" ? ["follow", "invite"] : ["hook", "follow", "invite"];
   return steps[childTurns] ?? null;
 }
 // At most two reminders per call, the second only after the child has spoken thrice more.
@@ -465,7 +476,7 @@ export function storyHandoff(candidate: string, _previous: string[] = []) {
 }
 
 // What the Sphere says while the story is written: the road as one short scene of three
-// paragraphs (the call, the threshold, the first proof of the wonder) told as the tale
+// paragraphs (the mystery and the find, the meeting and the step, the first proof) told as the tale
 // itself, so the child is inside the adventure until the first written scene. After a direct request
 // with no talk these are up to four plain reminders.
 // Seven uneventful stretches written only to outlast the wait were heard as filler.

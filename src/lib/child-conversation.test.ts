@@ -9,7 +9,7 @@ import {
   conversationDirection,
   curiosityVectors,
   STORY_OFFER_MIN_TURNS,
-  ITEM_STEP_NOTE,
+  FOLLOW_STEP_NOTE,
   INVITE_STEP_NOTE,
   HOOK_STEP_NOTE,
   CHILD_QUIET_NUDGE,
@@ -18,6 +18,7 @@ import {
   quietContinuationDue,
   callerQuiet,
   stepNote,
+  STEP_NOTES,
   STORY_OFFER_TURNS,
   storyOfferDue,
   storyHandoff,
@@ -27,7 +28,7 @@ import {
 describe("conversation diversity and story bridge", () => {
   it("varies the way into the talk across calls instead of hardcoding one question", () => {
     const ids = new Set(Array.from({ length: 40 }, (_, i) => conversationHook(String(i)).id));
-    expect(ids).toEqual(new Set(["expert", "what-if", "amazing", "teach"]));
+    expect(ids).toEqual(new Set(["dispute", "guess", "best", "wish", "amazing"]));
   });
   it("names tonight's way, the leading interest and spare themes, and leaves judging repeats to the voice model", () => {
     const direction = conversationDirection("seed", { name: "Антон", age: 7 });
@@ -103,7 +104,7 @@ describe("conversation diversity and story bridge", () => {
 });
 
 describe("story offer pacing", () => {
-  it("asks about his thing after he has told his own, and keeps later nudges bounded", () => {
+  it("invites him once he has told his own, and keeps later nudges bounded", () => {
     expect(STORY_OFFER_MIN_TURNS).toBe(2);
     expect(STORY_OFFER_TURNS).toBe(4);
     expect(storyOfferDue(true, 1, [])).toBe(false);
@@ -118,21 +119,23 @@ describe("story offer pacing", () => {
     expect(storyOfferDue(false, 9, [4])).toBe(false);
   });
   it("fits the provider's instruction size", () => {
-    expect(new TextEncoder().encode(ITEM_STEP_NOTE).length).toBeLessThanOrEqual(480);
+    expect(new TextEncoder().encode(FOLLOW_STEP_NOTE).length).toBeLessThanOrEqual(480);
     expect(new TextEncoder().encode(HOOK_STEP_NOTE).length).toBeLessThanOrEqual(480);
     expect(new TextEncoder().encode(INVITE_STEP_NOTE).length).toBeLessThanOrEqual(480);
   });
   it("names each step of the talk right before it", () => {
-    // A greeting that opened with the hook is followed by the question about his thing.
-    expect(stepNote("default", 0)).toBe("item");
-    // His thing is named: the Sphere invites him, and only his consent starts the tale.
+    // A greeting that opened with the hook is followed by a response to what he told.
+    expect(stepNote("default", 0)).toBe("follow");
+    // Nothing is asked for the tale's sake: no step asks him to name a thing.
+    expect(Object.keys(STEP_NOTES)).toEqual(["hook", "follow", "invite"]);
+    // Then the Sphere invites him, and only his consent starts the tale.
     expect(stepNote("default", 1)).toBe("invite");
     expect(stepNote("default", 2)).toBeNull();
-    // A greeting about the child's news is followed by the hook, then his thing.
+    // A greeting about the child's news is followed by the hook, then the response.
     expect(stepNote("parent", 0)).toBe("hook");
-    expect(stepNote("parent", 1)).toBe("item");
+    expect(stepNote("parent", 1)).toBe("follow");
     expect(stepNote("awaited", 0)).toBe("hook");
-    expect(stepNote("awaited", 1)).toBe("item");
+    expect(stepNote("awaited", 1)).toBe("follow");
     expect(stepNote("parent", 2)).toBe("invite");
     expect(stepNote("parent", 3)).toBeNull();
     expect(stepNote(undefined, 0)).toBeNull();

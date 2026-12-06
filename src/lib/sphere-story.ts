@@ -49,6 +49,21 @@ export function dialogueTurns(lines: DialogueLine[]): DialogueLine[] {
     .filter((turn) => turn.text);
 }
 
+// The tale's one wonder, decided once by the orchestrator before the road is written and
+// handed to the author unchanged: the thing the hero finds at the threshold, the hand
+// movement, what is then seen, and where it ends. The same thing is his keepsake at the end.
+// Road and tale used to invent their magic separately and the listener got two of them.
+export const EMPTY_WONDER = { thing: "", move: "", effect: "", limit: "" };
+export const wonderSchema = z
+  .object({
+    thing: z.string().max(600),
+    move: z.string().max(600),
+    effect: z.string().max(600),
+    limit: z.string().max(600),
+  })
+  .strict();
+export type Wonder = z.infer<typeof wonderSchema>;
+
 export const storyIntentSchema = z
   .object({
     intent: z.enum(["continue", "prepare"]),
@@ -59,9 +74,8 @@ export const storyIntentSchema = z
     offerTurns: z.array(z.number().int().min(0)),
     handoff: z.string().max(1600),
     waiting: z.array(z.string().max(WAITING_LINE_CHARS)).max(8),
-    // The thing the hero takes into the tale, in the child's own word; empty when the
-    // tale has no road.
-    heroThing: z.string().max(120).default(""),
+    // Empty fields when the tale has no road.
+    wonder: wonderSchema.default(EMPTY_WONDER),
   })
   .strict();
 export type StoryIntent = z.infer<typeof storyIntentSchema>;

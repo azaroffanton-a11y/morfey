@@ -31,7 +31,7 @@ import {
   stepNote,
   storyOfferDue,
 } from "../../src/lib/child-conversation";
-import { assessStoryIntent, INTENT_INSTRUCTIONS } from "../../src/lib/story-intent.server";
+import { assessStoryIntent, intentEvening, INTENT_INSTRUCTIONS } from "../../src/lib/story-intent.server";
 import { prepareStoryBrief } from "../../src/lib/story-brief";
 import {
   dialogueTurns,
@@ -324,12 +324,7 @@ async function playEvening(owner: string): Promise<Run> {
       const began = Date.now();
       const [answer, decision] = await Promise.all([
         reply(),
-        assessStoryIntent(snapshot, new AbortController().signal, runID, previousSpeech, undefined, {
-          storyInterest: memory.storyInterest ?? null,
-          storyShape: memory.storyShape ?? null,
-          childAge: memory.child?.age ?? null,
-          childName: memory.child?.name ?? null,
-        }),
+        assessStoryIntent(snapshot, new AbortController().signal, runID, previousSpeech, undefined, intentEvening(memory)),
       ]);
       run.timings[`intent_turn_${turn}_ms`] = Date.now() - began;
       if (storyConfirmation(snapshot, decision)) {
@@ -559,6 +554,9 @@ function report(run: Run, facts: Record<string, unknown>) {
     ...run.log.map((line) => `${speaker[line.speaker]} ${line.text}\n`),
     "## Переход",
     "",
+    run.decision?.wonder.thing
+      ? `_Запись о чуде (ребёнок её не слышит): ${run.decision.wonder.thing} — ${run.decision.wonder.move} → ${run.decision.wonder.effect}; предел: ${run.decision.wonder.limit}_\n`
+      : "_Записи о чуде нет._\n",
     run.brief?.handoff || "_(нет)_",
     "",
     ...(run.brief?.waiting ?? []).map((line, index) => `${index + 1}. ${line}\n`),

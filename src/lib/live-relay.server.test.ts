@@ -32,7 +32,10 @@ vi.mock("./child-voice.server", async (original) => ({
   ...(await original<typeof import("./child-voice.server")>()),
   readVoiceContext: mocks.memory,
 }));
-vi.mock("./story-intent.server", () => ({ assessStoryIntent: mocks.assess }));
+vi.mock("./story-intent.server", () => ({
+  assessStoryIntent: mocks.assess,
+  intentEvening: () => ({ storyInterest: null, storyShape: null, childAge: null }),
+}));
 vi.mock("./knowledge.server", () => ({ captureVoiceKnowledge: vi.fn() }));
 vi.mock("./live-speech.server", () => ({
   createLiveSpeechQueue: () => ({
@@ -164,7 +167,7 @@ async function reply(id: string, text: string, status: "completed" | "cancelled"
   await vi.advanceTimersByTimeAsync(0);
 }
 const verdict = (confirmation: string): StoryIntent => ({
-  heroThing: "",
+  wonder: { thing: "", move: "", effect: "", limit: "" },
   intent: "prepare",
   ripe: false,
   confirmation,
