@@ -30,6 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
+- Saved evening evaluation exports use the offline `scripts/experiments/export-evening-eval.mjs` adapter, with exclusive output creation and no model calls. Why: reports must retain failed outcomes without purchasing another run.
+- Interpret caller restrictions in their conversational meaning when creating the story rule; keep object actions tied to their shown source through the resolution. Why: a chess-move restriction became immobility and forced unsupported autonomous motion.
 - Current story-intent output omits the retired wonder object; local validation accepts it optionally for compatibility. Why: strict provider schemas require every listed property, so optional local validation alone would still force empty model output.
 - `storyWritingContext` always passes the brief's handoff and waiting lines as `spokenBridge`, independently of accepted offers or prologue length. Why: a child's own theme must not hide the spoken opening from the author.
 - Cloud tables own private universe state; the browser store is a presentation cache only. Protected pages share the authenticated layout and query loader so account data never renders before authentication.

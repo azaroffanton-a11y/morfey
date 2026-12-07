@@ -1,3 +1,9 @@
+# Semantic handoff repair — 7 Dec 2026
+- [x] Apply the three shown prompt fragments verbatim; preserve other prompts and model calls.
+- [x] Run regression tests and typecheck: 397 tests pass, build OK.
+- [x] Run exactly one authorized evening (vecher-15), read-only on Anton’s account; retain full scores and transcript. Completed; arbiter story 3/4, not passed. The chess-homonym case did not arise, so its resolution remains unverified.
+- [ ] Owner’s reading of vecher-15 and real-child listening acceptance.
+
 # Approved Pixar minimal refinements — 7 Dec 2026
 - [x] Apply the owner's five author-prompt fragments verbatim; leave all other prompts unchanged.
 - [x] Guard the retired optional wonder object in the evening report.
