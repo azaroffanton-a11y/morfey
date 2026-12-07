@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { assertTestModel, reserveRun } from "../../scripts/experiments/policy";
+import { assertTestModel, EVENING_LIMITS, reserveRun } from "../../scripts/experiments/policy";
 
 describe("owner's economical experiment policy", () => {
+  it("allows fifteen child turns in one test evening", () => {
+    expect(EVENING_LIMITS.childTurns).toBe(15);
+  });
   it.each(["openai/gpt-5.5-pro", "openai/gpt-5.4-pro", "anthropic/claude-fable-5-1", "openai/gpt-6-astra", "openai/gpt-6.2-astra"])("excludes %s", (model) => {
     expect(() => assertTestModel(model)).toThrow("not allowed");
   });

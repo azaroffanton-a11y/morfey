@@ -15,7 +15,7 @@ export const EVENING_MODELS = {
   editor: "anthropic/claude-opus-5-5",
 } as const;
 // One evening and one story per check (owner, 2 Dec 2026).
-export const EVENING_LIMITS = { childTurns: 8, quietNudges: 2 } as const;
+export const EVENING_LIMITS = { childTurns: 15, quietNudges: 2 } as const;
 
 export function assertTestModel(model: string): void {
   const allowed: readonly string[] = [TEST_MODELS.judge, ...TEST_MODELS.authors];
