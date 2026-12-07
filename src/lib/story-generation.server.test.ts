@@ -102,17 +102,20 @@ describe("fast story preparation", () => {
     expect(prompt).toContain(`"newInterests":${JSON.stringify([fresh])}`);
     expect(prompt).toContain(`"storyInterest":${JSON.stringify(fresh)}`);
   });
-  it("gives the writer the chosen theme but never the spoken transition, in one paid prose call", async () => {
+  it("gives the writer the child's own theme and complete spoken bridge, in one prose call", async () => {
     const brief = prepareStoryBrief(
       [{ role: "user", text: "Расскажи сказку про маяк." }],
-      "Сказка будет. Устраивайся поудобнее, я начинаю её готовить.",
-      ["Я ещё думаю, сказка только просыпается."],
+      "Устраивайся поудобнее. У окна мигнул огонёк маяка.",
+      ["Дверца маяка открылась.", "Внутри кто-то тихонько позвал мальчика."],
     );
     await generateOwnedStory(owner, { requestId: "request", brief });
     const prompt = mocks.prose.mock.calls[0]?.[0].messages[0].content;
     if (typeof prompt !== "string") throw new Error("Missing prompt");
     expect(prompt).toContain("Расскажи сказку про маяк.");
-    expect(prompt).not.toContain("Устраивайся");
+    expect(brief.prologue).toEqual([]);
+    expect(prompt).toContain(
+      `"spokenBridge":${JSON.stringify([brief.handoff, ...brief.waiting])}`,
+    );
     expect(prompt).not.toMatch(/characters|locations|artifacts|openThreads/u);
     expect(mocks.metadata.mock.calls[0]?.[0]).toContain("# Сказка");
     expect(mocks.prose).toHaveBeenCalledTimes(1);

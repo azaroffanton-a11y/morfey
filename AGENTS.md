@@ -31,6 +31,7 @@ use the editor.
 
 ## Project rules
 - Current story-intent output omits the retired wonder object; local validation accepts it optionally for compatibility. Why: strict provider schemas require every listed property, so optional local validation alone would still force empty model output.
+- `storyWritingContext` always passes the brief's handoff and waiting lines as `spokenBridge`, independently of accepted offers or prologue length. Why: a child's own theme must not hide the spoken opening from the author.
 - Cloud tables own private universe state; the browser store is a presentation cache only. Protected pages share the authenticated layout and query loader so account data never renders before authentication.
 - Story generation reads only confirmed real-life knowledge, the current consented choice and short summaries of recent stories via `storyWritingContext`; stories are self-contained and no fictional entities are extracted, stored or fed back. `storagePayload` sends the retired entity keys empty to the existing save routines; old entity rows stay untouched and unread. Database advisory locks serialize per-account jobs. Why: world memory caused repeated places, heroes and invented household details.
 - `cooldown.ts` defines the effective client/server cooldown duration, including temporary zero-duration mode; PostgreSQL validates the same policy and always retains per-account job serialization. Why: presentation and protected generation must agree without weakening concurrent-job protection.

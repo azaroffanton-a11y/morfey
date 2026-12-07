@@ -4,6 +4,7 @@ import { confirmedBrief as prepareStoryBrief } from "@/test/story-intent-fixture
 import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { COOLDOWN_MS } from "./cooldown";
 import type { GeneratedStory } from "./story-generation";
+import { decodeStoryRequest, encodeStoryRequest } from "./story-brief";
 
 const generated: GeneratedStory = {
   title: "Маяк",
@@ -224,15 +225,40 @@ describe("story writing context", () => {
     expect(context.reality.facts).toEqual(["Лёва", "8 лет"]);
     expect(context.reality.removed).toEqual(["Ждёт маму у окна"]);
   });
-  it("never passes the transition speech to the writer", () => {
+  it("passes the complete spoken bridge when the child requests their own theme without accepting an offer", () => {
     const brief = prepareStoryBrief(
-      [{ role: "user", text: "Расскажи сказку про маяк." }],
-      "Сказка будет. Устраивайся поудобнее, я начинаю её готовить.",
-      ["Я ещё думаю, сказка только просыпается."],
+      [
+        { role: "assistant", text: "Хочешь сказку про загадочный механизм?" },
+        { role: "user", text: "Давай про робота!" },
+      ],
+      "У двери стоял робот с открытой дверцей на груди.",
+      ["Ключик повернулся.", "Робот шагнул за порог."],
     );
-    const text = JSON.stringify(storyWritingContext(createSeed(), brief));
-    expect(text).not.toContain("Устраивайся");
-    expect(text).not.toContain("просыпается");
+    expect(brief.prologue).toEqual([]);
+    // Exercise the persisted request path as well as the immediate context.
+    for (const request of [brief, decodeStoryRequest(encodeStoryRequest(brief)).brief]) {
+      expect(storyWritingContext(createSeed(), request).currentStory).toMatchObject({
+        request: "Давай про робота!",
+        acceptedOffer: "",
+        answeredLine: "Хочешь сказку про загадочный механизм?",
+        callerTurns: ["Давай про робота!"],
+        spokenBridge: [
+          "У двери стоял робот с открытой дверцей на груди.",
+          "Ключик повернулся.",
+          "Робот шагнул за порог.",
+        ],
+      });
+    }
+  });
+  it("keeps a legacy accepted offer when there is no spoken bridge", () => {
+    const brief = {
+      ...prepareStoryBrief([{ role: "user", text: "Расскажи сказку про маяк." }], ""),
+      acceptedOffer: "Сказка про маяк",
+    };
+    expect(storyWritingContext(createSeed(), brief).currentStory).toMatchObject({
+      acceptedOffer: "Сказка про маяк",
+      spokenBridge: [],
+    });
   });
   it("temporarily passes zero hours to the server lock", () => {
     expect(COOLDOWN_MS).toBe(0);

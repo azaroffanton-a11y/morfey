@@ -82,12 +82,14 @@ export function storyWritingContext(
     currentStory: brief
       ? {
           request: brief.request,
+          // The spoken opening is canon even when the child chose their own theme
+          // and no Sphere offer was accepted into the prologue.
+          spokenBridge: [brief.handoff, ...brief.waiting].filter(Boolean),
           // The scene played out aloud and the road spoken after it; requests stored
           // before the shared opening carry only the accepted offer.
           ...(brief.prologue.length
             ? {
                 prologue: brief.prologue,
-                spokenBridge: [brief.handoff, ...brief.waiting].filter(Boolean),
                 ...(brief.wonder ? { wonder: brief.wonder } : {}),
               }
             : { acceptedOffer: brief.acceptedOffer }),
