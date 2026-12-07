@@ -21,3 +21,11 @@ Four perspectives in one model are not four independent experts. Order reversal 
 `--story-from <run> --name <new>` keeps a saved evening's talk, memory and transition and has today's author write the tale again: a same-request comparison of an author change. It adds nothing to the series memory.
 
 `--judges-only --as <report>` re-reads a saved evening with the current judges into a separate report. The full text, score table, verdicts and plan go to `/mnt/documents/evenings/<run>.md`. One evening per check, no retries; paid runs need the owner's go-ahead.
+
+# Improvement loop
+
+`loop.ts` compares variants of the service on a frozen set of saved talks (bench evenings with their ledger entries). A variant is a copy of the project outside the repository (`rsync` to `/tmp/loop/<vN>`, `node_modules` symlinked) with one change applied; the script is run from that copy, so the orchestrator, the request and the author are that variant's own. Production code is not touched by the loop.
+
+Per iteration: `cases` (orchestrator decision with the opening → request → author → child listener and screenwriter, per talk), `duel` (a blind reader compares the champion's and the challenger's continuation of each talk; order fixed by the texts), `audit` (the product arbiter checks every review against the text, names recurring causes and whether the last change did what it promised), `edit` (the Editor returns whole new briefs between markers and an engineering task), `apply` (writes those briefs into the copy; code changes are made by hand). `summary` writes `loop.md`. The talk before consent is frozen, so the conversation brief is out of the loop's reach; a winning variant still needs one full evening.
+
+Every answer is saved once under `/mnt/documents/evenings/loop/` and not asked again; only a reader refused by the gateway (HTTP 5xx) is asked on the next run, and an audit cut off before its decision is kept apart as truncated. Each variant folder keeps `changes.diff` against production `src`. Absolute scores move by one to two points between readings of the same text; the blind pair is the decision signal. A winning variant reaches production only after the owner has seen its briefs verbatim.

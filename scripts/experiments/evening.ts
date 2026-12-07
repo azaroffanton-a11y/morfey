@@ -12,10 +12,9 @@
 //        under the report name given by --as).
 //        --story-from <run> keeps that run's talk, memory and transition and has today's
 //        author write the tale again under --name: a comparison on the same request.
-import { createClient } from "@supabase/supabase-js";
 import { streamMessage } from "@lovable.dev/ai-gateway";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { readVoiceSources, voiceMemory, voiceSessionBrief } from "../../src/lib/child-voice.server";
+import { voiceMemory, voiceSessionBrief } from "../../src/lib/child-voice.server";
 import { extractVoiceMemory } from "../../src/lib/knowledge.server";
 import { extractStoryMetadata } from "../../src/lib/story-metadata.server";
 import { SPHERE_CONVERSATION } from "../../src/lib/child-voice";
@@ -50,6 +49,7 @@ import { metadataSchema, parseProse, storyText } from "../../src/lib/storycraft"
 import { firstClosedScene } from "../../src/lib/story-stream";
 import { withoutStressMarks } from "../../src/lib/child-phonetics";
 import { EVENING_LIMITS, EVENING_MODELS, assertTestModel } from "./policy";
+import { ask, readAccount } from "./bench";
 import {
   ARBITER_JUDGE,
   CHILD_JUDGE,
@@ -104,84 +104,12 @@ type Run = {
 
 for (const model of Object.values(EVENING_MODELS)) assertTestModel(model);
 
-// One model answer, read to its end; no retry and no fallback model.
-async function ask(model: (typeof EVENING_MODELS)[keyof typeof EVENING_MODELS], system: string, user: string, maxTokens: number) {
-  const stream = await streamMessage(
-    { model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] },
-    { maxRetries: 0 },
-  );
-  let text = "";
-  for await (const raw of stream) {
-    const event = raw as { type?: string; delta?: { type?: string; text?: string } };
-    if (event.type === "content_block_delta" && event.delta?.type === "text_delta")
-      text += event.delta.text ?? "";
-  }
-  // An answer cut off by its own reasoning is a failed call, never a silent child.
-  if (!text.trim()) throw new Error(`Empty answer from ${model}`);
-  return text.trim();
-}
-
 // A re-reading keeps its verdicts in a file of its own, beside the evening's first reading.
 const save = (run: Run) =>
   writeFileSync(
     reportName === name ? stateFile : `${out}/${reportName}.json`,
     JSON.stringify(run, null, 2),
   );
-
-// The account's sources exactly as the app reads them, read-only.
-async function readAccount(owner: string) {
-  const url = process.env["SUPABASE_URL"];
-  const key = process.env["SUPABASE_SERVICE_ROLE_KEY"];
-  if (!url || !key) throw new Error("Database access is not configured");
-  const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const rows = async (table: string, columns: string, order: string) => {
-    const { data, error } = await admin.from(table).select(columns).eq("user_id", owner).order(order);
-    if (error) throw new Error(`Cannot read ${table}`);
-    return (data ?? []) as unknown as Record<string, unknown>[];
-  };
-  // The account's world exactly as the app's own read returns it, assembled read-only.
-  async function readUniverse() {
-    const [profile] = await rows("child_profiles", "data,onboarding_complete", "user_id");
-    if (!profile) return null;
-    const [tags, voice, stories] = await Promise.all([
-      rows("knowledge_tags", "key,category,text,deleted,source,added_at,updated_at", "updated_at"),
-      rows("voice_profiles", "data", "user_id"),
-      rows("stories", "data,position", "position"),
-    ]);
-    return {
-      child: profile["data"],
-      onboardingComplete: profile["onboarding_complete"],
-      knowledge: tags.map((tag) => ({
-        key: tag["key"],
-        category: tag["category"],
-        text: tag["text"],
-        deleted: tag["deleted"],
-        source: tag["source"],
-        addedAt: tag["added_at"],
-      })),
-      voice: voice[0]?.["data"] ?? { status: "none" },
-      stories: stories.map((story) => story["data"]),
-      characters: [],
-      locations: [],
-      artifacts: [],
-      memory: [],
-      lastGeneratedAt: null,
-      job: null,
-    };
-  }
-  const reader = new Proxy(admin, {
-    get(target, property) {
-      if (property === "rpc")
-        return async (routine: string) => {
-          if (routine !== "read_universe") throw new Error(`A test evening never calls ${routine}`);
-          return { data: await readUniverse(), error: null };
-        };
-      const value = Reflect.get(target, property) as unknown;
-      return typeof value === "function" ? value.bind(target) : value;
-    },
-  });
-  return readVoiceSources(reader as never, owner);
-}
 
 async function playEvening(owner: string): Promise<Run> {
   const stored = await readAccount(owner);

@@ -1,3 +1,9 @@
+# Improvement loop — 7 Dec 2026
+- [x] Loop bench (`scripts/experiments/loop.ts`): frozen talks, variants as project copies, readers, blind pairs, product arbiter, Editor.
+- [x] Baseline and five iterations on the talks of evenings 13–15; report `evenings/loop/loop.md`. Target 8/8 not reached; v5 beats the baseline blind 3:0.
+- [ ] Owner's decisions: adopt v5 into production (verbatim briefs in `evenings/loop/v5-proposal.md`; it drops profile facts from the tale's input); recalibrate the child reader; further iterations.
+- [ ] If v5 is adopted: repeat the first-scene delay measurement (23/50/31 s seen once) and run one full evening.
+
 # Semantic handoff repair — 7 Dec 2026
 - [x] Apply the three shown prompt fragments verbatim; preserve other prompts and model calls.
 - [x] Run regression tests and typecheck: 397 tests pass, build OK.
