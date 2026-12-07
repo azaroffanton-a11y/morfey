@@ -23,6 +23,7 @@ export const voiceSchema = z.object({
 export const generatedSchema = z.object({
   title: z.string(),
   summary: z.string(),
+  conflictType: z.string().optional(),
   genre: z.string(),
   mood: z.enum(["calm", "mystery", "funny", "adventure", "wonder"]),
   art,
@@ -62,6 +63,7 @@ export const worldSchema = z.object({
       id: z.string(),
       title: z.string(),
       summary: z.string(),
+      conflictType: z.string().optional(),
       genre: z.string(),
       mood: generatedSchema.shape.mood,
       createdAt: z.string(),

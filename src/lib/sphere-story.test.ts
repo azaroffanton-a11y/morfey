@@ -10,6 +10,7 @@ import {
 
 const prepare = (confirmation: string, offerTurns: number[] = []): StoryIntent => ({
   wonder: { thing: "", move: "", effect: "", limit: "" },
+  rule: "",
   intent: "prepare",
   ripe: false,
   confirmation,

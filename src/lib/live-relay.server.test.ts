@@ -168,6 +168,7 @@ async function reply(id: string, text: string, status: "completed" | "cancelled"
 }
 const verdict = (confirmation: string): StoryIntent => ({
   wonder: { thing: "", move: "", effect: "", limit: "" },
+  rule: "",
   intent: "prepare",
   ripe: false,
   confirmation,

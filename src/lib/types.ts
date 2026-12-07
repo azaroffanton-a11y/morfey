@@ -36,6 +36,7 @@ export interface Story {
   id: string;
   title: string;
   summary: string;
+  conflictType?: string | undefined;
   genre: string;
   mood: "calm" | "mystery" | "funny" | "adventure" | "wonder";
   createdAt: string;

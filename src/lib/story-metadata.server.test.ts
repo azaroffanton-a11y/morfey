@@ -7,6 +7,7 @@ const metadata = {
   genre: "приключение",
   mood: "calm",
   art: "forest",
+  conflictType: "потеря предмета",
 };
 beforeEach(() => vi.resetAllMocks());
 describe("inexpensive story metadata", () => {

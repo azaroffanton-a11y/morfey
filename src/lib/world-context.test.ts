@@ -4,7 +4,7 @@ import { confirmedBrief as prepareStoryBrief } from "@/test/story-intent-fixture
 import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { COOLDOWN_MS } from "./cooldown";
 import type { GeneratedStory } from "./story-generation";
-import { decodeStoryRequest, encodeStoryRequest } from "./story-brief";
+import { decodeStoryRequest, encodeStoryRequest, prepareStoryBrief as briefFromDecision } from "./story-brief";
 
 const generated: GeneratedStory = {
   title: "Маяк",
@@ -190,7 +190,34 @@ describe("story writing context", () => {
       spokenBridge: ["Дрон отрывается от подоконника.", "Двор остаётся внизу."],
     });
     expect(current).not.toHaveProperty("acceptedOffer");
+    expect(current).not.toHaveProperty("rule");
     expect(brief.prologue).toHaveLength(4);
+  });
+
+  it("gives the author the wonder's rule and the kind of trouble of earlier tales", () => {
+    const lines = [
+      { role: "assistant" as const, text: "Хочешь сказку про шарик?" },
+      { role: "user" as const, text: "Да" },
+    ];
+    const brief = briefFromDecision(lines, "Закрывай глаза.", ["Жил-был мальчик."], [], {
+      intent: "prepare",
+      confirmation: "Да",
+      offerTurns: [0],
+      handoff: "Закрывай глаза.",
+      rule: "Подуешь на шарик — он светится.",
+      waiting: ["Жил-был мальчик."],
+    });
+    const seed = createSeed();
+    const first = seed.stories[0];
+    if (!first) throw new Error("seed has no stories");
+    const world = { ...seed, stories: [{ ...first, conflictType: "поломка" }, ...seed.stories.slice(1)] };
+    const context = storyWritingContext(world, brief);
+    expect(context.currentStory?.rule).toBe("Подуешь на шарик — он светится.");
+    expect(context.alreadyTold[0]).toEqual({
+      title: first.title,
+      summary: first.summary,
+      conflictType: "поломка",
+    });
   });
   it("gives the writer any confirmed relative, not a default one", () => {
     const world = createSeed();

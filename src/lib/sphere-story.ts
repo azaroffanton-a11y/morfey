@@ -73,6 +73,8 @@ export const storyIntentSchema = z
     // Bounded by the dialogue itself: storyConfirmation checks every index.
     offerTurns: z.array(z.number().int().min(0)),
     handoff: z.string().max(1600),
+    // How tonight's one wonder works, decided before the opening is written.
+    rule: z.string().max(1600).default(""),
     waiting: z.array(z.string().max(WAITING_LINE_CHARS)).max(8),
     // Accepted for earlier decisions; current intent generation does not request it.
     wonder: wonderSchema.optional(),

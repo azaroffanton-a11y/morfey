@@ -85,6 +85,7 @@ export function storyWritingContext(
           // The spoken opening is canon even when the child chose their own theme
           // and no Sphere offer was accepted into the prologue.
           spokenBridge: [brief.handoff, ...brief.waiting].filter(Boolean),
+          ...(brief.rule ? { rule: brief.rule } : {}),
           // The scene played out aloud and the road spoken after it; requests stored
           // before the shared opening carry only the accepted offer.
           ...(brief.prologue.length
@@ -99,7 +100,11 @@ export function storyWritingContext(
       : null,
     alreadyTold: world.stories
       .slice(0, 6)
-      .map((story) => ({ title: story.title, summary: story.summary })),
+      .map((story) => ({
+        title: story.title,
+        summary: story.summary,
+        ...(story.conflictType ? { conflictType: story.conflictType } : {}),
+      })),
   };
 }
 
@@ -131,6 +136,7 @@ export function mergeStory(
     id,
     title: g.title,
     summary: g.summary,
+    ...(g.conflictType ? { conflictType: g.conflictType } : {}),
     genre: g.genre,
     mood: g.mood ?? "wonder",
     createdAt: now,
