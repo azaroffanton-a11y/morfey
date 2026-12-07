@@ -10,6 +10,8 @@
 //        [--series <name>] [--day <n>] [--owner-review <file>] [--out <dir>]
 //        --judges-only re-reads a saved run with the current judges (old verdicts kept
 //        under the report name given by --as).
+//        --story-from <run> keeps that run's talk, memory and transition and has today's
+//        author write the tale again under --name: a comparison on the same request.
 import { createClient } from "@supabase/supabase-js";
 import { streamMessage } from "@lovable.dev/ai-gateway";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -78,6 +80,8 @@ const ownerReview = ownerReviewFile ? readFileSync(ownerReviewFile, "utf8").slic
 const reportName = arg("as") ?? name;
 // The talk alone, to check a change to the conversation without paying for a tale.
 const dialogueOnly = process.argv.includes("--dialogue-only");
+// A saved evening whose request is written again by today's author.
+const storyFrom = arg("story-from");
 mkdirSync(out, { recursive: true });
 const stateFile = `${out}/${name}.json`;
 
@@ -124,7 +128,8 @@ const save = (run: Run) =>
     JSON.stringify(run, null, 2),
   );
 
-async function playEvening(owner: string): Promise<Run> {
+// The account's sources exactly as the app reads them, read-only.
+async function readAccount(owner: string) {
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_SERVICE_ROLE_KEY"];
   if (!url || !key) throw new Error("Database access is not configured");
@@ -175,7 +180,11 @@ async function playEvening(owner: string): Promise<Run> {
       return typeof value === "function" ? value.bind(target) : value;
     },
   });
-  const stored = await readVoiceSources(reader as never, owner);
+  return readVoiceSources(reader as never, owner);
+}
+
+async function playEvening(owner: string): Promise<Run> {
+  const stored = await readAccount(owner);
   const earlier = readLedger(ledgerFile);
   // The series' clock: each evening is the day after the previous one.
   const day = Number(arg("day") ?? (earlier.length ? (earlier.at(-1)?.day ?? 0) + 1 : 0));
@@ -397,6 +406,17 @@ async function playEvening(owner: string): Promise<Run> {
     settled.voiceNotes,
     clock(),
   );
+  const { prose, parsed } = await writeTale(run, canonical);
+  // The tale's description, as the real save attaches it: the next evening avoids
+  // repeating this one by its summary.
+  const described = await extractStoryMetadata(prose).catch(() => metadataSchema.parse({}));
+  evening.story = describedStory(parsed, described);
+  record();
+  return run;
+}
+
+// The author's one pass over a request, kept on the run as delivered.
+async function writeTale(run: Run, canonical: Parameters<typeof storyPrompt>[0]) {
   const began = Date.now();
   const stream = await streamMessage(storyRequest(STORY_SYSTEM, storyPrompt(canonical)), {
     maxRetries: 0,
@@ -419,11 +439,41 @@ async function playEvening(owner: string): Promise<Run> {
     scenes: parsed.scenes.map((scene) => ({ title: scene.title, text: scene.text })),
   };
   save(run);
-  // The tale's description, as the real save attaches it: the next evening avoids
-  // repeating this one by its summary.
-  const described = await extractStoryMetadata(prose).catch(() => metadataSchema.parse({}));
-  evening.story = describedStory(parsed, described);
-  record();
+  return { prose, parsed };
+}
+
+// The same evening up to the request, written again by today's author. The talk, what the
+// child told and the transition are the saved ones; nothing is added to the series memory.
+async function rewriteTale(owner: string, from: string): Promise<Run> {
+  const source = JSON.parse(readFileSync(`${out}/${from}.json`, "utf8")) as Run;
+  const ledger = readLedger(ledgerFile);
+  const at = ledger.findIndex((evening) => evening.name === from);
+  const saved = ledger[at];
+  if (!saved?.brief) throw new Error(`The series holds no request for ${from}`);
+  const { story: _told, ...evening } = saved;
+  const tonight = withBenchEvenings(await readAccount(owner), [...ledger.slice(0, at), evening]);
+  const settled = voiceMemory(tonight);
+  if (!tonight.world) throw new Error("The account has no child profile");
+  const { story: _story, recorded: _recorded, ...kept } = source;
+  const run: Run = {
+    ...kept,
+    name,
+    startedAt: new Date().toISOString(),
+    timings: {},
+    judges: {},
+    notes: [...source.notes, `Разговор, память и переход взяты из вечера «${from}»; заново написана только сказка.`],
+  };
+  await writeTale(
+    run,
+    storyCanonical(
+      tonight.world,
+      saved.brief,
+      saved.tags.filter((tag) => tag.category === "interest").map((tag) => tag.text),
+      settled.parentNotes,
+      settled.voiceNotes,
+      Date.parse(saved.at),
+    ),
+  );
   return run;
 }
 
@@ -583,7 +633,7 @@ if (judgesOnly) {
 } else {
   if (!account) throw new Error("Name the account: --account <user id>");
   if (existsSync(stateFile)) throw new Error("This run exists: choose another --name or use --judges-only");
-  run = await playEvening(account);
+  run = storyFrom ? await rewriteTale(account, storyFrom) : await playEvening(account);
 }
 if (dialogueOnly) {
   console.log(JSON.stringify({ log: run.log, brief: run.brief, notes: run.notes }, null, 1));

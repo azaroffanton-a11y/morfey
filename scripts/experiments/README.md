@@ -18,4 +18,6 @@ Four perspectives in one model are not four independent experts. Order reversal 
 
 **Editor.** When the evening does not pass, the Editor (`EDITOR_BRIEF`) reads the arbiter's decision, the live briefs and the architecture notes and returns a change plan: each cause traced to its owner and layer, whole-section rewrites that say what they remove, rejected patches, questions for the owner. It writes no code; the plan is implemented and tested by hand.
 
+`--story-from <run> --name <new>` keeps a saved evening's talk, memory and transition and has today's author write the tale again: a same-request comparison of an author change. It adds nothing to the series memory.
+
 `--judges-only --as <report>` re-reads a saved evening with the current judges into a separate report. The full text, score table, verdicts and plan go to `/mnt/documents/evenings/<run>.md`. One evening per check, no retries; paid runs need the owner's go-ahead.
