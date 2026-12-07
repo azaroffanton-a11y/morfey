@@ -1,3 +1,9 @@
+# Date-aware greeting — 7 Dec 2026
+- [x] Apply the approved short question and remove everyday background from the first-reply brief.
+- [x] Anchor explicit relative event dates to the validated caller time zone and server clock; preserve original sources and leave ambiguous timing unknown.
+- [x] Check greeting selection, event dates, one-time follow-up and retained conversation context without paid calls.
+- [ ] Audible greeting acceptance: waits on the owner's next real call; no paid test authorized.
+
 # Quality loop — 5 Dec 2026
 - [x] Test bench: one evening on the live models (real voice, orchestrator, author) read-only on the real account, a model plays the child, three judges; full text and verdicts saved for the owner.
 - [x] Evening 1 finding: 85-word opening with two questions, child silent, no tale. Fix by structure: the relay names each prologue step in a short note right before it; silence gets the same choice made small, then «рассказывать?».

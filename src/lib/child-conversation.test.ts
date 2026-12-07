@@ -168,9 +168,9 @@ describe("what the Sphere opens a conversation with", () => {
     });
     expect(opening.kind).toBe("awaited");
     expect(opening.brief).toContain("Завтра идём в кукольный театр");
-    expect(opening.brief).toContain("это уже случилось");
+    expect(opening.brief).toContain("Срок события: сегодня (2026-11-28)");
     // The command never asserts an unnamed awaited day: the event is named or not asked.
-    expect(opening.command).toContain("назови его и спроси о нём");
+    expect(opening.command).toContain("назови его и спроси о нём с учётом срока");
     expect(opening.command).not.toContain("Настал день");
     expect(new TextEncoder().encode(opening.command).length).toBeLessThanOrEqual(480);
   });
@@ -199,6 +199,21 @@ describe("what the Sphere opens a conversation with", () => {
     expect(later.brief).not.toContain("еду на дачу");
   });
 
+  it("keeps a future event pending through earlier calls and asks once on its local day", () => {
+    const plan = { date: "2026-12-06T18:00:00Z", statements: "У меня послезавтра важная игра", when: "ahead" as const };
+    const call = (date: string): import("./child-conversation").RecentVoiceDialogue => ({
+      id: date, date, source: "dialogue_only", lines: [{ role: "assistant", text: "Привет!" }],
+    });
+    const earlier = [call("2026-12-06T18:00:00Z"), call("2026-12-07T18:00:00Z")];
+    expect(open({ voiceNotes: [plan], recentDialogue: earlier, now: Date.parse("2026-12-07T19:00:00Z"), timeZone: "Europe/Moscow" }).kind).toBe("default");
+    expect(open({ voiceNotes: [plan], recentDialogue: earlier, now: Date.parse("2026-12-08T18:00:00Z"), timeZone: "Europe/Moscow" }).kind).toBe("awaited");
+    expect(open({ voiceNotes: [plan], recentDialogue: [...earlier, call("2026-12-08T18:00:00Z")], now: Date.parse("2026-12-08T19:00:00Z"), timeZone: "Europe/Moscow" }).kind).toBe("default");
+  });
+
+  it("never opens with an imagined awaited event", () => {
+    expect(open({ voiceNotes: [{ date: "2026-11-27T18:00:00Z", statements: "Завтра полечу на драконе", when: "ahead", imagined: true }] }).kind).toBe("default");
+  });
+
   it("shows a memory once: news the Sphere already had at its last greeting does not open again", () => {
     const greeted = {
       id: "morning",
@@ -221,14 +236,13 @@ describe("what the Sphere opens a conversation with", () => {
     expect(opening.kind).toBe("default");
     expect(opening.command).not.toContain("железную дорогу");
     expect(opening.command).toContain("что ему интересно");
-    expect(opening.brief).toContain("Фон, а не начало разговора");
-    expect(opening.brief).toContain("железную дорогу");
+    expect(opening.brief).not.toContain("железную дорогу");
   });
   it("opens with fresh news written by the parent, ahead of the last talk", () => {
     const opening = open({ parentNotes: [illness], voiceNotes: [railway] });
     expect(opening.kind).toBe("parent");
     expect(opening.command).toContain("Антон болел, но теперь выздоровел.");
-    expect(opening.brief).toContain("железную дорогу");
+    expect(opening.brief).not.toContain("железную дорогу");
   });
 
   it("opens straight with the hook into his interest when the parent wrote nothing fresh", () => {
@@ -236,7 +250,6 @@ describe("what the Sphere opens a conversation with", () => {
     const child = { name: "Антон", age: 7 };
     const opening = open({ parentNotes: [old], voiceNotes: [railway], child });
     expect(opening.kind).toBe("default");
-    expect(opening.command).toContain("одним лёгким вопросом");
     expect(opening.brief).toContain("storyInterest");
     expect(opening.brief).not.toContain("Был у врача");
   });
@@ -293,7 +306,7 @@ describe("what the Sphere opens a conversation with", () => {
     const both = open({ parentNotes: [awaitedNews], voiceNotes: [told], recentDialogue: earlier });
     expect(both.kind).toBe("awaited");
     expect(size(both.command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
-    expect(both.command).toContain("которое ему предстояло и уже прошло");
+    expect(both.command).toContain("ожидаемое событие");
     expect(both.command).not.toContain("Я собирал");
   });
   it("remembers something the child was looking forward to after the last talk has faded", () => {
@@ -306,7 +319,7 @@ describe("what the Sphere opens a conversation with", () => {
     expect(opening.kind).toBe("awaited");
     expect(opening.brief).toContain("Ребёнок сам ждал");
     expect(opening.brief).toContain("поеду на дачу");
-    expect(opening.command).toContain("которое ему предстояло и уже прошло");
+    expect(opening.command).toContain("ожидаемое событие");
     expect(opening.brief).not.toContain("лепил ёжика");
   });
 });

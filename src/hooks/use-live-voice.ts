@@ -383,7 +383,7 @@ function createLiveVoice(options: LiveOptions) {
       deadline = setTimeout(() => fail("Сфера не смогла подключиться."), 50_000);
       socket.onopen = () => {
         if (!starting()) return release();
-        send({ type: "app.start", ...authentication });
+        send({ type: "app.start", ...authentication, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
       };
       socket.onmessage = ({ data }) => {
         // A message this page cannot read is ignored; only a failure handling one ends the talk.

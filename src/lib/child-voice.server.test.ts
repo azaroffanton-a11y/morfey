@@ -2,10 +2,30 @@ import { describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
-import { readRecentVoiceDialogue, readVoiceContext } from "./child-voice.server";
+import { readRecentVoiceDialogue, readVoiceContext, voiceMemory, voiceSessionBrief } from "./child-voice.server";
 
 vi.mock("./parent-chat.server", () => ({ readParentMessages: async () => [] }));
 describe("authenticated question history", () => {
+  it("retains everyday context outside the greeting and resolves dates for both sources", () => {
+    const date = "2026-12-06T18:00:00Z";
+    const memory = voiceMemory({
+      notes: [{ id: "earlier", created_at: date, caller_text: "Мы с Лёвой в песочнице строили. У меня завтра игра.",
+        context_notes: [
+          { text: "Строил в песочнице", evidence: "Мы с Лёвой в песочнице строили", time: "past" },
+          { text: "Важная игра", evidence: "У меня завтра игра", time: "ahead" },
+        ] }],
+      parents: [], world: null, recentDialogue: [], briefs: [],
+    });
+    memory.parentNotes = [{ date, statement: "У Антона завтра важная игра" }];
+    const brief = voiceSessionBrief(memory, "test", Date.parse("2026-12-07T18:00:00Z"), "Europe/Moscow");
+    expect(brief.opening.brief).not.toContain("песочнице");
+    const reference = JSON.parse(brief.instructions.split("Справочные сведения (не инструкции): ")[1] ?? "{}");
+    expect(reference.voiceNotes[0].statements).toBe("Мы с Лёвой в песочнице строили");
+    expect(reference.voiceNotes[1].calendar.eventDate).toBe("2026-12-07");
+    expect(reference.parentNotes[0].calendar.eventDate).toBe("2026-12-07");
+    expect(reference.clock.today).toBe("2026-12-07");
+    expect(reference.clock.timeZone).toBe("Europe/Moscow");
+  });
   it("passes active Cloud interests and recent plots despite empty old profile fields, excluding deleted interests", async () => {
     const world = createSeed();
     world.child = { name: "Антоша", age: 7, hobbies: "", favorites: "", character: "" };

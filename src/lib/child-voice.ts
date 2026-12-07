@@ -7,6 +7,10 @@ export const voiceStartSchema = z
   .object({
     type: z.literal("app.start"),
     token: z.string().min(20).max(8000),
+    timeZone: z.string().max(100).refine((zone) => {
+      try { new Intl.DateTimeFormat("en", { timeZone: zone }); return true; }
+      catch { return false; }
+    }).optional(),
   })
   .strict();
 

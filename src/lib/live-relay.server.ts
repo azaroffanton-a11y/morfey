@@ -552,7 +552,7 @@ export function bindLiveConnection(
     scheduleAssessment();
   }
 
-  async function startSession(token: string) {
+  async function startSession(token: string, timeZone?: string) {
     if (closing || browser.readyState !== 1) return;
     clearTimeout(startTimer);
     const owner = await authenticateParentRequest(
@@ -574,7 +574,7 @@ export function bindLiveConnection(
         await persist("interrupted");
         throw new Error("VOICE_SETUP_ABORTED");
       }
-      const brief = voiceSessionBrief(memory, runID, Date.now());
+      const brief = voiceSessionBrief(memory, runID, Date.now(), timeZone);
       opening = brief.opening;
       return brief.instructions;
     })();
@@ -640,7 +640,7 @@ export function bindLiveConnection(
         }
         starting = true;
         execution.waitUntil(
-          startSession(start.data.token).catch((error) => {
+          startSession(start.data.token, start.data.timeZone).catch((error) => {
             if (closing) return;
             console.error(
               "Voice session could not start",

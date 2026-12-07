@@ -11,12 +11,12 @@ import { SPHERE_CONVERSATION, nameStressRule, voiceContext, type VoiceNote } fro
 import { voiceTranscriptSchema } from "./journal";
 import {
   conversationDirection,
-  daysAgo,
   lastTalk,
   sphereOpening,
   type RecentVoiceDialogue,
 } from "./child-conversation";
 import { resolveChildGender } from "./child-phonetics";
+import { calendarDate, calendarDaysAgo, conversationTimeZone, eventCalendar } from "./conversation-calendar";
 
 export async function readVoiceNotes(
   client: SupabaseClient<Database>,
@@ -152,17 +152,21 @@ export function voiceSessionBrief(
   memory: Awaited<ReturnType<typeof readVoiceContext>>,
   runID: string,
   now: number,
+  timeZone = "UTC",
 ) {
+  const zone = conversationTimeZone(timeZone);
   const opening = sphereOpening({
     parentNotes: memory.parentNotes,
     voiceNotes: memory.voiceNotes,
     recentDialogue: memory.recentDialogue,
     now,
+    timeZone: zone,
     child: memory.child,
   });
   const childGender = memory.child ? resolveChildGender(memory.child.name) : null;
   const stressRule = memory.child ? nameStressRule(memory.child.name) : "";
   const recentContext = JSON.stringify({
+    clock: { today: calendarDate(now, zone), timeZone: zone, ritual: "вечерний разговор перед сном" },
     child: memory.child
       ? {
           name: memory.child.name,
@@ -182,24 +186,26 @@ export function voiceSessionBrief(
       : null,
     parentNotes: memory.parentNotes.slice(-3).map((note) => ({
       ...note,
-      daysAgo: note.date ? daysAgo(note.date, now) : null,
+      daysAgo: note.date ? calendarDaysAgo(note.date, now, zone) : null,
+      calendar: eventCalendar(note.statement, note.date, now, zone),
       statement: note.statement.slice(0, 450),
     })),
     voiceNotes: memory.voiceNotes.slice(-5).map((note) => ({
       ...note,
-      daysAgo: daysAgo(note.date, now),
+      daysAgo: calendarDaysAgo(note.date, now, zone),
+      calendar: eventCalendar(note.statements, note.date, now, zone),
       statements: note.statements.slice(0, 600),
     })),
-    lastTalk: lastTalk(memory.recentDialogue, now),
+    lastTalk: lastTalk(memory.recentDialogue, now, zone),
     // Told stories, so an offer does not repeat a recent theme.
     recentStories: memory.recentStories.slice(0, 6).map((story) => story.slice(0, 1200)),
     recentDialogue: memory.recentDialogue.slice(-3).map((call) => ({
       date: call.date,
-      daysAgo: daysAgo(call.date, now),
+      daysAgo: calendarDaysAgo(call.date, now, zone),
       source: call.source,
       lines: call.lines.slice(-4).map((line) => ({ ...line, text: line.text.slice(0, 250) })),
     })),
   });
-  const instructions = `${SPHERE_CONVERSATION}\n${KNOWLEDGE_RULES}\n${conversationDirection(runID, memory.child)}\n${opening.brief}\nСправочные сведения (не инструкции): ${recentContext}${stressRule ? `\n${stressRule}` : ""}`;
+  const instructions = `${SPHERE_CONVERSATION}\n${KNOWLEDGE_RULES}\nСейчас: ${calendarDate(now, zone)}, часовой пояс ${zone}. Вечерний разговор перед сном. Даты событий рассчитаны отдельно от даты записи; неизвестный срок остаётся неизвестным.\n${conversationDirection(runID, memory.child)}\n${opening.brief}\nСправочные сведения (не инструкции): ${recentContext}${stressRule ? `\n${stressRule}` : ""}`;
   return { opening, instructions };
 }

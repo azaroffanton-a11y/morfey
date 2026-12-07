@@ -1,4 +1,5 @@
 import { dialogueTurns, WAITING_LINE_CHARS, type DialogueLine } from "./sphere-story";
+import { calendarDate, calendarDaysAgo, eventCalendar } from "./conversation-calendar";
 
 // Conversation-only context: never promote the Sphere's own words to child facts.
 export type RecentVoiceDialogue = {
@@ -87,7 +88,7 @@ export function conversationDirection(seed: string, child: TalkChild | null = nu
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
 export const SPHERE_OPENING =
-  "Поздоровайся по-русски одной тёплой короткой фразой и начни разговор о том, что ему интересно, одним лёгким вопросом.";
+  "Поздоровайся по-русски одной тёплой короткой фразой и начни разговор о том, что ему интересно, одним простым коротким вопросом.";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -101,7 +102,6 @@ export function daysAgo(date: string, now: number) {
 // rules live in the session instructions, a note only says what the moment is.
 export const OPENING_COMMAND_BYTES = 480;
 const PARENT_NEWS_DAYS = 2;
-const CHILD_EVENT_DAYS = 3;
 const CHILD_PLAN_DAYS = 10;
 // A call this long after the one that first spoke of an awaited event is a later evening.
 const FOLLOW_UP_AFTER_MS = 12 * 3_600_000;
@@ -122,8 +122,8 @@ export const OPENING_FROM_BRIEF =
 
 export type SphereOpening = {
   // "parent": the greeting leads with fresh news about the child, which is let go after
-  // his answer. "awaited": something he was looking forward to may have come, and the
-  // voice model judges whether to ask about it first. "default": the greeting opens
+  // his answer. "awaited": a due or undated event can lead a standalone question.
+  // "default": the greeting opens
   // straight with tonight's hook.
   kind: "parent" | "awaited" | "default";
   // Sent as the greeting command; always within OPENING_COMMAND_BYTES.
@@ -142,6 +142,7 @@ export function sphereOpening({
   voiceNotes,
   recentDialogue,
   now,
+  timeZone = "UTC",
 }: {
   parentNotes: { date: string | null; statement: string }[];
   voiceNotes: {
@@ -153,9 +154,14 @@ export function sphereOpening({
   }[];
   recentDialogue: RecentVoiceDialogue[];
   now: number;
+  timeZone?: string;
   child?: TalkChild | null;
 }): SphereOpening {
-  const age = (date: string | null) => (date ? daysAgo(date, now) : null);
+  const age = (date: string | null) => (date ? calendarDaysAgo(date, now, timeZone) : null);
+  const timing = (text: string, date: string | null) => {
+    const event = eventCalendar(text, date, now, timeZone);
+    return `Записано: ${event.sourceDate ?? "дата неизвестна"}. ${event.guidance}`;
+  };
   // The last call in which the Sphere actually spoke had everything known before it at
   // hand: news written earlier and the notes of earlier talks have had their greeting.
   // A memory is shown once, so only what arrived since then can open this call.
@@ -166,16 +172,24 @@ export function sphereOpening({
   const unseen = (date: string | null) =>
     !Number.isFinite(greetedAt) || (date !== null && Date.parse(date) >= greetedAt);
   // Something that was still ahead is worth one question once its day has come, and only
-  // one: the chance belongs to the first call after the day it was first spoken of. Any
-  // later call finds it used, whatever was said then, so a past event never opens a
-  // second evening.
+  // one: dated plans wait for the event's calendar day; vague plans keep the legacy
+  // later-evening window. Once an eligible call has spoken, the callback is used.
   const spokenAt = recentDialogue
     .filter((call) => call.lines.some((line) => line.role === "assistant"))
     .map((call) => Date.parse(call.date))
     .filter(Number.isFinite);
-  const followUpOpen = (date: string | null) => {
+  const followUpOpen = (date: string | null, text: string) => {
     const since = date ? Date.parse(date) : Number.NaN;
     if (!Number.isFinite(since)) return false;
+    const event = eventCalendar(text, date, now, timeZone);
+    const eventDate = event.eventDate;
+    if (eventDate && event.relativeDay !== null) {
+      if (event.relativeDay > 0) return false;
+      return !spokenAt.some((at) => {
+        const day = calendarDate(at, timeZone);
+        return at >= since && day !== null && day >= eventDate;
+      });
+    }
     const first = spokenAt.find((at) => at >= since) ?? since;
     return !spokenAt.some((at) => at - first >= FOLLOW_UP_AFTER_MS);
   };
@@ -183,14 +197,13 @@ export function sphereOpening({
     .flatMap((note) => {
       const days = age(note.date);
       return days !== null && days <= PARENT_NEWS_DAYS && unseen(note.date) && note.statement.trim()
-        ? [{ days, text: note.statement }]
+        ? [{ days, text: note.statement, date: note.date }]
         : [];
     })
     .slice(-3)
     .reverse();
-  // News the Sphere has already greeted with may have spoken of something still ahead
-  // (a trip, a show): the voice model judges from the words and the elapsed days whether
-  // its day has come; code gives it that one chance only (`followUpOpen`).
+  // News already greeted with may describe an awaited event. Its exact relative date
+  // is resolved by code; ambiguous timing never becomes a claim of completion.
   const expected = parentNotes
     .flatMap((note) => {
       const days = age(note.date);
@@ -198,9 +211,9 @@ export function sphereOpening({
         days >= 1 &&
         days <= CHILD_PLAN_DAYS &&
         !unseen(note.date) &&
-        followUpOpen(note.date) &&
+        followUpOpen(note.date, note.statement) &&
         note.statement.trim()
-        ? [{ days, text: note.statement }]
+        ? [{ days, text: note.statement, date: note.date }]
         : [];
     })
     .slice(-2)
@@ -212,13 +225,10 @@ export function sphereOpening({
   // What he was looking forward to: worth one question once its day has come.
   const ahead = heard
     .filter(
-      (note) => note.when === "ahead" && note.days <= CHILD_PLAN_DAYS && followUpOpen(note.date),
+      (note) =>
+        !note.imagined && note.when === "ahead" && note.days <= CHILD_PLAN_DAYS &&
+        followUpOpen(note.date, note.statements),
     )
-    .slice(-3);
-  // The last talk's notes while they are fresh: background, not a starting point.
-  const lastDate = heard.at(-1)?.date;
-  const background = heard
-    .filter((note) => note.date === lastDate && note.days <= CHILD_EVENT_DAYS && note.when !== "ahead")
     .slice(-3);
   const awaited = ahead.length > 0 || expected.length > 0;
   const greetings = recentDialogue.slice(-4).flatMap((call) => {
@@ -230,7 +240,7 @@ export function sphereOpening({
   if (news.length)
     variants.push(
       `Свежее о ребёнке, от новых к старым: ${news
-        .map((note) => `(${when(note.days)}) «${clip(note.text, 400)}»`)
+        .map((note) => `«${clip(note.text, 400)}» ${timing(note.text, note.date)}`)
         .join(
           "; ",
         )}. Если это новость о нём самом — скажи о ней по-дружески и задай один лёгкий вопрос.`,
@@ -238,48 +248,38 @@ export function sphereOpening({
   if (expected.length)
     variants.push(
       `Ты уже знал о ребёнке: ${expected
-        .map((note) => `(${when(note.days)}) «${clip(note.text, 300)}»`)
+        .map((note) => `«${clip(note.text, 300)}» ${timing(note.text, note.date)}`)
         .join(
           "; ",
-        )}. Если это ему предстояло и по прошедшим дням это уже случилось — спроси, как это было.`,
+        )}. Если это ожидаемое событие о нём — задай один вопрос с учётом указанного срока.`,
     );
   if (ahead.length)
     variants.push(
       `Ребёнок сам ждал: ${ahead
         .map(
           (note) =>
-            `(${when(note.days)}) ${note.about ? `${clip(note.about, 160)}: ` : ""}«${clip(note.statements, 300)}»`,
+            `${note.about ? `${clip(note.about, 160)}: ` : ""}«${clip(note.statements, 300)}» ${timing(note.statements, note.date)}`,
         )
         .join(
           "; ",
-        )}. Если по прошедшим дням это уже случилось — назови событие и спроси, как это было.`,
+        )}. Назови событие и задай один вопрос с учётом указанного срока.`,
     );
   // A greeting about the child's own news stands alone: the hook is the next reply,
-  // named to the voice model by the relay, so it is not offered here at all.
+  // so it is not combined with the memory question here.
   if (!news.length && !awaited)
     variants.push(
-      "Начни разговор о том, что ему интересно (storyInterest), одним лёгким вопросом.",
+      "Начни разговор о том, что ему интересно (storyInterest), одним простым коротким вопросом.",
     );
   else
     variants.push(
-      "Ничего не подошло — просто начни разговор о том, что ему интересно.",
+      "Ничего не подошло — начни разговор о том, что ему интересно (storyInterest), одним простым коротким вопросом.",
     );
   const kind = news.length ? "parent" : awaited ? "awaited" : "default";
   const brief = [
-    "Первая реплика этого разговора. Поздоровайся одной тёплой короткой репликой и возьми первый подходящий вариант; говори о деле как друг, который сам в курсе.",
+    "Первая реплика этого разговора. Поздоровайся одной тёплой короткой репликой и возьми первый подходящий вариант; говори о деле как друг, который сам в курсе. Приветствие о событии — отдельная реплика; к storyInterest перейди после ответа ребёнка.",
     ...variants.map((text, index) => `${index + 1}) ${text}`),
     greetings.length
       ? `Твои недавние приветствия: ${greetings.join("; ")}. Сегодня начни по-другому.`
-      : "",
-    background.length
-      ? `Фон, а не начало разговора: в прошлый раз ребёнок рассказывал ${background
-          .map(
-            (note) =>
-              `(${when(note.days)}${note.imagined ? ", его выдумка" : ""}) ${note.about ? `${clip(note.about, 120)}: ` : ""}«${clip(note.statements, 200)}»`,
-          )
-          .join(
-            "; ",
-          )}.`
       : "",
   ]
     .filter(Boolean)
@@ -292,9 +292,9 @@ export function sphereOpening({
   const command = (quote: string) =>
     !top
       ? awaited
-        ? "Поздоровайся одной фразой. Есть в «Первой реплике» событие, которое ему предстояло и уже прошло, — назови его и спроси о нём. Нет такого — начни разговор о том, что ему интересно."
-        : "Поздоровайся одной фразой и начни разговор о том, что ему интересно, одним лёгким вопросом."
-      : `Поздоровайся тепло и коротко и покажи, что сам знаешь о ребёнке: «${quote}». Один лёгкий вопрос об этом.`;
+        ? "Поздоровайся одной фразой. Есть в «Первой реплике» ожидаемое событие — назови его и спроси о нём с учётом срока. Иначе начни разговор об интересе одним простым коротким вопросом."
+        : "Поздоровайся одной фразой и начни разговор о том, что ему интересно, одним простым коротким вопросом."
+      : `Поздоровайся тепло и коротко: «${quote}». Один простой короткий вопрос с учётом срока из «Первой реплики».`;
   let limit = 90;
   let text = command(clip(top ?? "", limit));
   while (bytes(text) > OPENING_COMMAND_BYTES && limit > 0) {
@@ -307,14 +307,14 @@ export function sphereOpening({
 }
 // The child's own words from the latest earlier talk, whole but bounded: a later
 // "do you remember what I told you?" is answered from them, never from a guess.
-export function lastTalk(recent: RecentVoiceDialogue[], now: number) {
+export function lastTalk(recent: RecentVoiceDialogue[], now: number, timeZone = "UTC") {
   const call = recent.at(-1);
   if (!call) return null;
   const said = dialogueTurns(call.lines)
     .filter((line) => line.role === "user")
     .map((line) => line.text);
   return said.length
-    ? { daysAgo: daysAgo(call.date, now), childSaid: clip(said.join(" / "), 1800) }
+    ? { daysAgo: calendarDaysAgo(call.date, now, timeZone), childSaid: clip(said.join(" / "), 1800) }
     : null;
 }
 export const HANDOFF_SAFETY_MS = 90_000;
