@@ -540,7 +540,7 @@ function report(run: Run, facts: Record<string, unknown>) {
     ...run.log.map((line) => `${speaker[line.speaker]} ${line.text}\n`),
     "## Переход",
     "",
-    run.decision?.wonder.thing
+    run.decision?.wonder?.thing
       ? `_Запись о чуде (ребёнок её не слышит): ${run.decision.wonder.thing} — ${run.decision.wonder.move} → ${run.decision.wonder.effect}; предел: ${run.decision.wonder.limit}_\n`
       : "_Записи о чуде нет._\n",
     run.brief?.handoff || "_(нет)_",

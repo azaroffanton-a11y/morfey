@@ -1,3 +1,8 @@
+# Approved Pixar minimal refinements — 7 Dec 2026
+- [x] Apply the owner's five author-prompt fragments verbatim; leave all other prompts unchanged.
+- [x] Guard the retired optional wonder object in the evening report.
+- [x] Verify exact diff, offline report generation (missing decision, missing wonder, legacy wonder) and all 396 tests without paid calls; build OK.
+
 # Date-aware greeting — 7 Dec 2026
 - [x] Apply the approved short question and remove everyday background from the first-reply brief.
 - [x] Anchor explicit relative event dates to the validated caller time zone and server clock; preserve original sources and leave ambiguous timing unknown.
