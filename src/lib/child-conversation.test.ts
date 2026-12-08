@@ -235,7 +235,7 @@ describe("what the Sphere opens a conversation with", () => {
     const opening = open({ voiceNotes: [railway] });
     expect(opening.kind).toBe("default");
     expect(opening.command).not.toContain("железную дорогу");
-    expect(opening.command).toContain("что ему интересно");
+    expect(opening.brief).toContain("storyInterest");
     expect(opening.brief).not.toContain("железную дорогу");
   });
   it("opens with fresh news written by the parent, ahead of the last talk", () => {
