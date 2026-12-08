@@ -436,3 +436,9 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 - [x] «Pixar minimal» experiment (owner, 6 Dec 2026): talk, transition and tale on minimal instructions without bans; step notes removed.
 - [ ] Evening 7 on the minimal path: judged run, then the owner's own reading and the decision whether to keep it.
 
+
+# Clean vector (v7) — current request
+- [x] Audit of prompts, data and architecture; clean variant built as a copy outside the repo (`/tmp/loop/v7`): one author for the whole tale on the bare story spine, orchestrator decides consent and speaks a lead-in only, `rule` / plot-shape queue removed, personalization kept (`reality` with facts and interests). 393 tests and typecheck pass in the copy.
+- [x] Verbatim before/after: `evenings/loop/v7-proposal.md`; full diff: `evenings/loop/v7/changes.diff`.
+- [ ] Evening 17 on the variant: judged run, report to the owner.
+- [ ] Owner's decision on the texts and on what sounds while the tale is written; only then apply to `src`.
