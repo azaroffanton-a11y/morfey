@@ -448,4 +448,4 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 - [x] Restore v7 in an isolated test copy and replace only the author prompt with the owner’s exact 08:53 UTC text (v8); production unchanged.
 - [x] Offline checks: 393 tests pass and typecheck passes in the copy.
 - [x] Started exactly one authorized vecher-19 with unchanged readers, models, series memory and calm lead-in (background task bgexec_17j10j4dhs9gfsxh24fnesbeqb).
-- [ ] Read the completed run and share the full evening, timings and scores; waits on that one run’s completion.
+- [x] Read completed vecher-19: «Фонарик с зелёным огоньком», four child turns, first scene 6.2s, full prose 21.9s; child 9/7, 7/6, 3/5; screenwriter 8/6, 8/5, 5/6; arbiter 7/5, 3/4, 3/4. Full transcript and reviews saved; no new run or production changes.
