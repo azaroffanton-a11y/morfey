@@ -89,7 +89,7 @@ type Run = {
   name: string;
   startedAt: string;
   child: EveningText["child"];
-  given: { storyInterest: string | null; storyShape: unknown; opening: string };
+  given: { storyInterest: string | null; opening: string };
   // What this evening left in the bench's memory for the next one.
   recorded?: { series: string; day: number; earlier: number; interests: string[]; facts: string[]; summary: string };
   log: { speaker: "sphere" | "child" | "director" | "unheard"; text: string; ms?: number }[];
@@ -134,7 +134,6 @@ async function playEvening(owner: string): Promise<Run> {
     child,
     given: {
       storyInterest: memory.storyInterest ?? null,
-      storyShape: memory.storyShape,
       opening: opening.kind,
     },
     log: [],
@@ -329,9 +328,7 @@ async function playEvening(owner: string): Promise<Run> {
   const canonical = storyCanonical(
     tonight.world,
     brief,
-    told.tags.filter((tag) => tag.category === "interest").map((tag) => tag.text),
     settled.parentNotes,
-    settled.voiceNotes,
     clock(),
   );
   const { prose, parsed } = await writeTale(run, canonical);
@@ -396,9 +393,7 @@ async function rewriteTale(owner: string, from: string): Promise<Run> {
     storyCanonical(
       tonight.world,
       saved.brief,
-      saved.tags.filter((tag) => tag.category === "interest").map((tag) => tag.text),
       settled.parentNotes,
-      settled.voiceNotes,
       Date.parse(saved.at),
     ),
   );
@@ -479,7 +474,7 @@ async function judge(run: Run) {
         briefs: {
           "Разговор (живой голос)": SPHERE_CONVERSATION,
           "Подсказки оркестратора голосу": [INVITE_STEP_NOTE, quietNudge(0), quietNudge(1)].join("\n"),
-          "Оркестратор: решение и начало сказки": INTENT_INSTRUCTIONS,
+          "Оркестратор: решение и переход к сказке": INTENT_INSTRUCTIONS,
           "Автор сказки": STORY_SYSTEM,
         },
         architecture: ["AGENTS.md", "src/lib/AGENTS.md", "scripts/experiments/README.md"]

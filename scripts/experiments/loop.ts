@@ -156,9 +156,7 @@ async function playCase(owner: string, variant: string, from: string) {
       run.canonical = storyCanonical(
         tonight.world,
         brief,
-        saved.tags.filter((tag) => tag.category === "interest").map((tag) => tag.text),
         settled.parentNotes,
-        settled.voiceNotes,
         Date.parse(saved.at),
       );
       began = Date.now();

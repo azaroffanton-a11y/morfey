@@ -34,7 +34,7 @@ vi.mock("./child-voice.server", async (original) => ({
 }));
 vi.mock("./story-intent.server", () => ({
   assessStoryIntent: mocks.assess,
-  intentEvening: () => ({ storyInterest: null, storyShape: null, childAge: null }),
+  intentEvening: () => ({ childAge: null }),
 }));
 vi.mock("./knowledge.server", () => ({ captureVoiceKnowledge: vi.fn() }));
 vi.mock("./live-speech.server", () => ({

@@ -19,7 +19,6 @@ import {
   openingSummary,
 } from "./storycraft";
 import { parentContext } from "./parent-chat";
-import { voiceContext } from "./child-voice";
 import { extractStoryMetadata } from "./story-metadata.server";
 import { prepareNarrationAudio } from "./story-narration.server";
 import { narrationText, SPHERE_NARRATION_BUCKET } from "./sphere-story";
@@ -53,8 +52,7 @@ export const storyPrompt = (canonical: string) =>
 // judges scored this author 6.7 and 7.3 against 4.3 for the previous one, which gained
 // nothing from prompt changes or from reasoning of its own. The owner accepted the cost:
 // the first scene is ready about 40 s after consent (18–66 s measured) instead of 18 s.
-// The model reasons only adaptively; "low" is its shortest setting, and the brief written
-// plan stays in the answer because that is the configuration the judges scored.
+// The model reasons only adaptively; "low" is its shortest setting.
 export const STORY_MODEL = "anthropic/claude-opus-5-5" as const;
 export const STORY_THINKING = { type: "adaptive" } as const;
 export const STORY_EFFORT = { effort: "low" } as const;
@@ -64,15 +62,15 @@ export const STORY_EFFORT = { effort: "low" } as const;
 export function storyCanonical(
   world: z.infer<typeof worldSchema>,
   brief: StoryBrief | null,
-  tonight: string[],
   parentNotes: ReturnType<typeof parentContext>,
-  voiceNotes: ReturnType<typeof voiceContext>,
   now: number,
 ) {
+  const dated = datedStoryNotes(parentNotes, [], now);
   return JSON.stringify({
-    ...storyWritingContext(world, brief, tonight),
+    ...storyWritingContext(world, brief),
     audience: storyAudience(world.child),
-    ...datedStoryNotes(parentNotes, voiceNotes, now),
+    today: dated.today,
+    parentNotes: dated.parentNotes,
   });
 }
 
@@ -154,30 +152,21 @@ export async function generateOwnedStory(
     // Read only after taking the lock so a reset cannot resurrect an older graph.
     // What the child said in the conversation that asked for this story is saved first.
     const requestId = options.requestId;
-    const tonight = requestId
-      ? await measured("knowledge", async () => {
-          const { settleVoiceKnowledge } = await import("./knowledge.server");
-          return settleVoiceKnowledge(context.supabase, context.userId, requestId);
-        })
-      : [];
+    if (requestId)
+      await measured("knowledge", async () => {
+        const { settleVoiceKnowledge } = await import("./knowledge.server");
+        return settleVoiceKnowledge(context.supabase, context.userId, requestId);
+      });
     const { data: stored, error: readError } = await context.supabase.rpc("read_universe");
     if (readError || !stored) throw new Error("Сначала сохраните профиль ребёнка");
     const world = worldSchema.parse({ ...(stored as object), job: null });
     const { readParentMessages } = await import("./parent-chat.server");
-    const { readVoiceNotes } = await import("./child-voice.server");
-    const [parents, voices] = await Promise.all([
-      readParentMessages(context.supabase, context.userId),
-      readVoiceNotes(context.supabase, context.userId),
-    ]);
-    const parentNotes = parentContext(parents);
-    const voiceNotes = voiceContext(voices);
+    const parentNotes = parentContext(await readParentMessages(context.supabase, context.userId));
     const { streamMessage, GatewayError } = await import("@lovable.dev/ai-gateway");
     const canonical = storyCanonical(
       world,
       options.brief ?? null,
-      tonight,
       parentNotes,
-      voiceNotes,
       Date.now(),
     );
     async function call(system: string, prompt: string) {

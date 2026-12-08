@@ -395,7 +395,7 @@ const speechPayload = (text: string) =>
     );
   });
 
-// The opening spoken between the talk and the tale («Представь: ты… и вдруг…»). Invalid speech degrades
+// The words spoken between the talk and the tale (settle in, close your eyes). Invalid speech degrades
 // to the continuous music bed, never to assembled stock lines.
 export function storyHandoff(candidate: string, _previous: string[] = []) {
   const clean = candidate.trim();
@@ -408,8 +408,8 @@ export function storyHandoff(candidate: string, _previous: string[] = []) {
     : clean;
 }
 
-// What the Sphere says while the story is written: the tale's own opening in a few short
-// paragraphs, which the author then continues.
+// What the Sphere says while the story is written: a calm lead-in. The tale itself,
+// opening included, is the author's.
 export const WAITING_RITUAL_LINES = 4;
 export function storyWaitingLines(candidates: string[], _previous: string[] = []) {
   return candidates

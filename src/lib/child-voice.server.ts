@@ -4,7 +4,7 @@ import { childRealityContext, KNOWLEDGE_RULES } from "./knowledge";
 import { decodeStoryRequest, type StoryBrief } from "./story-brief";
 import { worldSchema } from "./world-schema";
 import type { UniverseState } from "./types";
-import { storyInterestInTurn, storyShapeInTurn } from "./world-context";
+import { storyInterestInTurn } from "./world-context";
 import { parentContext } from "./parent-chat";
 import { readParentMessages } from "./parent-chat.server";
 import { SPHERE_CONVERSATION, nameStressRule, voiceContext, type VoiceNote } from "./child-voice";
@@ -126,10 +126,6 @@ export function voiceMemory({ notes, parents, world, recentDialogue, briefs }: V
           world.stories.length,
           opened.map((evening) => evening.interest),
         )
-      : null,
-    // The form of tale the author will be given: the road's companion grows from it.
-    storyShape: world
-      ? storyShapeInTurn(world.stories.length + [...world.child.name].length)
       : null,
     parentNotes: parentContext(parents),
     voiceNotes: voiceContext(notes),

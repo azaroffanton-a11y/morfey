@@ -6,11 +6,11 @@ vi.mock("@lovable.dev/ai-gateway", () => ({ streamResponse }));
 import { assessStoryIntent } from "./story-intent.server";
 import { prepareStoryBrief, encodeStoryRequest, decodeStoryRequest } from "./story-brief";
 
-describe("intent generation without the retired wonder", () => {
-  it("does not request wonder and carries a confirmed response through the stored brief", async () => {
+describe("intent generation without a wonder of its own", () => {
+  it("requests neither wonder nor its rule and carries a confirmed response through the stored brief", async () => {
     const response = {
       intent: "prepare", ripe: false, confirmation: "Да", offerTurns: [0],
-      handoff: "Устраивайся поудобнее.", rule: "Подуешь на шарик — он светится.", waiting: ["Жил-был мальчик."],
+      handoff: "Устраивайся поудобнее.", waiting: ["Жил-был мальчик."],
     };
     streamResponse.mockResolvedValue((async function* () {
       yield {
@@ -30,13 +30,13 @@ describe("intent generation without the retired wonder", () => {
     expect(request).toBeDefined();
     expect(request.text.format.schema.properties).not.toHaveProperty("wonder");
     expect(request.text.format.schema.required).not.toContain("wonder");
-    expect(request.text.format.schema.required).toContain("rule");
-    expect(decision).toEqual(response);
+    expect(request.text.format.schema.properties).not.toHaveProperty("rule");
+    expect(decision).toMatchObject(response);
     const brief = prepareStoryBrief(lines, decision.handoff, decision.waiting, [], decision);
     const stored = decodeStoryRequest(encodeStoryRequest(brief));
     expect(stored.confirmation).toBe("Да");
     expect(stored.brief?.waiting).toEqual(["Жил-был мальчик."]);
     expect(stored.brief).not.toHaveProperty("wonder");
-    expect(stored.brief?.rule).toBe("Подуешь на шарик — он светится.");
+    expect(stored.brief?.rule).toBe("");
   });
 });

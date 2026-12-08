@@ -449,3 +449,8 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 - [x] Offline checks: 393 tests pass and typecheck passes in the copy.
 - [x] Started exactly one authorized vecher-19 with unchanged readers, models, series memory and calm lead-in (background task bgexec_17j10j4dhs9gfsxh24fnesbeqb).
 - [x] Read completed vecher-19: «Фонарик с зелёным огоньком», four child turns, first scene 6.2s, full prose 21.9s; child 9/7, 7/6, 3/5; screenwriter 8/6, 8/5, 5/6; arbiter 7/5, 3/4, 3/4. Full transcript and reviews saved; no new run or production changes.
+
+
+# Clean vector in production (8 Dec 2026)
+- [x] Owner's author prompt with the agreed `reality` line, one author for the whole tale and the calm lead-in applied to `src`; 393 tests pass.
+- [ ] Owner reads the text of a real evening; pinpoint prompt edits only if he asks. No bench or judge runs.

@@ -16,7 +16,7 @@ const spoken = (evening: EveningText) =>
       (line) => `${line.speaker === "sphere" ? "Сфера" : evening.child.name}: ${line.text}`,
     ),
     "",
-    "ПЕРЕХОД (начало сказки: говорит Сфера, пока пишется продолжение)",
+    "ПЕРЕХОД (Сфера зовёт в сказку и говорит, пока сказочник её пишет; сама сказка начинается ниже)",
     evening.handoff || "(перехода нет)",
     ...evening.waiting.map((line, index) => `[${index + 1}] ${line}`),
     "",

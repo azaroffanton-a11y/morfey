@@ -6,14 +6,6 @@ import { curiosityVectors } from "./child-conversation";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-// Everything the writer receives: real-life constraints, tonight's choice and a
-// short list of told stories used only to avoid repetition.
-// Story themes grow from accumulated interests, one in turn per story, so neither the
-// latest conversation nor a single favourite decides every evening.
-export function interestInTurn(interests: string[], told: number) {
-  return interests.length ? (interests[told % interests.length] ?? null) : null;
-}
-
 // Shared by the author and voice offer: only interests and profile calibration,
 // never possessions, family facts or recorded real-life places. Tonight's vector is
 // always one of the child's own interests: the first in turn that did not lead any of
@@ -43,68 +35,29 @@ export function storyInterestInTurn(
   );
 }
 
-// A possible kind of plot, in turn: a bare label for variety that the author is free to
-// ignore. The count stays coprime with 4.
-export const STORY_SHAPES = [
-  "Состязание",
-  "Проводы домой",
-  "Успеть до срока",
-  "Поиск по следам",
-  "Стройка",
-  "Доставка",
-  "Загадка",
-] as const;
-export function storyShapeInTurn(told: number) {
-  return STORY_SHAPES[(told * 4 + 1) % STORY_SHAPES.length] ?? STORY_SHAPES[0];
-}
-
-// An interest the child named in tonight's conversation goes first; an older one, in
-// its turn, is offered beside it so the two may be combined.
-export function storyWritingContext(
-  world: UniverseState,
-  brief: StoryBrief | null = null,
-  tonight: string[] = [],
-) {
-  const reality = childRealityContext(world);
-  const newInterests = tonight.filter((interest) => reality.interests.includes(interest));
-  const earlier = reality.interests.filter((interest) => !newInterests.includes(interest));
+// The author is given the child himself (confirmed real life and interests), tonight's
+// talk with the words that led into the tale, and earlier tales to steer away from.
+export function storyWritingContext(world: UniverseState, brief: StoryBrief | null = null) {
   return {
-    reality,
-    // The vector the evening actually opened with, when its request recorded one.
-    storyInterest:
-      newInterests[0] ??
-      brief?.evening?.interest ??
-      storyInterestInTurn(reality.interests, world.child, world.stories.length),
-    neighbouringInterests: curiosityVectors(`story-${world.stories.length}`, world.child).map((vector) => vector.theme),
-    newInterests,
-    storyShape: storyShapeInTurn(world.stories.length + [...world.child.name].length),
-    companionInterest: newInterests.length ? interestInTurn(earlier, world.stories.length) : null,
+    reality: childRealityContext(world),
     currentStory: brief
       ? {
           request: brief.request,
-          // The spoken opening is canon even when the child chose their own theme
-          // and no Sphere offer was accepted into the prologue.
+          // Already spoken while the tale was written; the author does not repeat it.
           spokenBridge: [brief.handoff, ...brief.waiting].filter(Boolean),
-          ...(brief.rule ? { rule: brief.rule } : {}),
           // The scene played out aloud and the road spoken after it; requests stored
           // before the shared opening carry only the accepted offer.
           ...(brief.prologue.length
-            ? {
-                prologue: brief.prologue,
-                ...(brief.wonder ? { wonder: brief.wonder } : {}),
-              }
+            ? { prologue: brief.prologue }
             : { acceptedOffer: brief.acceptedOffer }),
           ...(brief.answeredLine ? { answeredLine: brief.answeredLine } : {}),
           callerTurns: brief.callerTurns,
         }
       : null,
-    alreadyTold: world.stories
-      .slice(0, 6)
-      .map((story) => ({
-        title: story.title,
-        summary: story.summary,
-        ...(story.conflictType ? { conflictType: story.conflictType } : {}),
-      })),
+    alreadyTold: world.stories.slice(0, 6).map((story) => ({
+      title: story.title,
+      ...(story.conflictType ? { conflictType: story.conflictType } : {}),
+    })),
   };
 }
 

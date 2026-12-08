@@ -31,7 +31,7 @@ export const storyBriefSchema = z
     // picks up without repeating.
     handoff: z.string().max(1600),
     waiting: z.array(z.string().max(WAITING_LINE_CHARS)).max(8).default([]),
-    // How the tale's one wonder works: the opening shows it and the author keeps to it.
+    // Retired: the wonder's rule once decided before the opening; kept so stored requests read.
     rule: z.string().max(400).default(""),
     // The tale's only wonder, as decided before the road was written; absent when the
     // tale has no road. `heroThing` is a retired field of earlier stored requests.
@@ -120,7 +120,6 @@ export function prepareStoryBrief(
       .map((line) => line.text),
     handoff: storyHandoff(candidate, previousSpeech),
     waiting: storyWaitingLines(waiting, previousSpeech),
-    rule: tidy(decision.rule).slice(0, 400),
     ...(wonder.thing ? { wonder } : {}),
     ...(listener?.trim() ? { listener: listener.trim().slice(0, 120) } : {}),
     ...(evening

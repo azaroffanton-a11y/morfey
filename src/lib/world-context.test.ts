@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { interestInTurn, storyInterestInTurn, mergeStory, storagePayload, storyWritingContext, storyShapeInTurn, STORY_SHAPES } from "./world-context";
+import { storyInterestInTurn, mergeStory, storagePayload, storyWritingContext } from "./world-context";
 import { confirmedBrief as prepareStoryBrief } from "@/test/story-intent-fixture";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { COOLDOWN_MS } from "./cooldown";
@@ -15,44 +15,13 @@ const generated: GeneratedStory = {
   scenes: [{ title: "Берег", text: "Волна.", sfx: "" }],
 };
 describe("story writing context", () => {
-  it("contains only real facts, interests, tonight's choice and told stories", () => {
+  it("gives the author tonight's talk, real life as a guard and told tales by title only", () => {
     const world = createSeed();
     const context = storyWritingContext(world);
-    expect(Object.keys(context).sort()).toEqual([
-      "alreadyTold",
-      "companionInterest",
-      "currentStory",
-      "neighbouringInterests",
-      "newInterests",
-      "reality",
-      "storyInterest",
-      "storyShape",
-    ]);
+    expect(Object.keys(context).sort()).toEqual(["alreadyTold", "currentStory", "reality"]);
     expect(context.alreadyTold.length).toBeLessThanOrEqual(6);
-    expect(Object.keys(context.alreadyTold[0] ?? {})).toEqual(["title", "summary"]);
+    expect(Object.keys(context.alreadyTold[0] ?? {})).toEqual(["title"]);
     expect(JSON.stringify(context)).not.toMatch(/characters|locations|artifacts|openThreads/u);
-  });
-  it("puts an interest named in tonight's conversation first and offers an older one beside it", () => {
-    const world = createSeed();
-    const interests = storyWritingContext(world).reality.interests;
-    const fresh = interests.at(-1) ?? "";
-    expect(interests.length).toBeGreaterThan(1);
-    const context = storyWritingContext(world, null, [fresh, "не сохранено"]);
-    expect(context.newInterests).toEqual([fresh]);
-    expect(context.storyInterest).toBe(fresh);
-    expect(context.companionInterest).not.toBe(fresh);
-    expect(interests).toContain(context.companionInterest);
-    expect(storyWritingContext(world).companionInterest).toBeNull();
-  });
-  it("takes story themes from interests in turn, never from facts", () => {
-    const interests = ["Космос", "Динозавры", "Корабли"];
-    expect([0, 1, 2, 3].map((told) => interestInTurn(interests, told))).toEqual([
-      "Космос",
-      "Динозавры",
-      "Корабли",
-      "Космос",
-    ]);
-    expect(interestInTurn([], 4)).toBeNull();
   });
   it("opens every evening with one of the child's own interests, in turn", () => {
     const child = { name: "Антон", age: 7 };
@@ -85,14 +54,6 @@ describe("story writing context", () => {
     // Never a neighbouring world in place of his own interest.
     expect(storyInterestInTurn(["Хоккей"], child, 3, ["Хоккей", "Хоккей", "Хоккей"])).toBe("Хоккей");
   });
-  it("gives the author the vector the evening opened with", () => {
-    const world = createSeed();
-    const brief = {
-      ...prepareStoryBrief([{ role: "user", text: "Расскажи сказку." }], ""),
-      evening: { interest: "Глубины океана", start: "кухня" },
-    };
-    expect(storyWritingContext(world, brief).storyInterest).toBe("Глубины океана");
-  });
   it("leads with a neighbouring world only while the child has no interests", () => {
     const child = { name: "Антон", age: 7 };
     const turns = Array.from({ length: 40 }, (_, told) => storyInterestInTurn([], child, told));
@@ -109,26 +70,13 @@ describe("story writing context", () => {
       expect(turns.slice(Math.max(0, told - 3), told)).not.toContain(vector),
     );
   });
-  it("changing real-life places cannot change story interest vectors", () => {
+  it("changing real-life places changes the guard only", () => {
     const world = createSeed();
     world.knowledge = [{ key: "place", category: "fact", text: "Есть дача", source: "parent", deleted: false }];
     const first = storyWritingContext(world);
     const next = storyWritingContext({ ...world, knowledge: [{ key: "place", category: "fact", text: "Занимается на хоккейной площадке", source: "parent", deleted: false }] });
     expect(first.reality.facts).not.toEqual(next.reality.facts);
-    expect(first.storyInterest).toBe(next.storyInterest);
-    expect(first.neighbouringInterests).toEqual(next.neighbouringInterests);
-  });
-  it("rotates every story form before repeating one, without changing reality", () => {
-    const count = STORY_SHAPES.length;
-    const forms = Array.from({ length: count }, (_, index) => storyShapeInTurn(index));
-    expect(new Set(forms).size).toBe(count);
-    expect(new Set(forms)).toEqual(new Set(STORY_SHAPES));
-    expect(storyShapeInTurn(count)).toBe(storyShapeInTurn(0));
-    const world = createSeed();
-    const first = storyWritingContext(world);
-    const next = storyWritingContext({ ...world, stories: [...world.stories, world.stories[0]].filter((story) => story !== undefined) });
-    expect(next.storyShape).not.toBe(first.storyShape);
-    expect(next.reality).toEqual(first.reality);
+    expect(first.reality.interests).toEqual(next.reality.interests);
   });
   it("does not promote interests into household facts", () => {
     const world = createSeed();
@@ -194,7 +142,7 @@ describe("story writing context", () => {
     expect(brief.prologue).toHaveLength(4);
   });
 
-  it("gives the author the wonder's rule and the kind of trouble of earlier tales", () => {
+  it("keeps the retired wonder rule from the author and names the trouble of earlier tales", () => {
     const lines = [
       { role: "assistant" as const, text: "Хочешь сказку про шарик?" },
       { role: "user" as const, text: "Да" },
@@ -212,12 +160,9 @@ describe("story writing context", () => {
     if (!first) throw new Error("seed has no stories");
     const world = { ...seed, stories: [{ ...first, conflictType: "поломка" }, ...seed.stories.slice(1)] };
     const context = storyWritingContext(world, brief);
-    expect(context.currentStory?.rule).toBe("Подуешь на шарик — он светится.");
-    expect(context.alreadyTold[0]).toEqual({
-      title: first.title,
-      summary: first.summary,
-      conflictType: "поломка",
-    });
+    expect(brief.rule).toBe("");
+    expect(context.currentStory).not.toHaveProperty("rule");
+    expect(context.alreadyTold[0]).toEqual({ title: first.title, conflictType: "поломка" });
   });
   it("gives the writer any confirmed relative, not a default one", () => {
     const world = createSeed();
