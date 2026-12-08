@@ -10,6 +10,8 @@
 
 ## Voice and speech audio
 
+- Open-microphone silence and amplitude peaks remain listening; thinking comes only from the speech/story lifecycle or the closed-microphone guard. Why: room noise cannot prove a pending reply and must not latch a false thinking status.
+
 - Normalize active decoded speech with the same peak-limited policy for conversation, thinking and narration, preserving phrase dynamics; trim only bounded scene-edge silence, never final words. Why: equal provider settings do not guarantee equal perceived level.
 - Keep continuous preloaded music after server-verified consent and speak the request's own waiting lines over it one at a time with the single Alexander profile, each synthesized once; road stretches are fetched one ahead, plain reminders only on their turn; a failed line is skipped, never retried. Why: the road must flow without synthesis gaps, without stock recordings or duplicate paid speech.
 - Extract optional sound anchors inside the existing metadata request, ground them in immutable prose and persist them with scene JSON; unsupported cues degrade to silence. Why: richer sound design needs no extra model calls or prose rewrites.

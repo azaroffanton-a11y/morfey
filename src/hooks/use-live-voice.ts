@@ -178,7 +178,6 @@ function createLiveVoice(options: LiveOptions) {
   // taken for the caller's turn; bounded, so a lost greeting never leaves the child unheard.
   let awaitingGreeting = true;
   let greetingLimit: ReturnType<typeof setTimeout> | undefined;
-  let heardInput = false;
   let heardOutput = false;
   const samples = new Uint8Array(256);
   function amplitude(analyser?: AnalyserNode) {
@@ -202,7 +201,6 @@ function createLiveVoice(options: LiveOptions) {
     if (output > 0.006) {
       lastSpeech = performance.now();
       heardOutput = true;
-      heardInput = false;
     }
     const now = performance.now();
     const speechBusy = speech.busy || speech.speaking || awaitingGreeting;
@@ -235,10 +233,8 @@ function createLiveVoice(options: LiveOptions) {
     if (open !== micOpen) setMicOpen(open);
     if (speech.speaking || (now - lastSpeech < MIC_REOPEN_MS && heardOutput)) phase = "speaking";
     else if (preparingStory || speech.busy || (!open && !muted)) phase = "thinking";
-    else if (input > 0.018) {
-      heardInput = true;
-      heardOutput = false;
-    } else if (heardInput) phase = "thinking";
+    // An open microphone is listening, even after a noise peak. Only the speech/story
+    // lifecycle above can show thinking; amplitude cannot prove a pending reply.
     options.onEvent({
       type: "app.audio.level",
       level: Math.min(1, Math.max(input, output) * 5),
