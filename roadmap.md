@@ -1,3 +1,8 @@
+# Production candidate — 8 Dec 2026
+- [x] Candidate built as a copy (v5 + reality kept as a guard for the author + a hand-made wonder without counting); 395 tests and typecheck pass in the copy; diff in `evenings/loop/v6/changes.diff`, verbatim briefs in `evenings/loop/v6-proposal.md`.
+- [x] One full evening on the candidate (vecher-16): tale child 3/7, screenwriter 7/7, arbiter 3/4; first scene written in 29 s. Not passed.
+- [ ] Owner's decision after reading vecher-16: apply the candidate to production verbatim (then update tests, AGENTS.md rules and the bench callers from the diff), change it, or drop it.
+
 # Improvement loop — 7 Dec 2026
 - [x] Loop bench (`scripts/experiments/loop.ts`): frozen talks, variants as project copies, readers, blind pairs, product arbiter, Editor.
 - [x] Baseline and five iterations on the talks of evenings 13–15; report `evenings/loop/loop.md`. Target 8/8 not reached; v5 beats the baseline blind 3:0.

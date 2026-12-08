@@ -122,7 +122,10 @@ export function judgement(text: string): Record<string, unknown> | null {
   }
 }
 export function scoresOf(text: string | undefined): Scores | null {
-  const scores = text ? judgement(text)?.["scores"] : null;
+  // A judge quoting the text with bare quotation marks breaks its own JSON: the score
+  // block, which holds no prose, is then read on its own.
+  const block = text?.match(/"scores"\s*:\s*(\{(?:[^{}]|\{[^{}]*\})*\})/u)?.[1];
+  const scores = text ? (judgement(text)?.["scores"] ?? (block ? judgement(block) : null)) : null;
   if (!scores || typeof scores !== "object") return null;
   const cell = (stage: string) => {
     const value = (scores as Record<string, unknown>)[stage] as Record<string, unknown> | undefined;
