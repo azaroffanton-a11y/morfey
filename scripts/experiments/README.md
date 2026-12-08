@@ -20,7 +20,7 @@ Four perspectives in one model are not four independent experts. Order reversal 
 
 `--story-from <run> --name <new>` keeps a saved evening's talk, memory and transition and has today's author write the tale again: a same-request comparison of an author change. It adds nothing to the series memory.
 
-`--judges-only --as <report>` re-reads a saved evening with the current judges into a separate report. The full text, score table, verdicts and plan go to `/mnt/documents/evenings/<run>.md`. One evening per check, no retries; paid runs need the owner's go-ahead.
+`--no-judges` saves the full conversation, transition, tale and measurements without calling any judge or the Editor. `--judges-only --as <report>` re-reads a saved evening with the current judges into a separate report. Reports go to `/mnt/documents/evenings/<run>.md`. One evening per check, no retries; paid runs need the owner's go-ahead.
 
 # Improvement loop
 

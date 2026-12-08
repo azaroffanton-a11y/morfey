@@ -1,13 +1,15 @@
 // One test evening on the production path: the live voice, the orchestrator, memory
 // extraction and the author are the real ones, called through the app's own builders.
-// Only the child is played by a model; three judges read the result and the Editor plans
-// the change. Reads the account and writes nothing to it. Everything a real evening would
+// Only the child is played by a model. By default three judges read the result and the
+// Editor plans the change; --no-judges saves the full evening without those model calls.
+// Reads the account and writes nothing to it. Everything a real evening would
 // have saved (the talk, what the child told, the request, the tale) goes to the bench's
 // own ledger and is laid over the account for the next evening of the same series, one
 // evening a day, so a series behaves like consecutive real evenings.
 //
 // Usage: bun scripts/experiments/evening.ts --account <user id> --name <run>
 //        [--series <name>] [--day <n>] [--owner-review <file>] [--out <dir>]
+//        --no-judges saves the evening text and measurements without any judge calls.
 //        --judges-only re-reads a saved run with the current judges (old verdicts kept
 //        under the report name given by --as).
 //        --story-from <run> keeps that run's talk, memory and transition and has today's
@@ -70,6 +72,8 @@ const account = arg("account");
 const out = arg("out") ?? "/mnt/documents/evenings";
 const name = arg("name") ?? `evening-${new Date().toISOString().slice(0, 16).replace(/[:T]/gu, "-")}`;
 const judgesOnly = process.argv.includes("--judges-only");
+const noJudges = process.argv.includes("--no-judges");
+if (judgesOnly && noJudges) throw new Error("--judges-only and --no-judges cannot be combined");
 // A series is a run of consecutive bench evenings that remember each other.
 const series = arg("series") ?? "main";
 const ledgerFile = `/mnt/documents/.lovable/evenings/${account ?? "none"}-${series}.json`;
@@ -416,10 +420,10 @@ function eveningText(run: Run): EveningText {
   };
 }
 
-async function judge(run: Run) {
+function eveningFacts(run: Run) {
   const evening = eveningText(run);
   const roadWords = words([evening.handoff, ...evening.waiting].join(" "));
-  const facts = {
+  return {
     childPlayedByModel: true,
     childTurns: evening.dialogue.filter((line) => line.speaker === "child" && line.text !== "(молчит)").length,
     childSilences: evening.dialogue.filter((line) => line.text === "(молчит)").length,
@@ -435,6 +439,11 @@ async function judge(run: Run) {
     scenes: run.story?.scenes.length ?? 0,
     notes: run.notes,
   };
+}
+
+async function judge(run: Run) {
+  const evening = eveningText(run);
+  const facts = eveningFacts(run);
   if (!run.judges["child"]) {
     const prompt = CHILD_JUDGE(evening);
     run.judges["child"] = {
@@ -504,10 +513,7 @@ function report(run: Run, facts: Record<string, unknown>) {
       : "Этот вечер сыгран до того, как стенд начал вести собственную память.",
     ...(run.notes.length ? ["", ...run.notes.map((note) => `> ${note}`)] : []),
     "",
-    "## Итоги оценок",
-    "",
-    scoreTable(run.judges),
-    "",
+    ...(noJudges ? [] : ["## Итоги оценок", "", scoreTable(run.judges), ""]),
     "## Разговор",
     "",
     ...run.log.map((line) => `${speaker[line.speaker]} ${line.text}\n`),
@@ -532,14 +538,16 @@ function report(run: Run, facts: Record<string, unknown>) {
     JSON.stringify({ ...facts, timings: run.timings }, null, 2),
     "```",
     "",
-    ...(["child", "screenwriter", "arbiter", "editor"] as const).flatMap((role) => [
-      `## ${{ child: "Отзыв ребёнка", screenwriter: "Разбор сценариста", arbiter: "Решение арбитра", editor: "План Редактора" }[role]}`,
-      "",
-      "```json",
-      run.judges[role]?.text ?? "(нет)",
-      "```",
-      "",
-    ]),
+    ...(noJudges
+      ? []
+      : (["child", "screenwriter", "arbiter", "editor"] as const).flatMap((role) => [
+          `## ${{ child: "Отзыв ребёнка", screenwriter: "Разбор сценариста", arbiter: "Решение арбитра", editor: "План Редактора" }[role]}`,
+          "",
+          "```json",
+          run.judges[role]?.text ?? "(нет)",
+          "```",
+          "",
+        ])),
   ].join("\n");
 }
 
@@ -562,8 +570,8 @@ if (dialogueOnly) {
   console.log(JSON.stringify({ log: run.log, brief: run.brief, notes: run.notes }, null, 1));
   process.exit(0);
 }
-const facts = await judge(run);
+const facts = noJudges ? eveningFacts(run) : await judge(run);
 writeFileSync(`${out}/${reportName}.md`, report(run, facts));
-console.log(scoreTable(run.judges));
+console.log(noJudges ? "Оценки агентов не запускались." : scoreTable(run.judges));
 console.log(JSON.stringify({ report: `${out}/${reportName}.md`, turns: facts.childTurns, story: run.story?.title ?? null, timings: run.timings }));
 process.exit(0);

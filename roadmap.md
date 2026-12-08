@@ -1,3 +1,8 @@
+# Text-only evening — 8 Dec 2026
+- [x] Add `--no-judges`: preserve the full conversation, transition, tale and measurements without judge or Editor model calls.
+- [ ] Run exactly one owner-authorized evening (vecher-20) on production code; read-only on the family account.
+- [ ] Give the owner the complete saved text for his own feedback; no agent verdicts.
+
 # Production candidate — 8 Dec 2026
 - [x] Candidate built as a copy (v5 + reality kept as a guard for the author + a hand-made wonder without counting); 395 tests and typecheck pass in the copy; diff in `evenings/loop/v6/changes.diff`, verbatim briefs in `evenings/loop/v6-proposal.md`.
 - [x] One full evening on the candidate (vecher-16): tale child 3/7, screenwriter 7/7, arbiter 3/4; first scene written in 29 s. Not passed.
