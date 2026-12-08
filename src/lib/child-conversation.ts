@@ -268,7 +268,7 @@ export function sphereOpening({
   // so it is not combined with the memory question here.
   if (!news.length && !awaited)
     variants.push(
-      "Начни разговор о том, что ему интересно (storyInterest), одним простым коротким вопросом.",
+      "Начни разговор о том, что ему интересно (storyInterest): поделись удивительным микро-фактом по теме с лёгким вопросом или спроси о его любимом деле.",
     );
   else
     variants.push(
