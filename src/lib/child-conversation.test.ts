@@ -253,6 +253,13 @@ describe("what the Sphere opens a conversation with", () => {
     expect(opening.brief).toContain("storyInterest");
     expect(opening.brief).not.toContain("Был у врача");
   });
+  it("names tonight's interest in the opening command itself", () => {
+    const opening = open({ interest: "Космос" });
+    expect(opening.kind).toBe("default");
+    expect(opening.command).toContain("о теме Космос");
+    expect(opening.brief).toContain("о теме Космос");
+    expect(new TextEncoder().encode(opening.command).length).toBeLessThanOrEqual(480);
+  });
   it("does not bring back a talk older than three days", () => {
     const opening = open({ voiceNotes: [{ ...railway, date: "2026-11-23T20:00:00Z" }] });
     expect(opening.kind).toBe("default");

@@ -88,7 +88,7 @@ export function conversationDirection(seed: string, child: TalkChild | null = nu
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
 export const SPHERE_OPENING =
-  "Поздоровайся и поделись тем, что ему может быть интересно и легко представить и спроси в тему лёгкий вопрос.";
+  "Поздоровайся и поделись одной живой деталью, которую легко представить, без экзаменационных вопросов.";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -143,7 +143,10 @@ export function sphereOpening({
   recentDialogue,
   now,
   timeZone = "UTC",
+  interest,
 }: {
+  // Tonight's theme, named in the opening itself so the voice does not pick another.
+  interest?: string | null;
   parentNotes: { date: string | null; statement: string }[];
   voiceNotes: {
     date: string;
@@ -158,6 +161,10 @@ export function sphereOpening({
   child?: TalkChild | null;
 }): SphereOpening {
   const age = (date: string | null) => (date ? calendarDaysAgo(date, now, timeZone) : null);
+  const theme = interest?.trim() ? clip(interest, 60) : "";
+  const hook = theme
+    ? `начни разговор о теме ${theme}: поделись одной живой деталью, которую легко представить, без экзаменационных вопросов.`
+    : "поделись одной живой деталью, которую легко представить, без экзаменационных вопросов.";
   const timing = (text: string, date: string | null) => {
     const event = eventCalendar(text, date, now, timeZone);
     return `Записано: ${event.sourceDate ?? "дата неизвестна"}. ${event.guidance}`;
@@ -268,11 +275,11 @@ export function sphereOpening({
   // so it is not combined with the memory question here.
   if (!news.length && !awaited)
     variants.push(
-      "Начни разговор о том, что ему интересно (storyInterest): поделись тем, что легко представить, и спроси в тему лёгкий вопрос.",
+      `${hook[0]?.toUpperCase() ?? ""}${hook.slice(1)}`,
     );
   else
     variants.push(
-      "Ничего не подошло — начни разговор о том, что ему интересно (storyInterest): поделись тем, что легко представить, и спроси в тему лёгкий вопрос.",
+      `Ничего не подошло — ${hook}`,
     );
   const kind = news.length ? "parent" : awaited ? "awaited" : "default";
   const brief = [
@@ -292,8 +299,8 @@ export function sphereOpening({
   const command = (quote: string) =>
     !top
       ? awaited
-        ? "Поздоровайся одной фразой. Есть в «Первой реплике» ожидаемое событие — назови его и спроси о нём с учётом срока. Иначе начни разговор об интересе: поделись тем, что легко представить, и спроси в тему лёгкий вопрос."
-        : "Поздоровайся и поделись тем, что ему может быть интересно и легко представить и спроси в тему лёгкий вопрос."
+        ? `Поздоровайся одной фразой. Есть в «Первой реплике» ожидаемое событие — назови его и спроси о нём с учётом срока. Иначе ${hook}`
+        : `Поздоровайся и ${hook}`
       : `Поздоровайся тепло и коротко: «${quote}». Один простой короткий вопрос с учётом срока из «Первой реплики».`;
   let limit = 90;
   let text = command(clip(top ?? "", limit));
@@ -327,7 +334,7 @@ export const STORY_OFFER_MIN_TURNS = 2;
 export const STORY_OFFER_TURNS = 4;
 // Within OPENING_COMMAND_BYTES.
 export const INVITE_STEP_NOTE =
-  "Он уже рассказал своё: предложи сказку про то, что его зажгло, и спроси, рассказывать ли.";
+  "Образ сложился: по-дружески предложи сказку про то, что сегодня зацепило.";
 // At most two reminders per call, the second only after the child has spoken thrice more.
 export function storyOfferDue(ripe: boolean, childTurns: number, nudgedAt: number[]) {
   if (nudgedAt.length >= 2) return false;

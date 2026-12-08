@@ -158,6 +158,7 @@ export function voiceSessionBrief(
     now,
     timeZone: zone,
     child: memory.child,
+    interest: memory.storyInterest,
   });
   const childGender = memory.child ? resolveChildGender(memory.child.name) : null;
   const stressRule = memory.child ? nameStressRule(memory.child.name) : "";
