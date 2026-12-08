@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
-import { narrationSegment, runSphereStory } from "./sphere-story.server";
+import { narrationSegment, runSphereStory, waitingSpeech } from "./sphere-story.server";
 import { encodeStoryRequest } from "./story-brief";
 import { confirmedBrief as prepareStoryBrief } from "@/test/story-intent-fixture";
 
@@ -14,7 +14,9 @@ const mocks = vi.hoisted(() => ({
   story: vi.fn(),
   download: vi.fn(),
   update: vi.fn(),
+  waiting: vi.fn(),
 }));
+vi.mock("./yandex-speech.server", () => ({ synthesizeSphereSpeech: mocks.waiting, speechBase64: vi.fn() }));
 vi.mock("./story-generation.server", () => ({ generateOwnedStory: mocks.story }));
 vi.mock("./story-narration.server", () => ({ prepareNarrationAudio: mocks.speech }));
 vi.mock("@/integrations/supabase/client.server", () => ({
@@ -46,6 +48,19 @@ beforeEach(() => {
   });
 });
 describe("shared durable narration preparation", () => {
+  it("returns no backup audio for a handoff-only request even while the tale is delayed", async () => {
+    const brief = prepareStoryBrief(
+      [{ role: "user", text: "Расскажи сказку про маяк." }],
+      "Устраивайся поудобнее. Мы отправляемся к тихой тайне маяка.",
+    );
+    mocks.read.mockResolvedValue({
+      data: { status: "running", confirmed_text: encodeStoryRequest(brief) },
+      error: null,
+    });
+    expect(await waitingSpeech(owner, "call-id", 0)).toEqual({ audio: null });
+    expect(await waitingSpeech(owner, "call-id", 1)).toEqual({ audio: null });
+    expect(mocks.waiting).not.toHaveBeenCalled();
+  });
   it("passes the real scene index and count for remaining-scene speech", async () => {
     const story = world.stories[0];
     if (!story) throw new Error("missing test story");

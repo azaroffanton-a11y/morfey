@@ -44,6 +44,17 @@ const loader = (count: number, road = false) =>
   );
 
 describe("spoken reminders while the story is being written", () => {
+  it("leaves the wait without speech and finishes immediately when no backup lines exist", async () => {
+    const load = loader(0);
+    const player = new ThinkingSpeechPlayer();
+    player.unlock();
+    player.start(load);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(nodes).toHaveLength(0);
+    await player.finish();
+    player.close();
+  });
   it("tells the road as one scene: a breath between stretches, the next one ready in time", async () => {
     const load = loader(8, true);
     const player = new ThinkingSpeechPlayer();

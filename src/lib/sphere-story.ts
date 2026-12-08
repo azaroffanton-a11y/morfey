@@ -75,7 +75,8 @@ export const storyIntentSchema = z
     handoff: z.string().max(1600),
     // How tonight's one wonder works, decided before the opening is written.
     rule: z.string().max(1600).default(""),
-    waiting: z.array(z.string().max(WAITING_LINE_CHARS)).max(8),
+    // Retired backup lines: accepted in old decisions, never requested from the model.
+    waiting: z.array(z.string().max(WAITING_LINE_CHARS)).max(8).default([]),
     // Accepted for earlier decisions; current intent generation does not request it.
     wonder: wonderSchema.optional(),
   })

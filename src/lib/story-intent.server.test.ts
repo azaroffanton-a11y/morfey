@@ -7,10 +7,10 @@ import { assessStoryIntent } from "./story-intent.server";
 import { prepareStoryBrief, encodeStoryRequest, decodeStoryRequest } from "./story-brief";
 
 describe("intent generation without a wonder of its own", () => {
-  it("requests neither wonder nor its rule and carries a confirmed response through the stored brief", async () => {
+  it("requests only the handoff, without backup lines or wonder, and preserves it in the stored brief", async () => {
     const response = {
       intent: "prepare", ripe: false, confirmation: "Да", offerTurns: [0],
-      handoff: "Устраивайся поудобнее.", waiting: ["Жил-был мальчик."],
+      handoff: "Устраивайся поудобнее.",
     };
     streamResponse.mockResolvedValue((async function* () {
       yield {
@@ -31,11 +31,15 @@ describe("intent generation without a wonder of its own", () => {
     expect(request.text.format.schema.properties).not.toHaveProperty("wonder");
     expect(request.text.format.schema.required).not.toContain("wonder");
     expect(request.text.format.schema.properties).not.toHaveProperty("rule");
+    expect(request.text.format.schema.properties).not.toHaveProperty("waiting");
+    expect(request.text.format.schema.required).not.toContain("waiting");
     expect(decision).toMatchObject(response);
+    expect(decision.waiting).toEqual([]);
     const brief = prepareStoryBrief(lines, decision.handoff, decision.waiting, [], decision);
     const stored = decodeStoryRequest(encodeStoryRequest(brief));
     expect(stored.confirmation).toBe("Да");
-    expect(stored.brief?.waiting).toEqual(["Жил-был мальчик."]);
+    expect(stored.brief?.handoff).toBe(response.handoff);
+    expect(stored.brief?.waiting).toEqual([]);
     expect(stored.brief).not.toHaveProperty("wonder");
     expect(stored.brief?.rule).toBe("");
   });

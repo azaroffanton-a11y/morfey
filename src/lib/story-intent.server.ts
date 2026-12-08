@@ -14,12 +14,11 @@ export const INTENT_INSTRUCTIONS = `Ты невидимый оркестрато
 РЕШЕНИЕ
 prepare — ребёнок согласился слушать сказку или сам попросил её. continue — всё остальное.
 ripe — true, когда ребёнок уже рассказал своё или устал, а Сфера ещё не позвала его в сказку; для prepare — false.
-confirmation — последняя реплика ребёнка точно из currentCallerText. offerTurns — индексы реплик assistant сегодняшнего разговора, из которого выросла сказка; если он попросил свою тему — пустой массив. Для continue handoff, waiting и offerTurns пустые.
+confirmation — последняя реплика ребёнка точно из currentCallerText. offerTurns — индексы реплик assistant сегодняшнего разговора, из которого выросла сказка; если он попросил свою тему — пустой массив. Для continue handoff и offerTurns пустые.
 
 ПЕРЕХОД К СКАЗКЕ (только для prepare)
 Пока сказочник пишет сказку, Сфера тем же голосом произнесёт твои слова поверх тихой музыки. Саму сказку начинает и придумывает сказочник.
-handoff — один связный с темой убаюкивающий абзац (3–4 предложения) без вопросов для ребёнка evening.childAge лет (evening.childName): мягко помоги подготовиться к сказке и отправиться в волшебное путешествие к сегодняшней тайне.
-waiting — четыре короткие реплики для ребёнка evening.childAge лет (evening.childName): спокойное предвкушение сказки про то, что он сам сегодня назвал, его же словами; последняя — совсем тихая. Звуки называй словами: текст читает синтезатор.`;
+handoff — один связный с темой убаюкивающий абзац (3–4 предложения) без вопросов для ребёнка evening.childAge лет (evening.childName): мягко помоги подготовиться к сказке и отправиться в волшебное путешествие к сегодняшней тайне.`;
 
 // Besides tonight's talk the lead-in needs only whom it is spoken to.
 export type IntentEvening = {
@@ -78,7 +77,6 @@ export async function assessStoryIntent(
               confirmation: { type: "string" },
               offerTurns: { type: "array", items: { type: "integer" } },
               handoff: { type: "string" },
-              waiting: { type: "array", items: { type: "string" } },
             },
             required: [
               "intent",
@@ -86,7 +84,6 @@ export async function assessStoryIntent(
               "confirmation",
               "offerTurns",
               "handoff",
-              "waiting",
             ],
           },
         },
