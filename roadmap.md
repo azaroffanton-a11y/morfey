@@ -442,3 +442,10 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 - [x] Verbatim before/after: `evenings/loop/v7-proposal.md`; full diff: `evenings/loop/v7/changes.diff`.
 - [x] Evening 17 on the variant: not passed (child 8/6, 7/5, 2/5; screenwriter 7/5, 6/4, 5/5; arbiter 6/4, 3/3, 2/4); first scene in 11 s. Report `evenings/vecher-17.md`.
 - [ ] Owner's decision on the texts and on what sounds while the tale is written; only then apply to `src`.
+
+
+# Owner’s verbatim author prompt — Evening 19 (8 Dec 2026)
+- [x] Restore v7 in an isolated test copy and replace only the author prompt with the owner’s exact 08:53 UTC text (v8); production unchanged.
+- [x] Offline checks: 393 tests pass and typecheck passes in the copy.
+- [x] Started exactly one authorized vecher-19 with unchanged readers, models, series memory and calm lead-in (background task bgexec_17j10j4dhs9gfsxh24fnesbeqb).
+- [ ] Read the completed run and share the full evening, timings and scores; waits on that one run’s completion.
