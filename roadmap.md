@@ -1,4 +1,4 @@
 # Current work — 8 Dec 2026
-- [x] Apply the owner-approved dialogue core and default opening line verbatim; no other prompt text changed.
-- [x] Sibling opening lines (fallback variant, both opening-command branches, memory-failure opening) replaced with the owner's verbatim wording.
-- [ ] Not run: paid test evening / live call with the new dialogue.
+- [x] Apply the owner-approved Pixar minimal dialogue core and handoff verbatim; preserve all other prompts.
+- [x] Check existing tests and final typecheck: 398 tests passed; build OK.
+- [x] Run one fresh dialogue-and-handoff test without story or judges; full evening 29 saved. The interview pattern persists; report preserves questionable facts unchanged.
