@@ -440,5 +440,5 @@ Verification: 68 tests pass. Real account-scoped introduction, six model-backed 
 # Clean vector (v7) — current request
 - [x] Audit of prompts, data and architecture; clean variant built as a copy outside the repo (`/tmp/loop/v7`): one author for the whole tale on the bare story spine, orchestrator decides consent and speaks a lead-in only, `rule` / plot-shape queue removed, personalization kept (`reality` with facts and interests). 393 tests and typecheck pass in the copy.
 - [x] Verbatim before/after: `evenings/loop/v7-proposal.md`; full diff: `evenings/loop/v7/changes.diff`.
-- [ ] Evening 17 on the variant: judged run, report to the owner.
+- [x] Evening 17 on the variant: not passed (child 8/6, 7/5, 2/5; screenwriter 7/5, 6/4, 5/5; arbiter 6/4, 3/3, 2/4); first scene in 11 s. Report `evenings/vecher-17.md`.
 - [ ] Owner's decision on the texts and on what sounds while the tale is written; only then apply to `src`.
