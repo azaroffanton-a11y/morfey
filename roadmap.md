@@ -1,5 +1,5 @@
 # Current work — 8 Dec 2026
-- [x] Apply exactly the two owner-approved author fragments about understandable difficulties and tangible wonder; preserve every other prompt line.
-- [x] Build OK and all 393 tests passed. Exactly one text-only evening (vecher-22) completed without judges or account writes: «Звёздный конь», first scene 11.6 s, full tale 33.7 s.
-- [x] Complete conversation, transition and tale saved for delivery: `evenings/vecher-22.md`.
-- [ ] Owner's feedback and real-child listening acceptance; no additional paid run authorized.
+- [x] Apply only the owner-approved theme-linked single-paragraph handoff instruction; preserve waiting and playback.
+- [x] Build OK; all 393 tests passed. Exactly one text-only evening (vecher-23) completed without judges or family-account writes.
+- [x] Full conversation, raw rejected handoff, waiting lines and tale saved for delivery: `evenings/vecher-23.md`.
+- [ ] Owner decision on rejected handoff: model included a question, existing storyHandoff guard drops it. No further prompt/guard changes or paid run authorized; real listening acceptance remains pending.
