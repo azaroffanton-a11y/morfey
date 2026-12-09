@@ -88,7 +88,7 @@ export function conversationDirection(seed: string, child: TalkChild | null = nu
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
 export const SPHERE_OPENING =
-  "Поздоровайся, поделись одним осязаемым фактом и задай лёгкий вопрос в тему.";
+  "Поздоровайся, поделись одним понятным простым фактом и предложи простой выбор (или — или), чтобы ребёнок ответил не задумываясь.";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -163,8 +163,8 @@ export function sphereOpening({
   const age = (date: string | null) => (date ? calendarDaysAgo(date, now, timeZone) : null);
   const theme = interest?.trim() ? clip(interest, 60) : "";
   const hook = theme
-    ? `начни разговор о теме ${theme}: поделись одним осязаемым фактом и задай лёгкий вопрос в тему.`
-    : "поделись одним осязаемым фактом и задай лёгкий вопрос в тему.";
+    ? `начни разговор о теме ${theme}: поделись одним понятным простым фактом и предложи простой выбор (или — или), чтобы ребёнок ответил не задумываясь.`
+    : "поделись одним понятным простым фактом и предложи простой выбор (или — или), чтобы ребёнок ответил не задумываясь.";
   const timing = (text: string, date: string | null) => {
     const event = eventCalendar(text, date, now, timeZone);
     return `Записано: ${event.sourceDate ?? "дата неизвестна"}. ${event.guidance}`;
