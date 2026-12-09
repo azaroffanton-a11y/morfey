@@ -31,3 +31,7 @@ All additions are edited as brief non-looping one-shots, normalized to -18 LUFS 
 51 additional event kinds, 97 new one-shot recordings and nine surrounding loops (the ticking-clock room loop was later withdrawn: a rhythmic event is not a surrounding). These are edited CC0 recordings and designed effects, not labels pointing to unrelated old sounds. Exact source filenames, public source pages, licences, durations and pointer filenames are recorded in `sounds/sources.json`. Sources include rubberduck’s sci-fi and loop packs, Owlish Media foley, the RPG Sound Pack, mechanical and clock-winding recordings, Unicae keyboard recordings, Corsica_S snow footsteps, bicycles, garden and river ambiences, animal calls and household recordings. No recorded human speech or breath is used.
 
 New mystery and adventure music: original instrumental Google Lyria clips, normalized to -20 LUFS / -3 dBTP, edited into 18-second wrap-crossfaded loops. Calm and resolution retain the original Sphere bed. No ElevenLabs calls or assets were added.
+
+## Hands-on and outdoor extension — 9 Dec 2026
+
+12 additional event kinds (button_push, magnet, clip, pop, lever, buzz, sigh, pour_sand, water_lap, skate_ice, flap_sail, referee_whistle) with 27 one-shot recordings, all edited excerpts of CC0-1.0 Freesound recordings; sound pages, source titles and excerpt times are in `sounds/sources.json`. Mono, 70 Hz high-pass, short fades, peaks under -3.5 dB; the whistle is deliberately quieter. `sigh` is animal sleep breathing (dog snore recordings); no human breath or speech is used.

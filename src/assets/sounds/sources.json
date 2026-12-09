@@ -943,5 +943,248 @@
     "license": "CC0-1.0",
     "sourcePage": "https://opengameart.org/content/100-cc0-sfx-2",
     "pointer": "amb-street-83.asset.json"
+  },
+  {
+    "kind": "button_push",
+    "source": "freesound/747199 rubber button on electric device by ShJafari [0-0.57s]",
+    "duration": 0.57,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/ShJafari/sounds/747199/",
+    "pointer": "sfx-button_push-01.asset.json"
+  },
+  {
+    "kind": "button_push",
+    "source": "freesound/346709 Button_05.wav by deleted_user_2104797 [0.1-0.75s]",
+    "duration": 0.65,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/deleted_user_2104797/sounds/346709/",
+    "pointer": "sfx-button_push-02.asset.json"
+  },
+  {
+    "kind": "magnet",
+    "source": "freesound/176918 magnets clicking together.wav by Eneasz [0.2-0.75s]",
+    "duration": 0.55,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/Eneasz/sounds/176918/",
+    "pointer": "sfx-magnet-01.asset.json"
+  },
+  {
+    "kind": "magnet",
+    "source": "freesound/176918 magnets clicking together.wav by Eneasz [4.1-4.65s]",
+    "duration": 0.55,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/Eneasz/sounds/176918/",
+    "pointer": "sfx-magnet-02.asset.json"
+  },
+  {
+    "kind": "magnet",
+    "source": "freesound/461145 11 Magnet on whiteboard.wav by 15FPanska_Hecl_Filip [1.2-1.9s]",
+    "duration": 0.7,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/15FPanska_Hecl_Filip/sounds/461145/",
+    "pointer": "sfx-magnet-03.asset.json"
+  },
+  {
+    "kind": "clip",
+    "source": "freesound/649853 buckle clipping.wav by korry999 [0-0.46s]",
+    "duration": 0.46,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/korry999/sounds/649853/",
+    "pointer": "sfx-clip-01.asset.json"
+  },
+  {
+    "kind": "clip",
+    "source": "freesound/629302 Plug seatbelt in.wav by greatsoundstube [0.2-1.2s]",
+    "duration": 1.0,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/greatsoundstube/sounds/629302/",
+    "pointer": "sfx-clip-02.asset.json"
+  },
+  {
+    "kind": "clip",
+    "source": "freesound/457461 Karabiner_Click_05.wav by Rudmer_Rotteveel [0.3-0.767s]",
+    "duration": 0.467,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/Rudmer_Rotteveel/sounds/457461/",
+    "pointer": "sfx-clip-03.asset.json"
+  },
+  {
+    "kind": "pop",
+    "source": "freesound/335358 Cork pop 2 by Andre_Desartistes [0-0.6s]",
+    "duration": 0.6,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/Andre_Desartistes/sounds/335358/",
+    "pointer": "sfx-pop-01.asset.json"
+  },
+  {
+    "kind": "pop",
+    "source": "freesound/751483 Glass Bottle Pop by dreggsome [0-0.365s]",
+    "duration": 0.365,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/dreggsome/sounds/751483/",
+    "pointer": "sfx-pop-02.asset.json"
+  },
+  {
+    "kind": "pop",
+    "source": "freesound/506142 Liquor Bottle Cork Open by mitchanary [0-0.4s]",
+    "duration": 0.4,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/mitchanary/sounds/506142/",
+    "pointer": "sfx-pop-03.asset.json"
+  },
+  {
+    "kind": "lever",
+    "source": "freesound/835550 Industrial Lever by Autobot8299 [0-1s]",
+    "duration": 1.0,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/Autobot8299/sounds/835550/",
+    "pointer": "sfx-lever-01.asset.json"
+  },
+  {
+    "kind": "lever",
+    "source": "freesound/151271 Metal Lever 1.aif by timgormly [0-0.62s]",
+    "duration": 0.62,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/timgormly/sounds/151271/",
+    "pointer": "sfx-lever-02.asset.json"
+  },
+  {
+    "kind": "buzz",
+    "source": "freesound/466795 Bumblebee by Breviceps [1.2-3.4s]",
+    "duration": 2.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/Breviceps/sounds/466795/",
+    "pointer": "sfx-buzz-01.asset.json"
+  },
+  {
+    "kind": "buzz",
+    "source": "freesound/846433 Insects - Bee; Honeybee, Buzz, Close Perspective by TheKin [0.25-2s]",
+    "duration": 1.75,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/TheKingOfGeeks360/sounds/846433/",
+    "pointer": "sfx-buzz-02.asset.json"
+  },
+  {
+    "kind": "sigh",
+    "source": "freesound/346319 dog snoring by nielstii [3.5-5s]",
+    "duration": 1.5,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/nielstii/sounds/346319/",
+    "pointer": "sfx-sigh-01.asset.json"
+  },
+  {
+    "kind": "sigh",
+    "source": "freesound/346319 dog snoring by nielstii [5-6.2s]",
+    "duration": 1.2,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/nielstii/sounds/346319/",
+    "pointer": "sfx-sigh-02.asset.json"
+  },
+  {
+    "kind": "pour_sand",
+    "source": "freesound/326304 sandfall5.wav by Wagna [0.5-3.3s]",
+    "duration": 2.8,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/Wagna/sounds/326304/",
+    "pointer": "sfx-pour_sand-01.asset.json"
+  },
+  {
+    "kind": "pour_sand",
+    "source": "freesound/611353 Đổ Muối by SieuAmThanh [0-1.33s]",
+    "duration": 1.33,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/SieuAmThanh/sounds/611353/",
+    "pointer": "sfx-pour_sand-02.asset.json"
+  },
+  {
+    "kind": "water_lap",
+    "source": "freesound/554579 lapping-waves-salish-sea-edited-fadeout.wav by 1888softwar [0.6-4s]",
+    "duration": 3.4,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/1888software/sounds/554579/",
+    "pointer": "sfx-water_lap-01.asset.json"
+  },
+  {
+    "kind": "water_lap",
+    "source": "freesound/35900 lapping.wav by cognito perceptu [2-5.5s]",
+    "duration": 3.5,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/cognito%20perceptu/sounds/35900/",
+    "pointer": "sfx-water_lap-02.asset.json"
+  },
+  {
+    "kind": "skate_ice",
+    "source": "freesound/593623 Skates on Ice.wav by Rehanjo [1.4-2.8s]",
+    "duration": 1.4,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/Rehanjo/sounds/593623/",
+    "pointer": "sfx-skate_ice-01.asset.json"
+  },
+  {
+    "kind": "skate_ice",
+    "source": "freesound/593623 Skates on Ice.wav by Rehanjo [3.2-4.2s]",
+    "duration": 1.0,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/Rehanjo/sounds/593623/",
+    "pointer": "sfx-skate_ice-02.asset.json"
+  },
+  {
+    "kind": "flap_sail",
+    "source": "freesound/428336 Canvas Dropcloth Snap 2 by zembacraftworks [0-0.63s]",
+    "duration": 0.63,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/zembacraftworks/sounds/428336/",
+    "pointer": "sfx-flap_sail-01.asset.json"
+  },
+  {
+    "kind": "flap_sail",
+    "source": "freesound/386796 flag_flap_3.wav by RichieMcMullen [0.5-2.2s]",
+    "duration": 1.7,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/RichieMcMullen/sounds/386796/",
+    "pointer": "sfx-flap_sail-02.asset.json"
+  },
+  {
+    "kind": "referee_whistle",
+    "source": "freesound/538422 Referee whistle sound.wav by Rosa-Orenes256 [0-0.535s]",
+    "duration": 0.535,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/Rosa-Orenes256/sounds/538422/",
+    "pointer": "sfx-referee_whistle-01.asset.json"
+  },
+  {
+    "kind": "referee_whistle",
+    "source": "freesound/631849 Trillerpfeife/ Whistle by Musik-Fan [0.35-1.11s]",
+    "duration": 0.76,
+    "loop": false,
+    "license": "CC0-1.0",
+    "sourcePage": "https://freesound.org/people/Musik-Fan/sounds/631849/",
+    "pointer": "sfx-referee_whistle-02.asset.json"
   }
 ]
