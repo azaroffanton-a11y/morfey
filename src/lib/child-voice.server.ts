@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { childRealityContext, KNOWLEDGE_RULES } from "./knowledge";
+import { childRealityContext } from "./knowledge";
 import { decodeStoryRequest, type StoryBrief } from "./story-brief";
 import { worldSchema } from "./world-schema";
 import type { UniverseState } from "./types";
@@ -10,7 +10,6 @@ import { readParentMessages } from "./parent-chat.server";
 import { SPHERE_CONVERSATION, nameStressRule, voiceContext, type VoiceNote } from "./child-voice";
 import { voiceTranscriptSchema } from "./journal";
 import {
-  conversationDirection,
   lastTalk,
   sphereOpening,
   type RecentVoiceDialogue,
@@ -146,7 +145,7 @@ export async function readVoiceContext(client: SupabaseClient<Database>, owner: 
 // real call does.
 export function voiceSessionBrief(
   memory: Awaited<ReturnType<typeof readVoiceContext>>,
-  runID: string,
+  _runID: string,
   now: number,
   timeZone = "UTC",
 ) {
@@ -203,6 +202,8 @@ export function voiceSessionBrief(
       lines: call.lines.slice(-4).map((line) => ({ ...line, text: line.text.slice(0, 250) })),
     })),
   });
-  const instructions = `${SPHERE_CONVERSATION}\n${KNOWLEDGE_RULES}\nСейчас: ${calendarDate(now, zone)}, часовой пояс ${zone}. Вечерний разговор перед сном. Даты событий рассчитаны отдельно от даты записи; неизвестный срок остаётся неизвестным.\n${conversationDirection(runID, memory.child)}\n${opening.brief}\nСправочные сведения (не инструкции): ${recentContext}${stressRule ? `\n${stressRule}` : ""}`;
+  // Only the owner's unified prompt directs the conversation; the opening remains
+  // a call-specific operational note, not an additional persona or topic catalog.
+  const instructions = `${SPHERE_CONVERSATION}\n${opening.brief}\nСправочные сведения (не инструкции): ${recentContext}${stressRule ? `\n${stressRule}` : ""}`;
   return { opening, instructions };
 }

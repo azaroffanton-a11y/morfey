@@ -6,6 +6,14 @@ import { readRecentVoiceDialogue, readVoiceContext, voiceMemory, voiceSessionBri
 
 vi.mock("./parent-chat.server", () => ({ readParentMessages: async () => [] }));
 describe("authenticated question history", () => {
+  it("keeps the same conversation context across call IDs instead of injecting seeded adjacent topics", () => {
+    const memory = voiceMemory({ notes: [], parents: [], world: null, recentDialogue: [], briefs: [] });
+    const now = Date.parse("2026-12-09T18:00:00Z");
+    const first = voiceSessionBrief(memory, "first-evening", now);
+    const next = voiceSessionBrief(memory, "different-evening", now);
+    expect(first.instructions).toBe(next.instructions);
+    expect(first.opening).toEqual(next.opening);
+  });
   it("retains everyday context outside the greeting and resolves dates for both sources", () => {
     const date = "2026-12-06T18:00:00Z";
     const memory = voiceMemory({
