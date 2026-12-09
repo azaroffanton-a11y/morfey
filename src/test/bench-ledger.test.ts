@@ -17,7 +17,7 @@ describe("the test bench remembers its own evenings", () => {
     notes: [],
     parents: [],
     recentDialogue: [],
-    briefs: [],
+    briefs: [], talks: [],
     world: worldSchema.parse({
       child: { name: "Мила", age: 6, character: "", hobbies: "", favorites: "" },
       voice: { status: "none" },

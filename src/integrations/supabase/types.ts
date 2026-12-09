@@ -88,6 +88,7 @@ export type Database = {
           finalized: boolean
           id: string
           knowledge_status: string
+          opening_interest: string | null
           seconds: number | null
           status: string
           transcript: NonNullable<Json>
@@ -102,6 +103,7 @@ export type Database = {
           finalized?: boolean
           id: string
           knowledge_status?: string
+          opening_interest?: string | null
           seconds?: number | null
           status?: string
           transcript?: NonNullable<Json>
@@ -115,6 +117,7 @@ export type Database = {
           finalized?: boolean
           id?: string
           knowledge_status?: string
+          opening_interest?: string | null
           seconds?: number | null
           status?: string
           transcript?: NonNullable<Json>

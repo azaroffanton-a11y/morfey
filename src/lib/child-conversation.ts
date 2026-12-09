@@ -88,7 +88,7 @@ export function conversationDirection(seed: string, child: TalkChild | null = nu
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
 export const SPHERE_OPENING =
-  "Поздоровайся, поделись одним понятным простым фактом и прямо из него разверни выбор действия (или — или).";
+  "Поздоровайся, поделись одним удивительным фактом об устройстве мира или вещей и прямо из него открой простой выбор из двух захватывающих действий (или — или).";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -163,8 +163,8 @@ export function sphereOpening({
   const age = (date: string | null) => (date ? calendarDaysAgo(date, now, timeZone) : null);
   const theme = interest?.trim() ? clip(interest, 60) : "";
   const hook = theme
-    ? `начни разговор о теме ${theme}: поделись одним удивительным фактом об устройстве мира или вещей и прямо из него открой простой выбор (или — или).`
-    : "поделись одним удивительным фактом об устройстве мира или вещей и прямо из него открой простой выбор (или — или).";
+    ? `начни разговор о теме ${theme}: поделись одним удивительным фактом об устройстве мира или вещей и прямо из него открой простой выбор из двух захватывающих действий (или — или).`
+    : "поделись одним удивительным фактом об устройстве мира или вещей и прямо из него открой простой выбор из двух захватывающих действий (или — или).";
   const timing = (text: string, date: string | null) => {
     const event = eventCalendar(text, date, now, timeZone);
     return `Записано: ${event.sourceDate ?? "дата неизвестна"}. ${event.guidance}`;
@@ -296,10 +296,18 @@ export function sphereOpening({
   // The command only says which variant of the brief leads; the wording and
   // the checks live in the brief. Its fixed part is short and the quote takes
   // what room is left, so the command fits the provider's cap whatever the memory holds.
+  // Beside an awaited event the whole hook may not fit: the brief holds it as its
+  // last variant, so the command points there instead of dropping the event.
+  const awaitedLead =
+    "Поздоровайся одной фразой. Есть в «Первой реплике» ожидаемое событие — назови его и спроси о нём с учётом срока. Иначе ";
+  const otherwise =
+    bytes(awaitedLead + hook) <= OPENING_COMMAND_BYTES
+      ? hook
+      : "возьми последний вариант «Первой реплики».";
   const command = (quote: string) =>
     !top
       ? awaited
-        ? `Поздоровайся одной фразой. Есть в «Первой реплике» ожидаемое событие — назови его и спроси о нём с учётом срока. Иначе ${hook}`
+        ? `${awaitedLead}${otherwise}`
         : `Поздоровайся и ${hook}`
       : `Поздоровайся тепло и коротко: «${quote}». Один простой короткий вопрос с учётом срока из «Первой реплики».`;
   let limit = 90;

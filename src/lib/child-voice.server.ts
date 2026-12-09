@@ -85,6 +85,21 @@ export async function readRecentBriefs(client: SupabaseClient<Database>, owner: 
   });
 }
 
+// The interests recent talks opened with, newest first, each once. A talk counts once
+// the child spoke in it, whether or not it reached a tale, so the next evening turns to
+// another interest instead of reopening the same one.
+export async function readOpenedTalks(client: SupabaseClient<Database>, owner: string) {
+  const { data } = await client
+    .from("child_voice_sessions")
+    .select("opening_interest")
+    .eq("user_id", owner)
+    .not("opening_interest", "is", null)
+    .neq("caller_text", "")
+    .order("created_at", { ascending: false })
+    .limit(12);
+  return (data ?? []).flatMap((row) => (row.opening_interest ? [row.opening_interest] : []));
+}
+
 // Everything a call's memory is built from, as stored. Reading and building are apart so
 // that a test evening can add its own earlier evenings to what the account holds and
 // build the memory with the very code a real call uses.
@@ -95,26 +110,36 @@ export type VoiceSources = {
   recentDialogue: RecentVoiceDialogue[];
   // Newest first.
   briefs: StoryBrief[];
+  // Interests of recent talks the child took part in, newest first.
+  talks: string[];
 };
 export async function readVoiceSources(
   client: SupabaseClient<Database>,
   owner: string,
 ): Promise<VoiceSources> {
-  const [notes, parents, result, recentDialogue, briefs] = await Promise.all([
+  const [notes, parents, result, recentDialogue, briefs, talks] = await Promise.all([
     readVoiceNotes(client, owner),
     readParentMessages(client, owner),
     client.rpc("read_universe"),
     readRecentVoiceDialogue(client, owner),
     readRecentBriefs(client, owner),
+    readOpenedTalks(client, owner),
   ]);
   if (result.error) throw new Error("Не удалось вспомнить ваш мир.");
   const world = result.data ? worldSchema.parse({ ...(result.data as object), job: null }) : null;
-  return { notes, parents, world, recentDialogue, briefs };
+  return { notes, parents, world, recentDialogue, briefs, talks };
 }
 
-export function voiceMemory({ notes, parents, world, recentDialogue, briefs }: VoiceSources) {
+export function voiceMemory({ notes, parents, world, recentDialogue, briefs, talks }: VoiceSources) {
   const recent = briefs.slice(0, RECENT_BRIEFS);
-  const opened = recent.flatMap((brief) => (brief.evening ? [brief.evening] : []));
+  // Talks come first: every tale's call is also a talk, so requests only add the
+  // evenings recorded before talks carried their interest.
+  const opened = [
+    ...new Set([
+      ...talks,
+      ...recent.flatMap((brief) => (brief.evening?.interest ? [brief.evening.interest] : [])),
+    ]),
+  ];
   return {
     child: world?.child ?? null,
     reality: world ? childRealityContext(world) : null,
@@ -123,7 +148,7 @@ export function voiceMemory({ notes, parents, world, recentDialogue, briefs }: V
           childRealityContext(world).interests,
           world.child,
           world.stories.length,
-          opened.map((evening) => evening.interest),
+          opened,
         )
       : null,
     parentNotes: parentContext(parents),

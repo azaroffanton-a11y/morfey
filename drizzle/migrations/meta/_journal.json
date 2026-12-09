@@ -113,6 +113,13 @@
       "when": 1796230969946,
       "tag": "0015_knowledge_added_at_journal",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796840446776,
+      "tag": "0016_voice_session_opening_interest",
+      "breakpoints": true
     }
   ]
 }

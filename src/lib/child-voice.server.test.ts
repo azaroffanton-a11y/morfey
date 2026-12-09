@@ -7,12 +7,21 @@ import { readRecentVoiceDialogue, readVoiceContext, voiceMemory, voiceSessionBri
 vi.mock("./parent-chat.server", () => ({ readParentMessages: async () => [] }));
 describe("authenticated question history", () => {
   it("keeps the same conversation context across call IDs instead of injecting seeded adjacent topics", () => {
-    const memory = voiceMemory({ notes: [], parents: [], world: null, recentDialogue: [], briefs: [] });
+    const memory = voiceMemory({ notes: [], parents: [], world: null, recentDialogue: [], briefs: [], talks: [] });
     const now = Date.parse("2026-12-09T18:00:00Z");
     const first = voiceSessionBrief(memory, "first-evening", now);
     const next = voiceSessionBrief(memory, "different-evening", now);
     expect(first.instructions).toBe(next.instructions);
     expect(first.opening).toEqual(next.opening);
+  });
+  it("turns to another interest after a talk that never reached a tale", () => {
+    const world = createSeed();
+    const sources = { notes: [], parents: [], world, recentDialogue: [], briefs: [] };
+    const first = voiceMemory({ ...sources, talks: [] }).storyInterest;
+    expect(first).toBeTruthy();
+    const next = voiceMemory({ ...sources, talks: [first ?? ""] }).storyInterest;
+    expect(next).toBeTruthy();
+    expect(next).not.toBe(first);
   });
   it("retains everyday context outside the greeting and resolves dates for both sources", () => {
     const date = "2026-12-06T18:00:00Z";
@@ -22,7 +31,7 @@ describe("authenticated question history", () => {
           { text: "Строил в песочнице", evidence: "Мы с Лёвой в песочнице строили", time: "past" },
           { text: "Важная игра", evidence: "У меня завтра игра", time: "ahead" },
         ] }],
-      parents: [], world: null, recentDialogue: [], briefs: [],
+      parents: [], world: null, recentDialogue: [], briefs: [], talks: [],
     });
     memory.parentNotes = [{ date, statement: "У Антона завтра важная игра" }];
     const brief = voiceSessionBrief(memory, "test", Date.parse("2026-12-07T18:00:00Z"), "Europe/Moscow");

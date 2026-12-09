@@ -230,7 +230,13 @@ export function bindLiveConnection(
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { error: journalError } = await supabaseAdmin
           .from("child_voice_sessions")
-          .update({ transcript: journalLines.map((line) => ({ ...line })) })
+          .update({
+            transcript: journalLines.map((line) => ({ ...line })),
+            // The interest this talk opened with, so the next evening turns to another.
+            ...(callMemory?.storyInterest
+              ? { opening_interest: callMemory.storyInterest.slice(0, 300) }
+              : {}),
+          })
           .eq("user_id", owner.userId)
           .eq("id", runID);
         if (journalError) throw new Error("Voice journal write failed");

@@ -1,0 +1,1 @@
+ALTER TABLE public.child_voice_sessions ADD COLUMN IF NOT EXISTS opening_interest text CHECK (opening_interest IS NULL OR char_length(opening_interest) <= 300);

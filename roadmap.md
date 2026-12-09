@@ -5,3 +5,5 @@
 - [x] Request a musical mood for every scene in the metadata pass so the three themes actually change during a tale.
 - [x] Add 12 sound kinds (27 CC0 recordings with sources recorded): button_push, magnet, clip, pop, lever, buzz, sigh, pour_sand, water_lap, skate_ice, flap_sail, referee_whistle. Not auditioned by ear; the owner listens to the preview file.
 
+- [x] Apply the owner-approved fork of two actions (one fact per reply, organic turn to another element or activity) and sync the opening hook.
+- [x] Count a talk the child took part in as an evening for interest rotation, even without a tale (`opening_interest` on voice sessions). 402 tests passed, build OK. No live call run; takes effect on the published site after publishing.
