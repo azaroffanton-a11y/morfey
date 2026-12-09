@@ -45,8 +45,10 @@ export function groundedKnowledgeTag(
   exchanges: Exchange[] = [],
 ): { category: KnowledgeTag["category"]; text: string } | null {
   const quote = tag.evidence?.trim();
-  if (!quote || quote.length > 300 || !sources.some((source) => source.includes(quote)))
-    return null;
+  if (!quote || quote.length > 300) return null;
+  const directEvidence =
+    sources.some((source) => source.includes(quote)) || sources.join(" ").includes(quote);
+  if (!directEvidence) return null;
   const title = tidyTitle(tag.text);
   if (!title || title.length > TITLE_LIMIT) return null;
   // An interest is a theme: the extraction model names it by meaning and may generalise

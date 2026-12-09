@@ -1,4 +1,4 @@
 # Current work — 9 Dec 2026
-- [x] Apply the owner-approved surprising-fact dialogue, bolder scenario turn and unhurried story invitation with the agreed grammar correction only.
-- [x] Synchronize the named and unnamed opening hooks; preserve every other prompt, story author, handoff, consent and transport.
-- [x] Check project tests and compilation: 400 tests passed, latest build OK. No paid model run or audible-call verification requested.
+- [x] Apply the owner-approved response-linked facts, bolder fact-led scenario turn, child-chosen story invitation and two-to-three-sentence speech verbatim.
+- [x] Preserve facts quoted across consecutive caller turns split by a pause, with a regression test for the toolbox wording.
+- [x] Focused evidence test passed (23 tests), project suite passed (401 tests), latest build OK. No paid model run or audible-call verification requested.

@@ -160,6 +160,16 @@ describe("real-life evidence rather than invented biography", () => {
       ),
     ).not.toBeNull();
   });
+  it("keeps a real possession when a pause split the child's sentence into separate turns", () => {
+    const quote = "у меня есть дома инструменты в ящике";
+    expect(
+      groundedKnowledgeTag(
+        { category: "fact", text: "Дома есть инструменты в ящике", evidence: quote },
+        ["у меня есть дома", "инструменты в ящике"],
+        true,
+      ),
+    ).toEqual({ category: "fact", text: "Дома есть инструменты в ящике" });
+  });
   it("still refuses a thing the child never named beside matching grammar words", () => {
     const said = "У меня есть банка со всякими проводами.";
     expect(
