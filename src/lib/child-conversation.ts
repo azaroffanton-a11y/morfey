@@ -163,8 +163,8 @@ export function sphereOpening({
   const age = (date: string | null) => (date ? calendarDaysAgo(date, now, timeZone) : null);
   const theme = interest?.trim() ? clip(interest, 60) : "";
   const hook = theme
-    ? `начни разговор о теме ${theme}: поделись одним понятным простым фактом и прямо из него разверни выбор действия (или — или).`
-    : "поделись одним понятным простым фактом и прямо из него разверни выбор действия (или — или).";
+    ? `начни разговор о теме ${theme}: поделись одним удивительным фактом об устройстве мира или вещей и прямо из него открой простой выбор (или — или).`
+    : "поделись одним удивительным фактом об устройстве мира или вещей и прямо из него открой простой выбор (или — или).";
   const timing = (text: string, date: string | null) => {
     const event = eventCalendar(text, date, now, timeZone);
     return `Записано: ${event.sourceDate ?? "дата неизвестна"}. ${event.guidance}`;
