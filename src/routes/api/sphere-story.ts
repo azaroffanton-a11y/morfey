@@ -3,7 +3,10 @@ import { storyRequestSchema } from "@/lib/sphere-story";
 
 // Writing a story takes longer than a silent connection survives. The response stays
 // alive with empty lines and ends with one JSON line; the request row remains the
-// source of truth, so a dropped connection never loses or repeats a story.
+// source of truth. The host stops this work soon after the listener disconnects, so a
+// story that cannot finish within that grace is closed as failed instead of being left
+// "running" with nobody writing it.
+const DISCONNECT_GRACE_MS = 12_000;
 export const Route = createFileRoute("/api/sphere-story")({
   server: {
     handlers: {
@@ -23,7 +26,10 @@ export const Route = createFileRoute("/api/sphere-story")({
           return Response.json({ error: "Просьба о сказке не найдена." }, { status: 400, headers });
         }
         const { runSphereStory } = await import("@/lib/sphere-story.server");
+        const { keepAlive } = await import("@/lib/execution-context.server");
         const encoder = new TextEncoder();
+        const abandoned = new AbortController();
+        let grace: ReturnType<typeof setTimeout> | undefined;
         const stream = new ReadableStream<Uint8Array>({
           start(controller) {
             const write = (text: string) => {
@@ -35,10 +41,11 @@ export const Route = createFileRoute("/api/sphere-story")({
             };
             write("\n");
             const beat = setInterval(() => write("\n"), 5000);
-            void runSphereStory(
+            const work = runSphereStory(
               { supabase: auth.client, userId: auth.userId },
               requestId,
               (scene) => write(`${JSON.stringify(scene)}\n`),
+              abandoned.signal,
             )
               .then(
                 (result) => result,
@@ -48,6 +55,7 @@ export const Route = createFileRoute("/api/sphere-story")({
               )
               .then((result) => {
                 clearInterval(beat);
+                clearTimeout(grace);
                 write(`${JSON.stringify(result)}\n`);
                 try {
                   controller.close();
@@ -55,6 +63,12 @@ export const Route = createFileRoute("/api/sphere-story")({
                   // Already closed by the listener.
                 }
               });
+            keepAlive(work);
+          },
+          cancel() {
+            // The listener left: a nearly finished story is still saved, any other is
+            // stopped while there is time left to record that it failed.
+            grace = setTimeout(() => abandoned.abort(), DISCONNECT_GRACE_MS);
           },
         });
         return new Response(stream, {

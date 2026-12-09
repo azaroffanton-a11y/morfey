@@ -251,7 +251,7 @@ async function playEvening(owner: string): Promise<Run> {
       const began = Date.now();
       const [answer, decision] = await Promise.all([
         reply(),
-        assessStoryIntent(snapshot, new AbortController().signal, runID, previousSpeech, undefined, intentEvening(memory)),
+        assessStoryIntent(snapshot, new AbortController().signal, runID, undefined, intentEvening(memory)),
       ]);
       run.timings[`intent_turn_${turn}_ms`] = Date.now() - began;
       if (storyConfirmation(snapshot, decision)) {

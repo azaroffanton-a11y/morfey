@@ -62,6 +62,7 @@ export async function runSphereStory(
   owner: Owner,
   requestId: string,
   onFirstScene?: (scene: EarlyScene) => void,
+  signal?: AbortSignal,
 ) {
   const { data, error } = await owner.supabase
     .from("sphere_story_requests")
@@ -81,6 +82,7 @@ export async function runSphereStory(
     runId: requestId,
     ...(brief ? { brief } : {}),
     ...(onFirstScene ? { onFirstScene } : {}),
+    ...(signal ? { signal } : {}),
   });
 }
 

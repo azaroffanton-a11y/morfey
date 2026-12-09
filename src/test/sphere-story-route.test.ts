@@ -31,6 +31,7 @@ describe("story request connection", () => {
       { supabase: {}, userId: "owner" },
       id,
       expect.any(Function),
+      expect.any(AbortSignal),
     );
     mocks.run.mockRejectedValueOnce(new Error("Не удалось завершить сказку."));
     const failed = (await (await call(id)).text()).trim().split("\n");

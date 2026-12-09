@@ -120,6 +120,20 @@
       "when": 1796840446776,
       "tag": "0016_voice_session_opening_interest",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796843292938,
+      "tag": "0017_expire_stale_story_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796843550280,
+      "tag": "0018_fix_stale_story_jobs_reference",
+      "breakpoints": true
     }
   ]
 }

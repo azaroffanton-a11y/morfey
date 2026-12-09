@@ -3,6 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { handleLiveRequest } from "./lib/live-relay.server";
+import { withExecution } from "./lib/execution-context.server";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -53,7 +54,7 @@ export default {
     try {
       if (new URL(request.url).pathname === "/api/live") return handleLiveRequest(request, ctx);
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
+      const response = await withExecution(ctx, () => handler.fetch(request, env, ctx));
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       console.error(error);

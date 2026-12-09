@@ -186,9 +186,8 @@ describe("single semantic conversation-to-story orchestrator", () => {
     caller("Начинай, я слушаю");
     await vi.advanceTimersByTimeAsync(400);
     expect(mocks.assess).toHaveBeenCalledTimes(1);
-    expect(mocks.assess.mock.calls[0]?.[3]).toEqual([
-      "Твоя лодка выдержала волну. Это здорово получилось.",
-    ]);
+    // Consent is judged on tonight's talk alone, never on speech of earlier evenings.
+    expect(JSON.stringify(mocks.assess.mock.calls[0])).not.toContain("Твоя лодка выдержала волну");
     expect(mocks.upsert).toHaveBeenCalledTimes(1);
     expect(events.filter((event) => event.type === "app.story.preparing")).toHaveLength(1);
     expect(events.filter((event) => event.type === "app.story.requested")).toHaveLength(1);
@@ -216,7 +215,7 @@ describe("single semantic conversation-to-story orchestrator", () => {
   it("lets the reply through as soon as the streamed decision says the talk goes on", async () => {
     let finish: (value: StoryIntent) => void = () => {};
     mocks.assess.mockImplementationOnce(
-      (_lines, _signal, _run, _speech, onIntent: (intent: StoryIntent["intent"]) => void) => {
+      (_lines, _signal, _run, onIntent: (intent: StoryIntent["intent"]) => void) => {
         onIntent("continue");
         return new Promise<StoryIntent>((done) => {
           finish = done;
@@ -233,7 +232,7 @@ describe("single semantic conversation-to-story orchestrator", () => {
   it("keeps the reply held when the streamed decision is a story", async () => {
     let finish: (value: StoryIntent) => void = () => {};
     mocks.assess.mockImplementationOnce(
-      (_lines, _signal, _run, _speech, onIntent: (intent: StoryIntent["intent"]) => void) => {
+      (_lines, _signal, _run, onIntent: (intent: StoryIntent["intent"]) => void) => {
         onIntent("prepare");
         return new Promise<StoryIntent>((done) => {
           finish = done;

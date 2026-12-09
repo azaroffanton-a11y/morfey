@@ -7,3 +7,9 @@
 
 - [x] Apply the owner-approved fork of two actions (one fact per reply, organic turn to another element or activity) and sync the opening hook.
 - [x] Count a talk the child took part in as an evening for interest rotation, even without a tale (`opening_interest` on voice sessions). 402 tests passed, build OK. No live call run; takes effect on the published site after publishing.
+
+## Зависшая сказка (9 дек 2026, поздний вечер)
+- [x] Снята блокировка с аккаунта Антона; задание, зависшее дольше 6 минут, снимается само.
+- [x] Запуск сказки отправляется повторно, пока просьба не взята в работу; закрытая страница закрывает задание как несостоявшееся.
+- [x] Согласие на сказку оценивается только по сегодняшнему разговору.
+- [ ] Проверить на живом вечере в опубликованном приложении (ждёт публикации и разговора владельца).

@@ -35,11 +35,12 @@ export function intentEvening(
 }
 
 // One semantic decision per settled caller revision; no spoken output or paid retry.
+// It sees tonight's talk only: an offer from an earlier evening made a bare «да» to an
+// unrelated question read as consent to a tale.
 export async function assessStoryIntent(
   lines: DialogueLine[],
   signal: AbortSignal,
   runId: string,
-  recentSphereSpeech: string[] = [],
   // Called once, as soon as the streamed answer names the decision, well before the
   // transition text behind it is finished.
   onIntent?: (intent: StoryIntent["intent"]) => void,
@@ -59,7 +60,6 @@ export async function assessStoryIntent(
             currentCallerText: latestCallerRequest(lines).text,
             dialogue: lines.map((line, index) => ({ index, ...line })),
             evening,
-            recentSphereSpeech: recentSphereSpeech.slice(-12).map((text) => text.slice(0, 1600)),
           }),
         },
       ],

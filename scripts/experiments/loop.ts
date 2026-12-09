@@ -130,7 +130,6 @@ async function playCase(owner: string, variant: string, from: string) {
         source.dialogue,
         new AbortController().signal,
         crypto.randomUUID(),
-        previousSpeech,
         undefined,
         intentEvening(memory),
       );

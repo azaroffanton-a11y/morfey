@@ -367,7 +367,6 @@ export function bindLiveConnection(
         lines,
         controller.signal,
         runID,
-        previousSpeech,
         (intent) => {
           if (intent === "continue" && !closing && taskRevision === revision) speech.release();
         },
