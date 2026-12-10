@@ -295,11 +295,11 @@ describe("what the Sphere opens a conversation with", () => {
   });
   it("fits the limit with something awaited beside any other memory, and still names it", () => {
     // Greeted with on an earlier call, so it is no longer news but may have come due.
-    const awaitedNews = { date: "2026-11-25T10:00:00Z", statement: "В субботу Антон идёт в цирк" };
+    const awaitedNews = { date: "2026-11-25T10:00:00Z", statement: "Послезавтра Антон идёт в цирк" };
     const earlier = [
       {
         id: "c",
-        date: "2026-11-27T08:00:00Z",
+        date: "2026-11-26T08:00:00Z",
         source: "dialogue_only" as const,
         lines: [{ role: "assistant" as const, text: "Привет!" }],
       },

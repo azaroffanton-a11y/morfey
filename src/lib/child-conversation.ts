@@ -1,5 +1,5 @@
 import { dialogueTurns, WAITING_LINE_CHARS, type DialogueLine } from "./sphere-story";
-import { calendarDate, calendarDaysAgo, eventCalendar } from "./conversation-calendar";
+import { calendarDaysAgo, eventCalendar, eventWasCovered, EVENT_MEMORY_DAYS } from "./conversation-calendar";
 
 // Conversation-only context: never promote the Sphere's own words to child facts.
 export type RecentVoiceDialogue = {
@@ -102,7 +102,7 @@ export function daysAgo(date: string, now: number) {
 // rules live in the session instructions, a note only says what the moment is.
 export const OPENING_COMMAND_BYTES = 480;
 const PARENT_NEWS_DAYS = 2;
-const CHILD_PLAN_DAYS = 10;
+const CHILD_PLAN_DAYS = EVENT_MEMORY_DAYS;
 // A call this long after the one that first spoke of an awaited event is a later evening.
 const FOLLOW_UP_AFTER_MS = 12 * 3_600_000;
 const bytes = (text: string) => new TextEncoder().encode(text).length;
@@ -144,6 +144,7 @@ export function sphereOpening({
   now,
   timeZone = "UTC",
   interest,
+  spokenHistory,
 }: {
   // Tonight's theme, named in the opening itself so the voice does not pick another.
   interest?: string | null;
@@ -156,6 +157,8 @@ export function sphereOpening({
     imagined?: true;
   }[];
   recentDialogue: RecentVoiceDialogue[];
+  // First/last spoken call of each recent local day, independent of the transcript window.
+  spokenHistory?: string[];
   now: number;
   timeZone?: string;
   child?: TalkChild | null;
@@ -172,19 +175,16 @@ export function sphereOpening({
   // The last call in which the Sphere actually spoke had everything known before it at
   // hand: news written earlier and the notes of earlier talks have had their greeting.
   // A memory is shown once, so only what arrived since then can open this call.
-  const greetedAt = Date.parse(
-    recentDialogue.filter((call) => call.lines.some((line) => line.role === "assistant")).at(-1)
-      ?.date ?? "",
-  );
+  const spokenAt = (spokenHistory ?? recentDialogue
+    .filter((call) => call.lines.some((line) => line.role === "assistant"))
+    .map((call) => call.date))
+    .map((date) => Date.parse(date)).filter(Number.isFinite).sort((a, b) => a - b);
+  const greetedAt = spokenAt.at(-1) ?? Number.NaN;
   const unseen = (date: string | null) =>
     !Number.isFinite(greetedAt) || (date !== null && Date.parse(date) >= greetedAt);
   // Something that was still ahead is worth one question once its day has come, and only
   // one: dated plans wait for the event's calendar day; vague plans keep the legacy
   // later-evening window. Once an eligible call has spoken, the callback is used.
-  const spokenAt = recentDialogue
-    .filter((call) => call.lines.some((line) => line.role === "assistant"))
-    .map((call) => Date.parse(call.date))
-    .filter(Number.isFinite);
   const followUpOpen = (date: string | null, text: string) => {
     const since = date ? Date.parse(date) : Number.NaN;
     if (!Number.isFinite(since)) return false;
@@ -192,10 +192,7 @@ export function sphereOpening({
     const eventDate = event.eventDate;
     if (eventDate && event.relativeDay !== null) {
       if (event.relativeDay > 0) return false;
-      return !spokenAt.some((at) => {
-        const day = calendarDate(at, timeZone);
-        return at >= since && day !== null && day >= eventDate;
-      });
+      return !eventWasCovered(text, date, spokenAt, now, timeZone);
     }
     const first = spokenAt.find((at) => at >= since) ?? since;
     return !spokenAt.some((at) => at - first >= FOLLOW_UP_AFTER_MS);
@@ -218,6 +215,7 @@ export function sphereOpening({
         days >= 1 &&
         days <= CHILD_PLAN_DAYS &&
         !unseen(note.date) &&
+        eventCalendar(note.statement, note.date, now, timeZone).eventDate !== null &&
         followUpOpen(note.date, note.statement) &&
         note.statement.trim()
         ? [{ days, text: note.statement, date: note.date }]

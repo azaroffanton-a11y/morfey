@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { childRealityContext } from "./knowledge";
+import { childRealityContext, parseKnowledgeCommand } from "./knowledge";
 import { decodeStoryRequest, type StoryBrief } from "./story-brief";
 import { worldSchema } from "./world-schema";
 import type { UniverseState } from "./types";
@@ -15,7 +15,30 @@ import {
   type RecentVoiceDialogue,
 } from "./child-conversation";
 import { resolveChildGender } from "./child-phonetics";
-import { calendarDate, calendarDaysAgo, conversationTimeZone, eventCalendar } from "./conversation-calendar";
+import { calendarDate, calendarDaysAgo, conversationTimeZone, eventCalendar, eventWasCovered, EVENT_MEMORY_DAYS } from "./conversation-calendar";
+
+// Read a page at a time and retain only two timestamps per day. Lots of short
+// calls cannot erase an earlier follow-up or inflate the model's transcript.
+export async function readSpokenHistory(client: SupabaseClient<Database>, owner: string, now = Date.now()) {
+  const days = new Map<string, [string, string]>();
+  const since = new Date(now - (EVENT_MEMORY_DAYS + 1) * 86_400_000).toISOString();
+  for (let start = 0; ; start += 500) {
+    const { data, error } = await client.from("child_voice_sessions")
+      .select("created_at,transcript").eq("user_id", owner).gte("created_at", since)
+      .order("created_at").order("id").range(start, start + 499);
+    if (error) throw new Error("Не удалось вспомнить даты разговоров со Сферой.");
+    for (const row of data ?? []) {
+      const parsed = voiceTranscriptSchema.safeParse(row.transcript);
+      if (!parsed.success || !parsed.data.some((line) => line.role === "assistant" && line.text.trim())) continue;
+      // UTC-day edges also preserve local-day edges for every supported time zone.
+      const day = calendarDate(Date.parse(row.created_at));
+      if (!day) continue;
+      const previous = days.get(day);
+      days.set(day, [previous?.[0] ?? row.created_at, row.created_at]);
+    }
+    if (!data || data.length < 500) return [...days.values()].flat();
+  }
+}
 
 export async function readVoiceNotes(
   client: SupabaseClient<Database>,
@@ -108,6 +131,7 @@ export type VoiceSources = {
   parents: Awaited<ReturnType<typeof readParentMessages>>;
   world: UniverseState | null;
   recentDialogue: RecentVoiceDialogue[];
+  spokenHistory?: string[];
   // Newest first.
   briefs: StoryBrief[];
   // Interests of recent talks the child took part in, newest first.
@@ -117,20 +141,20 @@ export async function readVoiceSources(
   client: SupabaseClient<Database>,
   owner: string,
 ): Promise<VoiceSources> {
-  const [notes, parents, result, recentDialogue, briefs, talks] = await Promise.all([
+  const [notes, parents, result, history, briefs, talks] = await Promise.all([
     readVoiceNotes(client, owner),
     readParentMessages(client, owner),
     client.rpc("read_universe"),
-    readRecentVoiceDialogue(client, owner),
+    (async () => ({ recentDialogue: await readRecentVoiceDialogue(client, owner), spokenHistory: await readSpokenHistory(client, owner) }))(),
     readRecentBriefs(client, owner),
     readOpenedTalks(client, owner),
   ]);
   if (result.error) throw new Error("Не удалось вспомнить ваш мир.");
   const world = result.data ? worldSchema.parse({ ...(result.data as object), job: null }) : null;
-  return { notes, parents, world, recentDialogue, briefs, talks };
+  return { notes, parents, world, ...history, briefs, talks };
 }
 
-export function voiceMemory({ notes, parents, world, recentDialogue, briefs, talks }: VoiceSources) {
+export function voiceMemory({ notes, parents, world, recentDialogue, spokenHistory, briefs, talks }: VoiceSources) {
   const recent = briefs.slice(0, RECENT_BRIEFS);
   // Talks come first: every tale's call is also a talk, so requests only add the
   // evenings recorded before talks carried their interest.
@@ -151,9 +175,12 @@ export function voiceMemory({ notes, parents, world, recentDialogue, briefs, tal
           opened,
         )
       : null,
-    parentNotes: parentContext(parents),
+    // Commands already live in reality; they are not episodic news. The author's
+    // original parent context is left untouched.
+    parentNotes: parentContext(parents).filter((note) => !parseKnowledgeCommand(note.statement)),
     voiceNotes: voiceContext(notes),
     recentDialogue,
+    spokenHistory: spokenHistory ?? recentDialogue.filter((call) => call.lines.some((line) => line.role === "assistant")).map((call) => call.date),
     recentTransitions: recent.flatMap((brief) => [brief.handoff, ...brief.waiting].filter(Boolean)),
     storiesTold: world?.stories.length ?? 0,
     recentStories:
@@ -175,10 +202,24 @@ export function voiceSessionBrief(
   timeZone = "UTC",
 ) {
   const zone = conversationTimeZone(timeZone);
+  // Include the supplied recent talks too: offline evenings overlay these without
+  // writing into the family account's stored day history.
+  const spokenHistory = [...new Set([...memory.spokenHistory, ...memory.recentDialogue
+    .filter((call) => call.lines.some((line) => line.role === "assistant" && line.text.trim()))
+    .map((call) => call.date)])];
+  const spokenAt = spokenHistory.map((date) => Date.parse(date)).filter(Number.isFinite);
+  const parentNotes = memory.parentNotes.filter((note) => !eventWasCovered(note.statement, note.date, spokenAt, now, zone));
+  const voiceNotes = memory.voiceNotes.filter((note) => !eventWasCovered(note.statements, note.date, spokenAt, now, zone));
+  // Undated reference facts are data, not an instruction to ask about an event.
+  const referenceCalendar = (text: string, date: string | null) => {
+    const { guidance, ...calendar } = eventCalendar(text, date, now, zone);
+    return calendar.eventDate ? { ...calendar, guidance } : calendar;
+  };
   const opening = sphereOpening({
-    parentNotes: memory.parentNotes,
-    voiceNotes: memory.voiceNotes,
+    parentNotes,
+    voiceNotes,
     recentDialogue: memory.recentDialogue,
+    spokenHistory,
     now,
     timeZone: zone,
     child: memory.child,
@@ -205,16 +246,16 @@ export function voiceSessionBrief(
           removed: memory.reality.removed,
         }
       : null,
-    parentNotes: memory.parentNotes.slice(-3).map((note) => ({
+    parentNotes: parentNotes.slice(-3).map((note) => ({
       ...note,
       daysAgo: note.date ? calendarDaysAgo(note.date, now, zone) : null,
-      calendar: eventCalendar(note.statement, note.date, now, zone),
+      calendar: referenceCalendar(note.statement, note.date),
       statement: note.statement.slice(0, 450),
     })),
-    voiceNotes: memory.voiceNotes.slice(-5).map((note) => ({
+    voiceNotes: voiceNotes.slice(-5).map((note) => ({
       ...note,
       daysAgo: calendarDaysAgo(note.date, now, zone),
-      calendar: eventCalendar(note.statements, note.date, now, zone),
+      calendar: referenceCalendar(note.statements, note.date),
       statements: note.statements.slice(0, 600),
     })),
     lastTalk: lastTalk(memory.recentDialogue, now, zone),

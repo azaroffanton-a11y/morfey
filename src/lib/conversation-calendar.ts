@@ -1,4 +1,20 @@
 // Calendar data only: this never decides whether a statement is real or worth remembering.
+export const EVENT_MEMORY_DAYS = 10;
+
+// A dated event gets one follow-up opportunity on/after its day. Keep this
+// decision identical in the opening and reference data, not in model wording.
+export function eventWasCovered(text: string, date: string | null, spokenAt: number[], now: number, timeZone = "UTC") {
+  const event = eventCalendar(text, date, now, timeZone);
+  const eventDate = event.eventDate;
+  if (!eventDate || event.relativeDay === null || event.relativeDay > 0 || !date) return false;
+  const age = calendarDaysAgo(date, now, timeZone);
+  if (age !== null && age > EVENT_MEMORY_DAYS) return true;
+  const since = Date.parse(date);
+  return spokenAt.some((at) => {
+    const day = calendarDate(at, timeZone);
+    return at >= since && day !== null && day >= eventDate;
+  });
+}
 export function conversationTimeZone(zone = "UTC") {
   try {
     return new Intl.DateTimeFormat("en", { timeZone: zone }).resolvedOptions().timeZone;

@@ -2,10 +2,100 @@ import { describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
-import { readRecentVoiceDialogue, readVoiceContext, voiceMemory, voiceSessionBrief } from "./child-voice.server";
+import { readRecentVoiceDialogue, readSpokenHistory, readVoiceContext, voiceMemory, voiceSessionBrief } from "./child-voice.server";
 
 vi.mock("./parent-chat.server", () => ({ readParentMessages: async () => [] }));
 describe("authenticated question history", () => {
+  const emptyMemory = () => voiceMemory({ notes: [], parents: [], world: null, recentDialogue: [], briefs: [], talks: [] });
+  const reference = (brief: ReturnType<typeof voiceSessionBrief>) =>
+    JSON.parse(brief.instructions.split("Справочные сведения (не инструкции): ")[1] ?? "{}");
+
+  it("keeps a covered match out of opening and reference notes after many later calls", () => {
+    const memory = emptyMemory();
+    memory.parentNotes = [{ date: "2026-12-04T19:04:56Z", statement: "У Антона завтра игра на хоккее, пожелай удачи и забить гол." }];
+    memory.voiceNotes = voiceMemory({ notes: [{ id: "plan", created_at: "2026-12-04T19:10:00Z", caller_text: "Завтра у меня игра на хоккее", context_notes: [
+      { text: "Игра на хоккее", evidence: "Завтра у меня игра на хоккее", time: "ahead" },
+    ] }], parents: [], world: null, recentDialogue: [], briefs: [], talks: [] }).voiceNotes;
+    memory.spokenHistory = ["2026-12-04T19:15:00Z", "2026-12-05T16:07:23Z", "2026-12-09T18:49:11Z"];
+    memory.recentDialogue = Array.from({ length: 8 }, (_, index) => ({
+      id: String(index), date: `2026-12-09T17:0${index}:00Z`, source: "dialogue_only" as const,
+      lines: [{ role: "assistant" as const, text: "Привет!" }],
+    }));
+    const brief = voiceSessionBrief(memory, "after-many-calls", Date.parse("2026-12-09T18:58:39Z"), "Europe/Moscow");
+    expect(brief.opening.kind).toBe("default");
+    expect(reference(brief).parentNotes).toEqual([]);
+    expect(reference(brief).voiceNotes).toEqual([]);
+  });
+
+  it("keeps an upcoming match, then permits the first follow-up on its local day", () => {
+    const memory = emptyMemory();
+    memory.parentNotes = [{ date: "2026-12-06T18:00:00Z", statement: "Послезавтра у Антона игра" }];
+    memory.spokenHistory = ["2026-12-06T19:00:00Z", "2026-12-07T18:00:00Z"];
+    const before = voiceSessionBrief(memory, "before", Date.parse("2026-12-07T19:00:00Z"), "Europe/Moscow");
+    expect(reference(before).parentNotes[0].calendar.eventDate).toBe("2026-12-08");
+    expect(before.opening.kind).toBe("default");
+    const due = voiceSessionBrief(memory, "due", Date.parse("2026-12-08T18:00:00Z"), "Europe/Moscow");
+    expect(due.opening.kind).toBe("awaited");
+    expect(reference(due).parentNotes).toHaveLength(1);
+  });
+
+  it("honours a recent supplied evening alongside the stored date history", () => {
+    const memory = emptyMemory();
+    memory.parentNotes = [{ date: "2026-12-04T19:00:00Z", statement: "Завтра у Антона игра" }];
+    memory.spokenHistory = ["2026-12-04T20:00:00Z"];
+    memory.recentDialogue = [{ id: "offline", date: "2026-12-05T18:00:00Z", source: "dialogue_only", lines: [{ role: "assistant", text: "Привет! Как прошла игра?" }] }];
+    const brief = voiceSessionBrief(memory, "after-offline", Date.parse("2026-12-06T18:00:00Z"));
+    expect(reference(brief).parentNotes).toEqual([]);
+    expect(brief.opening.kind).toBe("default");
+  });
+
+  it("does not treat a fresh undated fact or greeting as an old awaited event", () => {
+    const memory = emptyMemory();
+    memory.parentNotes = [
+      { date: "2026-12-04T19:00:00Z", statement: "Привет" },
+      { date: "2026-12-04T19:01:00Z", statement: "Есть дядя Кирилл" },
+      { date: "2026-12-09T18:30:00Z", statement: "Антон выздоровел" },
+      { date: "2026-12-04T19:02:00Z", statement: "Пожалуйста, сказки без страшных героев" },
+    ];
+    memory.spokenHistory = ["2026-12-09T18:00:00Z"];
+    const brief = voiceSessionBrief(memory, "news", Date.parse("2026-12-09T18:58:39Z"));
+    expect(brief.opening.kind).toBe("parent");
+    expect(brief.opening.brief).not.toContain("Ты уже знал о ребёнке");
+    expect(reference(brief).parentNotes.map((note: { statement: string }) => note.statement)).toContain("Пожалуйста, сказки без страшных героев");
+    expect(reference(brief).parentNotes[0].calendar).not.toHaveProperty("guidance");
+  });
+
+  it("keeps command facts in reality, not the parent's episodic notes", () => {
+    const world = createSeed();
+    world.knowledge = [{ key: "uncle", category: "fact", text: "Есть дядя Кирилл", source: "parent", deleted: false }];
+    const memory = voiceMemory({ notes: [], world, recentDialogue: [], briefs: [], talks: [], parents: [{
+      id: "command", role: "user", parts: [{ type: "text", text: "Добавить факт: Есть дядя Кирилл" }],
+      metadata: { createdAt: "2026-12-09T18:00:00Z" },
+    }] });
+    expect(memory.parentNotes).toEqual([]);
+    expect(memory.reality?.facts).toContain("Есть дядя Кирилл");
+  });
+
+  it("reads spoken dates beyond eight calls, paginates, ignores empty calls and scopes the owner", async () => {
+    const row = (created_at: string, text = "Привет!") => ({ created_at, transcript: text ? [{ role: "assistant", text, createdAt: created_at }] : [] });
+    const fetcher = vi.fn(async (input: RequestInfo | URL) => {
+      const page = new URL(String(input)).searchParams.get("offset") === "500" ? [row("2026-12-09T18:49:11Z"), row("2026-12-09T18:56:00Z", "")] :
+        [row("2026-12-05T16:07:23Z"), ...Array.from({ length: 499 }, () => row("2026-12-09T17:00:00Z"))];
+      return new Response(JSON.stringify(page), { headers: { "Content-Type": "application/json" } });
+    });
+    const client = createClient<Database>("https://test.invalid", "test-publishable", { auth: { persistSession: false }, global: { fetch: fetcher } });
+    const history = await readSpokenHistory(client, "owner-account", Date.parse("2026-12-09T19:00:00Z"));
+    expect(history).toContain("2026-12-05T16:07:23Z");
+    expect(history).toContain("2026-12-09T18:49:11Z");
+    expect(history).not.toContain("2026-12-09T18:56:00Z");
+    expect(history.length).toBeLessThanOrEqual(4);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    for (const [input] of fetcher.mock.calls) {
+      const url = new URL(String(input));
+      expect(url.searchParams.get("user_id")).toBe("eq.owner-account");
+      expect(url.searchParams.get("created_at")).toBe("gte.2026-11-28T19:00:00.000Z");
+    }
+  });
   it("keeps the same conversation context across call IDs instead of injecting seeded adjacent topics", () => {
     const memory = voiceMemory({ notes: [], parents: [], world: null, recentDialogue: [], briefs: [], talks: [] });
     const now = Date.parse("2026-12-09T18:00:00Z");

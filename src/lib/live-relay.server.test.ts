@@ -101,6 +101,7 @@ beforeEach(async () => {
   mocks.upsert.mockResolvedValue({ error: null });
   mocks.memory.mockResolvedValue({
     recentDialogue: [],
+    spokenHistory: [],
     recentTransitions: ["Твоя лодка выдержала волну. Это здорово получилось."],
     recentStories: recentStorySummaries,
     voiceNotes: [],
