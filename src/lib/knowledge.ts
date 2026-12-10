@@ -1,7 +1,10 @@
 import { z } from "zod";
 import type { UniverseState } from "./types";
 
-export const knowledgeCategory = z.enum(["fact", "interest"]);
+// Facts and interests describe the child; a rule is the parent's standing instruction
+// to the Sphere and the author, kept apart from the child's memory.
+export const knowledgeCategory = z.enum(["fact", "interest", "rule"]);
+export type MemoryCategory = Exclude<z.infer<typeof knowledgeCategory>, "rule">;
 export const knowledgeTagSchema = z.object({
   key: z.string().min(1).max(200),
   category: knowledgeCategory,
@@ -44,6 +47,7 @@ basis — только для lasting, честный ответ на вопро
 export const COMMANDS = [
   { label: "Добавить факт", category: "fact" },
   { label: "Добавить интерес", category: "interest" },
+  { label: "Добавить правило", category: "rule" },
 ] as const;
 export type ParentCommand = (typeof COMMANDS)[number];
 export function parseKnowledgeCommand(text: string) {
@@ -55,9 +59,10 @@ export function parseKnowledgeCommand(text: string) {
 }
 export const ageLabel = (age: number) =>
   `${age} ${age === 1 ? "год" : age >= 2 && age <= 4 ? "года" : "лет"}`;
-export function knowledgeItems(world: UniverseState): KnowledgeTag[] {
-  const items = new Map<string, KnowledgeTag>();
-  const add = (key: string, text: string, category: KnowledgeTag["category"], source: string) => {
+export type MemoryTag = KnowledgeTag & { category: MemoryCategory };
+export function knowledgeItems(world: UniverseState): MemoryTag[] {
+  const items = new Map<string, MemoryTag>();
+  const add = (key: string, text: string, category: MemoryCategory, source: string) => {
     if (text.trim()) items.set(key, { key, text: text.trim(), category, source, deleted: false });
   };
   add("child:name", world.child.name, "fact", "profile");
@@ -83,8 +88,10 @@ export function knowledgeItems(world: UniverseState): KnowledgeTag[] {
       );
   }
   for (const tag of world.knowledge ?? []) {
-    if (tag.key === "child:age") items.set(tag.key, { ...tag, text: ageLabel(world.child.age) });
-    else items.set(tag.key, tag);
+    if (tag.category === "rule") continue;
+    const memory = { ...tag, category: tag.category };
+    if (tag.key === "child:age") items.set(tag.key, { ...memory, text: ageLabel(world.child.age) });
+    else items.set(tag.key, memory);
   }
   const seen = new Set<string>();
   return [...items.values()].filter((tag) => {
@@ -96,20 +103,24 @@ export function knowledgeItems(world: UniverseState): KnowledgeTag[] {
 }
 // The memory screen lists only what was learned about the child's life: name and age
 // are identity, edited with the profile, not memories.
-export const memoryTags = (world: UniverseState, category: KnowledgeTag["category"]) =>
+export const memoryTags = (world: UniverseState, category: MemoryCategory) =>
   knowledgeItems(world).filter(
     (tag) => tag.category === category && tag.key !== "child:name" && tag.key !== "child:age",
   );
 export function knowledgeContext(world: UniverseState) {
   return {
     childFacts: knowledgeItems(world),
-    removed: (world.knowledge ?? []).filter((t) => t.deleted),
+    removed: (world.knowledge ?? []).filter((t) => t.deleted && t.category !== "rule"),
   };
 }
+// The parent's standing rules, oldest first: they hold for every talk and every tale
+// until the parent edits or deletes them.
+export const parentRules = (world: UniverseState) =>
+  (world.knowledge ?? []).filter((tag) => tag.category === "rule" && !tag.deleted);
 // Presentation of confirmed data, not inferred biography or a list of plot ingredients.
 export function childRealityContext(world: UniverseState) {
   const current = knowledgeContext(world);
-  const texts = (category: KnowledgeTag["category"]) =>
+  const texts = (category: MemoryCategory) =>
     current.childFacts.filter((tag) => tag.category === category).map((tag) => tag.text);
   return {
     identity: { name: world.child.name, age: world.child.age },

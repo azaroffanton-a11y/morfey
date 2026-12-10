@@ -134,6 +134,13 @@
       "when": 1796843550280,
       "tag": "0018_fix_stale_story_jobs_reference",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796935727486,
+      "tag": "0019_parent_rules_category",
+      "breakpoints": true
     }
   ]
 }

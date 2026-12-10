@@ -5,6 +5,7 @@ import {
   knowledgeContext,
   knowledgeItems,
   memoryTags,
+  parentRules,
   parseKnowledgeCommand,
 } from "./knowledge";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
@@ -74,8 +75,18 @@ describe("knowledge rules", () => {
     expect(memoryTags(world, "fact").map((t) => t.text)).toEqual(["смелый"]);
     expect(memoryTags(world, "interest").map((t) => t.text)).toEqual(["космос"]);
   });
-  it("offers only facts and interests, never fictional entities", () => {
-    expect(COMMANDS.map((command) => command.category)).toEqual(["fact", "interest"]);
+  it("keeps a parent rule apart from what is known about the child", () => {
+    const world = createSeed();
+    world.knowledge = [
+      { key: "r1", category: "rule", text: "Без страшных героев", source: "parent", deleted: false },
+      { key: "r2", category: "rule", text: "Без уколов", source: "parent", deleted: true },
+    ];
+    expect(parentRules(world).map((rule) => rule.text)).toEqual(["Без страшных героев"]);
+    expect(knowledgeItems(world).map((tag) => tag.text)).not.toContain("Без страшных героев");
+    expect(childRealityContext(world).removed).toEqual([]);
+  });
+  it("offers facts, interests and parent rules, never fictional entities", () => {
+    expect(COMMANDS.map((command) => command.category)).toEqual(["fact", "interest", "rule"]);
     const categories = new Set(knowledgeItems(createSeed()).map((tag) => tag.category));
     for (const category of categories) expect(["fact", "interest"]).toContain(category);
   });

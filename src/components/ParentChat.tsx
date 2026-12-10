@@ -617,11 +617,11 @@ export function ParentChat({ owner, history }: { owner: string; history: History
                       ? "Что важно запомнить?"
                       : command.category === "interest"
                         ? "Чем увлекается ребёнок?"
-                        : "Что Сфере стоит знать о ребёнке?"
+                        : "Что Сфере соблюдать всегда?"
                     : "Сообщение Сфере…"
                 }
                 aria-label="Сообщение Сфере"
-                maxLength={command ? 5800 : 6000}
+                maxLength={command ? (command.category === "rule" ? 300 : 5800) : 6000}
               />
             </div>
             <AnimatePresence initial={false}>

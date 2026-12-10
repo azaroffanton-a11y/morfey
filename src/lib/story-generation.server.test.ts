@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
-import { generateOwnedStory } from "./story-generation.server";
+import { generateOwnedStory, storyCanonical } from "./story-generation.server";
 import { confirmedBrief as prepareStoryBrief } from "@/test/story-intent-fixture";
 import { childRealityContext } from "./knowledge";
 
@@ -87,6 +87,18 @@ beforeEach(() => {
   mocks.metadata.mockResolvedValue(metadata);
   mocks.audio.mockResolvedValue("ready");
   mocks.settle.mockResolvedValue([]);
+});
+describe("what the author hears from parents", () => {
+  it("is the standing rules only", () => {
+    const world = createSeed();
+    world.knowledge = [
+      { key: "r", category: "rule", text: "Без страшных героев", source: "parent", deleted: false },
+      { key: "f", category: "fact", text: "Есть самокат", source: "parent", deleted: false },
+    ];
+    const canonical = JSON.parse(storyCanonical(world, null, Date.parse("2026-12-10T18:00:00Z")));
+    expect(canonical.parentNotes).toEqual(["Без страшных героев"]);
+    expect(canonical.today).toBe("2026-12-10");
+  });
 });
 describe("fast story preparation", () => {
   it("saves what the child said in the conversation before the story is written", async () => {

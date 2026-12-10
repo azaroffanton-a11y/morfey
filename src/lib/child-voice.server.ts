@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { childRealityContext, parseKnowledgeCommand } from "./knowledge";
+import { childRealityContext, parentRules, parseKnowledgeCommand } from "./knowledge";
 import { decodeStoryRequest, type StoryBrief } from "./story-brief";
 import { worldSchema } from "./world-schema";
 import type { UniverseState } from "./types";
@@ -178,6 +178,9 @@ export function voiceMemory({ notes, parents, world, recentDialogue, spokenHisto
     // Commands already live in reality; they are not episodic news. The author's
     // original parent context is left untouched.
     parentNotes: parentContext(parents).filter((note) => !parseKnowledgeCommand(note.statement)),
+    // Standing rules hold in every call; everything else a parent wrote is for one evening.
+    parentRules: world ? parentRules(world).map((rule) => rule.text) : [],
+    lastStoryAt: world?.stories[0]?.createdAt ?? null,
     voiceNotes: voiceContext(notes),
     recentDialogue,
     spokenHistory: spokenHistory ?? recentDialogue.filter((call) => call.lines.some((line) => line.role === "assistant")).map((call) => call.date),
@@ -208,7 +211,25 @@ export function voiceSessionBrief(
     .filter((call) => call.lines.some((line) => line.role === "assistant" && line.text.trim()))
     .map((call) => call.date)])];
   const spokenAt = spokenHistory.map((date) => Date.parse(date)).filter(Number.isFinite);
-  const parentNotes = memory.parentNotes.filter((note) => !eventWasCovered(note.statement, note.date, spokenAt, now, zone));
+  // A parent's news or idea is for one evening: it stays until a tale was told or a day
+  // with a talk has passed since it was written. Only an event still ahead waits for its day.
+  const today = calendarDate(now, zone);
+  const lastStoryAt = memory.lastStoryAt ? Date.parse(memory.lastStoryAt) : Number.NaN;
+  const eveningPassed = (date: string | null) => {
+    const since = date ? Date.parse(date) : Number.NaN;
+    if (!Number.isFinite(since)) return true;
+    if (Number.isFinite(lastStoryAt) && lastStoryAt >= since) return true;
+    return spokenAt.some((at) => {
+      const day = calendarDate(at, zone);
+      return at >= since && day !== null && today !== null && day < today;
+    });
+  };
+  const parentNotes = memory.parentNotes.filter((note) => {
+    if (eventWasCovered(note.statement, note.date, spokenAt, now, zone)) return false;
+    const event = eventCalendar(note.statement, note.date, now, zone);
+    const awaited = event.eventDate !== null && event.relativeDay !== null;
+    return awaited || !eveningPassed(note.date);
+  });
   const voiceNotes = memory.voiceNotes.filter((note) => !eventWasCovered(note.statements, note.date, spokenAt, now, zone));
   // Undated reference facts are data, not an instruction to ask about an event.
   const referenceCalendar = (text: string, date: string | null) => {
@@ -246,12 +267,15 @@ export function voiceSessionBrief(
           removed: memory.reality.removed,
         }
       : null,
-    parentNotes: parentNotes.slice(-3).map((note) => ({
-      ...note,
-      daysAgo: note.date ? calendarDaysAgo(note.date, now, zone) : null,
-      calendar: referenceCalendar(note.statement, note.date),
-      statement: note.statement.slice(0, 450),
-    })),
+    parentNotes: [
+      ...memory.parentRules.map((rule) => ({ statement: rule, permanent: true as const })),
+      ...parentNotes.slice(-3).map((note) => ({
+        ...note,
+        daysAgo: note.date ? calendarDaysAgo(note.date, now, zone) : null,
+        calendar: referenceCalendar(note.statement, note.date),
+        statement: note.statement.slice(0, 450),
+      })),
+    ],
     voiceNotes: voiceNotes.slice(-5).map((note) => ({
       ...note,
       daysAgo: calendarDaysAgo(note.date, now, zone),

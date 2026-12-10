@@ -1,4 +1,9 @@
-import { parseKnowledgeCommand, knowledgeContext, KNOWLEDGE_RULES } from "@/lib/knowledge";
+import {
+  parseKnowledgeCommand,
+  knowledgeContext,
+  parentRules,
+  KNOWLEDGE_RULES,
+} from "@/lib/knowledge";
 import { createFileRoute } from "@tanstack/react-router";
 import { parentRequestSchema, type ParentMessage } from "@/lib/parent-chat";
 
@@ -99,13 +104,30 @@ export const Route = createFileRoute("/api/parent-chat")({
                 voiceNotes,
                 voiceDialogue,
                 currentKnowledge: world ? knowledgeContext(world) : null,
+                parentRules: world ? parentRules(world).map((rule) => rule.text) : [],
               };
               const command = parseKnowledgeCommand(input.text);
               let tags: Awaited<
                 ReturnType<(typeof import("@/lib/knowledge.server"))["extractKnowledge"]>
               > = [];
-              if (command) {
-                if (!command.content) throw new Error("Добавьте описание после команды.");
+              if (command && !command.content) throw new Error("Добавьте описание после команды.");
+              if (command?.category === "rule") {
+                // A rule is the parent's own wording: saved as written, never rephrased.
+                if (command.content.length > 300)
+                  throw new Error("Правило — до 300 знаков. Сократите его или разделите на два.");
+                tags = [
+                  {
+                    key: crypto.randomUUID(),
+                    category: "rule",
+                    text: command.content,
+                    deleted: false,
+                    source: "parent",
+                  },
+                ];
+                text =
+                  "Правило сохранено. Сфера соблюдает его в каждом разговоре и в каждой сказке. Изменить или удалить его можно в настройках, в разделе «Правила родителя».";
+                complete = true;
+              } else if (command) {
                 const { extractKnowledge } = await import("@/lib/knowledge.server");
                 tags = await extractKnowledge(command.content, world, command, request.signal);
                 text = tags.length

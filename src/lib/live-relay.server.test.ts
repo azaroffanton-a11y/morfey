@@ -106,6 +106,8 @@ beforeEach(async () => {
     recentStories: recentStorySummaries,
     voiceNotes: [],
     parentNotes: [],
+    parentRules: [],
+    lastStoryAt: null,
     child: null,
   });
   const browser: LiveSocket = {

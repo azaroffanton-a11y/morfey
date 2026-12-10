@@ -2,7 +2,6 @@ import {
   storyWritingContext,
   mergeStory,
   storagePayload,
-  datedStoryNotes,
 } from "./world-context";
 import { worldSchema } from "./world-schema";
 import { COOLDOWN_MS, COOLDOWN_HOURS } from "./cooldown";
@@ -18,7 +17,7 @@ import {
   metadataSchema,
   openingSummary,
 } from "./storycraft";
-import { parentContext } from "./parent-chat";
+import { parentRules } from "./knowledge";
 import { extractStoryMetadata } from "./story-metadata.server";
 import { prepareNarrationAudio } from "./story-narration.server";
 import { narrationText, SPHERE_NARRATION_BUCKET } from "./sphere-story";
@@ -62,15 +61,16 @@ export const STORY_EFFORT = { effort: "low" } as const;
 export function storyCanonical(
   world: z.infer<typeof worldSchema>,
   brief: StoryBrief | null,
-  parentNotes: ReturnType<typeof parentContext>,
   now: number,
 ) {
-  const dated = datedStoryNotes(parentNotes, [], now);
   return JSON.stringify({
     ...storyWritingContext(world, brief),
     audience: storyAudience(world.child),
-    today: dated.today,
-    parentNotes: dated.parentNotes,
+    today: new Date(now).toISOString().slice(0, 10),
+    // Only the parent's standing rules reach the author. News and one-evening ideas
+    // from the parent chat live in the talk: a tale takes them up only when the child
+    // chose them there, through currentStory.
+    parentNotes: parentRules(world).map((rule) => rule.text),
   });
 }
 
@@ -160,13 +160,10 @@ export async function generateOwnedStory(
     const { data: stored, error: readError } = await context.supabase.rpc("read_universe");
     if (readError || !stored) throw new Error("Сначала сохраните профиль ребёнка");
     const world = worldSchema.parse({ ...(stored as object), job: null });
-    const { readParentMessages } = await import("./parent-chat.server");
-    const parentNotes = parentContext(await readParentMessages(context.supabase, context.userId));
     const { streamMessage, GatewayError } = await import("@lovable.dev/ai-gateway");
     const canonical = storyCanonical(
       world,
       options.brief ?? null,
-      parentNotes,
       Date.now(),
     );
     async function call(system: string, prompt: string) {

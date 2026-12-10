@@ -222,6 +222,23 @@ describe("story writing context", () => {
       });
     }
   });
+  it("gives the author the accepted invitation without the rest of the talk", () => {
+    const brief = prepareStoryBrief(
+      [
+        { role: "user", text: "Три кнопки и пружинка" },
+        { role: "assistant", text: "Рассказать сказку про фонарик и тайную карту?" },
+        { role: "user", text: "Да" },
+      ],
+      "",
+      [],
+      [],
+      [1],
+    );
+    const story = storyWritingContext(createSeed(), brief).currentStory;
+    expect(story).not.toHaveProperty("callerTurns");
+    expect(JSON.stringify(story)).not.toContain("пружинка");
+    expect(JSON.stringify(story)).toContain("тайную карту");
+  });
   it("keeps a legacy accepted offer when there is no spoken bridge", () => {
     const brief = {
       ...prepareStoryBrief([{ role: "user", text: "Расскажи сказку про маяк." }], ""),

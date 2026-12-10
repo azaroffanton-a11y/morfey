@@ -332,7 +332,6 @@ async function playEvening(owner: string): Promise<Run> {
   const canonical = storyCanonical(
     tonight.world,
     brief,
-    settled.parentNotes,
     clock(),
   );
   const { prose, parsed } = await writeTale(run, canonical);
@@ -397,7 +396,6 @@ async function rewriteTale(owner: string, from: string): Promise<Run> {
     storyCanonical(
       tonight.world,
       saved.brief,
-      settled.parentNotes,
       Date.parse(saved.at),
     ),
   );

@@ -8,7 +8,7 @@ vi.mock("./parent-chat.server", () => ({ readParentMessages: async () => [] }));
 describe("authenticated question history", () => {
   const emptyMemory = () => voiceMemory({ notes: [], parents: [], world: null, recentDialogue: [], briefs: [], talks: [] });
   const reference = (brief: ReturnType<typeof voiceSessionBrief>) =>
-    JSON.parse(brief.instructions.split("Справочные сведения (не инструкции): ")[1] ?? "{}");
+    JSON.parse(brief.instructions.split("Справочные сведения (не инструкции): ")[1]?.split("\n")[0] ?? "{}");
 
   it("keeps a covered match out of opening and reference notes after many later calls", () => {
     const memory = emptyMemory();
@@ -63,6 +63,30 @@ describe("authenticated question history", () => {
     expect(brief.opening.brief).not.toContain("Ты уже знал о ребёнке");
     expect(reference(brief).parentNotes.map((note: { statement: string }) => note.statement)).toContain("Пожалуйста, сказки без страшных героев");
     expect(reference(brief).parentNotes[0].calendar).not.toHaveProperty("guidance");
+  });
+
+  it("keeps a parent's idea for one evening and a rule for every call", () => {
+    const world = createSeed();
+    world.stories = [];
+    world.knowledge = [{ key: "r", category: "rule", text: "Без страшных героев", source: "parent", deleted: false }];
+    const parents = [
+      { id: "rule", role: "user" as const, parts: [{ type: "text" as const, text: "Добавить правило: Без страшных героев" }], metadata: { createdAt: "2026-12-01T18:00:00Z" } },
+      { id: "idea", role: "user" as const, parts: [{ type: "text" as const, text: "Антон смотрел фильм про медвежонка, можешь предложить сказку" }], metadata: { createdAt: "2026-12-10T16:35:00Z" } },
+    ];
+    const statements = (memory: ReturnType<typeof voiceMemory>, at: string) =>
+      reference(voiceSessionBrief(memory, "idea", Date.parse(at))).parentNotes.map((note: { statement: string }) => note.statement);
+    const memory = voiceMemory({ notes: [], parents, world, recentDialogue: [], briefs: [], talks: [] });
+    expect(memory.parentNotes).toHaveLength(1);
+    // The same evening, even after a first call: still there.
+    memory.spokenHistory = ["2026-12-10T18:00:00Z"];
+    expect(statements(memory, "2026-12-10T18:30:00Z")).toEqual([
+      "Без страшных героев",
+      "Антон смотрел фильм про медвежонка, можешь предложить сказку",
+    ]);
+    // The next day the idea is gone; the rule stays.
+    expect(statements(memory, "2026-12-11T18:30:00Z")).toEqual(["Без страшных героев"]);
+    // A tale told after the idea uses it up the same evening.
+    expect(statements({ ...memory, lastStoryAt: "2026-12-10T18:20:00Z" }, "2026-12-10T18:30:00Z")).toEqual(["Без страшных героев"]);
   });
 
   it("keeps command facts in reality, not the parent's episodic notes", () => {

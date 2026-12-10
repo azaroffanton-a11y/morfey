@@ -35,6 +35,7 @@ export function storyInterestInTurn(
   );
 }
 
+export const DIRECT_REQUEST_TURNS = 3;
 // The author is given the child himself (confirmed real life and interests), tonight's
 // talk with the words that led into the tale, and earlier tales to steer away from.
 export function storyWritingContext(world: UniverseState, brief: StoryBrief | null = null) {
@@ -51,7 +52,12 @@ export function storyWritingContext(world: UniverseState, brief: StoryBrief | nu
             ? { prologue: brief.prologue }
             : { acceptedOffer: brief.acceptedOffer }),
           ...(brief.answeredLine ? { answeredLine: brief.answeredLine } : {}),
-          callerTurns: brief.callerTurns,
+          // The accepted invitation already names tonight's spark; the rest of the talk
+          // stays out, so its passing details do not become a list to work through. A
+          // tale the child asked for himself has no invitation: his last words carry it.
+          ...(brief.prologue.length || brief.acceptedOffer.trim()
+            ? {}
+            : { callerTurns: brief.callerTurns.slice(-DIRECT_REQUEST_TURNS) }),
         }
       : null,
     alreadyTold: world.stories.slice(0, 6).map((story) => ({

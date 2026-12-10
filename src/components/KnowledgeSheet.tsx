@@ -6,12 +6,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { UserRound, Trash2, Check, X, House, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TagLabel } from "@/components/TagLabel";
-import { memoryTags, type KnowledgeTag } from "@/lib/knowledge";
+import { memoryTags, type KnowledgeTag, type MemoryCategory } from "@/lib/knowledge";
 import { saveKnowledge } from "@/lib/knowledge.functions";
 import { useKeyboardArea } from "@/hooks/use-keyboard-area";
 import type { UniverseState } from "@/lib/types";
 
-type Category = KnowledgeTag["category"];
+type Category = MemoryCategory;
 const tabs = [
   {
     id: "fact",

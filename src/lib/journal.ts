@@ -127,7 +127,7 @@ export function buildJournal(
   // Tags saved together (one conversation, one command) share a moment and one line.
   const added = new Map<string, { date: string; category: "fact" | "interest"; count: number }>();
   for (const tag of world.knowledge ?? []) {
-    if (!tag.addedAt || tag.source === "introduction") continue;
+    if (!tag.addedAt || tag.source === "introduction" || tag.category === "rule") continue;
     const id = `memory-${tag.category}-${tag.addedAt}`;
     const group = added.get(id);
     if (group) group.count++;

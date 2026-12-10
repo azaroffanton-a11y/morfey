@@ -16,13 +16,14 @@ import {
   Check,
   Minus,
   Plus,
+  ScrollText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAccount } from "@/components/AccountSession";
 import { supabase } from "@/integrations/supabase/client";
 import { clearAccountData, saveKnowledge } from "@/lib/knowledge.functions";
-import { ageLabel } from "@/lib/knowledge";
+import { ageLabel, parentRules, type KnowledgeTag } from "@/lib/knowledge";
 import { identityChange, type IdentityField } from "@/lib/profile-settings";
 import type { UniverseState } from "@/lib/types";
 import { useKeyboardArea } from "@/hooks/use-keyboard-area";
@@ -39,6 +40,8 @@ export function AccountSettingsSheet({
   const keyboardArea = useKeyboardArea<HTMLDivElement>();
   const [scope, setScope] = useState<"history" | "account" | null>(null);
   const [editing, setEditing] = useState<IdentityField | null>(null);
+  const [rule, setRule] = useState<KnowledgeTag | null>(null);
+  const rules = parentRules(world);
   const [text, setText] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,6 +58,7 @@ export function AccountSettingsSheet({
     if (busy) return;
     setScope(null);
     setEditing(null);
+    setRule(null);
     setError("");
     setConfirmation("");
   }
@@ -91,6 +95,20 @@ export function AccountSettingsSheet({
       setEditing(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Не удалось сохранить профиль.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function persistRule(deleted = false) {
+    if (!rule || busy || !text.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      await save({ data: { key: rule.key, category: "rule", text: text.trim(), deleted } });
+      await refresh();
+      setRule(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Не удалось сохранить правило.");
     } finally {
       setBusy(false);
     }
@@ -159,7 +177,7 @@ export function AccountSettingsSheet({
               asChild
               aria-describedby={undefined}
               onEscapeKeyDown={(event) => {
-                if (busy || editing || scope) {
+                if (busy || editing || scope || rule) {
                   event.preventDefault();
                   closeLayer();
                 }
@@ -194,7 +212,7 @@ export function AccountSettingsSheet({
                 </header>
                 <div
                   className="settings-scroll edge-fade no-scrollbar"
-                  inert={editing !== null || scope !== null}
+                  inert={editing !== null || scope !== null || rule !== null}
                 >
                   <section className="settings-section">
                     <h2 className="journal-section-title">Ребёнок</h2>
@@ -226,6 +244,38 @@ export function AccountSettingsSheet({
                         <span>{ageLabel(world.child.age)}</span>
                       </Button>
                     </div>
+                  </section>
+                  <section className="settings-section">
+                    <h2 className="journal-section-title">Правила родителя</h2>
+                    <p className="journal-section-note">
+                      Постоянные указания Сфере: она соблюдает их в каждом разговоре и в каждой
+                      сказке. Новое правило добавьте в чате кнопкой «Добавить правило».
+                    </p>
+                    {rules.length ? (
+                      <div className="settings-rows">
+                        {rules.map((item) => (
+                          <Button
+                            key={item.key}
+                            variant="sphere"
+                            className="settings-row"
+                            disabled={busy}
+                            aria-label={`Изменить правило: ${item.text}`}
+                            title="Изменить правило"
+                            onClick={() => {
+                              setRule(item);
+                              setText(item.text);
+                              setError("");
+                            }}
+                          >
+                            <ScrollText />
+                            <span>{item.text}</span>
+                            <ChevronRight />
+                          </Button>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="journal-section-note">Пока нет правил.</p>
+                    )}
                   </section>
                   <section className="settings-section">
                     <h2 className="journal-section-title">Аккаунт</h2>
@@ -275,13 +325,101 @@ export function AccountSettingsSheet({
                       </Button>
                     </div>
                   </section>
-                  {error && !editing && !scope && (
+                  {error && !editing && !scope && !rule && (
                     <p role="alert" className="form-error">
                       {error}
                     </p>
                   )}
                 </div>
                 <AnimatePresence>
+                  {rule && (
+                    <motion.div
+                      className="memory-edit settings-edit"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: reduced ? 0 : 0.22 }}
+                      onClick={(event) => {
+                        if (event.target === event.currentTarget) closeLayer();
+                      }}
+                    >
+                      <form
+                        className="memory-edit-form"
+                        noValidate
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          if (text.trim() !== rule.text) void persistRule();
+                          else closeLayer();
+                        }}
+                      >
+                        <h2 className="journal-section-title">Правило родителя</h2>
+                        <p className="journal-section-note">
+                          Сфера соблюдает его в каждом разговоре и в каждой сказке.
+                        </p>
+                        <div className="memory-edit-field">
+                          <textarea
+                            aria-label="Текст правила"
+                            value={text}
+                            maxLength={300}
+                            rows={2}
+                            autoFocus
+                            disabled={busy}
+                            onFocus={(event) => {
+                              const end = event.currentTarget.value.length;
+                              event.currentTarget.setSelectionRange(end, end);
+                            }}
+                            onChange={(event) => {
+                              setText(event.target.value);
+                              setError("");
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key !== "Enter" || event.shiftKey) return;
+                              event.preventDefault();
+                              event.currentTarget.form?.requestSubmit();
+                            }}
+                          />
+                          <Button
+                            type="submit"
+                            variant="sphere"
+                            size="icon"
+                            className="parent-submit"
+                            aria-label="Сохранить"
+                            title="Сохранить"
+                            disabled={busy || !text.trim()}
+                          >
+                            <Check />
+                          </Button>
+                        </div>
+                        <div className="memory-edit-actions settings-edit-actions">
+                          <Button
+                            type="button"
+                            variant="sphere"
+                            size="icon"
+                            disabled={busy}
+                            className="memory-edit-delete"
+                            aria-label="Удалить правило"
+                            title="Удалить правило"
+                            onClick={() => void persistRule(true)}
+                          >
+                            <Trash2 />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="sphere"
+                            disabled={busy}
+                            onClick={closeLayer}
+                          >
+                            Отмена
+                          </Button>
+                        </div>
+                        {error && (
+                          <p role="alert" className="form-error">
+                            {error}
+                          </p>
+                        )}
+                      </form>
+                    </motion.div>
+                  )}
                   {(editing || scope) && (
                     <motion.div
                       className="memory-edit settings-edit"

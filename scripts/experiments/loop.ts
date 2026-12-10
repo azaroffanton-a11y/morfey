@@ -155,7 +155,6 @@ async function playCase(owner: string, variant: string, from: string) {
       run.canonical = storyCanonical(
         tonight.world,
         brief,
-        settled.parentNotes,
         Date.parse(saved.at),
       );
       began = Date.now();
