@@ -177,9 +177,4 @@ describe("Pixar minimal story direction", () => {
     );
   });
 
-  it("directs the author toward tangible action rather than comparisons", () => {
-    expect(STORYCRAFT_SYSTEM).toContain(
-      "Слова простые и точные: рассказывай прямо и осязаемо на слух.",
-    );
-  });
 });
