@@ -1,5 +1,5 @@
 # Current work — 9 Dec 2026
-- [x] Применить дословно финальные две формулировки автора от 11 декабря: простые точные слова; факты и интересы только в привычном мире по краям сказки, сюжет из currentStory. Диалог не менять.
+- [x] Применить дословно финальные формулировки автора от 11 декабря с уточнением в 21:00 UTC: простые точные слова; факты только в привычном мире по краям сказки, интересы могут косвенно и органично развивать основной сюжет из currentStory. Диалог не менять.
 - [x] Применить согласованные 11 декабря тексты: реплики Сферы в одну-две фразы; прямой осязаемый язык сказки; новая отправная точка и разнообразный зов в приключение; мостик без обязательной комнаты и одеяла. 439 тестов прошли, сборка OK; живой вечер не запускался.
 - [x] Apply the owner-approved response-linked facts, bolder fact-led scenario turn, child-chosen story invitation and two-to-three-sentence speech verbatim.
 - [x] Preserve facts quoted across consecutive caller turns split by a pause, with a regression test for the toolbox wording.
