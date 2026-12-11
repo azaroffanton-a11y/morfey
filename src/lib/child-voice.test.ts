@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nameStressRule } from "./child-voice";
+import { nameStressRule, SPHERE_CONVERSATION } from "./child-voice";
 import { voiceContext, voiceStartSchema } from "./child-voice";
 
 describe("private caller memory", () => {
@@ -61,5 +61,12 @@ describe("the child's name in the live voice", () => {
   it("asks for the marked spelling only when the stress is certain", () => {
     expect(nameStressRule("Антон")).toContain("Ант+оши");
     expect(nameStressRule("Велимир")).toBe("");
+  });
+});
+
+describe("Sphere reply length", () => {
+  it("limits each reply to one or two short phrases", () => {
+    expect(SPHERE_CONVERSATION).toContain("одной-двумя короткими фразами");
+    expect(SPHERE_CONVERSATION).not.toContain("двумя-тремя короткими фразами");
   });
 });

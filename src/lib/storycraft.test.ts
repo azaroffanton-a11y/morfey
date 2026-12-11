@@ -6,6 +6,7 @@ import {
   storyText,
   metadataSchema,
   openingSummary,
+  STORYCRAFT_SYSTEM,
 } from "./storycraft";
 
 const prose = (words: number, scenes: number) =>
@@ -162,6 +163,23 @@ describe("Personal story rules", () => {
     expect(metadataSchema.parse({}).summary).toBe("");
     expect(openingSummary([{ text: "Герой вышел во двор. Там было тихо." }])).toBe(
       "Герой вышел во двор. Там было тихо.",
+    );
+  });
+});
+
+describe("Pixar minimal story direction", () => {
+  it("keeps the opening fresh and the call varied without prescribing locations", () => {
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "отправная точка истории каждый раз новая и точно подходит теме вечера",
+    );
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "появляется тайна, неожиданный проход, транспорт, спутник, преображается знакомый путь",
+    );
+  });
+
+  it("directs the author toward tangible action rather than comparisons", () => {
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "Слова простые и точные: рассказывай прямо и осязаемо на слух.",
     );
   });
 });
