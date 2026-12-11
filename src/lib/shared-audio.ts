@@ -101,6 +101,48 @@ function voiceRoom(context: AudioContext, source: AudioNode, extras: AudioNode[]
 let hub: Hub | null = null;
 let captures = 0;
 
+// A phone call or another app takes the sound away: the clock stops without anyone
+// here asking. Reported once it has stayed stopped, so a brief route change is ignored.
+export const AUDIO_INTERRUPTION_MS = 1_200;
+const interruptionListeners = new Set<() => void>();
+export function onAudioInterrupted(listener: () => void) {
+  interruptionListeners.add(listener);
+  return () => void interruptionListeners.delete(listener);
+}
+function watchInterruption(context: AudioContext) {
+  if (typeof context.addEventListener !== "function") return;
+  let ran = context.state === "running";
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  context.addEventListener("statechange", () => {
+    clearTimeout(timer);
+    if (context.state === "running") {
+      ran = true;
+      return;
+    }
+    if (!ran || context.state === "closed" || hub?.context !== context) return;
+    timer = setTimeout(() => {
+      if (hub?.context !== context || context.state === "running" || context.state === "closed")
+        return;
+      interruptionListeners.forEach((listener) => listener());
+    }, AUDIO_INTERRUPTION_MS);
+  });
+}
+
+// Whether a lease still belongs to the sound in use; false after resetAudio().
+export function audioIsCurrent(lease: AudioLease) {
+  return hub?.context === lease.context;
+}
+
+// After an interruption a phone may keep the old sound in its call route (quiet, narrow).
+// Called in the touch that continues the evening: the old sound is closed and the next
+// acquireAudio() builds a fresh one. Holders of an old lease renew it when they unlock.
+export function resetAudio() {
+  const old = hub;
+  hub = null;
+  if (!old) return;
+  if (old.context.state !== "closed") void old.context.close().catch(() => {});
+}
+
 function sessionType(type: "auto" | "playback") {
   if (typeof navigator === "undefined") return;
   const session = (
@@ -135,6 +177,7 @@ export function acquireAudio(): AudioLease {
       voiceRoom(context, voice, extras);
       ambience.connect(context.destination); // Music must not pump the speech compressor.
       hub = { context, speech, ambience, compressor, extras, owners: 0 };
+      watchInterruption(context);
     } catch (error) {
       void context.close().catch(() => {});
       throw error;

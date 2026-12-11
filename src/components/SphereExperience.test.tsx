@@ -10,6 +10,9 @@ const mocks = vi.hoisted(() => ({
   stopNarration: vi.fn(),
   startNarration: vi.fn(),
   toggleNarration: vi.fn(),
+  pauseNarration: vi.fn(),
+  resumeNarration: vi.fn(),
+  pauseVoice: vi.fn(),
   unlock: vi.fn(),
   prepareNarration: vi.fn(async () => {}),
   seedOpening: vi.fn(),
@@ -30,6 +33,11 @@ vi.mock("@tanstack/react-router", () => ({
   useRouter: () => ({ preloadRoute: vi.fn(async () => undefined) }),
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+// Fades are instant here: the tests check what is on screen, not the animation.
+vi.mock("motion/react", async (original) => ({
+  ...(await original<typeof import("motion/react")>()),
+  useReducedMotion: () => true,
+}));
 vi.mock("@/components/AccountSession", () => ({
   useAccount: () => ({ user: { id: "owner" }, ready: true }),
 }));
@@ -52,6 +60,7 @@ vi.mock("@/hooks/use-live-voice", () => ({
       error: null,
       audioRef: { current: null },
       stop: mocks.stopVoice,
+      pause: mocks.pauseVoice,
       start: mocks.startVoice,
     };
   },
@@ -68,6 +77,8 @@ vi.mock("@/hooks/use-story-narration", () => ({
     start: mocks.startNarration,
     stop: mocks.stopNarration,
     toggle: mocks.toggleNarration,
+    pause: mocks.pauseNarration,
+    resume: mocks.resumeNarration,
     unlock: mocks.unlock,
     prepare: mocks.prepareNarration,
     seedOpening: mocks.seedOpening,
@@ -153,7 +164,7 @@ describe("Sphere story completion", () => {
       mocks.onEvent?.({ type: "app.story.requested", requestId: "no-bridge", hasHandoff: false }),
     );
     expect(mocks.stopVoice).toHaveBeenCalledTimes(1);
-    expect(mocks.startNarration).toHaveBeenCalledWith(story);
+    expect(mocks.startNarration).toHaveBeenCalledWith(story, 0, 0, true);
     expect(mocks.generate).toHaveBeenCalledTimes(1);
   });
   it("starts generation immediately during the greeting, ignores repeated handoffs and never overlaps voices", async () => {
@@ -184,7 +195,7 @@ describe("Sphere story completion", () => {
     expect(mocks.stopVoice).not.toHaveBeenCalled();
     await act(async () => mocks.onEvent?.({ type: "app.speech.handoff.completed" }));
     expect(mocks.stopVoice).toHaveBeenCalledTimes(1);
-    expect(mocks.startNarration).toHaveBeenCalledWith(story);
+    expect(mocks.startNarration).toHaveBeenCalledWith(story, 0, 0, true);
     expect(mocks.stopVoice.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.startNarration.mock.invocationCallOrder[0] ?? 0,
     );
@@ -205,7 +216,7 @@ describe("Sphere story completion", () => {
       await vi.advanceTimersByTimeAsync(1);
     });
     expect(mocks.stopVoice).toHaveBeenCalledTimes(1);
-    expect(mocks.startNarration).toHaveBeenCalledWith(story);
+    expect(mocks.startNarration).toHaveBeenCalledWith(story, 0, 0, true);
     expect(mocks.generate).toHaveBeenCalledTimes(1);
   });
   it("does not play a late generation result after the child cancels preparation", async () => {
@@ -239,7 +250,7 @@ describe("Sphere story completion", () => {
     );
     expect(mocks.startNarration).not.toHaveBeenCalled();
     await act(async () => mocks.onEvent?.({ type: "app.closed" }));
-    expect(mocks.startNarration).toHaveBeenCalledWith(story);
+    expect(mocks.startNarration).toHaveBeenCalledWith(story, 0, 0, true);
     expect(mocks.generate).toHaveBeenCalledTimes(1);
   });
   it("writes under the bridge, speaks reminders while waiting, and drains the current reminder before narration", async () => {
@@ -272,7 +283,7 @@ describe("Sphere story completion", () => {
     expect(mocks.finishThinking).toHaveBeenCalledTimes(1);
     expect(mocks.startNarration).not.toHaveBeenCalled();
     await act(async () => finishLine());
-    expect(mocks.startNarration).toHaveBeenCalledWith(story);
+    expect(mocks.startNarration).toHaveBeenCalledWith(story, 0, 0, true);
     expect(mocks.thinkingFor).toBeNull();
     expect(mocks.generate).toHaveBeenCalledTimes(1);
   });
@@ -320,5 +331,79 @@ describe("Sphere story completion", () => {
     fireEvent.click(screen.getByRole("button", { name: "Продолжить сказку" }));
     expect(mocks.toggleNarration).toHaveBeenCalledTimes(1);
     expect(mocks.startVoice).not.toHaveBeenCalled();
+  });
+});
+
+describe("an interrupted evening", () => {
+  function hide(hidden: boolean) {
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  }
+  afterEach(() => {
+    Reflect.deleteProperty(document, "hidden");
+  });
+  it("holds a sounding tale at its place and continues it from the pause screen", async () => {
+    render(<SphereExperience restored={restored} />);
+    // After a reload the same screen offers the saved tale; continuing lifts it.
+    expect(await screen.findByRole("dialog", { name: "Связь приостановлена" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+    expect(mocks.startNarration).toHaveBeenCalledWith(story, 1, 80);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    hide(true);
+    expect(mocks.pauseNarration).toHaveBeenCalledTimes(1);
+    expect(mocks.stopNarration).not.toHaveBeenCalled();
+    hide(false);
+    // Coming back alone changes nothing: the evening waits for the button.
+    expect(screen.getByRole("dialog", { name: "Связь приостановлена" })).toBeTruthy();
+    expect(mocks.resumeNarration).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+    expect(mocks.resumeNarration).toHaveBeenCalledTimes(1);
+    expect(mocks.startNarration).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+  it("leaves a tale the listener paused himself alone", async () => {
+    mocks.narrationStatus = "paused";
+    render(<SphereExperience restored={restored} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Продолжить сказку" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    hide(true);
+    expect(mocks.pauseNarration).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  it("offers to continue a talk that broke off and starts it again on the button", async () => {
+    mocks.narrationStatus = "idle";
+    render(<SphereExperience />);
+    // An ending the caller asked for is not an interruption.
+    act(() => mocks.onEvent?.({ type: "app.closed", interrupted: false }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => mocks.onEvent?.({ type: "app.closed", interrupted: true }));
+    expect(screen.getByRole("dialog", { name: "Связь приостановлена" })).toBeTruthy();
+    expect(mocks.startVoice).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+    expect(mocks.startVoice).toHaveBeenCalledTimes(1);
+  });
+  it("keeps a tale that became ready under the pause screen silent until continued", async () => {
+    mocks.narrationStatus = "idle";
+    let deliver: (value: { storyId: string }) => void = () => {};
+    mocks.generate.mockReturnValue(
+      new Promise<{ storyId: string }>((resolve) => {
+        deliver = resolve;
+      }),
+    );
+    render(<SphereExperience />);
+    await act(async () =>
+      mocks.onEvent?.({ type: "app.story.requested", requestId: "paused-wait", hasHandoff: false }),
+    );
+    hide(true);
+    expect(mocks.soundOptions?.preparing).toBe(false);
+    expect(mocks.thinkingFor).toBeNull();
+    await act(async () => deliver({ storyId: story.id }));
+    expect(mocks.startNarration).toHaveBeenCalledWith(story, 0, 0, false);
+    mocks.narrationStatus = "paused";
+    hide(false);
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+    expect(mocks.resumeNarration).toHaveBeenCalledTimes(1);
   });
 });

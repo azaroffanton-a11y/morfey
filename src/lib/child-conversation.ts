@@ -332,6 +332,33 @@ export function lastTalk(recent: RecentVoiceDialogue[], now: number, timeZone = 
 }
 export const HANDOFF_SAFETY_MS = 90_000;
 
+// A talk cut short (a phone call, a hidden page, a lost link) and continued the same
+// evening opens without a greeting: the Sphere says it is back and goes on from where
+// it stopped. Its last question is quoted when it fits the command.
+const RESUME_LEAD =
+  "Разговор продолжается после паузы: скажи одной короткой фразой, что ты снова рядом, и ";
+export const RESUME_BRIEF =
+  "Это продолжение прерванного разговора: interruptedTalk — то, что вы уже сказали друг другу. Продолжай с того же места.";
+function closingSentences(text: string, limit: number) {
+  const sentences = oneLine(text).split(/(?<=[.!?…])\s+/u);
+  let kept = "";
+  for (let index = sentences.length - 1; index >= 0; index--) {
+    const next = kept ? `${sentences[index]} ${kept}` : (sentences[index] ?? "");
+    if ([...next].length > limit) break;
+    kept = next;
+  }
+  return kept;
+}
+export function talkResumption(lines: { role: "user" | "assistant"; text: string }[]): SphereOpening {
+  const last = dialogueTurns(lines).at(-1);
+  const question = last?.role === "assistant" ? closingSentences(last.text, 110) : "";
+  const command =
+    last?.role === "assistant"
+      ? `${RESUME_LEAD}повтори свой последний вопрос${question ? `: «${question}»` : ""}.`
+      : `${RESUME_LEAD}ответь на последние слова ребёнка.`;
+  return { kind: "default", command, brief: RESUME_BRIEF };
+}
+
 // «Pixar minimal» experiment (owner, 6 Dec 2026): the voice model leads the talk freely;
 // nothing names its steps. The orchestrator only reminds it once to invite the child when
 // he has told his own but was not invited, or the talk has run long. Only his «yes» (or

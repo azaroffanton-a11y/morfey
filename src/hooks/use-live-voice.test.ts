@@ -44,7 +44,11 @@ class Socket {
   readyState = 1;
   onmessage: ((message: { data: string }) => void) | undefined;
   constructor() { Socket.current = this; }
-  send() {}
+  sent: string[] = [];
+  onclose: (() => void) | undefined;
+  send(data: unknown) {
+    if (typeof data === "string") this.sent.push(JSON.parse(data).type);
+  }
   close() {}
   emit(type: string) { this.onmessage?.({ data: JSON.stringify({ type }) }); }
 }
@@ -81,8 +85,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+let seen: { type: string; [key: string]: unknown }[] = [];
 async function startCall() {
-  const hook = renderHook(() => useLiveVoice({ startData: async () => ({ token: "test" }) }));
+  seen = [];
+  const hook = renderHook(() =>
+    useLiveVoice({
+      startData: async () => ({ token: "test" }),
+      onEvent: (event) => void seen.push(event),
+    }),
+  );
   act(() => hook.result.current.start());
   await waitFor(() => expect(frame).toBeDefined());
   act(() => Socket.current?.emit("app.session.ready"));
@@ -149,6 +160,44 @@ describe("live voice phase", () => {
     now += 2_000;
     measure();
     expect(hook.result.current.phase).toBe("listening");
+    hook.unmount();
+  });
+});
+
+describe("how a call ends", () => {
+  const closing = () => seen.find((event) => event.type === "app.closed");
+  it("tells the relay a pause apart from a goodbye", async () => {
+    const paused = await startCall();
+    const first = Socket.current;
+    act(() => paused.result.current.pause());
+    expect(first?.sent.at(-1)).toBe("session.pause");
+    act(() => first?.emit("session.closed"));
+    expect(closing()?.["interrupted"]).toBe(true);
+    paused.unmount();
+
+    const ended = await startCall();
+    const second = Socket.current;
+    act(() => ended.result.current.stop());
+    expect(second?.sent.at(-1)).toBe("session.close");
+    act(() => second?.emit("session.closed"));
+    expect(closing()?.["interrupted"]).toBe(false);
+    ended.unmount();
+  });
+  it("reports a link lost in the middle of a talk as an interruption", async () => {
+    const hook = await startCall();
+    act(() => Socket.current?.onclose?.());
+    expect(hook.result.current.status).toBe("closed");
+    expect(closing()?.["interrupted"]).toBe(true);
+    hook.unmount();
+  });
+  it("starts again at once while the paused call is still saying goodbye", async () => {
+    const hook = await startCall();
+    const first = Socket.current;
+    act(() => hook.result.current.pause());
+    expect(hook.result.current.status).toBe("stopping");
+    act(() => hook.result.current.start());
+    await waitFor(() => expect(Socket.current).not.toBe(first));
+    expect(hook.result.current.status).toBe("connecting");
     hook.unmount();
   });
 });

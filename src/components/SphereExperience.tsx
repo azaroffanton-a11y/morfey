@@ -17,6 +17,7 @@ import { loadUniverse } from "@/lib/universe.functions";
 import { replaceUniverse, useUniverse } from "@/lib/store";
 import type { Story } from "@/lib/types";
 import { HANDOFF_SAFETY_MS } from "@/lib/child-conversation";
+import { onAudioInterrupted, resetAudio } from "@/lib/shared-audio";
 
 const SphereScene = lazy(() => import("@/components/SphereScene"));
 const placeholder = (
@@ -37,6 +38,13 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
   );
   const [story, setStory] = useState<Story | null>(null);
   const [holding, setHolding] = useState(false);
+  // The evening was cut short (a phone call, another app, a lost link): everything
+  // stands still under the pause screen until «Продолжить».
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const interrupt = useRef<(cause?: "offline") => void>(() => {});
   const request = useRef<string | null>(null);
   const narration = useStoryNarration();
   const [transitionMusic, setTransitionMusic] = useState(false);
@@ -85,6 +93,17 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
         event.type === "app.closed"
       )
         finishHandoff.current();
+      // The talk ended without anyone asking: it waits to be continued.
+      if (
+        event.type === "app.closed" &&
+        event["interrupted"] === true &&
+        modeRef.current === "idle" &&
+        !pausedRef.current
+      ) {
+        pausedRef.current = true;
+        setPaused(true);
+        setTransitionMusic(false);
+      }
       if (
         event.type === "app.story.requested" &&
         typeof event["requestId"] === "string" &&
@@ -101,25 +120,27 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     },
   });
   const [waitingFor, setWaitingFor] = useState<string | null>(null);
-  const thinking = useThinkingSpeech(mode === "creating" ? waitingFor : null);
+  const thinking = useThinkingSpeech(mode === "creating" && !paused ? waitingFor : null);
   const active = voice.status === "connecting" || voice.status === "connected";
   const soundscape = useStorySoundscape({
     story,
     scene: narration.scene,
     preparing:
-      transitionMusic ||
-      mode === "handoff" ||
-      mode === "creating" ||
-      (mode === "story" && narration.status === "buffering"),
-    playing: mode === "story" && narration.status === "playing",
+      !paused &&
+      (transitionMusic ||
+        mode === "handoff" ||
+        mode === "creating" ||
+        (mode === "story" && narration.status === "buffering")),
+    playing: !paused && mode === "story" && narration.status === "playing",
     speechLevel:
       mode === "story" ? narration.level : mode === "creating" ? thinking.level : voice.level,
     position: narration.positionRef,
     audio: narration.audioRef,
     spoken: narration.spokenRef,
   });
-  const state =
-    mode === "sleep"
+  const state = paused
+    ? "resting"
+    : mode === "sleep"
       ? "sleeping"
       : mode === "creating" || (mode === "resume" && !story)
         ? "thinking"
@@ -138,8 +159,9 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
                 : voice.phase
               : "resting";
   const waking = mode === "idle" && voice.status === "connecting";
-  const error =
-    notice ?? narration.error ?? (mode === "idle" || mode === "handoff" ? voice.error : null);
+  const error = paused
+    ? null
+    : (notice ?? narration.error ?? (mode === "idle" || mode === "handoff" ? voice.error : null));
   const snapshot = useRef({ story, scene: narration.scene, elapsed: narration.elapsed });
   snapshot.current = { story, scene: narration.scene, elapsed: narration.elapsed };
   const persistPosition = (finished = false) => {
@@ -155,7 +177,35 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       },
     }).catch(() => {});
   };
+  // A tale that becomes ready under the pause screen waits at its first word.
+  const tell = (next: Story) => narration.start(next, 0, 0, !pausedRef.current);
+  interrupt.current = (cause) => {
+    if (pausedRef.current) return;
+    const talking = mode === "idle" && active;
+    const telling =
+      mode === "story" && (narration.status === "playing" || narration.status === "buffering");
+    const preparing = mode === "handoff" || mode === "creating";
+    if (!talking && !telling && !preparing) return;
+    // Without a network only the talk stops: a tale already here goes on sounding.
+    if (cause === "offline" && !talking) return;
+    pausedRef.current = true;
+    setPaused(true);
+    gate.cancel();
+    setHolding(false);
+    pointer.current = null;
+    if (telling) narration.pause();
+    if (talking) {
+      setTransitionMusic(false);
+      voice.pause();
+    }
+    // The tale is on its way either way; only the spoken bridge is given up.
+    if (mode === "handoff") voice.stop();
+    thinking.stop();
+    soundscape.stop();
+  };
   leave.current = (next = "idle") => {
+    pausedRef.current = false;
+    setPaused(false);
     completed.current = true;
     version.current++;
     pending.current = null;
@@ -184,12 +234,12 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       preparedStory.current = null;
       setStory(prepared);
       setMode("story");
-      narration.start(prepared);
+      tell(prepared);
     } else if (earlyStory.current) {
       earlyStarted.current = true;
       setStory(earlyStory.current);
       setMode("story");
-      narration.start(earlyStory.current);
+      tell(earlyStory.current);
     } else setMode("creating");
   };
   prepare.current = async (id, keepGreeting = false) => {
@@ -243,7 +293,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
           earlyStarted.current = true;
           setStory(first);
           setMode("story");
-          narration.start(first);
+          tell(first);
         });
       });
       const cloud = await refresh();
@@ -282,7 +332,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
         if (!live.current || my !== version.current) return;
         setStory(created);
         setMode("story");
-        narration.start(created);
+        tell(created);
       }
     } catch (problem) {
       if (live.current && my === version.current) {
@@ -292,6 +342,8 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
         voice.stop();
         narration.stop();
         soundscape.stop();
+        pausedRef.current = false;
+        setPaused(false);
         setMode("idle");
         setNotice(
           problem instanceof Error ? problem.message : "Сказка пока не готова. Попробуйте ещё раз.",
@@ -307,6 +359,23 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       gate.cancel();
     };
   }, [gate]);
+  useEffect(() => {
+    const hidden = () => {
+      if (document.hidden) interrupt.current();
+    };
+    const gone = () => interrupt.current();
+    const offline = () => interrupt.current("offline");
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("pagehide", gone);
+    window.addEventListener("offline", offline);
+    const forget = onAudioInterrupted(gone);
+    return () => {
+      document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("pagehide", gone);
+      window.removeEventListener("offline", offline);
+      forget();
+    };
+  }, []);
   useEffect(() => {
     if (!restored || !user || !ready || lastRestored.current === restored.id) return;
     lastRestored.current = restored.id;
@@ -378,6 +447,28 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     gate.cancel();
     setHolding(false);
     pointer.current = null;
+  }
+  // «Продолжить»: the sound is rebuilt from scratch inside this touch (a phone call can
+  // leave the old one in its quiet call route), then the evening goes on from its place.
+  function resume() {
+    pausedRef.current = false;
+    setPaused(false);
+    setNotice(null);
+    resetAudio();
+    soundscape.stop();
+    narration.unlock();
+    thinking.unlock();
+    soundscape.unlock();
+    if (mode === "resume") {
+      if (story) {
+        setMode("story");
+        narration.start(story, savedPosition.current.scene, savedPosition.current.elapsed);
+      } else if (request.current) void prepare.current(request.current);
+    } else if (mode === "story") narration.resume();
+    else if (mode === "idle") {
+      if (!ready || !user) return;
+      voice.start();
+    }
   }
   function toggle() {
     if (suppression.current) {
@@ -527,6 +618,8 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
           pending.current = null;
           waitingGreeting.current = false;
           preparedStory.current = null;
+          pausedRef.current = false;
+          setPaused(false);
           persistPosition();
           narration.stop();
           setTransitionMusic(false);
@@ -576,6 +669,32 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
                   ? "Сфера думает"
                   : "Сфера отдыхает"}
       </div>
+      <AnimatePresence>
+        {(paused || mode === "resume") && (
+          <motion.div
+            key="pause"
+            className="sphere-pause"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sphere-pause-title"
+            aria-describedby="sphere-pause-note"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.45 }}
+          >
+            <h2 id="sphere-pause-title" className="sphere-pause-title">
+              Связь приостановлена
+            </h2>
+            <p id="sphere-pause-note" className="sphere-pause-note">
+              Нажмите «Продолжить», чтобы вернуться к вечеру.
+            </p>
+            <Button variant="sphere" className="sphere-pause-button" autoFocus onClick={resume}>
+              Продолжить
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {error && (
         <p className="sphere-error" role="alert">
           {error}

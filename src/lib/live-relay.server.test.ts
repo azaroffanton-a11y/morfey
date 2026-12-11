@@ -1,8 +1,9 @@
 import { Blob as RuntimeBlob } from "node:buffer";
 import { runInNewContext } from "node:vm";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   bindLiveConnection,
+  BROWSER_SILENCE_MS,
   CALLER_FRAME_BYTES,
   GREETING_LIMIT_MS,
   type LiveSocket,
@@ -25,6 +26,8 @@ const mocks = vi.hoisted(() => ({
   endReply: vi.fn(),
   upsert: vi.fn(),
   rpc: vi.fn(),
+  // Earlier calls of the account, newest first, as the relay reads them at the start.
+  calls: [] as unknown[],
 }));
 vi.mock("./parent-chat.server", () => ({ authenticateParentRequest: mocks.authenticate }));
 // Only the account read is replaced: the session instructions are the real ones.
@@ -55,6 +58,9 @@ vi.mock("./live-speech.server", () => ({
 const chain = {
   select: () => chain,
   eq: () => chain,
+  neq: () => chain,
+  order: () => chain,
+  limit: async () => ({ data: mocks.calls }),
   maybeSingle: async () => ({ data: { id: "durable-request", status: "pending" }, error: null }),
   update: () => chain,
   then: (resolve: (value: { error: null }) => void) => resolve({ error: null }),
@@ -407,5 +413,78 @@ describe("the live voice session", () => {
     input(JSON.stringify({ type: "session.close" }));
     await vi.advanceTimersByTimeAsync(0);
     expect(events.at(-1)).toMatchObject({ type: "session.closed", usage: { seconds: 0 } });
+    // A goodbye the caller asked for closes the talk for good.
+    expect(mocks.rpc).toHaveBeenLastCalledWith(
+      "update_voice_dialogue",
+      expect.objectContaining({ p_status: "closed" }),
+    );
+  });
+  it("saves a paused or silently lost call as interrupted, to be continued", async () => {
+    input(JSON.stringify({ type: "session.pause" }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(events.at(-1)).toMatchObject({ type: "session.closed" });
+    expect(mocks.rpc).toHaveBeenLastCalledWith(
+      "update_voice_dialogue",
+      expect.objectContaining({ p_status: "interrupted" }),
+    );
+  });
+  it("gives up a browser that has gone silent", async () => {
+    input(JSON.stringify({ type: "app.ready" }));
+    await vi.advanceTimersByTimeAsync(BROWSER_SILENCE_MS - 2_000);
+    input(JSON.stringify({ type: "gateway.heartbeat" }));
+    await vi.advanceTimersByTimeAsync(BROWSER_SILENCE_MS - 2_000);
+    expect(events.some((event) => event.type === "session.closed")).toBe(false);
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(events.at(-1)).toMatchObject({ type: "session.closed", reason: "browser_silent" });
+    expect(mocks.rpc).toHaveBeenLastCalledWith(
+      "update_voice_dialogue",
+      expect.objectContaining({ p_status: "interrupted" }),
+    );
+  });
+});
+
+describe("a talk continued after an interruption", () => {
+  beforeAll(() => {
+    const createdAt = new Date().toISOString();
+    mocks.calls = [
+      {
+        id: "paused-call",
+        status: "interrupted",
+        updated_at: createdAt,
+        opening_interest: "Океан",
+        transcript: [
+          { role: "assistant", text: "Привет! Киты поют под водой. Плывём за песней или строим подводный дом?", createdAt },
+          { role: "user", text: "Строим дом", createdAt },
+          { role: "assistant", text: "Под водой дом держат якоря. Хочешь сказку про подводный дом?", createdAt },
+        ],
+      },
+    ];
+  });
+  afterAll(() => {
+    mocks.calls = [];
+  });
+  it("returns to the last question instead of greeting, and keeps the evening's interest", async () => {
+    expect(instructions).toContain("interruptedTalk");
+    expect(instructions).toContain('"storyInterest":"Океан"');
+    expect(instructions).not.toContain("Первая реплика");
+    input(JSON.stringify({ type: "app.ready" }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(directed).toHaveLength(1);
+    expect(directed[0]?.content).toContain("Разговор продолжается после паузы");
+    expect(directed[0]?.content).toContain("«Под водой дом держат якоря. Хочешь сказку про подводный дом?»");
+  });
+  it("judges consent on the whole talk, the part before the interruption included", async () => {
+    mocks.assess.mockResolvedValue({ ...verdict("Да"), intent: "continue" });
+    await reply("back", "Я снова рядом. Хочешь сказку про подводный дом?");
+    caller("Да");
+    await vi.advanceTimersByTimeAsync(1_000);
+    const lines = mocks.assess.mock.calls[0]?.[0] as { role: string; text: string }[];
+    expect(lines.map((entry) => entry.text)).toContain("Строим дом");
+    expect(lines.at(-1)).toEqual({ role: "user", text: "Да" });
+    // Only this call's own words are saved with it.
+    expect(mocks.rpc).toHaveBeenLastCalledWith(
+      "update_voice_dialogue",
+      expect.objectContaining({ p_text: "Да " }),
+    );
   });
 });

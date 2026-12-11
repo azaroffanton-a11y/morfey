@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { acquireAudio, beginAudioCapture, type AudioLease } from "./shared-audio";
+import {
+  acquireAudio,
+  AUDIO_INTERRUPTION_MS,
+  audioIsCurrent,
+  beginAudioCapture,
+  onAudioInterrupted,
+  resetAudio,
+  type AudioLease,
+} from "./shared-audio";
 import { AudioBusMock } from "@/test/audio-bus-mock";
 import { LiveSpeechPlayer } from "./live-speech-player";
 import { ThinkingSpeechPlayer } from "./thinking-speech";
@@ -22,6 +30,14 @@ function setup() {
     close = vi.fn(async () => {
       this.state = "closed";
     });
+    listeners: (() => void)[] = [];
+    addEventListener(_type: string, listener: () => void) {
+      this.listeners.push(listener);
+    }
+    change(state: string) {
+      this.state = state;
+      this.listeners.forEach((listener) => listener());
+    }
     constructor() {
       super();
       contexts.push(this);
@@ -113,5 +129,38 @@ describe("one speech clock from dialogue to story", () => {
     const release = beginAudioCapture();
     captureReleases.push(release);
     expect(() => release()).not.toThrow();
+  });
+});
+
+describe("sound after an interruption", () => {
+  it("builds a fresh sound on reset and marks earlier leases as stale", () => {
+    const contexts = setup();
+    const story = acquire();
+    resetAudio();
+    expect(contexts[0]?.close).toHaveBeenCalledTimes(1);
+    expect(audioIsCurrent(story)).toBe(false);
+    const renewed = acquire();
+    expect(contexts).toHaveLength(2);
+    expect(renewed.context).not.toBe(story.context);
+    expect(audioIsCurrent(renewed)).toBe(true);
+  });
+  it("reports a sound that stays stopped, not a brief route change", () => {
+    vi.useFakeTimers();
+    try {
+      const contexts = setup();
+      acquire();
+      const heard = vi.fn();
+      const forget = onAudioInterrupted(heard);
+      contexts[0]?.change("suspended");
+      contexts[0]?.change("running");
+      vi.advanceTimersByTime(AUDIO_INTERRUPTION_MS * 2);
+      expect(heard).not.toHaveBeenCalled();
+      contexts[0]?.change("interrupted");
+      vi.advanceTimersByTime(AUDIO_INTERRUPTION_MS);
+      expect(heard).toHaveBeenCalledTimes(1);
+      forget();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

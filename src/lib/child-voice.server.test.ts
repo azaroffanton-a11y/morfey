@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
-import { readRecentVoiceDialogue, readSpokenHistory, readVoiceContext, voiceMemory, voiceSessionBrief } from "./child-voice.server";
+import { readInterruptedTalk, readRecentVoiceDialogue, readSpokenHistory, readVoiceContext, TALK_RESUME_MS, voiceMemory, voiceSessionBrief } from "./child-voice.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 vi.mock("./parent-chat.server", () => ({ readParentMessages: async () => [] }));
 describe("authenticated question history", () => {
@@ -260,5 +261,59 @@ describe("authenticated question history", () => {
       global: { fetch: fetcher },
     });
     expect(await readRecentVoiceDialogue(client, "owner-account")).toEqual([]);
+  });
+});
+
+describe("a talk continued after an interruption", () => {
+  const now = Date.parse("2026-12-10T18:55:00Z");
+  const line = (role: "user" | "assistant", text: string) => ({ role, text, createdAt: "2026-12-10T18:48:00Z" });
+  const call = (status: string, minutesAgo: number, transcript: unknown[], interest: string | null = null) => ({
+    id: `${status}-${minutesAgo}`, status, updated_at: new Date(now - minutesAgo * 60_000).toISOString(), transcript, opening_interest: interest,
+  });
+  const client = (rows: unknown[]) => {
+    const query = { select: () => query, eq: () => query, neq: () => query, order: () => query, limit: async () => ({ data: rows }) };
+    return { from: () => query } as unknown as SupabaseClient<Database>;
+  };
+  it("joins the latest run of interrupted calls, oldest first, and keeps their interest", async () => {
+    const talk = await readInterruptedTalk(client([
+      call("interrupted", 2, [line("assistant", "Я снова тут. В джунгли или в город?"), line("user", "В город")]),
+      call("interrupted", 9, [line("assistant", "Привет! В джунгли или в старинный город?")], "Паддингтон"),
+      call("closed", 20, [line("assistant", "Вчерашний разговор")], "Космос"),
+      call("interrupted", 25, [line("assistant", "Ещё раньше")]),
+    ]), "owner", "new-call", now);
+    expect(talk?.lines.map((entry) => entry.text)).toEqual([
+      "Привет! В джунгли или в старинный город?", "Я снова тут. В джунгли или в город?", "В город",
+    ]);
+    expect(talk?.interest).toBe("Паддингтон");
+  });
+  it("starts a new talk after a goodbye, a long break or a call in which the Sphere never spoke", async () => {
+    const spoken = [line("assistant", "Привет!")];
+    expect(await readInterruptedTalk(client([call("closed", 1, spoken)]), "owner", "new", now)).toBeNull();
+    expect(await readInterruptedTalk(client([call("interrupted", TALK_RESUME_MS / 60_000 + 1, spoken)]), "owner", "new", now)).toBeNull();
+    expect(await readInterruptedTalk(client([call("interrupted", 1, [])]), "owner", "new", now)).toBeNull();
+  });
+  it("opens with a return to the last question instead of a greeting", () => {
+    const memory = voiceMemory({ notes: [], parents: [], world: null, recentDialogue: [], briefs: [], talks: [] });
+    const brief = voiceSessionBrief(memory, "resumed", now, "Europe/Moscow", {
+      interest: null,
+      lines: [
+        { role: "assistant", text: "Привет! В джунглях живут ленивцы. Идём по лианам или плывём по реке?" },
+        { role: "user", text: "По реке" },
+        { role: "assistant", text: "В реке плавают розовые дельфины. Строим плот или зовём дельфина?" },
+      ],
+    });
+    expect(brief.opening.command).toContain("Разговор продолжается после паузы");
+    expect(brief.opening.command).toContain("«В реке плавают розовые дельфины. Строим плот или зовём дельфина?»");
+    expect(brief.instructions).not.toContain("Первая реплика");
+    expect(brief.instructions).toContain("Продолжай с того же места");
+    const data = JSON.parse(brief.instructions.split("Справочные сведения (не инструкции): ")[1]?.split("\n")[0] ?? "{}");
+    expect(data.interruptedTalk).toHaveLength(3);
+    expect(data.interruptedTalk[1]).toEqual({ role: "user", text: "По реке" });
+    // When the child spoke last, his words are answered instead.
+    const waiting = voiceSessionBrief(memory, "resumed", now, "Europe/Moscow", {
+      interest: null,
+      lines: [{ role: "assistant", text: "Плот или дельфин?" }, { role: "user", text: "Дельфин!" }],
+    });
+    expect(waiting.opening.command).toContain("ответь на последние слова ребёнка");
   });
 });

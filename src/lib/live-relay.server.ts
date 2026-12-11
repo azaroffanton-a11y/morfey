@@ -1,6 +1,11 @@
 import { createQuietInstructions } from "./quiet-instructions";
 import { authenticateParentRequest } from "./parent-chat.server";
-import { readVoiceContext, voiceSessionBrief } from "./child-voice.server";
+import {
+  readInterruptedTalk,
+  readVoiceContext,
+  voiceSessionBrief,
+  type InterruptedTalk,
+} from "./child-voice.server";
 import { voiceStartSchema } from "./child-voice";
 import { dialogueTurns, storyConfirmation } from "./sphere-story";
 import { appendVoiceLine, dropUnheardSpeech, type VoiceLine } from "./journal";
@@ -49,6 +54,12 @@ export const VOICE_LINK_BROKEN = "Связь со Сферой сбилась. �
 export const CALLER_FRAME_BYTES = 64 * 1024;
 // How long the opening may stay silent before the browser is told it was lost.
 export const GREETING_LIMIT_MS = 10_000;
+// A browser that sends nothing for this long is gone (its link dropped without a close):
+// the talk is saved as interrupted so it can be continued.
+export const BROWSER_SILENCE_MS = 12_000;
+// The call being continued may still be closing; its place is asked for a few times.
+export const CALL_SLOT_ATTEMPTS = 8;
+export const CALL_SLOT_WAIT_MS = 2_000;
 
 function base64(bytes: Uint8Array) {
   let binary = "";
@@ -120,6 +131,13 @@ export function bindLiveConnection(
   let lastPersist = Date.now();
   let connectedAt: number | undefined;
   let finalized = false;
+  // The caller asked to end the talk. Any other ending is an interruption, and the next
+  // call within the resume window continues the talk.
+  let ended = false;
+  // The interrupted talk this call continues, in front of its own lines.
+  let earlier: InterruptedTalk["lines"] = [];
+  let lastBeat = Date.now();
+  let watchdog: ReturnType<typeof setInterval> | undefined;
   const setupAbort = new AbortController();
   let session: RealtimeSession | undefined;
   let sessionReady = false;
@@ -282,6 +300,7 @@ export function bindLiveConnection(
     clearTimeout(silenceTimer);
     clearTimeout(greetingTimer);
     clearTimeout(memoryTimer);
+    clearInterval(watchdog);
     task?.abort();
   }
 
@@ -297,7 +316,7 @@ export function bindLiveConnection(
     const seconds =
       connectedAt === undefined ? undefined : Math.round((Date.now() - connectedAt) / 1000);
     execution.waitUntil(
-      persist(finalized ? "closed" : "interrupted")
+      persist(finalized && (ended || requestedStory) ? "closed" : "interrupted")
         .then(async () => {
           if (!auth) return;
           const { captureVoiceKnowledge } = await import("./knowledge.server");
@@ -347,7 +366,7 @@ export function bindLiveConnection(
     task = controller;
     const taskRevision = revision;
     // A stable snapshot makes semantic evidence and durable request refer to one turn.
-    const lines = dialogueTurns(transcripts).slice(-40);
+    const lines = dialogueTurns([...earlier, ...transcripts]).slice(-40);
     try {
       assessedRevision = taskRevision; // Never replay an unknown model outcome.
       // Nothing new is voiced until the decision is known, so a bridge never has to
@@ -502,7 +521,8 @@ export function bindLiveConnection(
         speech.endReply();
       } else forgetUnheard(speech.cancelReply(), reply);
       // A lost opening is asked for once more, in the shortest form.
-      if (!greetingHeard && event.status !== "completed") requestGreeting(OPENING_FROM_BRIEF);
+      if (!greetingHeard && event.status !== "completed")
+        requestGreeting(earlier.length ? opening?.command : OPENING_FROM_BRIEF);
       return;
     }
     // While the transition is being prepared the relay's own bridge is the only speech:
@@ -570,16 +590,28 @@ export function bindLiveConnection(
     const prepared = (async () => {
       const reading = readVoiceContext(owner.client, owner.userId);
       reading.catch(() => {});
-      const { error: lockError } = await owner.client.rpc("begin_voice_dialogue", { p_run: runID });
-      if (lockError) throw new Error("VOICE_ALREADY_RUNNING");
+      for (let attempt = 1; ; attempt++) {
+        const { error } = await owner.client.rpc("begin_voice_dialogue", { p_run: runID });
+        if (!error) break;
+        if (attempt >= CALL_SLOT_ATTEMPTS || closing || setupAbort.signal.aborted)
+          throw new Error("VOICE_ALREADY_RUNNING");
+        await new Promise((resolve) => setTimeout(resolve, CALL_SLOT_WAIT_MS));
+      }
       auth = owner;
-      const memory = await reading;
+      // Continuing is optional: a failed read starts an ordinary talk.
+      const resumed = await readInterruptedTalk(owner.client, owner.userId, runID).catch(
+        () => null,
+      );
+      const memory = resumed?.interest
+        ? { ...(await reading), storyInterest: resumed.interest }
+        : await reading;
       callMemory = memory;
+      earlier = (resumed?.lines ?? []).map((line) => ({ ...line, text: `${line.text.trim()} ` }));
       if (closing || setupAbort.signal.aborted) {
         await persist("interrupted");
         throw new Error("VOICE_SETUP_ABORTED");
       }
-      const brief = voiceSessionBrief(memory, runID, Date.now(), timeZone);
+      const brief = voiceSessionBrief(memory, runID, Date.now(), timeZone, resumed);
       opening = brief.opening;
       return brief.instructions;
     })();
@@ -625,6 +657,7 @@ export function bindLiveConnection(
   }
 
   browser.onMessage((data) => {
+    lastBeat = Date.now();
     try {
       if (typeof data !== "string") {
         const frame = callerAudioFrame(data);
@@ -634,7 +667,11 @@ export function bindLiveConnection(
       // Audio and control share one socket: a message neither can read is ignored.
       const event = controlEvent(data);
       if (!event) return;
-      if (event.type === "session.close") return stop();
+      if (event.type === "session.close") {
+        ended = true;
+        return stop();
+      }
+      if (event.type === "session.pause") return stop("paused");
       if (closing) return;
       if (!starting) {
         // Anything but a valid start comes from a page older than this relay.
@@ -669,6 +706,9 @@ export function bindLiveConnection(
       }
       if (event.type === "app.ready") {
         browserReady = true;
+        watchdog ??= setInterval(() => {
+          if (Date.now() - lastBeat > BROWSER_SILENCE_MS) stop("browser_silent");
+        }, 2_000);
         requestGreeting();
         return;
       }

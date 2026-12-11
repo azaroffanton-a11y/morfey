@@ -5,7 +5,7 @@ import { buildTimeline } from "@/lib/audio-engine";
 import type { Story } from "@/lib/types";
 import { narrationPlaybackBuffer, trimmedLead } from "@/lib/speech-playback";
 import { prefetchNarrationScenes } from "@/lib/narration-prefetch";
-import { acquireAudio, type AudioLease } from "@/lib/shared-audio";
+import { acquireAudio, audioIsCurrent, type AudioLease } from "@/lib/shared-audio";
 import { readSpokenWords } from "@/lib/spoken-words";
 import type { SpokenScene } from "@/lib/story-soundscape";
 
@@ -52,6 +52,14 @@ export function useStoryNarration() {
   const unlock = useCallback(() => {
     if (typeof AudioContext === "undefined") return;
     try {
+      if (audioLease.current && !audioIsCurrent(audioLease.current)) {
+        // The sound was rebuilt after an interruption; decoded scenes stay usable.
+        analyser.current?.disconnect();
+        audioLease.current.release();
+        audioLease.current = null;
+        context.current = null;
+        analyser.current = null;
+      }
       if (!context.current || context.current.state === "closed") {
         audioLease.current ??= acquireAudio();
         const ctx = audioLease.current.context;
@@ -389,27 +397,33 @@ export function useStoryNarration() {
     setError(null);
     setBlocked(false);
   }, []);
-  const toggle = useCallback(() => {
+  // Stops the voice where it is and keeps the place; resume() goes on from that word.
+  const pause = useCallback(() => {
+    if (!current.current || !wantsPlay.current) return;
+    const slot = sound.current;
+    if (slot && context.current)
+      positionRef.current.elapsed = Math.min(
+        slot.buffer.duration,
+        slot.offset + Math.max(0, context.current.currentTime - slot.start),
+      );
+    else if (audioRef.current && !context.current)
+      positionRef.current.elapsed = audioRef.current.currentTime;
+    revision.current++;
+    wantsPlay.current = false;
+    silence();
+    setElapsed(positionRef.current.elapsed);
+    setStatus("paused");
+  }, []);
+  const resume = useCallback(() => {
     const entry = current.current;
-    if (!entry) return;
-    if (wantsPlay.current) {
-      const slot = sound.current;
-      if (slot && context.current)
-        positionRef.current.elapsed = Math.min(
-          slot.buffer.duration,
-          slot.offset + Math.max(0, context.current.currentTime - slot.start),
-        );
-      else if (audioRef.current) positionRef.current.elapsed = audioRef.current.currentTime;
-      revision.current++;
-      wantsPlay.current = false;
-      silence();
-      setElapsed(positionRef.current.elapsed);
-      setStatus("paused");
-    } else {
-      unlock();
-      void open.current(entry.story, entry.scene, positionRef.current.elapsed, true);
-    }
+    if (!entry || wantsPlay.current) return;
+    unlock();
+    void open.current(entry.story, entry.scene, positionRef.current.elapsed, true);
   }, [unlock]);
+  const toggle = useCallback(() => {
+    if (wantsPlay.current) pause();
+    else resume();
+  }, [pause, resume]);
   const seek = useCallback((time: number) => {
     const entry = current.current;
     if (!entry) return;
@@ -547,6 +561,8 @@ export function useStoryNarration() {
     start,
     stop,
     toggle,
+    pause,
+    resume,
     seek,
     unlock,
     prepare,

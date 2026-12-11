@@ -1,5 +1,5 @@
 import { normalizeSpeechBuffer } from "./speech-playback";
-import { acquireAudio, type AudioLease } from "./shared-audio";
+import { acquireAudio, audioIsCurrent, type AudioLease } from "./shared-audio";
 
 // One waiting recording; `road` marks a stretch of the road scene rather than a reminder.
 export type WaitingLine = { bytes: ArrayBuffer; road: boolean };
@@ -32,6 +32,14 @@ export class ThinkingSpeechPlayer {
   unlock() {
     if (typeof AudioContext === "undefined") return;
     try {
+      if (this.audio && !audioIsCurrent(this.audio)) {
+        // The sound was rebuilt after an interruption: recordings decode again there.
+        this.meter?.disconnect();
+        this.audio.release();
+        this.audio = null;
+        this.meter = null;
+        this.recordings.clear();
+      }
       this.audio ??= acquireAudio();
       this.ctx = this.audio.context;
       if (!this.meter) {

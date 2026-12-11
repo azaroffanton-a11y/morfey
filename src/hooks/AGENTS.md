@@ -23,3 +23,9 @@
 - Dialogue speech is levelled by one `SpeechLeveler` per call (accumulated active speech, peak-safe, soft edges); the shared compressor is a peak guard above levelled speech. Why: per-piece levelling and constant gain reduction made the voice dip and jerk.
 - A surrounding (`AMBIENCE_CATALOG`) is a steady texture only; rhythmic or discrete sounds are effects placed on their words. Admit a loop only after measuring it (level spread within 15 dB, under 3% standout frames) and record its LUFS in `AMBIENCE_LOUDNESS`; rooms and homes have no surrounding. Why: a ticking-clock loop ran through a whole story.
 - Narration pauses for sounds come from `effectBeats` (every answering cue, own budget) and paragraph pauses from `PARAGRAPH_PAUSE_MS`; prose stays untouched and the first scene, voiced before the score exists, has paragraph pauses only. Why: effects and music need room the voice leaves for them.
+
+## Interrupted evening
+
+- An ending nobody asked for is an interruption, not a goodbye: the voice hook reports `app.closed` with `interrupted` (pause, hidden page, lost link, muted or ended microphone, relay error after the call was on) and sends `session.pause`; only a caller's stop sends `session.close`. `SphereExperience` owns the single pause state and its triggers (`visibilitychange`, `pagehide`, `offline` for a talk, `onAudioInterrupted`); a tale that becomes ready under the pause screen starts with `play = false`. Why: a phone call ended the evening and reset the Sphere.
+- «Продолжить» calls `resetAudio()` inside the touch and every holder renews a stale lease in its `unlock()` (`audioIsCurrent`); decoded scenes are reused. Narration exposes `pause`/`resume` that keep the place on the audio clock. Why: after a call the old sound stayed in the phone's call route, and `close()` is asynchronous so `state` cannot tell a stale context.
+

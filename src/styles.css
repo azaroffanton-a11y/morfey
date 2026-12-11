@@ -620,6 +620,60 @@ body:has(.sphere-screen):not(
   line-height: 1.55;
   color: var(--journal-danger);
 }
+/* The evening is on hold: a see-through veil over the still Sphere, one button. The
+   parent control stays above it. */
+.sphere-pause {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: color-mix(in oklab, var(--sphere-canvas) 62%, transparent);
+  backdrop-filter: blur(24px);
+  touch-action: manipulation;
+}
+.sphere-pause-title {
+  font-size: var(--journal-font-title);
+  font-weight: 400;
+  color: var(--sphere-text);
+}
+.sphere-pause-note {
+  max-width: 280px;
+  font-size: var(--journal-font-main);
+  line-height: 1.5;
+  color: var(--journal-muted);
+}
+.sphere-pause-button {
+  margin-top: 22px;
+  min-width: 200px;
+  height: 56px;
+  padding: 0 32px;
+  border-radius: 999px;
+  font-size: var(--journal-font-main);
+  font-weight: 400;
+  color: var(--sphere-text);
+  background: var(--sphere-control-hover);
+  border: 1px solid var(--sphere-line);
+  transition:
+    background 0.4s var(--sphere-ease),
+    transform 0.4s var(--sphere-ease);
+}
+.sphere-pause-button:hover {
+  background: color-mix(in oklab, var(--sphere-control-hover) 60%, var(--sphere-text) 8%);
+}
+.sphere-pause-button:active {
+  transform: scale(0.97);
+}
+.sphere-pause-button:focus-visible {
+  outline: 1px solid var(--sphere-line);
+  outline-offset: 6px;
+  box-shadow: none;
+}
 .sphere-error[role="status"] {
   color: var(--journal-muted);
 }

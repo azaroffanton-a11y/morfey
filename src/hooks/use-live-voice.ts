@@ -65,7 +65,14 @@ export function useLiveVoice(
   }, []);
 
   const start = useCallback(() => {
-    if (!mounted.current || controller.current) return;
+    if (!mounted.current) return;
+    const previous = controller.current;
+    if (previous) {
+      // A call still saying goodbye is let go, so the evening can continue at once.
+      if (!previous.ending()) return;
+      controller.current = null;
+      previous.abandon();
+    }
     let endpoint: URL;
     try {
       endpoint = new URL(latest.current.url ?? "/api/live", window.location.href);
@@ -134,6 +141,10 @@ export function useLiveVoice(
   const stop = useCallback(() => {
     controller.current?.stop();
   }, []);
+  // Ends the call as an interruption: the relay keeps the talk open to be continued.
+  const pause = useCallback(() => {
+    controller.current?.interrupt();
+  }, []);
   const setMuted = useCallback((muted: boolean) => {
     if (controller.current?.setMuted(muted)) setCall((previous) => ({ ...previous, muted }));
   }, []);
@@ -141,7 +152,7 @@ export function useLiveVoice(
     void controller.current?.resumePlayback();
   }, []);
 
-  return { ...call, audioRef, level, phase, start, stop, setMuted, resumePlayback };
+  return { ...call, audioRef, level, phase, start, stop, pause, setMuted, resumePlayback };
 }
 
 type LiveOptions = {
@@ -158,6 +169,9 @@ function createLiveVoice(options: LiveOptions) {
   let deadline: ReturnType<typeof setTimeout> | undefined;
   let lastAck = 0;
   let finalized = false;
+  // The call ended without the caller asking: a phone call, a hidden page, a lost link.
+  let interrupted = false;
+  let muteTimer: ReturnType<typeof setTimeout> | undefined;
   let muted = false;
   let preparingStory = false;
   let analysis: AudioContext | undefined;
@@ -275,21 +289,24 @@ function createLiveVoice(options: LiveOptions) {
 
   function release() {
     if (state === "closed") return;
+    if (state === "active") interrupted = true;
     state = "closed";
     clearInterval(heartbeat);
     clearTimeout(deadline);
     clearTimeout(greetingLimit);
-    window.removeEventListener("pagehide", stop);
+    clearTimeout(muteTimer);
+    window.removeEventListener("pagehide", interrupt);
     stopAudio();
     socket?.close();
-    options.onEvent({ type: "app.closed", finalized });
+    options.onEvent({ type: "app.closed", finalized, interrupted });
   }
 
   function stop() {
     if (state === "stopping" || state === "closed") return;
     state = "stopping";
+    clearTimeout(muteTimer);
     try {
-      send({ type: "session.close" });
+      send({ type: interrupted ? "session.pause" : "session.close" });
     } catch {
       return release();
     }
@@ -300,6 +317,11 @@ function createLiveVoice(options: LiveOptions) {
     deadline = setTimeout(release, 15_000);
     options.onEvent({ type: "app.stopping" });
     if (!socket || socket.readyState !== WebSocket.OPEN) release();
+  }
+
+  function interrupt() {
+    if (state === "active") interrupted = true;
+    stop();
   }
 
   function setMuted(value: boolean) {
@@ -323,6 +345,7 @@ function createLiveVoice(options: LiveOptions) {
 
   function fail(message: string) {
     if (state === "stopping" || state === "closed") return;
+    if (state === "active") interrupted = true;
     options.onEvent({ type: "app.error", error: { message } });
     stop();
   }
@@ -357,7 +380,7 @@ function createLiveVoice(options: LiveOptions) {
   async function start() {
     if (state !== "idle") return;
     state = "starting";
-    window.addEventListener("pagehide", stop);
+    window.addEventListener("pagehide", interrupt);
     try {
       speech.unlock();
       // Authenticate before creating a paid session; microphone and browser setup
@@ -415,6 +438,7 @@ function createLiveVoice(options: LiveOptions) {
             options.onEvent(event);
             return release();
           } else if (event.type === "app.error") {
+            if (state === "active") interrupted = true;
             options.onEvent(event);
             return stop();
           }
@@ -441,7 +465,15 @@ function createLiveVoice(options: LiveOptions) {
       }
       for (const track of stream.getAudioTracks()) {
         track.enabled = micOpen;
-        track.addEventListener("ended", stop);
+        track.addEventListener("ended", interrupt);
+        // A phone call takes the microphone away; a brief blip is not one.
+        track.addEventListener("mute", () => {
+          clearTimeout(muteTimer);
+          muteTimer = setTimeout(() => {
+            if (track.muted) interrupt();
+          }, 1_500);
+        });
+        track.addEventListener("unmute", () => clearTimeout(muteTimer));
       }
       micAnalyser = analysis.createAnalyser();
       micAnalyser.fftSize = 256;
@@ -462,5 +494,13 @@ function createLiveVoice(options: LiveOptions) {
     }
   }
 
-  return { start, stop, setMuted, resumePlayback };
+  return {
+    start,
+    stop,
+    interrupt,
+    setMuted,
+    resumePlayback,
+    ending: () => state === "stopping",
+    abandon: release,
+  };
 }

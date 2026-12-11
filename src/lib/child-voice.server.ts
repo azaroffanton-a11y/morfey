@@ -12,8 +12,10 @@ import { voiceTranscriptSchema } from "./journal";
 import {
   lastTalk,
   sphereOpening,
+  talkResumption,
   type RecentVoiceDialogue,
 } from "./child-conversation";
+import { dialogueTurns } from "./sphere-story";
 import { resolveChildGender } from "./child-phonetics";
 import { calendarDate, calendarDaysAgo, conversationTimeZone, eventCalendar, eventWasCovered, EVENT_MEMORY_DAYS } from "./conversation-calendar";
 
@@ -85,6 +87,48 @@ export async function readRecentVoiceDialogue(
       },
     ];
   });
+}
+
+// A talk that ended without the caller asking (a phone call, a hidden page, a lost link)
+// can be continued for this long; after that the next call is a new evening talk.
+export const TALK_RESUME_MS = 30 * 60_000;
+export type InterruptedTalk = {
+  lines: { role: "user" | "assistant"; text: string }[];
+  // The interest the talk opened with: a continuation keeps it instead of rotating on.
+  interest: string | null;
+};
+// The latest unbroken run of interrupted calls, oldest first: a talk interrupted twice is
+// still one talk. A call the caller ended, or one that led to a tale, closes the run.
+export async function readInterruptedTalk(
+  client: SupabaseClient<Database>,
+  owner: string,
+  run: string,
+  now = Date.now(),
+): Promise<InterruptedTalk | null> {
+  const { data } = await client
+    .from("child_voice_sessions")
+    .select("id,status,updated_at,transcript,opening_interest")
+    .eq("user_id", owner)
+    .neq("id", run)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(6);
+  const talks: NonNullable<typeof data> = [];
+  for (const row of data ?? []) {
+    if (row.status !== "interrupted" || now - Date.parse(row.updated_at) > TALK_RESUME_MS) break;
+    talks.unshift(row);
+  }
+  const lines = talks.flatMap((row) => {
+    const parsed = voiceTranscriptSchema.safeParse(row.transcript);
+    return parsed.success
+      ? parsed.data.filter((line) => line.text.trim()).map(({ role, text }) => ({ role, text }))
+      : [];
+  });
+  if (!lines.some((line) => line.role === "assistant")) return null;
+  return {
+    lines,
+    interest: [...talks].reverse().find((row) => row.opening_interest)?.opening_interest ?? null,
+  };
 }
 
 // The last evenings' requests, newest first: their transitions and waiting lines, read
@@ -203,6 +247,8 @@ export function voiceSessionBrief(
   _runID: string,
   now: number,
   timeZone = "UTC",
+  // A talk interrupted minutes ago: this call continues it instead of greeting anew.
+  resumed: InterruptedTalk | null = null,
 ) {
   const zone = conversationTimeZone(timeZone);
   // Include the supplied recent talks too: offline evenings overlay these without
@@ -236,16 +282,18 @@ export function voiceSessionBrief(
     const { guidance, ...calendar } = eventCalendar(text, date, now, zone);
     return calendar.eventDate ? { ...calendar, guidance } : calendar;
   };
-  const opening = sphereOpening({
-    parentNotes,
-    voiceNotes,
-    recentDialogue: memory.recentDialogue,
-    spokenHistory,
-    now,
-    timeZone: zone,
-    child: memory.child,
-    interest: memory.storyInterest,
-  });
+  const opening = resumed
+    ? talkResumption(resumed.lines)
+    : sphereOpening({
+        parentNotes,
+        voiceNotes,
+        recentDialogue: memory.recentDialogue,
+        spokenHistory,
+        now,
+        timeZone: zone,
+        child: memory.child,
+        interest: memory.storyInterest,
+      });
   const childGender = memory.child ? resolveChildGender(memory.child.name) : null;
   const stressRule = memory.child ? nameStressRule(memory.child.name) : "";
   const recentContext = JSON.stringify({
@@ -282,6 +330,13 @@ export function voiceSessionBrief(
       calendar: referenceCalendar(note.statements, note.date),
       statements: note.statements.slice(0, 600),
     })),
+    ...(resumed
+      ? {
+          interruptedTalk: dialogueTurns(resumed.lines)
+            .slice(-16)
+            .map((line) => ({ ...line, text: line.text.slice(0, 400) })),
+        }
+      : {}),
     lastTalk: lastTalk(memory.recentDialogue, now, zone),
     // Told stories, so an offer does not repeat a recent theme.
     recentStories: memory.recentStories.slice(0, 6).map((story) => story.slice(0, 1200)),
