@@ -636,14 +636,10 @@ body:has(.sphere-screen):not(
   gap: 10px;
   padding: 24px;
   text-align: center;
+  font-family: var(--font-sans);
   background: color-mix(in oklab, var(--sphere-canvas) 62%, transparent);
   backdrop-filter: blur(24px);
   touch-action: manipulation;
-}
-.sphere-pause-title {
-  font-size: var(--journal-font-title);
-  font-weight: 400;
-  color: var(--sphere-text);
 }
 .sphere-pause-note {
   max-width: 280px;
@@ -2062,7 +2058,8 @@ body:has(.parent-screen) {
 }
 
 /* Section heading and its quiet explanation: shared by every parent page. */
-h2.journal-section-title {
+h2.journal-section-title,
+h2.sphere-pause-title {
   margin: 0;
   color: var(--chat-text);
   font-family: var(--font-sans);
