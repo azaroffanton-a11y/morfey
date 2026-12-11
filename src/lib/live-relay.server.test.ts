@@ -471,6 +471,7 @@ describe("a talk continued after an interruption", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(directed).toHaveLength(1);
     expect(directed[0]?.content).toContain("Разговор продолжается после паузы");
+    expect(directed[0]?.content).toContain("Ты вернулся, я тебя очень ждал!");
     expect(directed[0]?.content).toContain("«Под водой дом держат якоря. Хочешь сказку про подводный дом?»");
   });
   it("judges consent on the whole talk, the part before the interruption included", async () => {

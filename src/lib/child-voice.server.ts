@@ -115,7 +115,8 @@ export async function readInterruptedTalk(
     .limit(6);
   const talks: NonNullable<typeof data> = [];
   for (const row of data ?? []) {
-    if (row.status !== "interrupted" || now - Date.parse(row.updated_at) > TALK_RESUME_MS) break;
+    if (row.status !== "interrupted" || !Number.isFinite(Date.parse(row.updated_at)) ||
+        now - Date.parse(row.updated_at) > TALK_RESUME_MS) break;
     talks.unshift(row);
   }
   const lines = talks.flatMap((row) => {
@@ -129,6 +130,29 @@ export async function readInterruptedTalk(
     lines,
     interest: [...talks].reverse().find((row) => row.opening_interest)?.opening_interest ?? null,
   };
+}
+
+// Reload can happen before the old relay notices the missing browser. Show the same
+// pause screen for a recent active talk too; the call slot remains server-protected.
+export async function hasInterruptedEvening(
+  client: SupabaseClient<Database>, owner: string, now = Date.now(),
+) {
+  const { data, error } = await client.from("child_voice_sessions")
+    .select("id,status,updated_at,transcript")
+    .eq("user_id", owner).order("created_at", { ascending: false })
+    .order("id", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw new Error("Не удалось проверить сохранённый разговор.");
+  if (!data || !["active", "interrupted"].includes(data.status) ||
+      !Number.isFinite(Date.parse(data.updated_at)) || now - Date.parse(data.updated_at) > TALK_RESUME_MS)
+    return false;
+  const parsed = voiceTranscriptSchema.safeParse(data.transcript);
+  if (!parsed.success || !parsed.data.some((line) => line.role === "assistant" && line.text.trim()))
+    return false;
+  // An existing tale request owns this evening: the tale loader restores that instead.
+  const { data: request, error: requestError } = await client.from("sphere_story_requests")
+    .select("id").eq("user_id", owner).eq("id", data.id).maybeSingle();
+  if (requestError) throw new Error("Не удалось проверить сохранённую сказку.");
+  return !request;
 }
 
 // The last evenings' requests, newest first: their transitions and waiting lines, read

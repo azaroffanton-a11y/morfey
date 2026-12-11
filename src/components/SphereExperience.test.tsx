@@ -289,7 +289,7 @@ describe("Sphere story completion", () => {
   });
   it("stops the voice on completion and wakes only on a fresh touch, not by resuming the ended story", async () => {
     const { rerender } = render(<SphereExperience restored={restored} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Продолжить сказку" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Продолжить" }));
     expect(mocks.startNarration).toHaveBeenCalledTimes(1);
     mocks.narrationStatus = "ended";
     rerender(<SphereExperience restored={restored} />);
@@ -315,7 +315,7 @@ describe("Sphere story completion", () => {
   });
   it("does not treat a paused story as completed or stop it", async () => {
     const { rerender } = render(<SphereExperience restored={restored} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Продолжить сказку" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Продолжить" }));
     mocks.narrationStatus = "paused";
     rerender(<SphereExperience restored={restored} />);
     expect(mocks.stopVoice).not.toHaveBeenCalled();
@@ -366,7 +366,7 @@ describe("an interrupted evening", () => {
   it("leaves a tale the listener paused himself alone", async () => {
     mocks.narrationStatus = "paused";
     render(<SphereExperience restored={restored} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Продолжить сказку" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Продолжить" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     hide(true);
     expect(mocks.pauseNarration).not.toHaveBeenCalled();
@@ -406,4 +406,12 @@ describe("an interrupted evening", () => {
     fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
     expect(mocks.resumeNarration).toHaveBeenCalledTimes(1);
   });
+});
+
+it("shows the pause screen on re-entry to an interrupted talk", () => {
+  render(<SphereExperience interruptedTalk />);
+  expect(screen.getByRole("dialog", { name: "Связь приостановлена" })).toBeTruthy();
+  expect(mocks.startVoice).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+  expect(mocks.startVoice).toHaveBeenCalledTimes(1);
 });

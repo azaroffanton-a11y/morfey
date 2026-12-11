@@ -2,13 +2,16 @@ import { cloudWorldQuery } from "@/lib/cloud-world";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { SphereExperience } from "@/components/SphereExperience";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { sphereStoryQuery } from "@/lib/sphere-story-query";
+import { interruptedEveningQuery, sphereStoryQuery } from "@/lib/sphere-story-query";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   loader: async ({ context }) => {
     const world = await context.queryClient.ensureQueryData(cloudWorldQuery(context.userId));
     if (!world?.onboardingComplete) throw redirect({ to: "/onboarding" });
-    return context.queryClient.ensureQueryData(sphereStoryQuery(context.userId));
+    await Promise.all([
+      context.queryClient.ensureQueryData(sphereStoryQuery(context.userId)),
+      context.queryClient.ensureQueryData(interruptedEveningQuery(context.userId)),
+    ]);
   },
   head: () => ({
     meta: [
@@ -32,5 +35,6 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 function Dashboard() {
   const { userId } = Route.useRouteContext();
   const { data } = useSuspenseQuery(sphereStoryQuery(userId));
-  return <SphereExperience restored={data} />;
+  const { data: interrupted } = useSuspenseQuery(interruptedEveningQuery(userId));
+  return <SphereExperience restored={data} interruptedTalk={interrupted} />;
 }

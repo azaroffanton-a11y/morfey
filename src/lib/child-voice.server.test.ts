@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
-import { readInterruptedTalk, readRecentVoiceDialogue, readSpokenHistory, readVoiceContext, TALK_RESUME_MS, voiceMemory, voiceSessionBrief } from "./child-voice.server";
+import { hasInterruptedEvening, readInterruptedTalk, readRecentVoiceDialogue, readSpokenHistory, readVoiceContext, TALK_RESUME_MS, voiceMemory, voiceSessionBrief } from "./child-voice.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 vi.mock("./parent-chat.server", () => ({ readParentMessages: async () => [] }));
@@ -315,5 +315,31 @@ describe("a talk continued after an interruption", () => {
       lines: [{ role: "assistant", text: "Плот или дельфин?" }, { role: "user", text: "Дельфин!" }],
     });
     expect(waiting.opening.command).toContain("ответь на последние слова ребёнка");
+  });
+});
+
+describe("re-entry to a recent evening", () => {
+  const now = Date.parse("2026-12-11T04:00:00Z");
+  const row = {
+    id: "talk", status: "interrupted", updated_at: new Date(now - 60_000).toISOString(),
+    transcript: [{ role: "assistant", text: "Плывём?", createdAt: new Date(now).toISOString() }],
+  };
+  const client = (talk: unknown, story: unknown = null) => {
+    const query = (data: unknown) => {
+      const chain = { select: () => chain, eq: () => chain, order: () => chain, limit: () => chain,
+        maybeSingle: async () => ({ data, error: null }) };
+      return chain;
+    };
+    return { from: (table: string) => query(table === "child_voice_sessions" ? talk : story) } as unknown as SupabaseClient<Database>;
+  };
+  it("offers to continue a recent interrupted or not-yet-disconnected talk", async () => {
+    expect(await hasInterruptedEvening(client(row), "owner", now)).toBe(true);
+    expect(await hasInterruptedEvening(client({ ...row, status: "active" }), "owner", now)).toBe(true);
+  });
+  it("does not revive a finished, old, empty talk or one that already requested a tale", async () => {
+    expect(await hasInterruptedEvening(client({ ...row, status: "closed" }), "owner", now)).toBe(false);
+    expect(await hasInterruptedEvening(client({ ...row, updated_at: new Date(now - TALK_RESUME_MS - 1).toISOString() }), "owner", now)).toBe(false);
+    expect(await hasInterruptedEvening(client({ ...row, transcript: [] }), "owner", now)).toBe(false);
+    expect(await hasInterruptedEvening(client(row, { id: "talk" }), "owner", now)).toBe(false);
   });
 });

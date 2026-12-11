@@ -25,7 +25,10 @@ const placeholder = (
 );
 type Restored = Awaited<ReturnType<typeof loadSphereStory>>;
 
-export function SphereExperience({ restored = null }: { restored?: Restored }) {
+export function SphereExperience({ restored = null, interruptedTalk = false }: {
+  restored?: Restored;
+  interruptedTalk?: boolean;
+}) {
   const { user, ready } = useAccount();
   const reducedMotion = useReducedMotion();
   const world = useUniverse();
@@ -40,8 +43,8 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
   const [holding, setHolding] = useState(false);
   // The evening was cut short (a phone call, another app, a lost link): everything
   // stands still under the pause screen until «Продолжить».
-  const [paused, setPaused] = useState(false);
-  const pausedRef = useRef(false);
+  const [paused, setPaused] = useState(interruptedTalk);
+  const pausedRef = useRef(interruptedTalk);
   const modeRef = useRef(mode);
   modeRef.current = mode;
   const interrupt = useRef<(cause?: "offline") => void>(() => {});
@@ -171,7 +174,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
       data: {
         storyId: value.story.id,
         scene: value.scene,
-        elapsed: value.elapsed,
+        elapsed: narration.positionRef?.current.elapsed ?? value.elapsed,
         finished: finished || completed.current,
         ...(finished || completed.current ? { playbackOutcome: playbackOutcome.current } : {}),
       },
@@ -193,7 +196,10 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
     gate.cancel();
     setHolding(false);
     pointer.current = null;
-    if (telling) narration.pause();
+    if (telling) {
+      narration.pause();
+      persistPosition();
+    }
     if (talking) {
       setTransitionMusic(false);
       voice.pause();
@@ -529,6 +535,8 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
         : SPHERE_LABELS[state];
   return (
     <main className="sphere-screen" data-state={state} data-mode={mode} data-holding={holding}>
+      <div className="sphere-content" inert={paused || mode === "resume"}
+        aria-hidden={paused || mode === "resume" ? true : undefined}>
       <h1 className="sr-only">Сфера — живой сказочный друг</h1>
       <div className="app-atmosphere" aria-hidden="true" />
       <ClientOnly fallback={placeholder}>
@@ -669,6 +677,7 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
                   ? "Сфера думает"
                   : "Сфера отдыхает"}
       </div>
+      </div>
       <AnimatePresence>
         {(paused || mode === "resume") && (
           <motion.div
@@ -689,7 +698,10 @@ export function SphereExperience({ restored = null }: { restored?: Restored }) {
             <p id="sphere-pause-note" className="sphere-pause-note">
               Нажмите «Продолжить», чтобы вернуться к вечеру.
             </p>
-            <Button variant="sphere" className="sphere-pause-button" autoFocus onClick={resume}>
+            <Button variant="sphere" className="sphere-pause-button" autoFocus
+              onKeyDown={(event) => {
+                if (event.key === "Tab") event.preventDefault();
+              }} onClick={resume}>
               Продолжить
             </Button>
           </motion.div>

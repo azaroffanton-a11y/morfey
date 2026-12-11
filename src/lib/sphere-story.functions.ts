@@ -8,6 +8,14 @@ export const loadSphereStory = createServerFn({ method: "POST" })
     const { readSphereRequest } = await import("./sphere-story.server");
     return readSphereRequest(context);
   });
+// Only the presence of an unfinished talk reaches the screen, never its private text.
+export const loadInterruptedEvening = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { hasInterruptedEvening } = await import("./child-voice.server");
+    return hasInterruptedEvening(context.supabase, context.userId);
+  });
+
 export const getWaitingSpeech = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(waitingSpeechSchema)

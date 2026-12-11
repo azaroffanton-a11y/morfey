@@ -336,7 +336,7 @@ export const HANDOFF_SAFETY_MS = 90_000;
 // evening opens without a greeting: the Sphere says it is back and goes on from where
 // it stopped. Its last question is quoted when it fits the command.
 const RESUME_LEAD =
-  "Разговор продолжается после паузы: скажи одной короткой фразой, что ты снова рядом, и ";
+  "Разговор продолжается после паузы: скажи «Ты вернулся, я тебя очень ждал!» и ";
 export const RESUME_BRIEF =
   "Это продолжение прерванного разговора: interruptedTalk — то, что вы уже сказали друг другу. Продолжай с того же места.";
 function closingSentences(text: string, limit: number) {

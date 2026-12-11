@@ -2,6 +2,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Story } from "@/lib/types";
 import { useStoryNarration } from "./use-story-narration";
+import { resetAudio } from "@/lib/shared-audio";
 import { AudioBusMock } from "@/test/audio-bus-mock";
 
 const { getSegment } = vi.hoisted(() => ({
@@ -177,4 +178,45 @@ describe("decoded narration clock", () => {
     expect(nodes[1]?.stop).toHaveBeenCalledTimes(1);
     expect(result.current.status).toBe("idle");
   });
+});
+
+it("resumes at the exact audio-clock position on a fresh context without another recording request", async () => {
+  const contexts: Context[] = [];
+  const sources: { start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; onended: (() => void) | null }[] = [];
+  class Context extends AudioBusMock {
+    state = "running";
+    currentTime = 0;
+    destination = {};
+    constructor() { super(); contexts.push(this); }
+    resume = vi.fn(async () => {});
+    close = vi.fn(async () => { this.state = "closed"; });
+    decodeAudioData = vi.fn(async () => ({ duration: 20 }));
+    createAnalyser() { return { connect: vi.fn(), disconnect: vi.fn(), getByteTimeDomainData: vi.fn() }; }
+    createBufferSource() {
+      const node = { buffer: null, connect: vi.fn(), disconnect: vi.fn(), start: vi.fn(), stop: vi.fn(), onended: null as (() => void) | null };
+      sources.push(node);
+      return node;
+    }
+  }
+  vi.stubGlobal("AudioContext", Context);
+  const fetcher = vi.fn(async () => new Response(new Uint8Array([1])));
+  vi.stubGlobal("fetch", fetcher);
+  getSegment.mockResolvedValue({ url: "https://test.invalid/saved.mp3" });
+  const story = { id: "paused-recording", scenes: [{ text: "Начало." }] } as Story;
+  const { result } = renderHook(() => useStoryNarration());
+  act(() => result.current.start(story));
+  await waitFor(() => expect(result.current.status).toBe("playing"));
+  const first = contexts[0];
+  if (!first) throw Error("No audio context");
+  first.currentTime = 6.265;
+  act(() => result.current.pause());
+  expect(result.current.positionRef.current.elapsed).toBeCloseTo(6.25);
+  expect(sources[0]?.stop).toHaveBeenCalledTimes(1);
+  act(() => { resetAudio(); result.current.resume(); });
+  await waitFor(() => expect(result.current.status).toBe("playing"));
+  expect(contexts).toHaveLength(2);
+  expect(first.close).toHaveBeenCalledTimes(1);
+  expect(sources[1]?.start).toHaveBeenCalledWith(0.015, 6.25);
+  expect(getSegment).toHaveBeenCalledTimes(1);
+  expect(fetcher).toHaveBeenCalledTimes(1);
 });
