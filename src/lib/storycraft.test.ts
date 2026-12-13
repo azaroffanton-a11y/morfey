@@ -165,4 +165,3 @@ describe("Personal story rules", () => {
     );
   });
 });
-
