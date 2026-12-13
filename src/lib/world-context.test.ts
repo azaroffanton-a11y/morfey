@@ -15,12 +15,23 @@ const generated: GeneratedStory = {
   scenes: [{ title: "Берег", text: "Волна.", sfx: "" }],
 };
 describe("story writing context", () => {
-  it("gives the author tonight's talk, real life as a guard and told tales by title only", () => {
+  it("gives the author tonight's talk, real life and complete summaries of the six recent tales", () => {
     const world = createSeed();
+    const first = world.stories[0];
+    if (!first) throw new Error("seed has no stories");
+    const summary = "Старт во дворе → дорога по реке → затопленная башня. Герой и кит находят ракушку, которая отводит воду. Герой открывает затвор, возвращается домой с ракушкой.";
+    world.stories = Array.from({ length: 8 }, (_, index) => ({
+      ...first,
+      title: `Сказка ${index}`,
+      summary: `${summary} ${index}`,
+    }));
     const context = storyWritingContext(world);
     expect(Object.keys(context).sort()).toEqual(["alreadyTold", "currentStory", "reality"]);
-    expect(context.alreadyTold.length).toBeLessThanOrEqual(6);
-    expect(Object.keys(context.alreadyTold[0] ?? {})).toEqual(["title"]);
+    expect(context.alreadyTold).toEqual(world.stories.slice(0, 6).map((story) => ({
+      title: story.title,
+      summary: story.summary,
+    })));
+    expect(context.alreadyTold).toHaveLength(6);
     expect(JSON.stringify(context)).not.toMatch(/characters|locations|artifacts|openThreads/u);
   });
   it("opens every evening with one of the child's own interests, in turn", () => {
@@ -162,7 +173,7 @@ describe("story writing context", () => {
     const context = storyWritingContext(world, brief);
     expect(brief.rule).toBe("");
     expect(context.currentStory).not.toHaveProperty("rule");
-    expect(context.alreadyTold[0]).toEqual({ title: first.title, conflictType: "поломка" });
+    expect(context.alreadyTold[0]).toEqual({ title: first.title, summary: first.summary, conflictType: "поломка" });
   });
   it("gives the writer any confirmed relative, not a default one", () => {
     const world = createSeed();

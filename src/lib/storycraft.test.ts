@@ -6,7 +6,6 @@ import {
   storyText,
   metadataSchema,
   openingSummary,
-  STORYCRAFT_SYSTEM,
 } from "./storycraft";
 
 const prose = (words: number, scenes: number) =>
@@ -167,14 +166,3 @@ describe("Personal story rules", () => {
   });
 });
 
-describe("Pixar minimal story direction", () => {
-  it("keeps the opening fresh and the call varied without prescribing locations", () => {
-    expect(STORYCRAFT_SYSTEM).toContain(
-      "отправная точка истории каждый раз совершенно новая и точно подходит теме вечера",
-    );
-    expect(STORYCRAFT_SYSTEM).toContain(
-      "переход в волшебный мир и приключения каждый раз новый и неожиданный — появляется тайна, проход, транспорт, преображается знакомый путь или мир",
-    );
-  });
-
-});

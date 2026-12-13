@@ -62,6 +62,7 @@ export function storyWritingContext(world: UniverseState, brief: StoryBrief | nu
       : null,
     alreadyTold: world.stories.slice(0, 6).map((story) => ({
       title: story.title,
+      summary: story.summary,
       ...(story.conflictType ? { conflictType: story.conflictType } : {}),
     })),
   };
