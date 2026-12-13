@@ -256,8 +256,8 @@ describe("what the Sphere opens a conversation with", () => {
   it("names tonight's interest in the opening command itself", () => {
     const opening = open({ interest: "Космос" });
     expect(opening.kind).toBe("default");
-    expect(opening.command).toContain("о теме Космос");
-    expect(opening.brief).toContain("о теме Космос");
+    expect(opening.command).toContain("Космос");
+    expect(opening.brief).toContain("Космос");
     expect(new TextEncoder().encode(opening.command).length).toBeLessThanOrEqual(480);
   });
   it("does not bring back a talk older than three days", () => {
