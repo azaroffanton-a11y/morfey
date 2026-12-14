@@ -88,7 +88,7 @@ export function conversationDirection(seed: string, child: TalkChild | null = nu
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
 export const SPHERE_OPENING =
-  "Поздоровайся, поделись одним удивительным фактом об устройстве мира или вещей и прямо из него открой выбор из двух захватывающих действий (или — или).";
+  "Поздоровайся, поделись удивительным фактом и предложи два действия: одно развивает тему, второе открывает новую тему вне разговора и известных интересов ребёнка.";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -166,8 +166,8 @@ export function sphereOpening({
   const age = (date: string | null) => (date ? calendarDaysAgo(date, now, timeZone) : null);
   const theme = interest?.trim() ? clip(interest, 60) : "";
   const hook = theme
-    ? `начни разговор с темы ${theme}: поделись удивительным фактом по теме и прямо из сути этого факта открой выбор из двух захватывающих действий героя: первое исследует и развивает эту тему, а второе применяет тот же принцип факта к совсем другому объекту, открывая ребёнку другую новую тему.`
-    : "поделись удивительным фактом по теме и прямо из сути этого факта открой выбор из двух захватывающих действий героя с разными объектами и темами.";
+    ? `начни разговор с темы ${theme}: поделись удивительным фактом по теме и открой выбор из двух захватывающих действий героя: первое исследует и развивает эту тему, а второе раскрывает совсем другую новую тему не из диалога и не из интересов ребенка, открывая новый мир.`
+    : "поделись удивительным фактом по теме и открой выбор из двух захватывающих действий героя: первое исследует и развивает эту тему, а второе раскрывает совсем другую новую тему не из диалога и не из интересов ребенка, открывая новый мир.";
   const timing = (text: string, date: string | null) => {
     const event = eventCalendar(text, date, now, timeZone);
     return `Записано: ${event.sourceDate ?? "дата неизвестна"}. ${event.guidance}`;
