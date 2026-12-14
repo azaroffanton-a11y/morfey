@@ -294,6 +294,7 @@ async function playEvening(owner: string): Promise<Run> {
     day,
     at: new Date(clock()).toISOString(),
     session: { id: runID, lines: transcript, contextNotes: told.contextNotes },
+    openingInterest: memory.storyInterest ?? null,
     tags: told.tags,
   };
   const record = () => {

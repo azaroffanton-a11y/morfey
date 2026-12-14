@@ -44,6 +44,7 @@ describe("the test bench remembers its own evenings", () => {
       ],
       contextNotes: [],
     },
+    openingInterest: first.storyInterest,
     tags: [tag("маяки"), tag("киты")],
     brief: {
       handoff: "Ты открываешь окно.",
@@ -71,6 +72,14 @@ describe("the test bench remembers its own evenings", () => {
     expect(next.reality?.interests.filter((interest) => interest === "киты")).toHaveLength(1);
     expect(next.reality?.interests).toContain("маяки");
   });
+  it("turns to another interest after a talk without a tale, ahead of older account talks", () => {
+    const { brief: _brief, story: _story, ...talkOnly } = evening;
+    const next = voiceMemory(withBenchEvenings({ ...sources(), talks: ["поезда"] }, [{ ...talkOnly, tags: [] }]));
+    expect(first.storyInterest).toBe("киты");
+    expect(next.storyInterest).toBe("поезда");
+    expect(next.storiesTold).toBe(0);
+  });
+
   it("leaves the account's own sources untouched", () => {
     const stored = sources();
     withBenchEvenings(stored, [evening]);

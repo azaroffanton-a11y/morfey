@@ -21,6 +21,9 @@ export type BenchEvening = {
     lines: { role: "user" | "assistant"; text: string }[];
     contextNotes: unknown[];
   };
+  // The talk's opening interest, even when the child declined a tale. Older ledger
+  // entries fall back to the interest stored with their brief.
+  openingInterest?: string | null;
   tags: KnowledgeTag[];
   brief?: StoryBrief;
   story?: GeneratedStory;
@@ -50,9 +53,21 @@ export function withBenchEvenings(sources: VoiceSources, evenings: BenchEvening[
     world = { ...world, knowledge: [...known, ...added] };
     if (evening.story) world = { ...mergeStory(world, evening.story).next, job: null };
   }
+  const openedInterests = evenings
+    .flatMap((evening) => {
+      const interest = evening.openingInterest === undefined
+        ? (evening.brief?.evening?.interest ?? null)
+        : evening.openingInterest;
+      const childSpoke = evening.session.lines.some((line) => line.role === "user" && line.text.trim());
+      return interest && childSpoke ? [interest] : [];
+    })
+    .reverse();
   return {
     ...sources,
     world,
+    // Bench talks are newer than the account's talks and must lead the same
+    // twelve-entry window used by a real call, whether or not they produced a tale.
+    talks: [...openedInterests, ...sources.talks].slice(0, 12),
     notes: [
       ...sources.notes,
       ...evenings.map((evening) => ({
