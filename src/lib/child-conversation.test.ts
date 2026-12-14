@@ -286,6 +286,19 @@ describe("what the Sphere opens a conversation with", () => {
     expect(opening.brief).toContain("«Привет, Антон. Рад, что ты поправился!»");
   });
 
+  it("keeps the last 15 greetings in the opening brief and drops older ones", () => {
+    const calls = Array.from({ length: 16 }, (_, index) => ({
+      id: `call-${index + 1}`,
+      date: new Date(now - (16 - index) * 86_400_000).toISOString(),
+      source: "dialogue_only" as const,
+      lines: [{ role: "assistant" as const, text: `Приветствие номер ${index + 1}` }],
+    }));
+    const opening = open({ recentDialogue: calls, interest: "Роботы" });
+    expect(opening.brief).not.toContain("«Приветствие номер 1»");
+    expect(opening.brief).toContain("«Приветствие номер 2»");
+    expect(opening.brief).toContain("«Приветствие номер 16»");
+  });
+
   it("keeps every command within the provider limit, however long the news is", () => {
     const long = { date: illness.date, statement: "Очень длинная новость о ребёнке. ".repeat(40) };
     expect(size(open({ parentNotes: [long] }).command)).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);

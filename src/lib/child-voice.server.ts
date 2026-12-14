@@ -71,7 +71,7 @@ export async function readRecentVoiceDialogue(
     .eq("user_id", owner)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
-    .limit(8);
+    .limit(15);
   if (error) throw new Error("Не удалось вспомнить недавние вопросы Сферы.");
   return [...(data ?? [])].reverse().flatMap((call) => {
     const parsed = voiceTranscriptSchema.safeParse(call.transcript);

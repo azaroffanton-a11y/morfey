@@ -88,7 +88,7 @@ export function withBenchEvenings(sources: VoiceSources, evenings: BenchEvening[
         source: "dialogue_only" as const,
         lines: evening.session.lines.filter((line) => line.text.trim()),
       })),
-    ].slice(-8),
+    ].slice(-15),
     briefs: [
       ...evenings.flatMap((evening) => (evening.brief ? [evening.brief] : [])).reverse(),
       ...sources.briefs,

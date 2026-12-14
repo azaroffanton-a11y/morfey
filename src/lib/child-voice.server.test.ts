@@ -232,7 +232,7 @@ describe("authenticated question history", () => {
     if (!call) throw new Error("No history query");
     const url = new URL(String(call[0]));
     expect(url.searchParams.get("user_id")).toBe("eq.owner-account");
-    expect(url.searchParams.get("limit")).toBe("8");
+    expect(url.searchParams.get("limit")).toBe("15");
     expect(result.map((entry) => entry.id)).toEqual(["old", "new"]);
     expect(result[1]?.source).toBe("dialogue_only");
     expect(result[1]?.lines).toEqual([

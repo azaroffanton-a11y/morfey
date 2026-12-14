@@ -166,8 +166,8 @@ export function sphereOpening({
   const age = (date: string | null) => (date ? calendarDaysAgo(date, now, timeZone) : null);
   const theme = interest?.trim() ? clip(interest, 60) : "";
   const hook = theme
-    ? `начни разговор с темы ${theme}: поделись удивительным фактом по теме и открой выбор из двух захватывающих действий героя: первое исследует и развивает эту тему, а второе раскрывает совсем другую новую тему не из диалога и не из интересов ребенка, открывая новый мир.`
-    : "поделись удивительным фактом по теме и открой выбор из двух захватывающих действий героя: первое исследует и развивает эту тему, а второе раскрывает совсем другую новую тему не из диалога и не из интересов ребенка, открывая новый мир.";
+    ? `начни разговор с темы ${theme}: каждый раз находи новый, неожиданный, удивительный и интересный факт по теме и открой выбор из двух захватывающих действий героя: первое исследует и развивает эту тему, а второе раскрывает совсем другую новую тему не из диалога и не из интересов ребенка, открывая новый мир.`
+    : "каждый раз находи новый, неожиданный, удивительный и интересный факт об устройстве мира и открой выбор из двух захватывающих действий героя в разных темах.";
   const timing = (text: string, date: string | null) => {
     const event = eventCalendar(text, date, now, timeZone);
     return `Записано: ${event.sourceDate ?? "дата неизвестна"}. ${event.guidance}`;
@@ -236,7 +236,7 @@ export function sphereOpening({
     )
     .slice(-3);
   const awaited = ahead.length > 0 || expected.length > 0;
-  const greetings = recentDialogue.slice(-4).flatMap((call) => {
+  const greetings = recentDialogue.slice(-15).flatMap((call) => {
     const first = dialogueTurns(call.lines).find((line) => line.role === "assistant");
     const days = age(call.date);
     return first && days !== null ? [`(${when(days)}) «${clip(first.text, 200)}»`] : [];
