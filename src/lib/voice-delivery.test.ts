@@ -9,13 +9,13 @@ describe("bounded expressive speech, not rewritten stories", () => {
     expect(spoken).toContain("sil<[180]> — Пойдём!");
     expect(words(spoken).replace(/\s+/gu, " ")).toBe(prose.replace(/\s+/gu, " "));
   });
-  it("keeps dialogue and bridge at the trial 0.93 whatever the position", () => {
-    expect(sphereSpeechSpeed(false, { scene: 6, sceneCount: 7 })).toBe(0.93);
+  it("keeps dialogue and bridge at the unhurried 0.88 whatever the position", () => {
+    expect(sphereSpeechSpeed(false, { scene: 6, sceneCount: 7 })).toBe(0.88);
   });
-  it("reads the adventure at 0.93 and settles to 0.9 in the last two scenes", () => {
+  it("reads the adventure at 0.88 and settles to 0.85 in the last two scenes", () => {
     for (const sceneCount of [6, 7, 8]) {
-      expect(sphereSpeechSpeed(true, { scene: sceneCount - 3, sceneCount })).toBe(0.93);
-      expect(sphereSpeechSpeed(true, { scene: sceneCount - 2, sceneCount })).toBe(0.9);
+      expect(sphereSpeechSpeed(true, { scene: sceneCount - 3, sceneCount })).toBe(0.88);
+      expect(sphereSpeechSpeed(true, { scene: sceneCount - 2, sceneCount })).toBe(0.85);
     }
   });
   it("adds 340 ms between ordinary story sentences and preserves every spoken word", () => {
