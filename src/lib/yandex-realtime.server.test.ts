@@ -39,15 +39,16 @@ afterEach(() => {
 });
 
 describe("the live dialogue voice", () => {
-  it("is Ermil at the slowest live tempo, with the Sphere's instructions", async () => {
+  it("requests Ermil at the slightly faster trial tempo, with the Sphere's instructions", async () => {
     await session();
     expect(sent[0]).toMatchObject({
       type: "session.update",
       session: {
         instructions: "Ты Сфера.",
-        audio: { output: { voice: "ermil", role: "good", speed: SPHERE_LIVE_SPEED } },
+        audio: { output: { voice: "ermil", role: "good", speed: 0.93 } },
       },
     });
+    expect(SPHERE_LIVE_SPEED).toBe(0.93);
   });
   it("gives a director's note as a caller-side line and asks to speak only when told to", async () => {
     const { live } = await session();

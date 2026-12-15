@@ -5,12 +5,13 @@ export const SPHERE_VOICE_DELIVERY = `Голос Сферы — тёплый, м
 // Owner decision (8 Dec 2026): the tale keeps this detailed direction; the short one is dialogue-only.
 const NARRATION_VOICE = `Голос Сферы — тёплый, мягкий мужской голос сказочника, среднего-низкого регистра, без нарочитого баса. Говори на естественном русском языке с русским произношением и ударениями, без англоязычной манеры и растягивания гласных. Доверительная интонация, доброжелательная улыбка в голосе и лёгкое удивление при открытии. Различай вопрос, шутку и загадку; не читай всё с одной мелодией. Спокойный разговорный темп, короткие смысловые паузы, отчётливые окончания слов. Не шепчи, не добавляй слышимое дыхание, не сюсюкай и не изображай диктора. Даже в приключении избегай крика и резких скачков громкости. В разговоре и сказке ты один и тот же персонаж: сохраняй тембр и манеру, не объявляй переключение.`;
 
-export const SPHERE_DIALOGUE_SPEED = 0.88;
-// The live dialogue voice accepts 0.9–1.2 only: its slowest setting is the nearest to
-// SPHERE_DIALOGUE_SPEED, which the bridge and waiting lines still use.
-export const SPHERE_LIVE_SPEED = 0.9;
-export const SPHERE_NARRATION_SPEED = 0.88;
-export const SPHERE_SETTLING_SPEED = 0.85;
+// Owner-approved Ermil trial: slightly faster speech and a modest SpeechKit pitch lift.
+export const SPHERE_DIALOGUE_SPEED = 0.93;
+export const SPHERE_LIVE_SPEED = 0.93;
+export const SPHERE_NARRATION_SPEED = 0.93;
+export const SPHERE_SETTLING_SPEED = 0.9;
+// SpeechKit hint in Hz; do not send an unverified pitch field to Realtime.
+export const SPHERE_SPEECH_PITCH_SHIFT = 30;
 export const SPHERE_SPEECH_ROLE = "good";
 
 export type NarrationPosition = { scene: number; sceneCount: number };

@@ -3,6 +3,7 @@ import {
   sphereSpeechSpeed,
   sphereSpeechText,
   SPHERE_SPEECH_ROLE,
+  SPHERE_SPEECH_PITCH_SHIFT,
   type NarrationPosition,
   type SpeechBeat,
 } from "./voice-delivery";
@@ -66,6 +67,7 @@ export function speechKitRequest(
       { voice: YANDEX_SPHERE_VOICE },
       { role: SPHERE_SPEECH_ROLE },
       { speed: sphereSpeechSpeed(narration, position) },
+      { pitchShift: SPHERE_SPEECH_PITCH_SHIFT },
     ],
     outputAudioSpec: { containerAudio: { containerAudioType: "MP3" } },
     loudnessNormalizationType: "LUFS",

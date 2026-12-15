@@ -13,15 +13,15 @@ describe("one Russian Yandex signature voice", () => {
   it("uses the same masculine signature voice and natural slower delivery in both modes", () => {
     const dialog = speechKitRequest("Привет!", false);
     const story = speechKitRequest("Конец.", true);
-    expect(dialog.hints).toEqual([{ voice: "ermil" }, { role: "good" }, { speed: 0.88 }]);
-    expect(story.hints).toEqual([{ voice: "ermil" }, { role: "good" }, { speed: 0.88 }]);
+    expect(dialog.hints).toEqual([{ voice: "ermil" }, { role: "good" }, { speed: 0.93 }, { pitchShift: 30 }]);
+    expect(story.hints).toEqual([{ voice: "ermil" }, { role: "good" }, { speed: 0.93 }, { pitchShift: 30 }]);
     expect(story.outputAudioSpec.containerAudio.containerAudioType).toBe("MP3");
     expect(story.loudnessNormalizationType).toBe("LUFS");
     expect(story.unsafeMode).toBe(true);
   });
   it("sends the settling speed with Ermil's same role without a selectable voice", () => {
     const story = speechKitRequest("Море стихло.", true, { scene: 6, sceneCount: 7 });
-    expect(story.hints).toEqual([{ voice: "ermil" }, { role: "good" }, { speed: 0.85 }]);
+    expect(story.hints).toEqual([{ voice: "ermil" }, { role: "good" }, { speed: 0.9 }, { pitchShift: 30 }]);
   });
   it("enables documented segmentation for a scene longer than the 250-character default", () => {
     const text = "Длинная сказочная сцена. ".repeat(30);
