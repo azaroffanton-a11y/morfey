@@ -10,7 +10,7 @@ import type { SpokenWord } from "./spoken-words";
 import { nameStressForms } from "./child-phonetics";
 
 // Credentials are resolved only in authenticated request execution, never at import time.
-export const YANDEX_SPHERE_VOICE = "ermil";
+export const YANDEX_SPHERE_VOICE = "alexander";
 export class SpeechKitError extends Error {
   constructor(
     public readonly outcome: "not_started" | "unknown",

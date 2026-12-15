@@ -39,13 +39,13 @@ afterEach(() => {
 });
 
 describe("the live dialogue voice", () => {
-  it("is Ermil at the slowest live tempo, with the Sphere's instructions", async () => {
+  it("is Alexander at the slowest live tempo, with the Sphere's instructions", async () => {
     await session();
     expect(sent[0]).toMatchObject({
       type: "session.update",
       session: {
         instructions: "Ты Сфера.",
-        audio: { output: { voice: "ermil", role: "good", speed: SPHERE_LIVE_SPEED } },
+        audio: { output: { voice: "alexander", speed: SPHERE_LIVE_SPEED } },
       },
     });
   });
