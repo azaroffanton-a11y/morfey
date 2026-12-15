@@ -35,7 +35,7 @@ ambience — такое окружение места, в котором сце�
         },
         {
           role: "user",
-          content: `Готовая сказка: ${prose}\nСхема JSON: {"conflictType":"вид испытания и загадки в 2-3 слова","summary":" 3-4 кратких предложения для разнообразия следующих сказок: отправная точка и переход → конкретные испытания, преграды и загадки на пути, назови их прямо → найденный волшебный предмет, его свойство, смекалка героя в финале и судьба сувенира.", "genre":"жанр", "mood":"calm|mystery|funny|adventure|wonder", "art":"space|forest|moon|castle|sea", "sceneSounds":[{"scene":0,"mood":"calm|mystery|funny|adventure|wonder","ambience":"forest","cues":[]}]}. Не возвращай текст сцен.`,
+          content: `Готовая сказка: ${prose}\nСхема JSON: {"conflictType":"вид испытания и тайны в 2-3 слова","summary":"3-4 кратких предложения для разнообразия следующих сказок: отправная точка и переход → конкретные испытания, преграды и тайны на пути, назови их прямо → найденный предмет и физическая суть его волшебного свойства, смекалка героя в финале и судьба сувенира.", "genre":"жанр", "mood":"calm|mystery|funny|adventure|wonder", "art":"space|forest|moon|castle|sea", "sceneSounds":[{"scene":0,"mood":"calm|mystery|funny|adventure|wonder","ambience":"forest","cues":[]}]}. Не возвращай текст сцен.`,
         },
       ],
     },
