@@ -1,14 +1,38 @@
-# Welcome to your Lovable project
+# Morfey
+
+Создай мобильное веб-приложение (mobile-first PWA) «Моя вселенная» (Story Universe) для генерации персональных детских сказок на русском языке по прикрепленному техническому заданию и референсу дизайна.
+
+Ключевые требования к реализации:
+1. Дизайн и интерфейс в премиальном стиле Dark Fantasy / Storybook в точности по референсу (тёмно-синий фон, глубокий индиго, тёплый золотой акцент, мягкие свечения, звёзды).
+- Главный экран: персональное приветствие ребёнка («Добрый вечер, Антошка!»), активная кнопка «Создать сказку» с ограничением строго 1 сказка в 18 часов (когда кулдаун активен — таймер обратного отсчета до следующей сказки), аккуратная карточка-ссылка на «Архив сказок» по дате генерации вместо крупного баннера, виджет прогресса Вселенной.
+- Экран «Вселенная»: 3 вкладки — «Карта» (парящие острова со сказками и связями), «Друзья» (персонажи со звуковыми превью), «Артефакты» (найденные предметы).
+- Экран «Архив сказок»: список всех сказок с группировкой по датам.
+- Экран «Страница сказки»: карусель 6–8 иллюстраций сцен, кастомный аудиоплеер (8–9 мин) с таймлайном, паузой/перемоткой и таймером сна, карточки участвующих героев и локации.
+- Экран «Настройки»: профиль ребёнка (имя, возраст, характер, увлечения, фото/референс) и студия записи/клонирования голоса родителя.
+
+2. Длина и качество сказок: 1000–1200 слов (~7–9 минут звучания), разбитые на 6–8 драматических сцен.
+
+3. Нешаблонность историй (Anti-cliché): каждый раз уникальные сюжеты, разные жанры и конфликты (детектив, исследование, комедия положений, научная загадка, дружба), никаких приторных нравоучений в финале. У каждого персонажа свой уникальный речевой код и манера общения.
+
+4. Сквозная память всей Вселенной: в генерацию передается контекст из всех исторических сказок аккаунта. Реализуй механику возвращения забытых друзей, локаций и забытых артефактов («Чеховские ружья»), чтобы мир ощущался непрерывным и живым.
+
+5. Аудиопостановка и клонирование: диктофон для записи голоса родителя с интеграцией Instant Voice Cloning, озвучка персонажей постоянными голосами, атмосферная музыка под настроение сказки с затуханием к финалу, сюжетные звуковые эффекты (SFX) и дакинг (приглушение музыки во время речи).
+
+6. Схема базы данных: child_profiles, voice_profiles, stories (с last_generated_at для проверки 18 часов), story_scenes, story_images, characters, locations, artifacts, story_entities, world_memory, generation_jobs.
+
+Делаем сразу полноценный качественный продукт с полным пользовательским сценарием и высокой детализацией.
 
 This project was built with [Lovable](https://lovable.dev).
 
+**Live app**: https://morfey.lovable.app
+
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/12f7d523-1f4d-4660-a764-96e57ef16012).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +44,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
