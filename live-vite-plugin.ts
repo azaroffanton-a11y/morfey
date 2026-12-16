@@ -37,6 +37,16 @@ function liveSocket(socket: WebSocket): LiveSocket {
   };
 }
 
+// A reverse proxy on the same machine terminates TLS and reports the browser's scheme;
+// the header is trusted only from a loopback peer, never from a remote caller.
+function forwardedHttps(request: IncomingMessage): boolean {
+  const peer = request.socket.remoteAddress ?? "";
+  if (!["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(peer)) return false;
+  const proto = request.headers["x-forwarded-proto"];
+  const first = (Array.isArray(proto) ? proto[0] : proto)?.split(",", 1)[0]?.trim().toLowerCase();
+  return first === "https";
+}
+
 function upgradeRequest(request: IncomingMessage): Request {
   const headers = new Headers();
   for (const [name, value] of Object.entries(request.headers)) {
@@ -46,7 +56,7 @@ function upgradeRequest(request: IncomingMessage): Request {
   }
   const host = request.headers.host;
   if (!host) throw new Error("Missing voice request host");
-  const protocol = (request.socket as TLSSocket).encrypted ? "https:" : "http:";
+  const protocol = (request.socket as TLSSocket).encrypted || forwardedHttps(request) ? "https:" : "http:";
   const origin = new URL(`${protocol}//${host}`).origin;
   const url = new URL(request.url ?? "/", origin);
   if (url.origin !== origin) throw new Error("Invalid voice request URL");
