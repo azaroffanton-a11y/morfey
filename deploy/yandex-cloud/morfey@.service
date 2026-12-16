@@ -1,0 +1,27 @@
+[Unit]
+Description=Morfey production Node.js instance on port %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=morfey
+Group=morfey
+Environment=NODE_ENV=production
+Environment=PORT=%i
+EnvironmentFile=/etc/morfey/app.env
+EnvironmentFile=/etc/morfey/%i.env
+WorkingDirectory=/opt/morfey-releases
+ExecStart=/usr/bin/node ${RELEASE}/dist-node/server/index.mjs
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=infinity
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

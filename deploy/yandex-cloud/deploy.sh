@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Manual, locked, staged deploy. Never schedule this script on the serving VM.
+set -euo pipefail
+[[ $EUID == 0 ]] || { echo 'Run with sudo'; exit 1; }
+exec 9>/run/morfey-deploy.lock
+flock -n 9 || { echo 'Another deployment is running'; exit 1; }
+repo=/opt/morfey
+command -v bun >/dev/null || { echo 'Install Bun before deploying'; exit 1; }
+[[ $(node -p 'Number(process.versions.node.split(".")[0])') -ge 22 ]] || { echo 'Node.js 22+ is required'; exit 1; }
+[[ -s /etc/letsencrypt/live/morfey.kids/fullchain.pem && -s /etc/letsencrypt/live/morfey.kids/privkey.pem ]] || { echo 'Existing TLS certificate is required; no certificate is requested'; exit 1; }
+[[ -s /etc/morfey/app.env ]] || { echo 'Create /etc/morfey/app.env from the existing VM environment first'; exit 1; }
+# Do not print credentials. Public browser settings must be present at build time too.
+set -a; source /etc/morfey/app.env; set +a
+for name in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY YANDEX_API_KEY YANDEX_FOLDER_ID LOVABLE_API_KEY; do
+  [[ -n ${!name:-} ]] || { echo "Missing setting: $name"; exit 1; }
+done
+systemctl disable --now morfey-update.timer 2>/dev/null || true
+if systemctl is-active --quiet morfey-update.service; then echo "Old update still running; deploy later"; exit 1; fi
+# Leave the currently serving process and its working tree untouched.
+git -C "$repo" fetch origin main
+rev=$(git -C "$repo" rev-parse origin/main)
+release="/opt/morfey-releases/${rev}-$(date +%s)"
+mkdir -p "$release" /opt/morfey-assets /etc/morfey
+chmod 755 /opt/morfey-releases /opt/morfey-assets "$release"
+git -C "$repo" archive "$rev" | tar -x -C "$release"
+cd "$release"
+bun install --frozen-lockfile
+bun run build:vm
+getent passwd morfey >/dev/null || useradd --system --home /nonexistent --shell /usr/sbin/nologin morfey
+install -m 644 deploy/yandex-cloud/morfey@.service /etc/systemd/system/morfey@.service
+systemctl daemon-reload
+# If the previous instance is still draining, never overwrite it or kill it.
+old=$(cat /etc/morfey/active-port 2>/dev/null || echo 3000)
+if [[ $old == 3000 ]]; then new=3001; else new=3000; fi
+if systemctl is-active --quiet "morfey@$new" || [[ $(systemctl show "morfey@$new" -p ActiveState --value) == deactivating ]]; then
+  echo 'Previous instance is still finishing an evening; deploy later'; exit 1
+fi
+printf 'RELEASE=%s\n' "$release" > "/etc/morfey/$new.env"
+chmod 600 "/etc/morfey/$new.env"
+systemctl start "morfey@$new"
+ready=false
+for i in $(seq 1 60); do
+  if curl -fsS --max-time 2 "http://127.0.0.1:$new/healthz" >/dev/null; then ready=true; break; fi
+  sleep 1
+done
+if [[ $ready != true ]] || ! curl -fsS --max-time 20 "http://127.0.0.1:$new/" >/dev/null; then
+  systemctl stop --no-block "morfey@$new"; echo 'Candidate failed; old instance kept'; exit 1
+fi
+# Append content-addressed assets: open pages from the old release still need them.
+cp -an dist-node/public/assets/. /opt/morfey-assets/
+chmod -R a+rX /opt/morfey-assets
+backup=/etc/nginx/morfey-upstream.conf.previous
+if [[ -f /etc/nginx/morfey-upstream.conf ]]; then cp /etc/nginx/morfey-upstream.conf "$backup"; fi
+printf 'proxy_pass http://127.0.0.1:%s;\n' "$new" > /etc/nginx/morfey-upstream.conf
+# Initial nginx installation is a separate reviewed step. No TLS configuration is replaced here.
+if ! nginx -t || ! systemctl reload nginx; then
+  [[ ! -f $backup ]] || cp "$backup" /etc/nginx/morfey-upstream.conf
+  systemctl stop --no-block "morfey@$new"; echo 'Switch rejected; old instance kept'; exit 1
+fi
+printf '%s\n' "$new" > /etc/morfey/active-port
+systemctl enable "morfey@$new"
+# Existing nginx worker connections finish under the previous process.
+if systemctl is-active --quiet "morfey@$old"; then
+  systemctl disable "morfey@$old"
+  systemctl stop --no-block "morfey@$old"
+else
+  echo 'First transition: stop legacy morfey.service only after the owner finishes all evenings.'
+fi
+echo "Production candidate activated on port $new. Preserve the previous release for rollback."

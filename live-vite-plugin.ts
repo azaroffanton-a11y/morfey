@@ -1,67 +1,11 @@
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
-import type { TLSSocket } from "node:tls";
 import type { Plugin } from "vite";
 import { isRunnableDevEnvironment } from "vite";
 
 import { WebSocket, WebSocketServer } from "ws";
 
-import type { LiveSocket } from "./src/lib/live-relay.server";
-
-function liveSocket(socket: WebSocket): LiveSocket {
-  return {
-    get readyState() {
-      return socket.readyState;
-    },
-    send(data) {
-      // A dialogue reply arrives as several seconds of raw audio at once.
-      if (socket.bufferedAmount > 16 * 1024 * 1024) throw new Error("Voice connection is too slow");
-      socket.send(data);
-    },
-    close(code = 1000, reason) {
-      if (socket.readyState !== WebSocket.OPEN) return socket.terminate();
-      socket.close(code, reason);
-      const timer = setTimeout(() => socket.terminate(), 1000);
-      timer.unref();
-      socket.once("close", () => clearTimeout(timer));
-    },
-    onMessage(handler) {
-      socket.on("message", (data, binary) => handler(binary ? data : data.toString()));
-    },
-    onClose(handler) {
-      socket.on("close", handler);
-    },
-    onError(handler) {
-      socket.on("error", handler);
-    },
-  };
-}
-
-// A reverse proxy on the same machine terminates TLS and reports the browser's scheme;
-// the header is trusted only from a loopback peer, never from a remote caller.
-function forwardedHttps(request: IncomingMessage): boolean {
-  const peer = request.socket.remoteAddress ?? "";
-  if (!["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(peer)) return false;
-  const proto = request.headers["x-forwarded-proto"];
-  const first = (Array.isArray(proto) ? proto[0] : proto)?.split(",", 1)[0]?.trim().toLowerCase();
-  return first === "https";
-}
-
-function upgradeRequest(request: IncomingMessage): Request {
-  const headers = new Headers();
-  for (const [name, value] of Object.entries(request.headers)) {
-    for (const item of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
-      headers.append(name, item);
-    }
-  }
-  const host = request.headers.host;
-  if (!host) throw new Error("Missing voice request host");
-  const protocol = (request.socket as TLSSocket).encrypted || forwardedHttps(request) ? "https:" : "http:";
-  const origin = new URL(`${protocol}//${host}`).origin;
-  const url = new URL(request.url ?? "/", origin);
-  if (url.origin !== origin) throw new Error("Invalid voice request URL");
-  return new Request(url, { method: request.method ?? "GET", headers });
-}
+import { liveSocket, upgradeRequest } from "./deploy/yandex-cloud/live-node";
 
 function rejectUpgrade(socket: Duplex, status: number) {
   if (!socket.destroyed) {
@@ -95,6 +39,7 @@ export function liveVoiceDev(): Plugin {
             const relay = (await environment.runner.import(
               "/src/lib/live-relay.server.ts",
             )) as typeof import("./src/lib/live-relay.server");
+            const provider = await environment.runner.import("/src/lib/yandex-realtime.server.ts") as typeof import("./src/lib/yandex-realtime.server");
             const rejection = relay.validateLiveUpgrade(upgradeRequest(request), {
               allowMissingOrigin: true,
             });
@@ -106,7 +51,7 @@ export function liveVoiceDev(): Plugin {
                 waitUntil(task) {
                   void task.catch(() => browser.close(1011, "Voice processing failed"));
                 },
-              });
+              }, (options) => provider.connectYandexRealtime(options, (url, key) => provider.openSocket(url, key, WebSocket)));
             });
           } catch {
             rejectUpgrade(socket, 503);

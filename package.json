@@ -11,7 +11,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:vm": "vite build --config deploy/yandex-cloud/vite.config.ts",
+    "start:vm": "node dist-node/server/index.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"
@@ -75,6 +77,7 @@
     "react-zoom-pan-pinch": "^4.2.0",
     "recharts": "^2.15.4",
     "sonner": "^2.0.7",
+    "srvx": "^1.0.10",
     "streamdown": "^2.8.0",
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4.2.1",
@@ -83,6 +86,7 @@
     "use-stick-to-bottom": "^1.1.6",
     "vaul": "^1.1.2",
     "vite-tsconfig-paths": "^6.0.2",
+    "ws": "^8.23.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
@@ -111,7 +115,6 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
     "vite": "8.1.5",
-    "vitest": "^4.1.10",
-    "ws": "^8.23.0"
+    "vitest": "^4.1.10"
   }
 }

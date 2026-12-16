@@ -50,11 +50,19 @@ export const directorNote = (content: string) =>
 const SPEECH_FOREIGN = /[<>{}[\]#=_`|\\]/u;
 export const speakable = (text: string) => !SPEECH_FOREIGN.test(text);
 
-type KeyedSocket = new (url: string, options: { headers: Record<string, string> }) => WebSocket;
+type KeyedSocket = new (url: string, options: { headers: Record<string, string>; handshakeTimeout?: number }) => RealtimeSocket & { addEventListener(type: "open" | "error", handler: () => void, options?: { once: boolean }): void };
 
 type UpgradedSocket = RealtimeSocket & { accept(): void };
 
-export async function openSocket(url: string, key: string): Promise<RealtimeSocket> {
+export async function openSocket(url: string, key: string, direct?: KeyedSocket): Promise<RealtimeSocket> {
+  if (direct) {
+    const socket = new direct(url, { headers: { Authorization: `Api-Key ${key}` }, handshakeTimeout: 10_000 });
+    await new Promise<void>((resolve, reject) => {
+      socket.addEventListener("open", () => resolve(), { once: true });
+      socket.addEventListener("error", () => reject(new Error("Realtime connection refused")), { once: true });
+    });
+    return socket;
+  }
   const headers = { Authorization: `Api-Key ${key}` };
   // The published Worker opens an outbound socket through fetch; only that form carries
   // the key header there.
@@ -81,7 +89,7 @@ export async function openSocket(url: string, key: string): Promise<RealtimeSock
     console.error("Yandex Realtime refused the connection", { status });
     return new Error("Realtime connection refused");
   };
-  let socket: WebSocket;
+  let socket: RealtimeSocket & { addEventListener(type: "open" | "error", handler: () => void, options?: { once: boolean }): void };
   try {
     socket = new (WebSocket as unknown as KeyedSocket)(url, { headers });
   } catch {
