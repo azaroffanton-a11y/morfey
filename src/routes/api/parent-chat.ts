@@ -72,7 +72,7 @@ export const Route = createFileRoute("/api/parent-chat")({
               const messages = await readParentMessages(auth.client, auth.userId);
               const { data: stored, error: worldError } = await auth.client.rpc("read_universe");
               if (worldError)
-                throw new Error("Не удалось прочитать память Сферы. Попробуйте позже.");
+                throw new Error("Не удалось прочитать память Морфея. Попробуйте позже.");
               const world = stored ? worldSchema.parse({ ...(stored as object), job: null }) : null;
               const { readVoiceNotes } = await import("@/lib/child-voice.server");
               const { voiceTranscriptSchema } = await import("@/lib/journal");
@@ -87,7 +87,7 @@ export const Route = createFileRoute("/api/parent-chat")({
                   .order("created_at")
                   .order("id")
                   .range(start, start + 499);
-                if (error) throw new Error("Не удалось прочитать разговор со Сферой.");
+                if (error) throw new Error("Не удалось прочитать разговор с Морфеем.");
                 for (const row of data ?? [])
                   voiceDialogue.push(...voiceTranscriptSchema.parse(row.transcript));
                 if (!data || data.length < 500) break;
@@ -125,7 +125,7 @@ export const Route = createFileRoute("/api/parent-chat")({
                   },
                 ];
                 text =
-                  "Правило сохранено. Сфера соблюдает его в каждом разговоре и в каждой сказке. Изменить или удалить его можно в настройках, в разделе «Правила родителя».";
+                  "Правило сохранено. Морфей соблюдает его в каждом разговоре и в каждой сказке. Изменить или удалить его можно в настройках, в разделе «Правила родителя».";
                 complete = true;
               } else if (command) {
                 const { extractKnowledge } = await import("@/lib/knowledge.server");
@@ -208,10 +208,10 @@ export const Route = createFileRoute("/api/parent-chat")({
               if (gateway)
                 throw new Error(
                   gateway.httpStatus === 402
-                    ? "Для ответа Сферы нужно пополнить AI-кредиты. Ваше сообщение сохранено."
+                    ? "Для ответа Морфея нужно пополнить AI-кредиты. Ваше сообщение сохранено."
                     : gateway.httpStatus === 429
-                      ? "Сфера пока занята. Подождите немного; сообщение сохранено."
-                      : "Сфера сейчас не смогла ответить. Ваше сообщение сохранено; можно вернуться к нему позже.",
+                      ? "Морфей пока занят. Подождите немного; сообщение сохранено."
+                      : "Морфей сейчас не смог ответить. Ваше сообщение сохранено; можно вернуться к нему позже.",
                 );
               throw new Error(
                 error instanceof Error

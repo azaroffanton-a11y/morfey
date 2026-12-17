@@ -28,7 +28,7 @@ export async function readSpokenHistory(client: SupabaseClient<Database>, owner:
     const { data, error } = await client.from("child_voice_sessions")
       .select("created_at,transcript").eq("user_id", owner).gte("created_at", since)
       .order("created_at").order("id").range(start, start + 499);
-    if (error) throw new Error("Не удалось вспомнить даты разговоров со Сферой.");
+    if (error) throw new Error("Не удалось вспомнить даты разговоров с Морфеем.");
     for (const row of data ?? []) {
       const parsed = voiceTranscriptSchema.safeParse(row.transcript);
       if (!parsed.success || !parsed.data.some((line) => line.role === "assistant" && line.text.trim())) continue;
@@ -55,7 +55,7 @@ export async function readVoiceNotes(
       .order("created_at")
       .order("id")
       .range(start, start + 499);
-    if (error) throw new Error("Не удалось загрузить разговоры со Сферой.");
+    if (error) throw new Error("Не удалось загрузить разговоры с Морфеем.");
     notes.push(...(data ?? []));
     if (!data || data.length < 500) return notes;
   }
@@ -72,7 +72,7 @@ export async function readRecentVoiceDialogue(
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(15);
-  if (error) throw new Error("Не удалось вспомнить недавние вопросы Сферы.");
+  if (error) throw new Error("Не удалось вспомнить недавние вопросы Морфея.");
   return [...(data ?? [])].reverse().flatMap((call) => {
     const parsed = voiceTranscriptSchema.safeParse(call.transcript);
     if (!parsed.success || !parsed.data.length) return [];

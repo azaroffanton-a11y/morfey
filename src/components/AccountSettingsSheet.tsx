@@ -217,7 +217,7 @@ export function AccountSettingsSheet({
                   <section className="settings-section">
                     <h2 className="journal-section-title">Ребёнок</h2>
                     <p className="journal-section-note">
-                      Имя и возраст помогают Сфере обращаться к ребёнку и выбирать понятные ему
+                      Имя и возраст помогают Морфею обращаться к ребёнку и выбирать понятные ему
                       сказки.
                     </p>
                     <div className="settings-pills">
@@ -248,7 +248,7 @@ export function AccountSettingsSheet({
                   <section className="settings-section">
                     <h2 className="journal-section-title">Правила родителя</h2>
                     <p className="journal-section-note">
-                      Постоянные указания Сфере: она соблюдает их в каждом разговоре и в каждой
+                      Постоянные указания Морфею: он соблюдает их в каждом разговоре и в каждой
                       сказке. Новое правило добавьте в чате кнопкой «Добавить правило».
                     </p>
                     {rules.length ? (
@@ -354,7 +354,7 @@ export function AccountSettingsSheet({
                       >
                         <h2 className="journal-section-title">Правило родителя</h2>
                         <p className="journal-section-note">
-                          Сфера соблюдает его в каждом разговоре и в каждой сказке.
+                          Морфей соблюдает его в каждом разговоре и в каждой сказке.
                         </p>
                         <div className="memory-edit-field">
                           <textarea
@@ -452,11 +452,11 @@ export function AccountSettingsSheet({
                         <p className="journal-section-note">
                           {editing
                             ? editing === "name"
-                              ? "Так Сфера будет обращаться к ребёнку."
+                              ? "Так Морфей будет обращаться к ребёнку."
                               : "От 2 до 12 полных лет."
                             : scope === "account"
                               ? "Все разговоры, сказки, записи и память будут удалены без возможности восстановления."
-                              : "Разговоры со Сферой, переписка родителя и все сказки с озвучкой будут удалены. Факты и интересы останутся."}
+                              : "Разговоры с Морфеем, переписка родителя и все сказки с озвучкой будут удалены. Факты и интересы останутся."}
                         </p>
                         <div className="memory-edit-field">
                           <Input

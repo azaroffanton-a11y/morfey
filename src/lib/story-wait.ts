@@ -62,7 +62,7 @@ export function waitForStory(
           if (!row || row.id !== requestId) return;
           if (row.status === "saved" && row.story_id) done(row.story_id);
           else if (row.status === "error")
-            fail(new StoryFailed("Сказка не получилась. Можно попросить Сферу ещё раз."));
+            fail(new StoryFailed("Сказка не получилась. Можно попросить Морфея ещё раз."));
           else if (row.status === "pending" && !opening && attempts < STORY_OPEN_ATTEMPTS)
             open();
         },

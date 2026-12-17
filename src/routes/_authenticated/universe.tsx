@@ -7,12 +7,12 @@ export const Route = createFileRoute("/_authenticated/universe")({
   },
   head: () => ({
     meta: [
-      { title: "Память Сферы — Сфера" },
-      { name: "description", content: "Мир ребёнка теперь отражён в общей переписке со Сферой." },
-      { property: "og:title", content: "Память Сферы — Сфера" },
+      { title: "Память Морфея — Морфей" },
+      { name: "description", content: "Мир ребёнка теперь отражён в общей переписке с Морфеем." },
+      { property: "og:title", content: "Память Морфея — Морфей" },
       {
         property: "og:description",
-        content: "Мир ребёнка теперь отражён в общей переписке со Сферой.",
+        content: "Мир ребёнка теперь отражён в общей переписке с Морфеем.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

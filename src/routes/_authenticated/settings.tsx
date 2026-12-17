@@ -7,12 +7,12 @@ export const Route = createFileRoute("/_authenticated/settings")({
   },
   head: () => ({
     meta: [
-      { title: "Настройки аккаунта — Сфера" },
+      { title: "Настройки аккаунта — Морфей" },
       {
         name: "description",
         content: "Профиль ребёнка и управление аккаунтом доступны из родительского журнала.",
       },
-      { property: "og:title", content: "Настройки аккаунта — Сфера" },
+      { property: "og:title", content: "Настройки аккаунта — Морфей" },
       {
         property: "og:description",
         content: "Профиль ребёнка и управление аккаунтом доступны из родительского журнала.",

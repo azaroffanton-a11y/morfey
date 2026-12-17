@@ -5,8 +5,8 @@ const manifest = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8"))
 
 describe("home-screen installation", () => {
   it("installs under the requested application identity", () => {
-    expect(manifest.name).toBe("Сфера");
-    expect(manifest.short_name).toBe("Сфера");
+    expect(manifest.name).toBe("Морфей");
+    expect(manifest.short_name).toBe("Морфей");
     expect(manifest.id).toBe("/");
     expect(manifest.start_url).toBe("/");
   });

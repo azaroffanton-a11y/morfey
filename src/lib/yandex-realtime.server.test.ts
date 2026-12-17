@@ -19,7 +19,7 @@ const socket = (): RealtimeSocket => ({
   }) as RealtimeSocket["addEventListener"],
 });
 async function session() {
-  const live = await connectYandexRealtime({ instructions: "Ты Сфера." }, async () => socket());
+  const live = await connectYandexRealtime({ instructions: "Ты Морфей." }, async () => socket());
   const events: RealtimeEvent[] = [];
   void (async () => {
     for await (const event of live) events.push(event);
@@ -44,7 +44,7 @@ describe("the live dialogue voice", () => {
     expect(sent[0]).toMatchObject({
       type: "session.update",
       session: {
-        instructions: "Ты Сфера.",
+        instructions: "Ты Морфей.",
         audio: { output: { voice: "alexander", speed: SPHERE_LIVE_SPEED } },
       },
     });

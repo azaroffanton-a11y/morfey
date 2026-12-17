@@ -309,7 +309,7 @@ describe("Sphere story completion", () => {
     expect(mocks.startVoice).not.toHaveBeenCalled();
     mocks.narrationStatus = "idle";
     act(() => rerender(<SphereExperience restored={restored} />));
-    fireEvent.click(screen.getByRole("button", { name: "Разбудить Сферу" }));
+    fireEvent.click(screen.getByRole("button", { name: "Разбудить Морфея" }));
     expect(mocks.startVoice).toHaveBeenCalledTimes(1);
     expect(mocks.startNarration).toHaveBeenCalledTimes(1);
   });

@@ -7,10 +7,10 @@ export const Route = createFileRoute("/_authenticated/archive")({
   },
   head: () => ({
     meta: [
-      { title: "История сказок — Сфера" },
-      { name: "description", content: "Сказки теперь в общей переписке со Сферой." },
-      { property: "og:title", content: "История сказок — Сфера" },
-      { property: "og:description", content: "Сказки теперь в общей переписке со Сферой." },
+      { title: "История сказок — Морфей" },
+      { name: "description", content: "Сказки теперь в общей переписке с Морфеем." },
+      { property: "og:title", content: "История сказок — Морфей" },
+      { property: "og:description", content: "Сказки теперь в общей переписке с Морфеем." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

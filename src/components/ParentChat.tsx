@@ -392,7 +392,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
       }}
     >
       <header className="parent-header">
-        <h1 className="sr-only">История общения со Сферой</h1>
+        <h1 className="sr-only">История общения с Морфеем</h1>
         <KnowledgeSheet world={world} />
         <time className="parent-header-date" dateTime={headerDate}>
           {headerDate ? dayLabel(headerDate) : "Сегодня"}
@@ -409,8 +409,8 @@ export function ParentChat({ owner, history }: { owner: string; history: History
             variant="sphere"
             size="icon"
             className="parent-header-button"
-            aria-label="Вернуться к Сфере"
-            title="Вернуться к Сфере"
+            aria-label="Вернуться к Морфею"
+            title="Вернуться к Морфею"
             onClick={close}
           >
             <X />
@@ -419,7 +419,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
       </header>
       <Conversation
         className="parent-conversation edge-fade"
-        aria-label="Переписка со Сферой"
+        aria-label="Переписка с Морфеем"
         initial="instant"
       >
         <EarlierEntries first={first} more={page.start > 0} onMore={showEarlier} />
@@ -533,7 +533,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: reduced ? 0 : 0.3 }}
-              aria-label="Команды Сфере"
+              aria-label="Команды Морфею"
             >
               {COMMANDS.map((c) => (
                 <Button
@@ -565,7 +565,7 @@ export function ParentChat({ owner, history }: { owner: string; history: History
               size="icon"
               className="composer-plus"
               aria-label="Показать команды"
-              title="Команды Сфере"
+              title="Команды Морфею"
               aria-expanded={showCommands}
               onClick={() => setShowCommands(!showCommands)}
             >
@@ -617,10 +617,10 @@ export function ParentChat({ owner, history }: { owner: string; history: History
                       ? "Что важно запомнить?"
                       : command.category === "interest"
                         ? "Чем увлекается ребёнок?"
-                        : "Что Сфере соблюдать всегда?"
-                    : "Сообщение Сфере…"
+                        : "Что Морфею соблюдать всегда?"
+                    : "Сообщение Морфею…"
                 }
-                aria-label="Сообщение Сфере"
+                aria-label="Сообщение Морфею"
                 maxLength={command ? (command.category === "rule" ? 300 : 5800) : 6000}
               />
             </div>

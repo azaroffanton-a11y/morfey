@@ -2,8 +2,8 @@ import type { KnowledgeTag } from "./knowledge";
 
 export function callerEvidence(input: string) {
   // This fallback serves labelled legacy callers; production passes separate provider turns.
-  if (!/(?:^|\n)(?:Ребёнок|Сфера):/u.test(input)) return [input];
-  return [...input.matchAll(/(?:^|\n)Ребёнок:\s*([\s\S]*?)(?=\n(?:Ребёнок|Сфера):|$)/gu)].map(
+  if (!/(?:^|\n)(?:Ребёнок|Морфей|Сфера):/u.test(input)) return [input];
+  return [...input.matchAll(/(?:^|\n)Ребёнок:\s*([\s\S]*?)(?=\n(?:Ребёнок|Морфей|Сфера):|$)/gu)].map(
     (match) => match[1] ?? "",
   );
 }

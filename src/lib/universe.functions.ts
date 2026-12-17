@@ -14,7 +14,7 @@ export const resetCloudUniverse = createServerFn({ method: "POST" })
       throw new Error(
         error.message.includes("ALREADY_RUNNING")
           ? "Дождитесь завершения сказки перед новым стартом"
-          : "Не удалось очистить данные Сферы",
+          : "Не удалось очистить данные Морфея",
       );
     return { ok: true };
   });
@@ -23,7 +23,7 @@ export const loadUniverse = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase.rpc("read_universe");
-    if (error) throw new Error("Не удалось загрузить данные Сферы");
+    if (error) throw new Error("Не удалось загрузить данные Морфея");
     // Database JSON null errors are normalized before validation.
     if (!data) return null;
     const world = data as Record<string, Json>;

@@ -5,9 +5,9 @@ import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Новый пароль — Сфера" },
-      { name: "description", content: "Безопасное восстановление доступа к вашей Сфере." },
-      { property: "og:title", content: "Новый пароль — Сфера" },
+      { title: "Новый пароль — Морфей" },
+      { name: "description", content: "Безопасное восстановление доступа к вашему Морфею." },
+      { property: "og:title", content: "Новый пароль — Морфей" },
       { property: "og:description", content: "Восстановите доступ к вашим сказкам." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -40,7 +40,7 @@ function ResetPassword() {
     <main className="auth-screen">
       <div className="auth-inner auth-inner-centered">
         <div className="auth-content">
-          <h1 className="sr-only">Сфера</h1>
+          <h1 className="sr-only">Морфей</h1>
           <h2 className="journal-section-title">Новый пароль</h2>
           <p className="journal-section-note">
             {valid

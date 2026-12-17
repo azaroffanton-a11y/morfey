@@ -352,7 +352,7 @@ function createLiveVoice(options: LiveOptions) {
 
   function pulse() {
     if (state !== "active") return;
-    if (Date.now() - lastAck >= 5000) return fail("Связь со Сферой потеряна.");
+    if (Date.now() - lastAck >= 5000) return fail("Связь с Морфеем потеряна.");
     try {
       send({ type: "gateway.heartbeat" });
     } catch {
@@ -399,7 +399,7 @@ function createLiveVoice(options: LiveOptions) {
       if (!starting()) return;
       socket = new WebSocket(options.url);
       socket.binaryType = "arraybuffer";
-      deadline = setTimeout(() => fail("Сфера не смогла подключиться."), 50_000);
+      deadline = setTimeout(() => fail("Морфей не смог подключиться."), 50_000);
       socket.onopen = () => {
         if (!starting()) return release();
         send({ type: "app.start", ...authentication, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
@@ -447,10 +447,10 @@ function createLiveVoice(options: LiveOptions) {
           fail("Не удалось продолжить разговор.");
         }
       };
-      socket.onerror = () => fail("Не удалось связаться со Сферой.");
+      socket.onerror = () => fail("Не удалось связаться с Морфеем.");
       socket.onclose = () => {
         if (state !== "stopping" && state !== "closed") {
-          options.onEvent({ type: "app.error", error: { message: "Связь со Сферой прервалась." } });
+          options.onEvent({ type: "app.error", error: { message: "Связь с Морфеем прервалась." } });
         }
         release();
       };
@@ -488,8 +488,8 @@ function createLiveVoice(options: LiveOptions) {
     } catch (error) {
       fail(
         error instanceof DOMException && error.name === "NotAllowedError"
-          ? "Микрофон недоступен. Разрешите его в настройках браузера и коснитесь Сферы снова."
-          : "Не удалось подключить разговор. Проверьте микрофон и связь, затем коснитесь Сферы ещё раз.",
+          ? "Микрофон недоступен. Разрешите его в настройках браузера и коснитесь Морфея снова."
+          : "Не удалось подключить разговор. Проверьте микрофон и связь, затем коснитесь Морфея ещё раз.",
       );
     }
   }

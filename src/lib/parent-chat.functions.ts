@@ -19,7 +19,7 @@ export const loadParentChat = createServerFn({ method: "POST" })
           .order("created_at")
           .order("id")
           .range(start, start + 499);
-        if (error) throw new Error("Не удалось загрузить разговоры со Сферой.");
+        if (error) throw new Error("Не удалось загрузить разговоры с Морфеем.");
         for (const row of data ?? [])
           notes.push({ ...row, transcript: voiceTranscriptSchema.parse(row.transcript) });
         if (!data || data.length < 500) return notes;

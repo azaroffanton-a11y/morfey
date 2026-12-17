@@ -15,15 +15,15 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   },
   head: () => ({
     meta: [
-      { title: "Ваша Сфера" },
+      { title: "Ваш Морфей" },
       {
         name: "description",
-        content: "Ваш личный вечерний мир с живой Сферой и тёплым сказочным голосом.",
+        content: "Ваш личный вечерний мир с живым Морфеем и тёплым сказочным голосом.",
       },
-      { property: "og:title", content: "Ваша Сфера" },
+      { property: "og:title", content: "Ваш Морфей" },
       {
         property: "og:description",
-        content: "Спокойный вечер начинается с одного прикосновения к Сфере.",
+        content: "Спокойный вечер начинается с одного прикосновения к Морфею.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

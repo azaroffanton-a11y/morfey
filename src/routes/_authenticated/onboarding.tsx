@@ -28,13 +28,13 @@ const interests = [
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({
     meta: [
-      { title: "Знакомство со Сферой — Сфера" },
+      { title: "Знакомство с Морфеем — Морфей" },
       {
         name: "description",
         content: "Имя, возраст и интересы ребёнка для вашего личного сказочного мира.",
       },
-      { property: "og:title", content: "Знакомство со Сферой — Сфера" },
-      { property: "og:description", content: "Начало вашего знакомства со Сферой." },
+      { property: "og:title", content: "Знакомство с Морфеем — Морфей" },
+      { property: "og:description", content: "Начало вашего знакомства с Морфеем." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -130,7 +130,7 @@ function Introduction() {
             ))}
           </div>
         </header>
-        <h1 className="sr-only">Знакомство со Сферой</h1>
+        <h1 className="sr-only">Знакомство с Морфеем</h1>
         <AnimatePresence mode="wait" initial={false}>
           <motion.section
             key={step}
@@ -144,8 +144,8 @@ function Introduction() {
               <h2 className="journal-section-title">{step === 0 ? "Ваш ребёнок" : "Интересы"}</h2>
               <p className="journal-section-note">
                 {step === 0
-                  ? "Имя сделает общение личным, а возраст поможет Сфере подобрать понятные и увлекательные сказки."
-                  : `Что любит ${name.trim()}? Первые темы для сказок — дальше Сфера узнает больше в беседах, а вы сможете дополнить их в чате.`}
+                  ? "Имя сделает общение личным, а возраст поможет Морфею подобрать понятные и увлекательные сказки."
+                  : `Что любит ${name.trim()}? Первые темы для сказок — дальше Морфей узнает больше в беседах, а вы сможете дополнить их в чате.`}
               </p>
             </div>
             {step === 0 ? (
@@ -271,7 +271,7 @@ function Introduction() {
             disabled={busy || !validProfile}
             onClick={step === 1 ? () => void finish() : undefined}
           >
-            {busy ? "Сохраняю…" : step === 0 ? "Продолжить" : "Познакомиться со Сферой"}
+            {busy ? "Сохраняю…" : step === 0 ? "Продолжить" : "Познакомиться с Морфеем"}
           </Button>
         </footer>
       </div>

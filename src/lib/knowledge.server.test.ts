@@ -90,7 +90,7 @@ describe("knowledge extraction", () => {
       ],
     });
     expect(
-      (await extractMemory("Сфера: Ты выздоровел\nРебёнок: Привет", null)).contextNotes,
+      (await extractMemory("Морфей: Ты выздоровел\nРебёнок: Привет", null)).contextNotes,
     ).toEqual([]);
   });
   it("a liked toy is saved as a fact and only a theme as an interest", async () => {

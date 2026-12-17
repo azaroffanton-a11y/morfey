@@ -511,7 +511,7 @@ export function SphereExperience({ restored = null, interruptedTalk = false }: {
     }
     if (voice.status === "stopping") return;
     if (!ready || !user) {
-      setNotice("Родителю нужно войти через замочек, чтобы Сфера могла запоминать разговоры.");
+      setNotice("Родителю нужно войти через замочек, чтобы Морфей мог запоминать разговоры.");
       return;
     }
     setNotice(null);
@@ -537,7 +537,7 @@ export function SphereExperience({ restored = null, interruptedTalk = false }: {
     <main className="sphere-screen" data-state={state} data-mode={mode} data-holding={holding}>
       <div className="sphere-content" inert={paused || mode === "resume"}
         aria-hidden={paused || mode === "resume" ? true : undefined}>
-      <h1 className="sr-only">Сфера — живой сказочный друг</h1>
+      <h1 className="sr-only">Морфей — живой сказочный друг</h1>
       <div className="app-atmosphere" aria-hidden="true" />
       <ClientOnly fallback={placeholder}>
         <Suspense fallback={placeholder}>
@@ -557,7 +557,7 @@ export function SphereExperience({ restored = null, interruptedTalk = false }: {
       <Button
         variant="sphere"
         className="sphere-touch"
-        aria-label={voice.playbackBlocked && mode === "idle" ? "Включить голос Сферы" : label}
+        aria-label={voice.playbackBlocked && mode === "idle" ? "Включить голос Морфея" : label}
         aria-pressed={mode === "story" ? narration.status === "playing" : active}
         disabled={voice.status === "stopping" && mode === "idle"}
         onClick={toggle}
@@ -668,14 +668,14 @@ export function SphereExperience({ restored = null, interruptedTalk = false }: {
         {(mode === "story" && narration.status === "paused") || (mode === "resume" && story)
           ? "Сказка на паузе"
           : state === "sleeping"
-            ? "Сфера спит. Микрофон выключен"
+            ? "Морфей спит. Микрофон выключен"
             : state === "listening"
-              ? "Сфера слушает"
+              ? "Морфей слушает"
               : state === "speaking"
-                ? "Сфера говорит"
+                ? "Морфей говорит"
                 : state === "thinking"
-                  ? "Сфера думает"
-                  : "Сфера отдыхает"}
+                  ? "Морфей думает"
+                  : "Морфей отдыхает"}
       </div>
       </div>
       <AnimatePresence>
@@ -714,7 +714,7 @@ export function SphereExperience({ restored = null, interruptedTalk = false }: {
       )}
       {(voice.playbackBlocked || narration.blocked) && !error && (
         <p className="sphere-error" role="status">
-          Коснитесь Сферы, чтобы включить голос.
+          Коснитесь Морфея, чтобы включить голос.
         </p>
       )}
     </main>

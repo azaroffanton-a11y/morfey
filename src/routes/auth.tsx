@@ -10,9 +10,9 @@ import { AuthFeatures } from "@/components/AuthFeatures";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Знакомство начинается здесь — Сфера" },
-      { name: "description", content: "Создайте аккаунт для личного общения ребёнка со Сферой." },
-      { property: "og:title", content: "Знакомство начинается здесь — Сфера" },
+      { title: "Знакомство начинается здесь — Морфей" },
+      { name: "description", content: "Создайте аккаунт для личного общения ребёнка с Морфеем." },
+      { property: "og:title", content: "Знакомство начинается здесь — Морфей" },
       { property: "og:description", content: "Войдите в ваш личный сказочный мир." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -85,7 +85,7 @@ function AuthPage() {
   const note = confirmed
     ? message
     : mode === "signup"
-      ? "Аккаунт хранит сказки, беседы со Сферой и всё, что она узнала о ребёнке."
+      ? "Аккаунт хранит сказки, беседы с Морфеем и всё, что он узнал о ребёнке."
       : mode === "forgot"
         ? "Укажите почту аккаунта — пришлём ссылку для нового пароля."
         : "Войдите по почте, чтобы вернуться к своим сказкам и беседам.";
@@ -96,13 +96,13 @@ function AuthPage() {
           <button
             type="button"
             className="parent-header-button"
-            aria-label="Вернуться к Сфере"
+            aria-label="Вернуться к Морфею"
             onClick={() => void navigate({ to: "/" })}
           >
             <ArrowLeft size={20} />
           </button>
         </header>
-        <h1 className="sr-only">Сфера</h1>
+        <h1 className="sr-only">Морфей</h1>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={confirmed ? "confirmed" : mode}

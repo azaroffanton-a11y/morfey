@@ -83,17 +83,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" },
-      { title: "Сфера — персональные сказки" },
+      { title: "Морфей — персональные сказки" },
       {
         name: "description",
         content: "Персональные сказки на ночь, где ваш ребёнок — главный герой.",
       },
       { name: "theme-color", content: "#0c0d11" },
-      { name: "application-name", content: "Сфера" },
+      { name: "application-name", content: "Морфей" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "Сфера" },
+      { name: "apple-mobile-web-app-title", content: "Морфей" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { property: "og:title", content: "Сфера — персональные сказки" },
+      { property: "og:title", content: "Морфей — персональные сказки" },
       {
         property: "og:description",
         content: "Персональные сказки на ночь, где ваш ребёнок — главный герой.",

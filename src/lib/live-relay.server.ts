@@ -48,8 +48,8 @@ declare const WebSocketPair: { new (): { 0: WorkerSocket; 1: WorkerSocket } };
 type Transcript = { role: "user" | "assistant"; text: string; reply?: string };
 
 // What the caller reads when the talk cannot start or go on.
-export const VOICE_PAGE_OUTDATED = "Сфера обновилась. Обновите страницу и коснитесь Сферы снова.";
-export const VOICE_LINK_BROKEN = "Связь со Сферой сбилась. Коснитесь Сферы ещё раз.";
+export const VOICE_PAGE_OUTDATED = "Морфей обновился. Обновите страницу и коснитесь Морфея снова.";
+export const VOICE_LINK_BROKEN = "Связь с Морфеем сбилась. Коснитесь Морфея ещё раз.";
 // One frame of caller audio from the browser: 16-bit mono PCM, well under a second.
 export const CALLER_FRAME_BYTES = 64 * 1024;
 // How long the opening may stay silent before the browser is told it was lost.
@@ -263,7 +263,7 @@ export function bindLiveConnection(
       emit({
         type: "app.memory.error",
         error: {
-          message: "Не удалось сохранить разговор. Сфера не будет утверждать, что запомнила его.",
+          message: "Не удалось сохранить разговор. Морфей не будет утверждать, что запомнил его.",
         },
       });
     });
@@ -460,7 +460,7 @@ export function bindLiveConnection(
         updatePreparingMusic(false);
         emit({
           type: "app.story.error",
-          error: { message: "Не удалось начать сказку. Можно попросить Сферу ещё раз." },
+          error: { message: "Не удалось начать сказку. Можно попросить Морфея ещё раз." },
         });
       }
       // Ordinary conversation continues; the supervisor never speaks over the live voice.
@@ -495,7 +495,7 @@ export function bindLiveConnection(
     if (event.type === "closed") {
       emit({
         type: "app.error",
-        error: { message: "Разговор прервался. Коснитесь Сферы ещё раз." },
+        error: { message: "Разговор прервался. Коснитесь Морфея ещё раз." },
       });
       return stop("provider_closed");
     }
@@ -693,10 +693,10 @@ export function bindLiveConnection(
               error: {
                 message:
                   error instanceof Error && error.message === "VOICE_SIGN_IN_REQUIRED"
-                    ? "Родителю нужно войти в аккаунт через замочек, чтобы Сфера запоминала разговоры."
+                    ? "Родителю нужно войти в аккаунт через замочек, чтобы Морфей запоминал разговоры."
                     : error instanceof Error && error.message === "VOICE_ALREADY_RUNNING"
-                      ? "Сфера уже разговаривает на другом устройстве. Завершите тот разговор."
-                      : "Не удалось начать разговор. Коснитесь Сферы, чтобы попробовать снова.",
+                      ? "Морфей уже разговаривает на другом устройстве. Завершите тот разговор."
+                      : "Не удалось начать разговор. Коснитесь Морфея, чтобы попробовать снова.",
               },
             });
             stop();

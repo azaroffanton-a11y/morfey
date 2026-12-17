@@ -16,7 +16,7 @@ describe("real-life evidence rather than invented biography", () => {
     ).toBeNull();
   });
   it("rejects a mother's waiting habit supplied only by the Sphere", () => {
-    const sources = callerEvidence("Сфера: Ты всегда ждёшь маму у окна.\nРебёнок: Я люблю море.");
+    const sources = callerEvidence("Морфей: Ты всегда ждёшь маму у окна.\nРебёнок: Я люблю море.");
     expect(
       groundedKnowledgeTag(
         { category: "fact", text: "Ждёт маму у окна", evidence: "Ты всегда ждёшь маму у окна." },
@@ -44,7 +44,7 @@ describe("real-life evidence rather than invented biography", () => {
     ).toBeNull();
   });
   it("assistant-only family claims cannot supply fact evidence", () => {
-    const sources = callerEvidence("Сфера: Ты гулял с дедушкой.\nРебёнок: Привет.");
+    const sources = callerEvidence("Морфей: Ты гулял с дедушкой.\nРебёнок: Привет.");
     expect(
       groundedKnowledgeTag(
         { category: "fact", text: "Гулял с дедушкой", evidence: "Ты гулял с дедушкой." },

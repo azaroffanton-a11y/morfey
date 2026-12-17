@@ -215,7 +215,7 @@ async function playEvening(owner: string): Promise<Run> {
           run.log
             .flatMap((line) =>
               line.speaker === "sphere" || line.speaker === "child"
-                ? [`${line.speaker === "sphere" ? "Сфера" : child.name}: ${line.text}`]
+                ? [`${line.speaker === "sphere" ? "Морфей" : child.name}: ${line.text}`]
                 : [],
             )
             .join("\n"),
@@ -262,7 +262,7 @@ async function playEvening(owner: string): Promise<Run> {
         break;
       }
       if (answer.status === "completed" && answer.text) heard(answer.text, answer.ms);
-      else run.notes.push(`Ответ Сферы на реплику ${turn} не прозвучал (${answer.status}).`);
+      else run.notes.push(`Ответ Морфея на реплику ${turn} не прозвучал (${answer.status}).`);
       if (storyOfferDue(decision.ripe, turn, nudged)) {
         nudged.push(turn);
         direct(INVITE_STEP_NOTE, false);
@@ -501,11 +501,11 @@ async function judge(run: Run) {
 }
 
 function report(run: Run, facts: Record<string, unknown>) {
-  const speaker = { sphere: "**Сфера:**", child: `**${run.child.name}:**`, director: "_Указание Сфере:_", unheard: "_Не прозвучало (сказка уже началась):_" };
+  const speaker = { sphere: "**Морфей:**", child: `**${run.child.name}:**`, director: "_Указание Морфею:_", unheard: "_Не прозвучало (сказка уже началась):_" };
   return [
     `# Тестовый вечер «${run.name}»`,
     "",
-    `Ребёнок: ${run.child.name}, ${run.child.age} лет. Ребёнка в разговоре играла модель; голос Сферы, оркестратор и автор — боевые.`,
+    `Ребёнок: ${run.child.name}, ${run.child.age} лет. Ребёнка в разговоре играла модель; голос Морфея, оркестратор и автор — боевые.`,
     `Вектор вечера: ${run.given.storyInterest ?? "—"}. Первая реплика: ${run.given.opening === "parent" ? "с новости от взрослых" : "сразу с затравки"}.`,
     run.recorded
       ? `Серия «${run.recorded.series}», день ${run.recorded.day + 1}; стенд помнил вечеров до этого: ${run.recorded.earlier}. Записано в память стенда: интересы — ${run.recorded.interests.join(", ") || "нет"}; факты — ${run.recorded.facts.join(", ") || "нет"}.`

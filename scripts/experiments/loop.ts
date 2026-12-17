@@ -338,7 +338,7 @@ function auditMaterial(a: string, b: string | undefined) {
       return [
         "",
         `████ РАЗГОВОР «${run.from}» (ребёнок ${run.child.name}, ${run.child.age} лет) ████`,
-        ...run.dialogue.map((line) => `${line.speaker === "sphere" ? "Сфера" : run.child.name}: ${line.text}`),
+        ...run.dialogue.map((line) => `${line.speaker === "sphere" ? "Морфей" : run.child.name}: ${line.text}`),
         "",
         `──── ВЕРСИЯ A (${a}) ────`,
         taleText(run),
