@@ -67,3 +67,8 @@ else
   echo 'First transition: stop legacy morfey.service only after the owner finishes all evenings.'
 fi
 echo "Production candidate activated on port $new. Preserve the previous release for rollback."
+# Cleanup must never invalidate either service slot or fail the activated deploy.
+source "$release/deploy/yandex-cloud/prune-releases.sh"
+prune_morfey_releases /opt/morfey-releases /etc/morfey "$release" || echo 'Release cleanup failed; active version kept'
+# Keep the manual entry point current for subsequent deployments.
+install -m 755 "$release/deploy/yandex-cloud/deploy.sh" /usr/local/sbin/morfey-deploy
