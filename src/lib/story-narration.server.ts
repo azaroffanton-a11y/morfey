@@ -7,7 +7,8 @@ import { withSpokenWords } from "./spoken-words";
 
 // Only called after authenticated ownership checks and a durable job/scene claim.
 export async function prepareNarrationAudio(
-  admin: SupabaseClient<Database>,
+  // The signed-in owner's client: storage accepts only that account's own prefix.
+  client: SupabaseClient<Database>,
   path: string,
   text: string,
   _runId: string,
@@ -29,7 +30,7 @@ export async function prepareNarrationAudio(
           type: "audio/mpeg",
         })
       : blob;
-    const { error } = await admin.storage
+    const { error } = await client.storage
       .from(SPHERE_NARRATION_BUCKET)
       .upload(path, recording, { contentType: "audio/mpeg", upsert: false });
     if (error) throw new Error("Narration upload failed");
@@ -43,7 +44,7 @@ export async function prepareNarrationAudio(
     // Read back an uncertain upload, never replay an uncertain speech request.
     const slash = path.lastIndexOf("/");
     const name = path.slice(slash + 1);
-    const { data } = await admin.storage
+    const { data } = await client.storage
       .from(SPHERE_NARRATION_BUCKET)
       .list(path.slice(0, slash), { search: name });
     if (data?.some((file) => file.name === name)) return "ready";

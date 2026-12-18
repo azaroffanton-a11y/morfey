@@ -11,7 +11,7 @@ vi.mock("./yandex-speech.server", () => ({
   synthesizeSphereSpeechTimed: speech,
   SpeechKitError: class extends Error {},
 }));
-const admin = {
+const client = {
   storage: { from: () => ({ upload, list: vi.fn(async () => ({ data: [] })) }) },
 } as unknown as SupabaseClient<Database>;
 
@@ -23,7 +23,7 @@ beforeEach(() => {
 
 describe("signature narration", () => {
   it("passes the exact scene position so the last two parts settle using the same voice", async () => {
-    await prepareNarrationAudio(admin, "owner/story/6.mp3", "Море стихло.", "run", {
+    await prepareNarrationAudio(client, "owner/story/6.mp3", "Море стихло.", "run", {
       scene: 6,
       sceneCount: 7,
     });
@@ -34,7 +34,7 @@ describe("signature narration", () => {
   });
   it("saves Yandex narration privately without an OpenAI speech request", async () => {
     expect(
-      await prepareNarrationAudio(admin, "owner/story/0.mp3", "Он повернул ключ.", "run"),
+      await prepareNarrationAudio(client, "owner/story/0.mp3", "Он повернул ключ.", "run"),
     ).toBe("ready");
     expect(speech).toHaveBeenCalledWith("Он повернул ключ.", { narration: true });
     expect(upload).toHaveBeenCalledWith("owner/story/0.mp3", expect.any(Blob), {
@@ -45,7 +45,7 @@ describe("signature narration", () => {
   });
   it("never automatically regenerates an uncertain paid voice request", async () => {
     speech.mockRejectedValue(new Error("lost response"));
-    expect(await prepareNarrationAudio(admin, "owner/story/0.mp3", "Конец.", "run")).toBe(
+    expect(await prepareNarrationAudio(client, "owner/story/0.mp3", "Конец.", "run")).toBe(
       "unknown",
     );
     expect(speech).toHaveBeenCalledTimes(1);

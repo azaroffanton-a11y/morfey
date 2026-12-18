@@ -5,16 +5,6 @@ import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { captureVoiceKnowledge, extractKnowledge, extractMemory } from "./knowledge.server";
 const mocks = vi.hoisted(() => ({ generate: vi.fn(), claim: vi.fn() }));
 vi.mock("@lovable.dev/ai-gateway", () => ({ generateChatCompletion: mocks.generate }));
-vi.mock("@/integrations/supabase/client.server", () => {
-  const chain = {
-    update: vi.fn(() => chain),
-    eq: vi.fn(() => chain),
-    neq: vi.fn(() => chain),
-    select: vi.fn(() => chain),
-    maybeSingle: mocks.claim,
-  };
-  return { supabaseAdmin: { from: vi.fn(() => chain) } };
-});
 function result(tags: { kind: string; text: string; evidence?: string }[]) {
   return {
     choices: [
@@ -212,8 +202,13 @@ describe("knowledge extraction", () => {
     const client = createClient<Database>("https://test.invalid", "public-test-key", {
       auth: { persistSession: false },
     });
+    vi.spyOn(client, "rpc").mockImplementation(mocks.claim as never);
     await captureVoiceKnowledge(client, "owner", "call");
     expect(mocks.claim).toHaveBeenCalledTimes(1);
+    expect(mocks.claim).toHaveBeenCalledWith("claim_voice_knowledge", {
+      p_run: "call",
+      p_before_story: false,
+    });
     expect(mocks.generate).not.toHaveBeenCalled();
   });
   it("extracts memory tags with the low-cost model instead of the flagship", async () => {

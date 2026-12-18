@@ -43,9 +43,6 @@ vi.mock("./story-metadata.server", () => ({ extractStoryMetadata: mocks.metadata
 vi.mock("./story-narration.server", () => ({ prepareNarrationAudio: mocks.audio }));
 vi.mock("./parent-chat.server", () => ({ readParentMessages: async () => [] }));
 vi.mock("./child-voice.server", () => ({ readVoiceNotes: async () => [] }));
-vi.mock("@/integrations/supabase/client.server", () => ({
-  supabaseAdmin: { rpc: mocks.rpc, storage: { from: () => ({ remove: mocks.remove }) } },
-}));
 const owner = {
   supabase: createClient<Database>("https://test.invalid", "test-public-key", {
     auth: { persistSession: false },
@@ -69,15 +66,19 @@ const metadata = {
 };
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.spyOn(owner.supabase, "rpc").mockResolvedValue({
-    data: { ...createSeed(), stories: [], lastGeneratedAt: null, job: null },
-    error: null,
-    count: null,
-    status: 200,
-    statusText: "OK",
-  });
+  // Every database call, reads and writes alike, goes through the signed-in owner's client.
+  vi.spyOn(owner.supabase, "rpc").mockImplementation(mocks.rpc as never);
+  vi.spyOn(owner.supabase.storage, "from").mockReturnValue({
+    remove: mocks.remove,
+    createSignedUrl: async () => ({ data: null, error: null }),
+  } as never);
   mocks.rpc.mockImplementation(async (name: string) => ({
-    data: name === "claim_sphere_story" ? "job" : null,
+    data:
+      name === "claim_sphere_story"
+        ? "job"
+        : name === "read_universe"
+          ? { ...createSeed(), stories: [], lastGeneratedAt: null, job: null }
+          : null,
     error: null,
   }));
   mocks.prose.mockResolvedValue({

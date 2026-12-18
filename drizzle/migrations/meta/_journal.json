@@ -141,6 +141,13 @@
       "when": 1796935727486,
       "tag": "0019_parent_rules_category",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797596518047,
+      "tag": "0020_owner_scoped_story_and_voice_writes",
+      "breakpoints": true
     }
   ]
 }

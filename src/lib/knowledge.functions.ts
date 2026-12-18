@@ -66,11 +66,11 @@ export const clearAccountData = createServerFn({ method: "POST" })
         );
     }
     {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { removeOwnedNarration } = await import("./account-storage.server");
-      await removeOwnedNarration(supabaseAdmin, context.userId);
+      await removeOwnedNarration(context.supabase, context.userId);
       if (data.scope === "account") {
-        const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(context.userId);
+        // The account removes only itself, and only once its data is gone.
+        const { error: authError } = await context.supabase.rpc("delete_own_account");
         if (authError)
           throw new Error("Данные очищены, но аккаунт пока не удалён. Повторите удаление.");
       }

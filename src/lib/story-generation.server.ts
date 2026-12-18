@@ -117,14 +117,15 @@ export async function generateOwnedStory(
     onFirstScene?: (scene: EarlyScene) => void;
   } = {},
 ) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // Every write runs as the signed-in owner; the database checks the account itself.
+  const db = context.supabase;
   const { data: jobId, error: lockError } = options.requestId
-    ? await supabaseAdmin.rpc("claim_sphere_story", {
+    ? await db.rpc("claim_sphere_story", {
         p_user: context.userId,
         p_request: options.requestId,
         p_cooldown_ms: COOLDOWN_MS,
       })
-    : await supabaseAdmin.rpc("begin_story", {
+    : await db.rpc("begin_story", {
         p_user: context.userId,
         p_cooldown_ms: COOLDOWN_MS,
       });
@@ -188,7 +189,7 @@ export async function generateOwnedStory(
               firstText = first.text;
               audioTask = measured("first_audio", () =>
                 prepareNarrationAudio(
-                  supabaseAdmin,
+                  db,
                   audioPath,
                   first.text,
                   speechRunId,
@@ -246,7 +247,7 @@ export async function generateOwnedStory(
     if (options.requestId && !audioTask)
       audioTask = measured("first_audio", () =>
         prepareNarrationAudio(
-          supabaseAdmin,
+          db,
           audioPath,
           narrationText(draft, 0),
           options.runId ?? jobId,
@@ -283,14 +284,14 @@ export async function generateOwnedStory(
     };
     const { error: saveError } = await measured("save", async () =>
       options.requestId
-        ? supabaseAdmin
+        ? db
             .rpc("finish_sphere_story_with_narration", {
               ...args,
               p_request: options.requestId,
               p_audio_status: audioStatus ?? "unknown",
             })
             .then((result) => result)
-        : supabaseAdmin.rpc("finish_story", args).then((result) => result),
+        : db.rpc("finish_story", args).then((result) => result),
     );
     if (saveError) throw new Error("Не удалось сохранить сказку");
     return { storyId };
@@ -307,19 +308,11 @@ export async function generateOwnedStory(
       .maybeSingle();
     if (saved?.status === "done" && saved.story_id) return { storyId: saved.story_id };
     if (saved?.status === "running" && audioTask)
-      await supabaseAdmin.storage.from(SPHERE_NARRATION_BUCKET).remove([audioPath]);
-    if (options.requestId)
-      await supabaseAdmin
-        .from("sphere_story_requests")
-        .update({ status: "error" })
-        .eq("id", options.requestId)
-        .eq("user_id", context.userId)
-        .eq("status", "running");
-    await supabaseAdmin
-      .from("generation_jobs")
-      .update({ status: "error", error: "Создание сказки не завершилось" })
-      .eq("id", jobId)
-      .eq("user_id", context.userId);
+      await db.storage.from(SPHERE_NARRATION_BUCKET).remove([audioPath]);
+    await db.rpc("fail_story", {
+      p_job: jobId,
+      ...(options.requestId ? { p_request: options.requestId } : {}),
+    });
     throw new Error(
       "Не удалось завершить сказку. Прежние сказки на месте. Можно попробовать снова.",
     );

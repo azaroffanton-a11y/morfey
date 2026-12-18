@@ -242,22 +242,14 @@ export function bindLiveConnection(
           ...(connectedAt === undefined
             ? {}
             : { p_seconds: Math.round((Date.now() - connectedAt) / 1000) }),
+          // The provider's own turns, saved in the same owner-derived write as the caller's words.
+          p_transcript: journalLines.map((line) => ({ ...line })),
+          // The interest this talk opened with, so the next evening turns to another.
+          ...(callMemory?.storyInterest
+            ? { p_opening_interest: callMemory.storyInterest.slice(0, 300) }
+            : {}),
         });
         if (error) throw new Error("Voice memory write failed");
-        // These words originate at the authenticated provider receiver, not browser input.
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { error: journalError } = await supabaseAdmin
-          .from("child_voice_sessions")
-          .update({
-            transcript: journalLines.map((line) => ({ ...line })),
-            // The interest this talk opened with, so the next evening turns to another.
-            ...(callMemory?.storyInterest
-              ? { opening_interest: callMemory.storyInterest.slice(0, 300) }
-              : {}),
-          })
-          .eq("user_id", owner.userId)
-          .eq("id", runID);
-        if (journalError) throw new Error("Voice journal write failed");
       });
     return persistence.catch(() => {
       emit({
@@ -420,28 +412,19 @@ export function bindLiveConnection(
           ? { interest: callMemory.storyInterest ?? null }
           : undefined,
       );
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { error } = await supabaseAdmin
-        .from("sphere_story_requests")
-        .upsert(
-          { id: runID, user_id: owner.userId, confirmed_text: encodeStoryRequest(brief) },
-          { onConflict: "id", ignoreDuplicates: true },
-        );
+      // One durable request per call, owned by the account the database derives itself.
+      const { data: requestStatus, error } = await owner.client.rpc("request_sphere_story", {
+        p_run: runID,
+        p_confirmed_text: encodeStoryRequest(brief),
+      });
       if (error) throw new Error("Story request save failed");
-      const { data, error: readError } = await owner.client
-        .from("sphere_story_requests")
-        .select("id,status")
-        .eq("id", runID)
-        .eq("user_id", owner.userId)
-        .maybeSingle();
-      if (readError || !data || data.status !== "pending")
-        throw new Error("Story request already handled");
-      requestedStory = data.id;
+      if (requestStatus !== "pending") throw new Error("Story request already handled");
+      requestedStory = runID;
       storyHandedOff = true;
       // Start writing before sending/synthesizing the spoken bridge.
       emit({
         type: "app.story.requested",
-        requestId: data.id,
+        requestId: runID,
         hasHandoff: Boolean(brief.handoff),
       });
       if (brief.handoff) {

@@ -118,14 +118,11 @@ async function awaitClaimedAudio(owner: Owner, storyId: string, scene: number) {
         .from(SPHERE_NARRATION_BUCKET)
         .download(path);
       if (recording?.size) {
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        await supabaseAdmin
-          .from("story_narration")
-          .update({ status: "ready", path })
-          .eq("user_id", owner.userId)
-          .eq("story_id", storyId)
-          .eq("scene", scene)
-          .eq("status", "generating");
+        await owner.supabase.rpc("finish_story_narration", {
+          p_story: storyId,
+          p_scene: scene,
+          p_status: "ready",
+        });
         return signedAudio(owner, path);
       }
     }
@@ -157,15 +154,16 @@ export async function narrationSegment(owner: Owner, storyId: string, scene: num
         ? "Голос ещё готовится. Повторная озвучка не запускается."
         : "Озвучка этой части не завершилась. Текст сказки сохранён в чате для родителей; повторная платная попытка не запускается автоматически.",
     );
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { error: claimError } = await supabaseAdmin
-    .from("story_narration")
-    .insert({ user_id: owner.userId, story_id: storyId, scene, status: "generating" });
-  if (claimError?.code === "23505") return awaitClaimedAudio(owner, storyId, scene);
+  // The durable claim: false means another tab already owns this scene's only paid attempt.
+  const { data: claimed, error: claimError } = await owner.supabase.rpc("claim_story_narration", {
+    p_story: storyId,
+    p_scene: scene,
+  });
   if (claimError) throw new Error("Не удалось начать озвучку этой части.");
+  if (!claimed) return awaitClaimedAudio(owner, storyId, scene);
   const path = `${owner.userId}/${storyId}/${scene}.mp3`;
   const status = await prepareNarrationAudio(
-    supabaseAdmin,
+    owner.supabase,
     path,
     text,
     crypto.randomUUID(),
@@ -174,12 +172,11 @@ export async function narrationSegment(owner: Owner, storyId: string, scene: num
     effectBeats(story.scenes[scene]?.soundCues ?? []),
     world.child.name,
   );
-  const { error: savedError } = await supabaseAdmin
-    .from("story_narration")
-    .update({ status, ...(status === "ready" ? { path } : {}) })
-    .eq("user_id", owner.userId)
-    .eq("story_id", storyId)
-    .eq("scene", scene);
+  const { error: savedError } = await owner.supabase.rpc("finish_story_narration", {
+    p_story: storyId,
+    p_scene: scene,
+    p_status: status,
+  });
   if (savedError || status !== "ready")
     throw new Error(
       "Не удалось подготовить голос. Сказка сохранена в чате для родителей; новая сказка или повторная озвучка автоматически не создаются.",

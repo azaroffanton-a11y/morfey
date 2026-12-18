@@ -227,20 +227,16 @@ export async function captureVoiceKnowledge(
   // A story handoff ends the conversation's content while the call is still open.
   options: { beforeStory?: boolean } = {},
 ) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  let claim = supabaseAdmin
-    .from("child_voice_sessions")
-    .update({ knowledge_status: "running" })
-    .eq("user_id", userId)
-    .eq("id", runId)
-    .eq("knowledge_status", "pending");
-  if (!options.beforeStory) claim = claim.neq("status", "active");
-  const { data: claimed, error } = await claim.select("transcript").maybeSingle();
-  if (error || !claimed) return;
+  // One atomic claim per conversation; nothing comes back when it is already taken.
+  const { data: transcript, error } = await client.rpc("claim_voice_knowledge", {
+    p_run: runId,
+    p_before_story: Boolean(options.beforeStory),
+  });
+  if (error || !transcript) return;
   try {
     const { worldSchema } = await import("./world-schema");
     const { voiceTranscriptSchema } = await import("./journal");
-    const lines = voiceTranscriptSchema.parse(claimed.transcript);
+    const lines = voiceTranscriptSchema.parse(transcript);
     if (lines.some((l) => l.role === "user" && l.text.trim())) {
       const { data: raw, error: readError } = await client.rpc("read_universe");
       if (readError || !raw) throw new Error("Account data is no longer available");
@@ -266,17 +262,9 @@ export async function captureVoiceKnowledge(
       });
       if (saveError) throw saveError;
     }
-    await supabaseAdmin
-      .from("child_voice_sessions")
-      .update({ knowledge_status: "done" })
-      .eq("user_id", userId)
-      .eq("id", runId);
+    await client.rpc("finish_voice_knowledge", { p_run: runId, p_status: "done" });
   } catch {
-    await supabaseAdmin
-      .from("child_voice_sessions")
-      .update({ knowledge_status: "error" })
-      .eq("user_id", userId)
-      .eq("id", runId);
+    await client.rpc("finish_voice_knowledge", { p_run: runId, p_status: "error" });
     throw new Error("Разговор сохранён, но новые теги пока не добавлены.");
   }
 }

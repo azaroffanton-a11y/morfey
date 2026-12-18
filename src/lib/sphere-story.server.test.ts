@@ -19,17 +19,19 @@ const mocks = vi.hoisted(() => ({
 vi.mock("./yandex-speech.server", () => ({ synthesizeSphereSpeech: mocks.waiting, speechBase64: vi.fn() }));
 vi.mock("./story-generation.server", () => ({ generateOwnedStory: mocks.story }));
 vi.mock("./story-narration.server", () => ({ prepareNarrationAudio: mocks.speech }));
-vi.mock("@/integrations/supabase/client.server", () => ({
-  supabaseAdmin: {
-    from: () => ({ insert: mocks.claim, update: mocks.update }),
-  },
-}));
 const chain = { select: () => chain, eq: () => chain, maybeSingle: mocks.read };
 const world = createSeed();
 const owner = {
   userId: "caller",
   supabase: {
-    rpc: vi.fn(async () => ({ data: world, error: null })),
+    // Reads the world; claims and settles narration as the signed-in owner.
+    rpc: vi.fn(async (name: string, args?: unknown) =>
+      name === "claim_story_narration"
+        ? mocks.claim(args)
+        : name === "finish_story_narration"
+          ? mocks.update(args)
+          : { data: world, error: null },
+    ),
     from: () => chain,
     storage: { from: () => ({ createSignedUrl: mocks.signed, download: mocks.download }) },
   } as unknown as SupabaseClient<Database>,
@@ -37,11 +39,7 @@ const owner = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.download.mockResolvedValue({ data: null, error: null });
-  const updated = {
-    eq: vi.fn(() => updated),
-    then: (resolve: (value: { error: null }) => void) => resolve({ error: null }),
-  };
-  mocks.update.mockReturnValue(updated);
+  mocks.update.mockResolvedValue({ data: null, error: null });
   mocks.signed.mockResolvedValue({
     data: { signedUrl: "https://test.invalid/private.mp3" },
     error: null,
@@ -66,7 +64,7 @@ describe("shared durable narration preparation", () => {
     if (!story) throw new Error("missing test story");
     const scene = story.scenes.length - 1;
     mocks.read.mockResolvedValue({ data: null, error: null });
-    mocks.claim.mockResolvedValue({ error: null });
+    mocks.claim.mockResolvedValue({ data: true, error: null });
     mocks.speech.mockResolvedValue("ready");
     await narrationSegment(owner, story.id, scene);
     expect(mocks.speech).toHaveBeenCalledWith(
@@ -131,7 +129,7 @@ describe("shared durable narration preparation", () => {
       data: { status: "ready", path: "caller/story/0.mp3" },
       error: null,
     });
-    mocks.claim.mockResolvedValue({ error: { code: "23505" } });
+    mocks.claim.mockResolvedValue({ data: false, error: null });
     await narrationSegment(owner, story.id, 0);
     expect(mocks.claim).toHaveBeenCalledTimes(1);
     expect(mocks.speech).not.toHaveBeenCalled();
@@ -160,8 +158,9 @@ describe("shared durable narration preparation", () => {
     });
     expect(mocks.download).toHaveBeenCalledWith(`caller/${story.id}/0.mp3`);
     expect(mocks.update).toHaveBeenCalledWith({
-      status: "ready",
-      path: `caller/${story.id}/0.mp3`,
+      p_story: story.id,
+      p_scene: 0,
+      p_status: "ready",
     });
     expect(mocks.speech).not.toHaveBeenCalled();
     expect(mocks.claim).not.toHaveBeenCalled();

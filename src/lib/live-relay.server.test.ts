@@ -24,7 +24,6 @@ const mocks = vi.hoisted(() => ({
   begin: vi.fn(),
   audio: vi.fn(),
   endReply: vi.fn(),
-  upsert: vi.fn(),
   rpc: vi.fn(),
   // Earlier calls of the account, newest first, as the relay reads them at the start.
   calls: [] as unknown[],
@@ -64,9 +63,10 @@ const chain = {
   maybeSingle: async () => ({ data: { id: "durable-request", status: "pending" }, error: null }),
   update: () => chain,
   then: (resolve: (value: { error: null }) => void) => resolve({ error: null }),
-  upsert: mocks.upsert,
 };
-vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: () => chain } }));
+// Durable story requests written through the owner-derived database routine.
+const storyRequests = () =>
+  mocks.rpc.mock.calls.filter(([name]) => name === "request_sphere_story");
 
 let push: (event: RealtimeEvent) => void;
 let end: () => void;
@@ -103,8 +103,10 @@ beforeEach(async () => {
     userId: "account",
     client: { rpc: mocks.rpc, from: () => chain },
   });
-  mocks.rpc.mockResolvedValue({ error: null });
-  mocks.upsert.mockResolvedValue({ error: null });
+  mocks.rpc.mockImplementation(async (name: string) => ({
+    data: name === "request_sphere_story" ? "pending" : null,
+    error: null,
+  }));
   mocks.memory.mockResolvedValue({
     recentDialogue: [],
     spokenHistory: [],
@@ -197,7 +199,7 @@ describe("single semantic conversation-to-story orchestrator", () => {
     expect(mocks.assess).toHaveBeenCalledTimes(1);
     // Consent is judged on tonight's talk alone, never on speech of earlier evenings.
     expect(JSON.stringify(mocks.assess.mock.calls[0])).not.toContain("Твоя лодка выдержала волну");
-    expect(mocks.upsert).toHaveBeenCalledTimes(1);
+    expect(storyRequests()).toHaveLength(1);
     expect(events.filter((event) => event.type === "app.story.preparing")).toHaveLength(1);
     expect(events.filter((event) => event.type === "app.story.requested")).toHaveLength(1);
     expect(mocks.handoff).toHaveBeenCalledTimes(1);
@@ -208,7 +210,7 @@ describe("single semantic conversation-to-story orchestrator", () => {
     caller("шорох");
     await vi.advanceTimersByTimeAsync(1000);
     expect(mocks.assess).toHaveBeenCalledTimes(1);
-    expect(mocks.upsert).toHaveBeenCalledTimes(1);
+    expect(storyRequests()).toHaveLength(1);
   });
   it("keeps the reply silent from the caller's first word until the decision", async () => {
     mocks.assess.mockResolvedValue({ ...verdict("Да"), intent: "continue" });
@@ -269,13 +271,13 @@ describe("single semantic conversation-to-story orchestrator", () => {
     await vi.advanceTimersByTimeAsync(1200);
     // A note for the next reply, not a request to speak over the child.
     expect(offers()).toEqual([{ content: INVITE_STEP_NOTE, respond: false }]);
-    expect(mocks.upsert).not.toHaveBeenCalled();
+    expect(storyRequests()).toHaveLength(0);
   });
   it("does not start music or write a request for an ordinary yes", async () => {
     mocks.assess.mockResolvedValue({ ...verdict("Да"), intent: "continue" });
     caller("Да");
     await vi.advanceTimersByTimeAsync(400);
-    expect(mocks.upsert).not.toHaveBeenCalled();
+    expect(storyRequests()).toHaveLength(0);
     expect(events.some((event) => event.type === "app.story.preparing")).toBe(false);
   });
   it("rejects a stale decision when a correction arrives during assessment", async () => {
@@ -293,7 +295,7 @@ describe("single semantic conversation-to-story orchestrator", () => {
     await vi.advanceTimersByTimeAsync(0);
     resolve(verdict("Давай"));
     await vi.advanceTimersByTimeAsync(400);
-    expect(mocks.upsert).not.toHaveBeenCalled();
+    expect(storyRequests()).toHaveLength(0);
     expect(mocks.assess).toHaveBeenCalledTimes(2);
   });
   it("carries on when the child stays silent after the Sphere spoke, twice at most", async () => {
@@ -330,7 +332,7 @@ describe("single semantic conversation-to-story orchestrator", () => {
     caller("Расскажи сказку");
     await vi.advanceTimersByTimeAsync(10_000);
     expect(mocks.assess).toHaveBeenCalledTimes(1);
-    expect(mocks.upsert).not.toHaveBeenCalled();
+    expect(storyRequests()).toHaveLength(0);
   });
 });
 

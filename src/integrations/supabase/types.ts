@@ -513,13 +513,29 @@ export type Database = {
         Args: { p_cooldown_ms: number; p_request: string; p_user: string }
         Returns: string
       }
+      claim_story_narration: {
+        Args: { p_scene: number; p_story: string }
+        Returns: boolean
+      }
+      claim_voice_knowledge: {
+        Args: { p_before_story?: boolean; p_run: string }
+        Returns: Json
+      }
       clear_account_data: { Args: { p_scope: string }; Returns: undefined }
       complete_introduction: {
         Args: { p_age: number; p_interests: Json; p_name: string }
         Returns: undefined
       }
+      delete_own_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       end_parent_chat: {
         Args: { p_request: string; p_status?: string }
+        Returns: undefined
+      }
+      fail_story: {
+        Args: { p_job: string; p_request?: string }
         Returns: undefined
       }
       finish_parent_chat: {
@@ -560,6 +576,14 @@ export type Database = {
         Args: { p_job: string; p_story: string; p_user: string; p_world: Json }
         Returns: undefined
       }
+      finish_story_narration: {
+        Args: { p_scene: number; p_status: string; p_story: string }
+        Returns: undefined
+      }
+      finish_voice_knowledge: {
+        Args: { p_run: string; p_status: string }
+        Returns: undefined
+      }
       mutate_knowledge: {
         Args: {
           p_category: string
@@ -570,6 +594,10 @@ export type Database = {
         Returns: undefined
       }
       read_universe: { Args: Record<PropertyKey, never>; Returns: Json }
+      request_sphere_story: {
+        Args: { p_confirmed_text: string; p_run: string }
+        Returns: string
+      }
       reset_universe: { Args: Record<PropertyKey, never>; Returns: undefined }
       save_voice_knowledge: {
         Args: { p_run: string; p_tags: Json }
@@ -582,10 +610,12 @@ export type Database = {
       update_voice_dialogue: {
         Args: {
           p_finalized?: boolean
+          p_opening_interest?: string
           p_run: string
           p_seconds?: number
           p_status?: string
           p_text: string
+          p_transcript?: Json
         }
         Returns: undefined
       }

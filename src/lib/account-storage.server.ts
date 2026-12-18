@@ -3,8 +3,8 @@ import type { Database } from "@/integrations/supabase/types";
 
 // Listing by the authenticated owner's prefix makes partial-cleanup retries safe,
 // even after narration rows have already been removed.
-export async function removeOwnedNarration(admin: SupabaseClient<Database>, owner: string) {
-  const bucket = admin.storage.from("sphere-narration");
+export async function removeOwnedNarration(client: SupabaseClient<Database>, owner: string) {
+  const bucket = client.storage.from("sphere-narration");
   const paths: string[] = [];
   async function collect(folder: string) {
     if (!folder.startsWith(`${owner}/`) && folder !== owner)
