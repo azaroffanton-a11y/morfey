@@ -26,7 +26,10 @@ chmod 755 /opt/morfey-releases /opt/morfey-assets "$release"
 git -C "$repo" archive "$rev" | tar -x -C "$release"
 cd "$release"
 bun install --frozen-lockfile
+# Music and effects are files of this release: refuse a build that lost any of them.
+bun scripts/sync-sounds.mjs --check
 bun run build:vm
+[[ $(find dist-node/public/sounds -type f | wc -l) -eq $(find public/sounds -type f | wc -l) ]] || { echo 'Built release is missing sound files; old instance kept'; exit 1; }
 # Read-only authenticated catalog check before starting or switching any instance.
 bun deploy/yandex-cloud/check-models.ts
 getent passwd morfey >/dev/null || useradd --system --home /nonexistent --shell /usr/sbin/nologin morfey
@@ -46,18 +49,42 @@ for i in $(seq 1 60); do
   if curl -fsS --max-time 2 "http://127.0.0.1:$new/healthz" >/dev/null; then ready=true; break; fi
   sleep 1
 done
-if [[ $ready != true ]] || ! curl -fsS --max-time 20 "http://127.0.0.1:$new/" >/dev/null; then
+if [[ $ready != true ]] || ! curl -fsS --max-time 20 "http://127.0.0.1:$new/" >/dev/null \
+  || ! curl -fsS --max-time 20 -o /dev/null "http://127.0.0.1:$new/sounds/sphere-bed.mp3"; then
   systemctl stop --no-block "morfey@$new"; echo 'Candidate failed; old instance kept'; exit 1
 fi
 # Append content-addressed assets: open pages from the old release still need them.
 cp -an dist-node/public/assets/. /opt/morfey-assets/
 chmod -R a+rX /opt/morfey-assets
+# Sounds and icons keep their names between releases; nginx serves this shared copy and
+# falls back to the application for anything absent.
+mkdir -p /opt/morfey-public
+cp -a dist-node/public/sounds dist-node/public/icons /opt/morfey-public/
+cp -a dist-node/public/favicon.ico dist-node/public/favicon.png /opt/morfey-public/
+chmod -R a+rX /opt/morfey-public
 backup=/etc/nginx/morfey-upstream.conf.previous
+# The site file is replaced only while it is still the exact copy an earlier release
+# installed; a file edited by hand on the VM is never overwritten. TLS files are untouched.
+site=/etc/nginx/sites-available/morfey
+site_backup=/etc/morfey/nginx-site.previous
+site_changed=false
+previous_release=$(sed -n 's/^RELEASE=//p' "/etc/morfey/$old.env" 2>/dev/null || true)
+if [[ -f $site ]] && ! cmp -s deploy/yandex-cloud/nginx.conf "$site"; then
+  if [[ -n $previous_release && -f $previous_release/deploy/yandex-cloud/nginx.conf ]] \
+    && cmp -s "$previous_release/deploy/yandex-cloud/nginx.conf" "$site"; then
+    cp "$site" "$site_backup"
+    install -m 644 deploy/yandex-cloud/nginx.conf "$site"
+    site_changed=true
+  else
+    echo 'nginx site differs from the copy this project installed; left as is (static files keep coming from the app).'
+  fi
+fi
 if [[ -f /etc/nginx/morfey-upstream.conf ]]; then cp /etc/nginx/morfey-upstream.conf "$backup"; fi
 printf 'proxy_pass http://127.0.0.1:%s;\n' "$new" > /etc/nginx/morfey-upstream.conf
 # Initial nginx installation is a separate reviewed step. No TLS configuration is replaced here.
 if ! nginx -t || ! systemctl reload nginx; then
   [[ ! -f $backup ]] || cp "$backup" /etc/nginx/morfey-upstream.conf
+  [[ $site_changed != true ]] || cp "$site_backup" "$site"
   systemctl stop --no-block "morfey@$new"; echo 'Switch rejected; old instance kept'; exit 1
 fi
 printf '%s\n' "$new" > /etc/morfey/active-port

@@ -1,6 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { narrationSchema, playbackSchema, waitingSpeechSchema } from "./sphere-story";
+import {
+  earlyPlaybackSchema,
+  narrationSchema,
+  playbackSchema,
+  waitingSpeechSchema,
+} from "./sphere-story";
 
 export const loadSphereStory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -46,6 +51,22 @@ export const saveSpherePlayback = createServerFn({ method: "POST" })
       })
       .eq("user_id", context.userId)
       .eq("story_id", data.storyId);
+    if (error) throw new Error("Не удалось сохранить место прослушивания.");
+    return { ok: true };
+  });
+// The opening sounds before the story is saved. Only the first scene of the caller's own
+// unfinished request is touched, so a late call cannot move a later place back.
+export const saveEarlyPlayback = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(earlyPlaybackSchema)
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase
+      .from("sphere_story_requests")
+      .update({ elapsed: data.elapsed })
+      .eq("user_id", context.userId)
+      .eq("id", data.requestId)
+      .eq("finished", false)
+      .eq("scene", 0);
     if (error) throw new Error("Не удалось сохранить место прослушивания.");
     return { ok: true };
   });

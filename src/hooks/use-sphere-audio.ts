@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import welcome from "@/assets/sphere-welcome.asset.json";
+import { localSound } from "@/lib/local-sound";
 import { LISTENING_WINDOW_MS, type SphereState } from "@/lib/sphere-state";
 
 export function useSphereAudio() {
@@ -42,7 +43,7 @@ export function useSphereAudio() {
     active.current = true;
     const session = ++epoch.current;
     setState("thinking");
-    const audio = new Audio(welcome.url);
+    const audio = new Audio(localSound(welcome));
     audio.preload = "auto";
     let stream: MediaStream | null = null;
     let context: AudioContext | null = null;

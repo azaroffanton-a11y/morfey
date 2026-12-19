@@ -343,11 +343,9 @@ export function useStoryNarration() {
   }, []);
   const promote = useCallback((story: Story) => {
     const entry = current.current;
-    if (
-      !entry?.story.id.startsWith("early:") ||
-      entry.story.scenes[0]?.text !== story.scenes[0]?.text
-    )
-      return false;
+    // The same prose, whatever spacing the saved copy came back with.
+    const prose = (value: Story) => (value.scenes[0]?.text ?? "").replace(/\s+/gu, " ").trim();
+    if (!entry?.story.id.startsWith("early:") || prose(entry.story) !== prose(story)) return false;
     const oldKey = `${entry.story.id}:0`;
     const key = `${story.id}:0`;
     const audio = cache.current.get(oldKey);

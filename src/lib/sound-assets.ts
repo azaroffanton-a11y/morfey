@@ -21,34 +21,36 @@ import bellAsset from "@/assets/sphere-bell.asset.json";
 import sparkleAsset from "@/assets/sphere-sparkle.asset.json";
 import owlAsset from "@/assets/sphere-owl.asset.json";
 import knockAsset from "@/assets/sphere-knock.asset.json";
+import { localSound } from "./local-sound";
 import { STORY_AMBIENCES, STORY_SOUNDS, type StoryAmbience, type StorySound } from "./story-sounds";
 
-const pointers = import.meta.glob<{ url: string }>("../assets/sounds/*.asset.json", {
+// Only the file name is taken from each pointer, so the rest of it stays out of the bundle.
+const pointers = import.meta.glob<string>("../assets/sounds/*.asset.json", {
   eager: true,
-  import: "default",
+  import: "original_filename",
 });
 
 const original: Partial<Record<StorySound, string>> = {
-  chime: chimeAsset.url,
-  click: clickAsset.url,
-  wind: windAsset.url,
-  water: waterAsset.url,
-  steps: stepsAsset.url,
-  door: doorAsset.url,
-  pages: pagesAsset.url,
-  purr: purrAsset.url,
-  twig: twigAsset.url,
-  clock: clockAsset.url,
-  cloth: clothAsset.url,
-  splash: splashAsset.url,
-  rain: rainAsset.url,
-  birds: birdsAsset.url,
-  fire: fireAsset.url,
-  wings: wingsAsset.url,
-  bell: bellAsset.url,
-  sparkle: sparkleAsset.url,
-  owl: owlAsset.url,
-  knock: knockAsset.url,
+  chime: localSound(chimeAsset),
+  click: localSound(clickAsset),
+  wind: localSound(windAsset),
+  water: localSound(waterAsset),
+  steps: localSound(stepsAsset),
+  door: localSound(doorAsset),
+  pages: localSound(pagesAsset),
+  purr: localSound(purrAsset),
+  twig: localSound(twigAsset),
+  clock: localSound(clockAsset),
+  cloth: localSound(clothAsset),
+  splash: localSound(splashAsset),
+  rain: localSound(rainAsset),
+  birds: localSound(birdsAsset),
+  fire: localSound(fireAsset),
+  wings: localSound(wingsAsset),
+  bell: localSound(bellAsset),
+  sparkle: localSound(sparkleAsset),
+  owl: localSound(owlAsset),
+  knock: localSound(knockAsset),
 };
 
 const sounds = Object.fromEntries(STORY_SOUNDS.map((kind) => [kind, [] as string[]])) as Record<
@@ -58,7 +60,8 @@ const sounds = Object.fromEntries(STORY_SOUNDS.map((kind) => [kind, [] as string
 const ambiences: Partial<Record<StoryAmbience, { url: string; period: number }>> = {};
 for (const [kind, url] of Object.entries(original) as [StorySound, string][]) sounds[kind].push(url);
 for (const path of Object.keys(pointers).sort()) {
-  const url = pointers[path]?.url;
+  const file = pointers[path];
+  const url = file ? localSound({ original_filename: file }) : "";
   const name = /\/(sfx|amb)-([a-z_]+)-(\d+)\.asset\.json$/u.exec(path);
   if (!url || !name) continue;
   const key = name[2] ?? "";

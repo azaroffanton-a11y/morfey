@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   seedOpening: vi.fn(),
   promote: vi.fn(() => true),
   save: vi.fn(async () => {}),
+  saveEarly: vi.fn(async () => {}),
   generate: vi.fn(),
   refresh: vi.fn(),
   onEvent: null as ((event: LiveEvent) => void) | null,
@@ -26,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   narrationStatus: "playing" as "playing" | "paused" | "ended" | "idle",
   thinkingFor: null as string | null,
   finishThinking: vi.fn(async () => {}),
+  position: { current: { elapsed: 100, duration: 0 } },
 }));
 vi.mock("@tanstack/react-router", () => ({
   ClientOnly: () => null,
@@ -46,6 +48,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 vi.mock("@/lib/sphere-story.functions", () => ({
   loadSphereStory: vi.fn(),
   saveSpherePlayback: mocks.save,
+  saveEarlyPlayback: mocks.saveEarly,
   getWaitingSpeech: vi.fn(async () => ({ audio: null })),
 }));
 vi.mock("@/lib/story-wait", () => ({ awaitSphereStory: mocks.generate }));
@@ -73,6 +76,7 @@ vi.mock("@/hooks/use-story-narration", () => ({
     error: null,
     level: { current: 0 },
     audioRef: { current: null },
+    positionRef: mocks.position,
     blocked: false,
     start: mocks.startNarration,
     stop: mocks.stopNarration,
@@ -138,6 +142,7 @@ beforeEach(() => {
   mocks.voicePhase = "listening";
   mocks.onEvent = null;
   mocks.thinkingFor = null;
+  mocks.position.current = { elapsed: 100, duration: 0 };
   mocks.finishThinking.mockResolvedValue(undefined);
   mocks.refresh.mockResolvedValue({ stories: [story] });
 });
@@ -383,6 +388,81 @@ describe("an interrupted evening", () => {
     expect(mocks.startVoice).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
     expect(mocks.startVoice).toHaveBeenCalledTimes(1);
+  });
+  it("does not take the tale it is telling for one to restore when the saved request is re-read", async () => {
+    mocks.narrationStatus = "idle";
+    const id = "0100b49e-f7a9-49cf-a5bf-a0f6a3fce557";
+    let deliver: (value: { storyId: string }) => void = () => {};
+    let opening: (scene: { title: string; sceneTitle: string; text: string; url: string }) => void =
+      () => {};
+    mocks.generate.mockImplementation((_id: string, _poll: unknown, first: typeof opening) => {
+      opening = first;
+      return new Promise<{ storyId: string }>((resolve) => {
+        deliver = resolve;
+      });
+    });
+    const view = render(<SphereExperience />);
+    await act(async () =>
+      mocks.onEvent?.({ type: "app.story.requested", requestId: id, hasHandoff: false }),
+    );
+    await act(async () =>
+      opening({ title: "Сказка", sceneTitle: "", text: "Начало", url: "https://test.invalid/0.mp3" }),
+    );
+    expect(mocks.startNarration).toHaveBeenCalledTimes(1);
+    await act(async () => deliver({ storyId: story.id }));
+    // The link came back and the saved request was read again: the sounding tale stays
+    // where it is instead of being offered from its saved beginning.
+    view.rerender(
+      <SphereExperience
+        restored={{ id, status: "saved", story_id: story.id, scene: 0, elapsed: 0, finished: false }}
+      />,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(mocks.promote).toHaveBeenCalledWith(story);
+    expect(mocks.startNarration).toHaveBeenCalledTimes(1);
+  });
+  it("keeps the place inside the opening that sounds before the tale is saved", async () => {
+    mocks.narrationStatus = "playing";
+    const id = "0100b49e-f7a9-49cf-a5bf-a0f6a3fce557";
+    let opening: (scene: { title: string; sceneTitle: string; text: string; url: string }) => void =
+      () => {};
+    mocks.generate.mockImplementation((_id: string, _poll: unknown, first: typeof opening) => {
+      opening = first;
+      return new Promise<{ storyId: string }>(() => {});
+    });
+    render(<SphereExperience />);
+    await act(async () =>
+      mocks.onEvent?.({ type: "app.story.requested", requestId: id, hasHandoff: false }),
+    );
+    await act(async () =>
+      opening({ title: "Сказка", sceneTitle: "", text: "Начало", url: "https://test.invalid/0.mp3" }),
+    );
+    hide(true);
+    expect(mocks.saveEarly).toHaveBeenCalledWith({ data: { requestId: id, elapsed: 100 } });
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+  it("goes on from the same word when the saved tale cannot take over the sounding opening", async () => {
+    mocks.narrationStatus = "idle";
+    mocks.promote.mockReturnValueOnce(false);
+    let deliver: (value: { storyId: string }) => void = () => {};
+    let opening: (scene: { title: string; sceneTitle: string; text: string; url: string }) => void =
+      () => {};
+    mocks.generate.mockImplementation((_id: string, _poll: unknown, first: typeof opening) => {
+      opening = first;
+      return new Promise<{ storyId: string }>((resolve) => {
+        deliver = resolve;
+      });
+    });
+    render(<SphereExperience />);
+    await act(async () =>
+      mocks.onEvent?.({ type: "app.story.requested", requestId: "fallback", hasHandoff: false }),
+    );
+    await act(async () =>
+      opening({ title: "Сказка", sceneTitle: "", text: "Начало", url: "https://test.invalid/0.mp3" }),
+    );
+    mocks.position.current = { elapsed: 42, duration: 90 };
+    await act(async () => deliver({ storyId: story.id }));
+    expect(mocks.startNarration).toHaveBeenLastCalledWith(story, 0, 42, true);
   });
   it("keeps a tale that became ready under the pause screen silent until continued", async () => {
     mocks.narrationStatus = "idle";

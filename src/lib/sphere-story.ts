@@ -17,6 +17,12 @@ export const playbackSchema = narrationSchema.extend({
   playbackOutcome: z.enum(["completed", "stopped"]).optional(),
 });
 
+// Until the tale is saved it has no story id: the place inside the streamed opening is
+// kept on its request, so a reload during the first scene does not start the tale over.
+export const earlyPlaybackSchema = z
+  .object({ requestId: z.string().uuid(), elapsed: z.number().finite().min(0) })
+  .strict();
+
 export type DialogueLine = { role: "user" | "assistant"; text: string };
 
 export function latestCallerRequest(lines: DialogueLine[]) {

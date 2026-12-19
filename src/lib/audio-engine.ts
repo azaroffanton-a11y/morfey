@@ -2,6 +2,7 @@
 import type { Story } from "./types";
 import { ambienceGain, soundscapeGain } from "./story-soundscape";
 import bedAsset from "@/assets/sphere-bed.asset.json";
+import { localSound } from "./local-sound";
 import { ambienceTrim, type StoryAmbience, type StorySound } from "./story-sounds";
 import { AMBIENCE_ASSETS, SOUND_ASSETS } from "./sound-assets";
 import { acquireAudio, type AudioLease } from "./shared-audio";
@@ -93,7 +94,7 @@ export class AudioDirector {
     this.audio ??= acquireAudio();
     this.ctx = this.audio.context;
     if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => {});
-    void this.load(bedAsset.url).catch(() => {});
+    void this.load(localSound(bedAsset)).catch(() => {});
   }
   // Fetch only what this story will play, never the whole library.
   prepare(kinds: Iterable<StorySound>, ambiences: Iterable<StoryAmbience> = []) {

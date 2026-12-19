@@ -11,7 +11,11 @@ import { useThinkingSpeech } from "@/hooks/use-thinking-speech";
 import { useStorySoundscape } from "@/hooks/use-story-soundscape";
 import { supabase } from "@/integrations/supabase/client";
 import { SPHERE_LABELS, createHoldGate } from "@/lib/sphere-state";
-import { loadSphereStory, saveSpherePlayback } from "@/lib/sphere-story.functions";
+import {
+  loadSphereStory,
+  saveEarlyPlayback,
+  saveSpherePlayback,
+} from "@/lib/sphere-story.functions";
 import { awaitSphereStory } from "@/lib/story-wait";
 import { loadUniverse } from "@/lib/universe.functions";
 import { replaceUniverse, useUniverse } from "@/lib/store";
@@ -35,6 +39,7 @@ export function SphereExperience({ restored = null, interruptedTalk = false }: {
   const refresh = useServerFn(loadUniverse);
   const restore = useServerFn(loadSphereStory);
   const save = useServerFn(saveSpherePlayback);
+  const saveEarly = useServerFn(saveEarlyPlayback);
   const [notice, setNotice] = useState<string | null>(null);
   const [mode, setMode] = useState<"idle" | "handoff" | "creating" | "resume" | "story" | "sleep">(
     "idle",
@@ -169,7 +174,18 @@ export function SphereExperience({ restored = null, interruptedTalk = false }: {
   snapshot.current = { story, scene: narration.scene, elapsed: narration.elapsed };
   const persistPosition = (finished = false) => {
     const value = snapshot.current;
-    if (!value.story || value.story.id.startsWith("early:") || !user) return;
+    if (!value.story || !user) return;
+    if (value.story.id.startsWith("early:")) {
+      // The opening sounds before the tale is saved: its place is kept on the request.
+      if (finished || completed.current) return;
+      void saveEarly({
+        data: {
+          requestId: value.story.id.slice("early:".length),
+          elapsed: narration.positionRef?.current.elapsed ?? value.elapsed,
+        },
+      }).catch(() => {});
+      return;
+    }
     void save({
       data: {
         storyId: value.story.id,
@@ -332,7 +348,18 @@ export function SphereExperience({ restored = null, interruptedTalk = false }: {
         setStory(created);
         earlyStory.current = null;
       } else if (waitingGreeting.current) preparedStory.current = created;
-      else {
+      else if (earlyStarted.current) {
+        // The opening is already sounding: the saved tale goes on from the same word of
+        // the same recording, never from its beginning.
+        earlyStory.current = null;
+        setStory(created);
+        narration.start(
+          created,
+          0,
+          narration.positionRef?.current.elapsed ?? 0,
+          !pausedRef.current,
+        );
+      } else {
         earlyStory.current = null;
         await thinking.finish();
         if (!live.current || my !== version.current) return;
@@ -385,6 +412,10 @@ export function SphereExperience({ restored = null, interruptedTalk = false }: {
   useEffect(() => {
     if (!restored || !user || !ready || lastRestored.current === restored.id) return;
     lastRestored.current = restored.id;
+    // The saved request is re-read when the link or the page comes back. A tale this
+    // screen is itself preparing or telling is not something to restore: taking it for
+    // one sent a sounding tale back to its beginning.
+    if (request.current === restored.id) return;
     request.current = restored.id;
     const saved = world.stories.find((entry) => entry.id === restored.story_id);
     if (saved && restored.status === "saved") {
@@ -406,6 +437,8 @@ export function SphereExperience({ restored = null, interruptedTalk = false }: {
   }, [mode]);
   useEffect(() => {
     if (mode !== "creating" || !restored || restored.status !== "running") return;
+    // Only a tale found after a reload is polled for; a live wait delivers its own.
+    if (startedRequest.current === restored.id) return;
     let cancelled = false;
     const timer = setInterval(() => {
       void restore()
@@ -417,6 +450,11 @@ export function SphereExperience({ restored = null, interruptedTalk = false }: {
             if (cloud) replaceUniverse(cloud);
             const saved = cloud?.stories.find((entry) => entry.id === result.story_id);
             if (saved) {
+              // The place reached in the opening before the reload, if any.
+              savedPosition.current = {
+                scene: Math.min(result.scene, saved.scenes.length - 1),
+                elapsed: result.elapsed,
+              };
               setStory(saved);
               setMode("resume");
             }
