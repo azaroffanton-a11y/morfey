@@ -69,3 +69,5 @@ use the editor.
 - One author writes the whole tale from its first word; the orchestrator only decides consent and speaks a calm lead-in for the wait. The author is given `reality`, tonight's talk, parent notes and the six recent tales by title, complete saved summary and optional `conflictType`; `rule` is retired. Why: summaries expose repeated routes, objects, characters and resolutions without another model call or a shared fictional universe.
 - Prompt texts in `src` change only after the owner approves them verbatim as before/after; an evening is checked by the owner reading its text, without judge agents or variant copies unless he asks for them. Why: the bench cost more than it told (owner, 8 Dec 2026).
 - Voice upgrade: `X-Forwarded-Proto` only from loopback (VM Nginx TLS).
+
+- Route text inference through `model-provider.server.ts`: Lovable SDK in preview, explicit ProxyAPI on the VM, with native payloads, unchanged models and no automatic fallback or replay; check the authenticated catalog before deployment. Why: self-hosting must not depend on a managed Lovable credential or repurchase unknown outcomes.

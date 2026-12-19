@@ -1,4 +1,7 @@
-import "@lovable.dev/ai-gateway";
+/* oxlint-disable unicorn/no-abusive-eslint-disable */
+/* oxlint-disable */
+/* eslint-disable */
+export type { GeneratedModelsBySurface } from "@lovable.dev/ai-gateway";
 
 /* Copyright 2023 Anthropic, PBC.
 
@@ -17,25 +20,21 @@ export interface components {
         BetaAdvisorRedactedResultBlock: {
             encrypted_content: string;
             stop_reason?: string | null;
-            
             type: "advisor_redacted_result";
         };
         BetaAdvisorRedactedResultBlockParam: {
             encrypted_content: string;
             stop_reason?: string | null;
-            
             type: "advisor_redacted_result";
         };
         BetaAdvisorResultBlock: {
             stop_reason?: string | null;
             text: string;
-            
             type: "advisor_result";
         };
         BetaAdvisorResultBlockParam: {
             stop_reason?: string | null;
             text: string;
-            
             type: "advisor_result";
         };
         BetaAdvisorTool20260301: {
@@ -46,70 +45,53 @@ export interface components {
             max_tokens?: number | null;
             max_uses?: number | null;
             model: ("claude-haiku-5-5" | "claude-sonnet-5-5" | "claude-fable-5-1" | "claude-opus-5-5" | "claude-mythos-5-1" | "claude-sonnet-5" | "claude-fable-5" | "claude-mythos-5" | "claude-opus-5" | "claude-opus-4-8" | "claude-opus-4-7" | "claude-mythos-preview" | "claude-opus-4-6" | "claude-sonnet-4-6" | "claude-haiku-4-5" | "claude-haiku-4-5-20251001" | "claude-opus-4-5" | "claude-opus-4-5-20251101" | "claude-sonnet-4-5" | "claude-sonnet-4-5-20250929") | string;
-            
             name: "advisor";
             strict?: boolean | null;
-            
             type: "advisor_20260301";
         };
         BetaAdvisorToolResultBlock: {
             content: components["schemas"]["BetaAdvisorToolResultError"] | components["schemas"]["BetaAdvisorResultBlock"] | components["schemas"]["BetaAdvisorRedactedResultBlock"];
             tool_use_id: string;
-            
             type: "advisor_tool_result";
         };
         BetaAdvisorToolResultBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             content: components["schemas"]["BetaAdvisorToolResultErrorParam"] | components["schemas"]["BetaAdvisorResultBlockParam"] | components["schemas"]["BetaAdvisorRedactedResultBlockParam"];
             tool_use_id: string;
-            
             type: "advisor_tool_result";
         };
         BetaAdvisorToolResultError: {
-            
             error_code: "max_uses_exceeded" | "prompt_too_long" | "too_many_requests" | "overloaded" | "unavailable" | "execution_time_exceeded" | "model_not_found";
-            
             type: "advisor_tool_result_error";
         };
         BetaAdvisorToolResultErrorParam: {
-            
             error_code: "max_uses_exceeded" | "prompt_too_long" | "too_many_requests" | "overloaded" | "unavailable" | "execution_time_exceeded" | "model_not_found";
-            
             type: "advisor_tool_result_error";
         };
         BetaAllThinkingTurnsParam: {
-            
             type: "all";
         };
         BetaBase64ImageSourceParam: {
             data: string;
-            
             media_type: "image/jpeg" | "image/png" | "image/gif" | "image/webp";
-            
             type: "base64";
         };
         BetaBase64PDFSource: {
             data: string;
-            
             media_type: "application/pdf";
-            
             type: "base64";
         };
         BetaBase64PDFSourceParam: {
             data: string;
-            
             media_type: "application/pdf";
-            
             type: "base64";
         };
         BetaBashCodeExecutionOutputBlock: {
             file_id: string;
-            
             type: "bash_code_execution_output";
         };
         BetaBashCodeExecutionOutputBlockParam: {
             file_id: string;
-            
             type: "bash_code_execution_output";
         };
         BetaBashCodeExecutionResultBlock: {
@@ -117,7 +99,6 @@ export interface components {
             return_code: number;
             stderr: string;
             stdout: string;
-            
             type: "bash_code_execution_result";
         };
         BetaBashCodeExecutionResultBlockParam: {
@@ -125,32 +106,25 @@ export interface components {
             return_code: number;
             stderr: string;
             stdout: string;
-            
             type: "bash_code_execution_result";
         };
         BetaBashCodeExecutionToolResultBlock: {
             content: components["schemas"]["BetaBashCodeExecutionToolResultError"] | components["schemas"]["BetaBashCodeExecutionResultBlock"];
             tool_use_id: string;
-            
             type: "bash_code_execution_tool_result";
         };
         BetaBashCodeExecutionToolResultBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             content: components["schemas"]["BetaBashCodeExecutionToolResultErrorParam"] | components["schemas"]["BetaBashCodeExecutionResultBlockParam"];
             tool_use_id: string;
-            
             type: "bash_code_execution_tool_result";
         };
         BetaBashCodeExecutionToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded" | "output_file_too_large";
-            
             type: "bash_code_execution_tool_result_error";
         };
         BetaBashCodeExecutionToolResultErrorParam: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded" | "output_file_too_large";
-            
             type: "bash_code_execution_tool_result_error";
         };
         BetaBrowserCloseTabConfig: {
@@ -365,33 +339,28 @@ export interface components {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             state_changes?: (components["schemas"]["BetaBrowserStateChangeTabOpenedParam"] | components["schemas"]["BetaBrowserStateChangeDownloadStartedParam"] | components["schemas"]["BetaBrowserStateChangeDownloadCompletedParam"] | components["schemas"]["BetaBrowserStateChangeDownloadFailedParam"])[] | null;
             tabs: components["schemas"]["BetaBrowserStateTabEntryParam"][];
-            
             type: "browser_state";
         };
         BetaBrowserStateChangeDownloadCompletedParam: {
             download_id: string;
             path?: string | null;
             size_bytes?: number | null;
-            
             type: "download_completed";
             url: string;
         };
         BetaBrowserStateChangeDownloadFailedParam: {
             download_id: string;
             error?: string | null;
-            
             type: "download_failed";
             url: string;
         };
         BetaBrowserStateChangeDownloadStartedParam: {
             download_id: string;
-            
             type: "download_started";
             url: string;
         };
         BetaBrowserStateChangeTabOpenedParam: {
             tab_id: string;
-            
             type: "tab_opened";
         };
         BetaBrowserStateTabEntryParam: {
@@ -411,13 +380,11 @@ export interface components {
         BetaBrowserToolset20260801: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             configs?: components["schemas"]["BetaBrowserToolsetConfigs"] | null;
-            
             type: "browser_toolset_20260801";
         };
         BetaBrowserToolset20260801Param: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             configs?: components["schemas"]["BetaBrowserToolsetConfigsParam"] | null;
-            
             type: "browser_toolset_20260801";
         };
         BetaBrowserToolsetConfigs: {
@@ -520,13 +487,10 @@ export interface components {
         };
         BetaCacheControlEphemeral: {
             ttl?: ("5m" | "1h") | null;
-            
             type: "ephemeral";
         };
         BetaCacheControlEphemeralParam: {
-            
             ttl?: "5m" | "1h";
-            
             type: "ephemeral";
         };
         BetaCitationCharLocation: {
@@ -536,7 +500,6 @@ export interface components {
             end_char_index: number;
             file_id?: string | null;
             start_char_index: number;
-            
             type: "char_location";
         };
         BetaCitationCharLocationParam: {
@@ -545,7 +508,6 @@ export interface components {
             document_title: string | null;
             end_char_index: number;
             start_char_index: number;
-            
             type: "char_location";
         };
         BetaCitationConfig: {
@@ -558,7 +520,6 @@ export interface components {
             end_block_index: number;
             file_id?: string | null;
             start_block_index: number;
-            
             type: "content_block_location";
         };
         BetaCitationContentBlockLocationParam: {
@@ -567,7 +528,6 @@ export interface components {
             document_title: string | null;
             end_block_index: number;
             start_block_index: number;
-            
             type: "content_block_location";
         };
         BetaCitationPageLocation: {
@@ -577,7 +537,6 @@ export interface components {
             end_page_number: number;
             file_id?: string | null;
             start_page_number: number;
-            
             type: "page_location";
         };
         BetaCitationPageLocationParam: {
@@ -586,7 +545,6 @@ export interface components {
             document_title: string | null;
             end_page_number: number;
             start_page_number: number;
-            
             type: "page_location";
         };
         BetaCitationsConfigParam: {
@@ -602,7 +560,6 @@ export interface components {
             source: string;
             start_block_index: number;
             title?: string | null;
-            
             type: "search_result_location";
         };
         BetaCitationSearchResultLocationParam: {
@@ -612,14 +569,12 @@ export interface components {
             source: string;
             start_block_index: number;
             title: string | null;
-            
             type: "search_result_location";
         };
         BetaCitationsWebSearchResultLocation: {
             cited_text: string;
             encrypted_index: string;
             title?: string | null;
-            
             type: "web_search_result_location";
             url: string;
         };
@@ -627,13 +582,11 @@ export interface components {
             cited_text: string;
             encrypted_index: string;
             title: string | null;
-            
             type: "web_search_result_location";
             url: string;
         };
         BetaClearThinking20251015EditParam: {
             keep?: components["schemas"]["BetaThinkingTurnsParam"] | components["schemas"]["BetaAllThinkingTurnsParam"] | "all";
-            
             type: "clear_thinking_20251015";
         };
         BetaClearToolUses20250919EditParam: {
@@ -642,17 +595,14 @@ export interface components {
             exclude_tools?: string[] | null;
             keep?: components["schemas"]["BetaToolUsesKeepParam"];
             trigger?: components["schemas"]["BetaInputTokensTriggerParam"] | components["schemas"]["BetaToolUsesTriggerParam"];
-            
             type: "clear_tool_uses_20250919";
         };
         BetaCodeExecutionOutputBlock: {
             file_id: string;
-            
             type: "code_execution_output";
         };
         BetaCodeExecutionOutputBlockParam: {
             file_id: string;
-            
             type: "code_execution_output";
         };
         BetaCodeExecutionResultBlock: {
@@ -660,7 +610,6 @@ export interface components {
             return_code: number;
             stderr: string;
             stdout: string;
-            
             type: "code_execution_result";
         };
         BetaCodeExecutionResultBlockParam: {
@@ -668,119 +617,95 @@ export interface components {
             return_code: number;
             stderr: string;
             stdout: string;
-            
             type: "code_execution_result";
         };
         BetaCodeExecutionTool20250522: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20250522";
         };
         BetaCodeExecutionTool20250522Param: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[];
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
-            
             name: "code_execution";
             strict?: boolean;
-            
             type: "code_execution_20250522";
         };
         BetaCodeExecutionTool20250825: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20250825";
         };
         BetaCodeExecutionTool20250825Param: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[];
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
-            
             name: "code_execution";
             strict?: boolean;
-            
             type: "code_execution_20250825";
         };
         BetaCodeExecutionTool20260120: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20260120";
         };
         BetaCodeExecutionTool20260120Param: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[];
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
-            
             name: "code_execution";
             strict?: boolean;
-            
             type: "code_execution_20260120";
         };
         BetaCodeExecutionTool20260521: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20260521";
         };
         BetaCodeExecutionTool20260521Param: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[];
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
-            
             name: "code_execution";
             strict?: boolean;
-            
             type: "code_execution_20260521";
         };
         BetaCodeExecutionToolResultBlock: {
             content: components["schemas"]["BetaCodeExecutionToolResultError"] | components["schemas"]["BetaCodeExecutionResultBlock"] | components["schemas"]["BetaEncryptedCodeExecutionResultBlock"];
             tool_use_id: string;
-            
             type: "code_execution_tool_result";
         };
         BetaCodeExecutionToolResultBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             content: components["schemas"]["BetaCodeExecutionToolResultErrorParam"] | components["schemas"]["BetaCodeExecutionResultBlockParam"] | components["schemas"]["BetaEncryptedCodeExecutionResultBlockParam"];
             tool_use_id: string;
-            
             type: "code_execution_tool_result";
         };
         BetaCodeExecutionToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded";
-            
             type: "code_execution_tool_result_error";
         };
         BetaCodeExecutionToolResultErrorParam: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded";
-            
             type: "code_execution_tool_result_error";
         };
         BetaCompact20260112EditParam: {
             instructions?: string | null;
             pause_after_compaction?: boolean;
             trigger?: components["schemas"]["BetaInputTokensTriggerParam"] | null;
-            
             type: "compact_20260112";
         };
         BetaCompactionBlock: {
@@ -788,7 +713,6 @@ export interface components {
             encrypted_content?: string | null;
             signature?: string | null;
             tool_changes?: (components["schemas"]["BetaResponseToolAdditionBlock"] | components["schemas"]["BetaResponseToolRemovalBlock"])[] | null;
-            
             type: "compaction";
         };
         BetaCompactionBlockParam: {
@@ -797,12 +721,10 @@ export interface components {
             encrypted_content?: string | null;
             signature?: string | null;
             tool_changes?: (components["schemas"]["BetaRequestToolAdditionBlockParam"] | components["schemas"]["BetaRequestToolRemovalBlockParam"])[] | null;
-            
             type: "compaction";
         };
         BetaCompactionConfigParam: {
             instructions?: string | null;
-            
             type: "summarize";
         };
         BetaComputerCursorPositionConfig: {
@@ -912,13 +834,11 @@ export interface components {
         BetaComputerToolset20260801: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             configs?: components["schemas"]["BetaComputerToolsetConfigs"] | null;
-            
             type: "computer_toolset_20260801";
         };
         BetaComputerToolset20260801Param: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             configs?: components["schemas"]["BetaComputerToolsetConfigsParam"] | null;
-            
             type: "computer_toolset_20260801";
         };
         BetaComputerToolsetConfigs: {
@@ -993,7 +913,6 @@ export interface components {
         };
         BetaContentBlockSourceParam: {
             content: string | (components["schemas"]["BetaTextBlockParam"] | components["schemas"]["BetaImageBlockParam"])[];
-            
             type: "content";
         };
         BetaContextManagementConfigParam: {
@@ -1003,18 +922,15 @@ export interface components {
             previous_message_id?: null;
         };
         BetaDirectCaller: {
-            
             type: "direct";
         };
         BetaDirectCallerParam: {
-            
             type: "direct";
         };
         BetaDocumentBlock: {
             citations?: components["schemas"]["BetaCitationConfig"] | null;
             source: components["schemas"]["BetaBase64PDFSource"] | components["schemas"]["BetaPlainTextSource"];
             title?: string | null;
-            
             type: "document";
         };
         BetaEncryptedCodeExecutionResultBlock: {
@@ -1022,7 +938,6 @@ export interface components {
             encrypted_stdout: string;
             return_code: number;
             stderr: string;
-            
             type: "encrypted_code_execution_result";
         };
         BetaEncryptedCodeExecutionResultBlockParam: {
@@ -1030,21 +945,18 @@ export interface components {
             encrypted_stdout: string;
             return_code: number;
             stderr: string;
-            
             type: "encrypted_code_execution_result";
         };
         BetaFallbackBlock: {
             from: components["schemas"]["BetaFallbackInfo"];
             to: components["schemas"]["BetaFallbackInfo"];
             trigger: components["schemas"]["BetaFallbackRefusalTrigger"];
-            
             type: "fallback";
         };
         BetaFallbackBlockParam: {
             from: components["schemas"]["BetaFallbackInfoParam"];
             to: components["schemas"]["BetaFallbackInfoParam"];
             trigger?: unknown;
-            
             type: "fallback";
         };
         BetaFallbackInfo: {
@@ -1055,27 +967,22 @@ export interface components {
         };
         BetaFallbackRefusalTrigger: {
             category?: ("cyber" | "bio" | "frontier_llm" | "reasoning_extraction" | "general_harms") | null;
-            
             type: "refusal";
         };
         BetaImageBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             source: components["schemas"]["BetaBase64ImageSourceParam"] | components["schemas"]["BetaURLImageSourceParam"];
             transformations?: components["schemas"]["BetaImageTransformationsParam"] | null;
-            
             type: "image";
         };
         BetaImageTransformationsParam: {
-            
             oversized_image?: "downsize" | "error";
         };
         BetaInputTokensClearAtLeastParam: {
-            
             type: "input_tokens";
             value: number;
         };
         BetaInputTokensTriggerParam: {
-            
             type: "input_tokens";
             value: number;
         };
@@ -1083,7 +990,6 @@ export interface components {
             schema: {
                 [key: string]: unknown;
             };
-            
             type: "json_schema";
         };
         BetaMCPTool: {
@@ -1112,13 +1018,11 @@ export interface components {
         BetaMCPToolListingBlock: {
             mcp_server_name: string;
             tools: components["schemas"]["BetaMCPTool"][];
-            
             type: "mcp_tool_listing";
         };
         BetaMCPToolListingBlockParam: {
             mcp_server_name: string;
             tools: components["schemas"]["BetaMCPToolParamParam"][];
-            
             type: "mcp_tool_listing";
         };
         BetaMCPToolParam: {
@@ -1139,7 +1043,6 @@ export interface components {
             content: string | components["schemas"]["BetaTextBlock"][];
             is_error: boolean;
             tool_use_id: string;
-            
             type: "mcp_tool_result";
         };
         BetaMCPToolset: {
@@ -1150,7 +1053,6 @@ export interface components {
             default_config?: components["schemas"]["BetaMCPToolDefaultConfig"] | null;
             mcp_server_name: string;
             tools?: components["schemas"]["BetaMCPToolParam"][] | null;
-            
             type: "mcp_toolset";
         };
         BetaMCPToolsetParam: {
@@ -1161,7 +1063,6 @@ export interface components {
             default_config?: components["schemas"]["BetaMCPToolDefaultConfigParam"];
             mcp_server_name: string;
             tools?: components["schemas"]["BetaMCPToolParamParam"][] | null;
-            
             type: "mcp_toolset";
         };
         BetaMCPToolUseBlock: {
@@ -1171,7 +1072,6 @@ export interface components {
             };
             name: string;
             server_name: string;
-            
             type: "mcp_tool_use";
         };
         BetaMCPToolUseBlockParam: {
@@ -1182,7 +1082,6 @@ export interface components {
             };
             name: string;
             server_name: string;
-            
             type: "mcp_tool_use";
         };
         BetaMemoryTool20250818: {
@@ -1192,10 +1091,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "memory";
             strict?: boolean | null;
-            
             type: "memory_20250818";
         };
         BetaMemoryTool20250818Param: {
@@ -1205,17 +1102,14 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "memory";
             strict?: boolean;
-            
             type: "memory_20250818";
         };
         BetaMessageParam: {
             clear_at?: ("next_user_message" | "never") | null;
             content: string | (components["schemas"]["BetaTextBlockParam"] | components["schemas"]["BetaImageBlockParam"] | components["schemas"]["BetaRequestDocumentBlockParam"] | components["schemas"]["BetaSearchResultBlockParam"] | components["schemas"]["BetaThinkingBlockParam"] | components["schemas"]["BetaRedactedThinkingBlockParam"] | components["schemas"]["BetaToolUseBlockParam"] | components["schemas"]["BetaToolResultBlockParam"] | components["schemas"]["BetaServerToolUseBlockParam"] | components["schemas"]["BetaWebSearchToolResultBlockParam"] | components["schemas"]["BetaWebFetchToolResultBlockParam"] | components["schemas"]["BetaAdvisorToolResultBlockParam"] | components["schemas"]["BetaCodeExecutionToolResultBlockParam"] | components["schemas"]["BetaBashCodeExecutionToolResultBlockParam"] | components["schemas"]["BetaTextEditorCodeExecutionToolResultBlockParam"] | components["schemas"]["BetaToolSearchToolResultBlockParam"] | components["schemas"]["BetaMCPToolUseBlockParam"] | components["schemas"]["BetaRequestMCPToolResultBlockParam"] | components["schemas"]["BetaCompactionBlockParam"] | components["schemas"]["BetaRequestToolAdditionBlockParam"] | components["schemas"]["BetaRequestToolRemovalBlockParam"] | components["schemas"]["BetaMCPToolListingBlockParam"] | components["schemas"]["BetaFallbackBlockParam"] | components["schemas"]["BetaTextBlock"] | components["schemas"]["BetaThinkingBlock"] | components["schemas"]["BetaRedactedThinkingBlock"] | components["schemas"]["BetaToolUseBlock"] | components["schemas"]["BetaServerToolUseBlock"] | components["schemas"]["BetaWebSearchToolResultBlock"] | components["schemas"]["BetaWebFetchToolResultBlock"] | components["schemas"]["BetaAdvisorToolResultBlock"] | components["schemas"]["BetaCodeExecutionToolResultBlock"] | components["schemas"]["BetaBashCodeExecutionToolResultBlock"] | components["schemas"]["BetaTextEditorCodeExecutionToolResultBlock"] | components["schemas"]["BetaToolSearchToolResultBlock"] | components["schemas"]["BetaMCPToolUseBlock"] | components["schemas"]["BetaMCPToolResultBlock"] | components["schemas"]["BetaCompactionBlock"] | components["schemas"]["BetaFallbackBlock"] | components["schemas"]["BetaMCPToolListingBlock"])[];
             output_config?: components["schemas"]["BetaSystemMessageOutputConfigParam"] | null;
-            
             role: "user" | "assistant" | "system";
         };
         BetaMetadataParam: {
@@ -1228,26 +1122,20 @@ export interface components {
         };
         BetaPlainTextSource: {
             data: string;
-            
             media_type: "text/plain";
-            
             type: "text";
         };
         BetaPlainTextSourceParam: {
             data: string;
-            
             media_type: "text/plain";
-            
             type: "text";
         };
         BetaRedactedThinkingBlock: {
             data: string;
-            
             type: "redacted_thinking";
         };
         BetaRedactedThinkingBlockParam: {
             data: string;
-            
             type: "redacted_thinking";
         };
         BetaRequestDocumentBlockParam: {
@@ -1256,7 +1144,6 @@ export interface components {
             context?: string | null;
             source: components["schemas"]["BetaBase64PDFSourceParam"] | components["schemas"]["BetaPlainTextSourceParam"] | components["schemas"]["BetaContentBlockSourceParam"] | components["schemas"]["BetaURLPDFSourceParam"];
             title?: string | null;
-            
             type: "document";
         };
         BetaRequestMCPServerToolConfigurationParam: {
@@ -1267,7 +1154,6 @@ export interface components {
             authorization_token?: string | null;
             name: string;
             tool_configuration?: components["schemas"]["BetaRequestMCPServerToolConfigurationParam"] | null;
-            
             type: "url";
             url: string;
         };
@@ -1276,19 +1162,16 @@ export interface components {
             content?: string | components["schemas"]["BetaTextBlockParam"][];
             is_error?: boolean;
             tool_use_id: string;
-            
             type: "mcp_tool_result";
         };
         BetaRequestToolAdditionBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             tool: components["schemas"]["BetaToolChangeToolReferenceParam"] | components["schemas"]["BetaToolChangeMCPToolReferenceParam"] | components["schemas"]["BetaToolChangeMCPToolsetReferenceParam"] | components["schemas"]["BetaToolChangeToolDefinitionParam"];
-            
             type: "tool_addition";
         };
         BetaRequestToolRemovalBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             tool: components["schemas"]["BetaToolChangeToolReferenceParam"] | components["schemas"]["BetaToolChangeMCPToolReferenceParam"] | components["schemas"]["BetaToolChangeMCPToolsetReferenceParam"];
-            
             type: "tool_removal";
         };
         BetaResponseTool: {
@@ -1306,23 +1189,19 @@ export interface components {
         };
         BetaResponseToolAdditionBlock: {
             tool: components["schemas"]["BetaResponseToolChangeToolReference"] | components["schemas"]["BetaResponseToolChangeMCPToolReference"] | components["schemas"]["BetaResponseToolChangeMCPToolsetReference"] | components["schemas"]["BetaToolChangeToolDefinition"];
-            
             type: "tool_addition";
         };
         BetaResponseToolChangeMCPToolReference: {
             name: string;
             server_name: string;
-            
             type: "mcp_tool_reference";
         };
         BetaResponseToolChangeMCPToolsetReference: {
             server_name: string;
-            
             type: "mcp_toolset_reference";
         };
         BetaResponseToolChangeToolReference: {
             name: string;
-            
             type: "tool_reference";
         };
         BetaResponseToolInputSchema: {
@@ -1330,14 +1209,12 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             required?: string[] | null;
-            
             type: "object";
         } & {
             [key: string]: unknown;
         };
         BetaResponseToolRemovalBlock: {
             tool: components["schemas"]["BetaResponseToolChangeToolReference"] | components["schemas"]["BetaResponseToolChangeMCPToolReference"] | components["schemas"]["BetaResponseToolChangeMCPToolsetReference"];
-            
             type: "tool_removal";
         };
         BetaSearchResultBlockParam: {
@@ -1346,27 +1223,22 @@ export interface components {
             content: components["schemas"]["BetaTextBlockParam"][];
             source: string;
             title: string;
-            
             type: "search_result";
         };
         BetaServerToolCaller: {
             tool_id: string;
-            
             type: "code_execution_20250825";
         };
         BetaServerToolCaller20260120: {
             tool_id: string;
-            
             type: "code_execution_20260120";
         };
         BetaServerToolCaller20260120Param: {
             tool_id: string;
-            
             type: "code_execution_20260120";
         };
         BetaServerToolCallerParam: {
             tool_id: string;
-            
             type: "code_execution_20250825";
         };
         BetaServerToolUseBlock: {
@@ -1375,9 +1247,7 @@ export interface components {
             input: {
                 [key: string]: unknown;
             };
-            
             name: "advisor" | "web_search" | "web_fetch" | "code_execution" | "bash_code_execution" | "text_editor_code_execution" | "tool_search_tool_regex" | "tool_search_tool_bm25";
-            
             type: "server_tool_use";
         };
         BetaServerToolUseBlockParam: {
@@ -1387,9 +1257,7 @@ export interface components {
             input: {
                 [key: string]: unknown;
             };
-            
             name: "advisor" | "web_search" | "web_fetch" | "code_execution" | "bash_code_execution" | "text_editor_code_execution" | "tool_search_tool_regex" | "tool_search_tool_bm25";
-            
             type: "server_tool_use";
         };
         BetaSystemMessageOutputConfigParam: {
@@ -1398,24 +1266,20 @@ export interface components {
         BetaTextBlock: {
             citations?: (components["schemas"]["BetaCitationCharLocation"] | components["schemas"]["BetaCitationPageLocation"] | components["schemas"]["BetaCitationContentBlockLocation"] | components["schemas"]["BetaCitationsWebSearchResultLocation"] | components["schemas"]["BetaCitationSearchResultLocation"])[] | null;
             text: string;
-            
             type: "text";
         };
         BetaTextBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             citations?: (components["schemas"]["BetaCitationCharLocationParam"] | components["schemas"]["BetaCitationPageLocationParam"] | components["schemas"]["BetaCitationContentBlockLocationParam"] | components["schemas"]["BetaCitationWebSearchResultLocationParam"] | components["schemas"]["BetaCitationSearchResultLocationParam"])[] | null;
             text: string;
-            
             type: "text";
         };
         BetaTextEditorCodeExecutionCreateResultBlock: {
             is_file_update: boolean;
-            
             type: "text_editor_code_execution_create_result";
         };
         BetaTextEditorCodeExecutionCreateResultBlockParam: {
             is_file_update: boolean;
-            
             type: "text_editor_code_execution_create_result";
         };
         BetaTextEditorCodeExecutionStrReplaceResultBlock: {
@@ -1424,7 +1288,6 @@ export interface components {
             new_start?: number | null;
             old_lines?: number | null;
             old_start?: number | null;
-            
             type: "text_editor_code_execution_str_replace_result";
         };
         BetaTextEditorCodeExecutionStrReplaceResultBlockParam: {
@@ -1433,60 +1296,48 @@ export interface components {
             new_start?: number | null;
             old_lines?: number | null;
             old_start?: number | null;
-            
             type: "text_editor_code_execution_str_replace_result";
         };
         BetaTextEditorCodeExecutionToolResultBlock: {
             content: components["schemas"]["BetaTextEditorCodeExecutionToolResultError"] | components["schemas"]["BetaTextEditorCodeExecutionViewResultBlock"] | components["schemas"]["BetaTextEditorCodeExecutionCreateResultBlock"] | components["schemas"]["BetaTextEditorCodeExecutionStrReplaceResultBlock"];
             tool_use_id: string;
-            
             type: "text_editor_code_execution_tool_result";
         };
         BetaTextEditorCodeExecutionToolResultBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             content: components["schemas"]["BetaTextEditorCodeExecutionToolResultErrorParam"] | components["schemas"]["BetaTextEditorCodeExecutionViewResultBlockParam"] | components["schemas"]["BetaTextEditorCodeExecutionCreateResultBlockParam"] | components["schemas"]["BetaTextEditorCodeExecutionStrReplaceResultBlockParam"];
             tool_use_id: string;
-            
             type: "text_editor_code_execution_tool_result";
         };
         BetaTextEditorCodeExecutionToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded" | "file_not_found";
             error_message?: string | null;
-            
             type: "text_editor_code_execution_tool_result_error";
         };
         BetaTextEditorCodeExecutionToolResultErrorParam: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded" | "file_not_found";
             error_message?: string | null;
-            
             type: "text_editor_code_execution_tool_result_error";
         };
         BetaTextEditorCodeExecutionViewResultBlock: {
             content: string;
-            
             file_type: "text" | "image" | "pdf";
             num_lines?: number | null;
             start_line?: number | null;
             total_lines?: number | null;
-            
             type: "text_editor_code_execution_view_result";
         };
         BetaTextEditorCodeExecutionViewResultBlockParam: {
             content: string;
-            
             file_type: "text" | "image" | "pdf";
             num_lines?: number | null;
             start_line?: number | null;
             total_lines?: number | null;
-            
             type: "text_editor_code_execution_view_result";
         };
         BetaThinkingBlock: {
             signature: string;
             thinking: string;
-            
             type: "thinking";
         };
         BetaThinkingBlockBindingParam: {
@@ -1495,24 +1346,20 @@ export interface components {
         BetaThinkingBlockParam: {
             signature: string;
             thinking: string;
-            
             type: "thinking";
         };
         BetaThinkingConfigAdaptiveParam: {
             block_binding?: components["schemas"]["BetaThinkingBlockBindingParam"] | null;
             display?: ("summarized" | "omitted" | "updates") | null;
-            
             type: "adaptive";
         };
         BetaThinkingTurnsParam: {
-            
             type: "thinking_turns";
             value: number;
         };
         BetaTokenTaskBudgetParam: {
             remaining?: number | null;
             total: number;
-            
             type: "tokens";
         };
         BetaToolBash20241022: {
@@ -1522,10 +1369,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "bash";
             strict?: boolean | null;
-            
             type: "bash_20241022";
         };
         BetaToolBash20241022Param: {
@@ -1535,10 +1380,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "bash";
             strict?: boolean;
-            
             type: "bash_20241022";
         };
         BetaToolBash20250124: {
@@ -1548,10 +1391,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "bash";
             strict?: boolean | null;
-            
             type: "bash_20250124";
         };
         BetaToolBash20250124Param: {
@@ -1561,45 +1402,36 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "bash";
             strict?: boolean;
-            
             type: "bash_20250124";
         };
         BetaToolChangeMCPToolReferenceParam: {
             name: string;
             server_name: string;
-            
             type: "mcp_tool_reference";
         };
         BetaToolChangeMCPToolsetReferenceParam: {
             server_name: string;
-            
             type: "mcp_toolset_reference";
         };
         BetaToolChangeToolDefinition: {
             definition: components["schemas"]["BetaResponseTool"] | components["schemas"]["BetaToolBash20241022"] | components["schemas"]["BetaToolBash20250124"] | components["schemas"]["BetaCodeExecutionTool20250522"] | components["schemas"]["BetaCodeExecutionTool20250825"] | components["schemas"]["BetaCodeExecutionTool20260120"] | components["schemas"]["BetaCodeExecutionTool20260521"] | components["schemas"]["BetaBrowserToolset20260801"] | components["schemas"]["BetaToolComputerUse20241022"] | components["schemas"]["BetaMemoryTool20250818"] | components["schemas"]["BetaToolComputerUse20250124"] | components["schemas"]["BetaToolTextEditor20241022"] | components["schemas"]["BetaToolComputerUse20251124"] | components["schemas"]["BetaComputerToolset20260801"] | components["schemas"]["BetaToolTextEditor20250124"] | components["schemas"]["BetaToolTextEditor20250429"] | components["schemas"]["BetaToolTextEditor20250728"] | components["schemas"]["BetaWebSearchTool20250305"] | components["schemas"]["BetaWebFetchTool20250910"] | components["schemas"]["BetaWebSearchTool20260209"] | components["schemas"]["BetaWebFetchTool20260209"] | components["schemas"]["BetaWebFetchTool20260309"] | components["schemas"]["BetaWebSearchTool20260318"] | components["schemas"]["BetaWebFetchTool20260318"] | components["schemas"]["BetaAdvisorTool20260301"] | components["schemas"]["BetaToolSearchToolBm25_20251119"] | components["schemas"]["BetaToolSearchToolRegex20251119"] | components["schemas"]["BetaMCPToolset"];
-            
             type: "tool_definition";
         };
         BetaToolChangeToolDefinitionParam: {
             definition: components["schemas"]["BetaToolParam"] | components["schemas"]["BetaToolBash20241022Param"] | components["schemas"]["BetaToolBash20250124Param"] | components["schemas"]["BetaCodeExecutionTool20250522Param"] | components["schemas"]["BetaCodeExecutionTool20250825Param"] | components["schemas"]["BetaCodeExecutionTool20260120Param"] | components["schemas"]["BetaCodeExecutionTool20260521Param"] | components["schemas"]["BetaBrowserToolset20260801Param"] | components["schemas"]["BetaToolComputerUse20241022Param"] | components["schemas"]["BetaMemoryTool20250818Param"] | components["schemas"]["BetaToolComputerUse20250124Param"] | components["schemas"]["BetaToolTextEditor20241022Param"] | components["schemas"]["BetaToolComputerUse20251124Param"] | components["schemas"]["BetaComputerToolset20260801Param"] | components["schemas"]["BetaToolTextEditor20250124Param"] | components["schemas"]["BetaToolTextEditor20250429Param"] | components["schemas"]["BetaToolTextEditor20250728Param"] | components["schemas"]["BetaWebSearchTool20250305Param"] | components["schemas"]["BetaWebFetchTool20250910Param"] | components["schemas"]["BetaWebSearchTool20260209Param"] | components["schemas"]["BetaWebFetchTool20260209Param"] | components["schemas"]["BetaWebFetchTool20260309Param"] | components["schemas"]["BetaWebSearchTool20260318Param"] | components["schemas"]["BetaWebFetchTool20260318Param"] | components["schemas"]["BetaToolSearchToolBm25_20251119Param"] | components["schemas"]["BetaToolSearchToolRegex20251119Param"] | components["schemas"]["BetaMCPToolsetParam"];
-            
             type: "tool_definition";
         };
         BetaToolChangeToolReferenceParam: {
             name: string;
-            
             type: "tool_reference";
         };
         BetaToolChoiceAutoParam: {
             disable_parallel_tool_use?: boolean;
-            
             type: "auto";
         };
         BetaToolChoiceNoneParam: {
-            
             type: "none";
         };
         BetaToolComputerUse20241022: {
@@ -1612,10 +1444,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "computer";
             strict?: boolean | null;
-            
             type: "computer_20241022";
         };
         BetaToolComputerUse20241022Param: {
@@ -1628,10 +1458,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "computer";
             strict?: boolean;
-            
             type: "computer_20241022";
         };
         BetaToolComputerUse20250124: {
@@ -1644,10 +1472,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "computer";
             strict?: boolean | null;
-            
             type: "computer_20250124";
         };
         BetaToolComputerUse20250124Param: {
@@ -1660,10 +1486,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "computer";
             strict?: boolean;
-            
             type: "computer_20250124";
         };
         BetaToolComputerUse20251124: {
@@ -1677,10 +1501,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "computer";
             strict?: boolean | null;
-            
             type: "computer_20251124";
         };
         BetaToolComputerUse20251124Param: {
@@ -1694,10 +1516,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "computer";
             strict?: boolean;
-            
             type: "computer_20251124";
         };
         BetaToolParam: {
@@ -1718,13 +1538,11 @@ export interface components {
         };
         BetaToolReferenceBlock: {
             tool_name: string;
-            
             type: "tool_reference";
         };
         BetaToolReferenceBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             tool_name: string;
-            
             type: "tool_reference";
         };
         BetaToolResultBlockParam: {
@@ -1733,84 +1551,67 @@ export interface components {
             is_error?: boolean;
             tool_use_id: string;
             toolset_name?: string | null;
-            
             type: "tool_result";
         };
         BetaToolSearchToolBm25_20251119: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "tool_search_tool_bm25";
             strict?: boolean | null;
-            
             type: "tool_search_tool_bm25_20251119" | "tool_search_tool_bm25";
         };
         BetaToolSearchToolBm25_20251119Param: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[];
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
-            
             name: "tool_search_tool_bm25";
             strict?: boolean;
-            
             type: "tool_search_tool_bm25_20251119" | "tool_search_tool_bm25";
         };
         BetaToolSearchToolRegex20251119: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "tool_search_tool_regex";
             strict?: boolean | null;
-            
             type: "tool_search_tool_regex_20251119" | "tool_search_tool_regex";
         };
         BetaToolSearchToolRegex20251119Param: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[];
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
-            
             name: "tool_search_tool_regex";
             strict?: boolean;
-            
             type: "tool_search_tool_regex_20251119" | "tool_search_tool_regex";
         };
         BetaToolSearchToolResultBlock: {
             content: components["schemas"]["BetaToolSearchToolResultError"] | components["schemas"]["BetaToolSearchToolSearchResultBlock"];
             tool_use_id: string;
-            
             type: "tool_search_tool_result";
         };
         BetaToolSearchToolResultBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             content: components["schemas"]["BetaToolSearchToolResultErrorParam"] | components["schemas"]["BetaToolSearchToolSearchResultBlockParam"];
             tool_use_id: string;
-            
             type: "tool_search_tool_result";
         };
         BetaToolSearchToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded";
             error_message?: string | null;
-            
             type: "tool_search_tool_result_error";
         };
         BetaToolSearchToolResultErrorParam: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded";
             error_message?: string | null;
-            
             type: "tool_search_tool_result_error";
         };
         BetaToolSearchToolSearchResultBlock: {
             tool_references: components["schemas"]["BetaToolReferenceBlock"][];
-            
             type: "tool_search_tool_search_result";
         };
         BetaToolSearchToolSearchResultBlockParam: {
             tool_references: components["schemas"]["BetaToolReferenceBlockParam"][];
-            
             type: "tool_search_tool_search_result";
         };
         BetaToolTextEditor20241022: {
@@ -1820,10 +1621,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "str_replace_editor";
             strict?: boolean | null;
-            
             type: "text_editor_20241022";
         };
         BetaToolTextEditor20241022Param: {
@@ -1833,10 +1632,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "str_replace_editor";
             strict?: boolean;
-            
             type: "text_editor_20241022";
         };
         BetaToolTextEditor20250124: {
@@ -1846,10 +1643,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "str_replace_editor";
             strict?: boolean | null;
-            
             type: "text_editor_20250124";
         };
         BetaToolTextEditor20250124Param: {
@@ -1859,10 +1654,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "str_replace_editor";
             strict?: boolean;
-            
             type: "text_editor_20250124";
         };
         BetaToolTextEditor20250429: {
@@ -1872,10 +1665,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "str_replace_based_edit_tool";
             strict?: boolean | null;
-            
             type: "text_editor_20250429";
         };
         BetaToolTextEditor20250429Param: {
@@ -1885,10 +1676,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "str_replace_based_edit_tool";
             strict?: boolean;
-            
             type: "text_editor_20250429";
         };
         BetaToolTextEditor20250728: {
@@ -1899,10 +1688,8 @@ export interface components {
                 [key: string]: unknown;
             }[] | null;
             max_characters?: number | null;
-            
             name: "str_replace_based_edit_tool";
             strict?: boolean | null;
-            
             type: "text_editor_20250728";
         };
         BetaToolTextEditor20250728Param: {
@@ -1913,10 +1700,8 @@ export interface components {
                 [key: string]: unknown;
             }[];
             max_characters?: number | null;
-            
             name: "str_replace_based_edit_tool";
             strict?: boolean;
-            
             type: "text_editor_20250728";
         };
         BetaToolUseBlock: {
@@ -1927,7 +1712,6 @@ export interface components {
             };
             name: string;
             toolset_name?: string | null;
-            
             type: "tool_use";
         };
         BetaToolUseBlockParam: {
@@ -1939,26 +1723,21 @@ export interface components {
             };
             name: string;
             toolset_name?: string | null;
-            
             type: "tool_use";
         };
         BetaToolUsesKeepParam: {
-            
             type: "tool_uses";
             value: number;
         };
         BetaToolUsesTriggerParam: {
-            
             type: "tool_uses";
             value: number;
         };
         BetaURLImageSourceParam: {
-            
             type: "url";
             url: string;
         };
         BetaURLPDFSourceParam: {
-            
             type: "url";
             url: string;
         };
@@ -1967,7 +1746,6 @@ export interface components {
             country?: string | null;
             region?: string | null;
             timezone?: string | null;
-            
             type: "approximate";
         };
         BetaUserLocationParam: {
@@ -1975,20 +1753,17 @@ export interface components {
             country?: string | null;
             region?: string | null;
             timezone?: string | null;
-            
             type: "approximate";
         };
         BetaWebFetchBlock: {
             content: components["schemas"]["BetaDocumentBlock"];
             retrieved_at?: string | null;
-            
             type: "web_fetch_result";
             url: string;
         };
         BetaWebFetchBlockParam: {
             content: components["schemas"]["BetaRequestDocumentBlockParam"];
             retrieved_at?: string | null;
-            
             type: "web_fetch_result";
             url: string;
         };
@@ -2001,10 +1776,8 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean | null;
-            
             type: "web_fetch_20250910";
             url_sources?: components["schemas"]["BetaWebFetchURLSources"] | null;
         };
@@ -2017,10 +1790,8 @@ export interface components {
             defer_loading?: boolean;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean;
-            
             type: "web_fetch_20250910";
             url_sources?: components["schemas"]["BetaWebFetchURLSourcesParam"] | null;
         };
@@ -2033,10 +1804,8 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean | null;
-            
             type: "web_fetch_20260209";
             url_sources?: components["schemas"]["BetaWebFetchURLSources"] | null;
         };
@@ -2049,10 +1818,8 @@ export interface components {
             defer_loading?: boolean;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean;
-            
             type: "web_fetch_20260209";
             url_sources?: components["schemas"]["BetaWebFetchURLSourcesParam"] | null;
         };
@@ -2065,10 +1832,8 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean | null;
-            
             type: "web_fetch_20260309";
             url_sources?: components["schemas"]["BetaWebFetchURLSources"] | null;
             use_cache?: boolean | null;
@@ -2082,10 +1847,8 @@ export interface components {
             defer_loading?: boolean;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean;
-            
             type: "web_fetch_20260309";
             url_sources?: components["schemas"]["BetaWebFetchURLSourcesParam"] | null;
             use_cache?: boolean;
@@ -2099,11 +1862,9 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             response_inclusion?: ("full" | "excluded") | null;
             strict?: boolean | null;
-            
             type: "web_fetch_20260318";
             url_sources?: components["schemas"]["BetaWebFetchURLSources"] | null;
             use_cache?: boolean | null;
@@ -2117,12 +1878,9 @@ export interface components {
             defer_loading?: boolean;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
-            
             response_inclusion?: "full" | "excluded";
             strict?: boolean;
-            
             type: "web_fetch_20260318";
             url_sources?: components["schemas"]["BetaWebFetchURLSourcesParam"] | null;
             use_cache?: boolean;
@@ -2131,7 +1889,6 @@ export interface components {
             caller?: components["schemas"]["BetaDirectCaller"] | components["schemas"]["BetaServerToolCaller"] | components["schemas"]["BetaServerToolCaller20260120"] | null;
             content: components["schemas"]["BetaWebFetchToolResultErrorBlock"] | components["schemas"]["BetaWebFetchBlock"];
             tool_use_id: string;
-            
             type: "web_fetch_tool_result";
         };
         BetaWebFetchToolResultBlockParam: {
@@ -2139,55 +1896,42 @@ export interface components {
             caller?: components["schemas"]["BetaDirectCallerParam"] | components["schemas"]["BetaServerToolCallerParam"] | components["schemas"]["BetaServerToolCaller20260120Param"];
             content: components["schemas"]["BetaWebFetchToolResultErrorBlockParam"] | components["schemas"]["BetaWebFetchBlockParam"];
             tool_use_id: string;
-            
             type: "web_fetch_tool_result";
         };
         BetaWebFetchToolResultErrorBlock: {
-            
             error_code: "invalid_tool_input" | "url_too_long" | "url_not_allowed" | "url_not_in_prior_context" | "url_not_accessible" | "unsupported_content_type" | "too_many_requests" | "max_uses_exceeded" | "unavailable" | "content_too_large";
-            
             type: "web_fetch_tool_result_error";
         };
         BetaWebFetchToolResultErrorBlockParam: {
-            
             error_code: "invalid_tool_input" | "url_too_long" | "url_not_allowed" | "url_not_in_prior_context" | "url_not_accessible" | "unsupported_content_type" | "too_many_requests" | "max_uses_exceeded" | "unavailable" | "content_too_large";
-            
             type: "web_fetch_tool_result_error";
         };
         BetaWebFetchURLSourceAll: {
-            
             type: "all";
         };
         BetaWebFetchURLSourceAllParam: {
-            
             type: "all";
         };
         BetaWebFetchURLSourceExcept: {
             tools: components["schemas"]["BetaWebFetchURLSourceToolReference"][];
-            
             type: "except";
         };
         BetaWebFetchURLSourceExceptParam: {
             tools: components["schemas"]["BetaWebFetchURLSourceToolReferenceParam"][];
-            
             type: "except";
         };
         BetaWebFetchURLSourceNone: {
-            
             type: "none";
         };
         BetaWebFetchURLSourceNoneParam: {
-            
             type: "none";
         };
         BetaWebFetchURLSourceOnly: {
             tools: components["schemas"]["BetaWebFetchURLSourceToolReference"][];
-            
             type: "only";
         };
         BetaWebFetchURLSourceOnlyParam: {
             tools: components["schemas"]["BetaWebFetchURLSourceToolReferenceParam"][];
-            
             type: "only";
         };
         BetaWebFetchURLSources: {
@@ -2202,19 +1946,16 @@ export interface components {
         };
         BetaWebFetchURLSourceToolReference: {
             name: string;
-            
             type: "tool_reference";
         };
         BetaWebFetchURLSourceToolReferenceParam: {
             name: string;
-            
             type: "tool_reference";
         };
         BetaWebSearchResultBlock: {
             encrypted_content: string;
             page_age?: string | null;
             title: string;
-            
             type: "web_search_result";
             url: string;
         };
@@ -2222,7 +1963,6 @@ export interface components {
             encrypted_content: string;
             page_age?: string | null;
             title: string;
-            
             type: "web_search_result";
             url: string;
         };
@@ -2233,10 +1973,8 @@ export interface components {
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
             max_uses?: number | null;
-            
             name: "web_search";
             strict?: boolean | null;
-            
             type: "web_search_20250305";
             user_location?: components["schemas"]["BetaUserLocation"] | null;
         };
@@ -2247,10 +1985,8 @@ export interface components {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
             max_uses?: number | null;
-            
             name: "web_search";
             strict?: boolean;
-            
             type: "web_search_20250305";
             user_location?: components["schemas"]["BetaUserLocationParam"] | null;
         };
@@ -2261,10 +1997,8 @@ export interface components {
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
             max_uses?: number | null;
-            
             name: "web_search";
             strict?: boolean | null;
-            
             type: "web_search_20260209";
             user_location?: components["schemas"]["BetaUserLocation"] | null;
         };
@@ -2275,10 +2009,8 @@ export interface components {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
             max_uses?: number | null;
-            
             name: "web_search";
             strict?: boolean;
-            
             type: "web_search_20260209";
             user_location?: components["schemas"]["BetaUserLocationParam"] | null;
         };
@@ -2289,11 +2021,9 @@ export interface components {
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
             max_uses?: number | null;
-            
             name: "web_search";
             response_inclusion?: ("full" | "excluded") | null;
             strict?: boolean | null;
-            
             type: "web_search_20260318";
             user_location?: components["schemas"]["BetaUserLocation"] | null;
         };
@@ -2304,26 +2034,20 @@ export interface components {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
             max_uses?: number | null;
-            
             name: "web_search";
-            
             response_inclusion?: "full" | "excluded";
             strict?: boolean;
-            
             type: "web_search_20260318";
             user_location?: components["schemas"]["BetaUserLocationParam"] | null;
         };
         BetaWebSearchToolRequestErrorParam: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "max_uses_exceeded" | "too_many_requests" | "query_too_long" | "request_too_large";
-            
             type: "web_search_tool_result_error";
         };
         BetaWebSearchToolResultBlock: {
             caller?: components["schemas"]["BetaDirectCaller"] | components["schemas"]["BetaServerToolCaller"] | components["schemas"]["BetaServerToolCaller20260120"] | null;
             content: components["schemas"]["BetaWebSearchToolResultError"] | components["schemas"]["BetaWebSearchResultBlock"][];
             tool_use_id: string;
-            
             type: "web_search_tool_result";
         };
         BetaWebSearchToolResultBlockParam: {
@@ -2331,13 +2055,10 @@ export interface components {
             caller?: components["schemas"]["BetaDirectCallerParam"] | components["schemas"]["BetaServerToolCallerParam"] | components["schemas"]["BetaServerToolCaller20260120Param"];
             content: components["schemas"]["BetaWebSearchResultBlockParam"][] | components["schemas"]["BetaWebSearchToolRequestErrorParam"];
             tool_use_id: string;
-            
             type: "web_search_tool_result";
         };
         BetaWebSearchToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "max_uses_exceeded" | "too_many_requests" | "query_too_long" | "request_too_large";
-            
             type: "web_search_tool_result_error";
         };
         InputSchemaTyped: {
@@ -2345,7 +2066,6 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             required?: string[] | null;
-            
             type: "object";
         };
         MessagesErrorEvent: {
@@ -2354,12 +2074,10 @@ export interface components {
                 type: string;
             };
             request_id?: string | null;
-            
             type: "error";
         };
         MessagesEvent: components["schemas"]["Output_BetaRawMessageStartEvent"] | components["schemas"]["Output_BetaRawMessageDeltaEvent"] | components["schemas"]["Output_BetaRawMessageStopEvent"] | components["schemas"]["Output_BetaRawContentBlockStartEvent"] | components["schemas"]["Output_BetaRawContentBlockDeltaEvent"] | components["schemas"]["Output_BetaRawContentBlockStopEvent"] | components["schemas"]["MessagesPingEvent"] | components["schemas"]["MessagesErrorEvent"];
         MessagesPingEvent: {
-            
             type: "ping";
         };
         MessagesRequest: {
@@ -2376,21 +2094,17 @@ export interface components {
             mcp_servers?: components["schemas"]["BetaRequestMCPServerURLDefinitionParam"][];
             messages: components["schemas"]["BetaMessageParam"][];
             metadata?: components["schemas"]["BetaMetadataParam"];
-            
             model: "anthropic/claude-opus-5-5";
             output_config?: components["schemas"]["BetaOutputConfigParam"];
-            
             service_tier?: "auto" | "standard_only";
             speed?: ("standard" | "fast") | null;
             stop_sequences?: string[];
             stream?: boolean;
             system?: string | components["schemas"]["BetaTextBlockParam"][];
-            
             temperature?: 1;
             thinking?: components["schemas"]["BetaThinkingConfigAdaptiveParam"];
             tool_choice?: components["schemas"]["BetaToolChoiceAutoParam"] | components["schemas"]["BetaToolChoiceNoneParam"];
             tools?: (components["schemas"]["BetaToolParam"] | components["schemas"]["BetaToolBash20241022Param"] | components["schemas"]["BetaToolBash20250124Param"] | components["schemas"]["BetaCodeExecutionTool20250522Param"] | components["schemas"]["BetaCodeExecutionTool20250825Param"] | components["schemas"]["BetaCodeExecutionTool20260120Param"] | components["schemas"]["BetaCodeExecutionTool20260521Param"] | components["schemas"]["BetaBrowserToolset20260801Param"] | components["schemas"]["BetaToolComputerUse20241022Param"] | components["schemas"]["BetaMemoryTool20250818Param"] | components["schemas"]["BetaToolComputerUse20250124Param"] | components["schemas"]["BetaToolTextEditor20241022Param"] | components["schemas"]["BetaToolComputerUse20251124Param"] | components["schemas"]["BetaComputerToolset20260801Param"] | components["schemas"]["BetaToolTextEditor20250124Param"] | components["schemas"]["BetaToolTextEditor20250429Param"] | components["schemas"]["BetaToolTextEditor20250728Param"] | components["schemas"]["BetaWebSearchTool20250305Param"] | components["schemas"]["BetaWebFetchTool20250910Param"] | components["schemas"]["BetaWebSearchTool20260209Param"] | components["schemas"]["BetaWebFetchTool20260209Param"] | components["schemas"]["BetaWebFetchTool20260309Param"] | components["schemas"]["BetaWebSearchTool20260318Param"] | components["schemas"]["BetaWebFetchTool20260318Param"] | components["schemas"]["BetaToolSearchToolBm25_20251119Param"] | components["schemas"]["BetaToolSearchToolRegex20251119Param"] | components["schemas"]["BetaMCPToolsetParam"])[];
-            
             top_p?: number;
         } & unknown;
         MessagesResponse: components["schemas"]["Output_BetaMessage"];
@@ -2401,7 +2115,6 @@ export interface components {
             input_tokens: number;
             model: ("claude-haiku-5-5" | "claude-sonnet-5-5" | "claude-fable-5-1" | "claude-opus-5-5" | "claude-mythos-5-1" | "claude-sonnet-5" | "claude-fable-5" | "claude-mythos-5" | "claude-opus-5" | "claude-opus-4-8" | "claude-opus-4-7" | "claude-mythos-preview" | "claude-opus-4-6" | "claude-sonnet-4-6" | "claude-haiku-4-5" | "claude-haiku-4-5-20251001" | "claude-opus-4-5" | "claude-opus-4-5-20251101" | "claude-sonnet-4-5" | "claude-sonnet-4-5-20250929") | string;
             output_tokens: number;
-            
             type: "advisor_message";
         } & {
             [key: string]: unknown;
@@ -2409,7 +2122,6 @@ export interface components {
         Output_BetaAdvisorRedactedResultBlock: {
             encrypted_content: string;
             stop_reason?: string | null;
-            
             type: "advisor_redacted_result";
         } & {
             [key: string]: unknown;
@@ -2417,7 +2129,6 @@ export interface components {
         Output_BetaAdvisorResultBlock: {
             stop_reason?: string | null;
             text: string;
-            
             type: "advisor_result";
         } & {
             [key: string]: unknown;
@@ -2430,10 +2141,8 @@ export interface components {
             max_tokens?: number | null;
             max_uses?: number | null;
             model: ("claude-haiku-5-5" | "claude-sonnet-5-5" | "claude-fable-5-1" | "claude-opus-5-5" | "claude-mythos-5-1" | "claude-sonnet-5" | "claude-fable-5" | "claude-mythos-5" | "claude-opus-5" | "claude-opus-4-8" | "claude-opus-4-7" | "claude-mythos-preview" | "claude-opus-4-6" | "claude-sonnet-4-6" | "claude-haiku-4-5" | "claude-haiku-4-5-20251001" | "claude-opus-4-5" | "claude-opus-4-5-20251101" | "claude-sonnet-4-5" | "claude-sonnet-4-5-20250929") | string;
-            
             name: "advisor";
             strict?: boolean | null;
-            
             type: "advisor_20260301";
         } & {
             [key: string]: unknown;
@@ -2441,31 +2150,25 @@ export interface components {
         Output_BetaAdvisorToolResultBlock: {
             content: components["schemas"]["Output_BetaAdvisorToolResultError"] | components["schemas"]["Output_BetaAdvisorResultBlock"] | components["schemas"]["Output_BetaAdvisorRedactedResultBlock"];
             tool_use_id: string;
-            
             type: "advisor_tool_result";
         } & {
             [key: string]: unknown;
         };
         Output_BetaAdvisorToolResultError: {
-            
             error_code: "max_uses_exceeded" | "prompt_too_long" | "too_many_requests" | "overloaded" | "unavailable" | "execution_time_exceeded" | "model_not_found";
-            
             type: "advisor_tool_result_error";
         } & {
             [key: string]: unknown;
         };
         Output_BetaBase64PDFSource: {
             data: string;
-            
             media_type: "application/pdf";
-            
             type: "base64";
         } & {
             [key: string]: unknown;
         };
         Output_BetaBashCodeExecutionOutputBlock: {
             file_id: string;
-            
             type: "bash_code_execution_output";
         } & {
             [key: string]: unknown;
@@ -2475,7 +2178,6 @@ export interface components {
             return_code: number;
             stderr: string;
             stdout: string;
-            
             type: "bash_code_execution_result";
         } & {
             [key: string]: unknown;
@@ -2483,15 +2185,12 @@ export interface components {
         Output_BetaBashCodeExecutionToolResultBlock: {
             content: components["schemas"]["Output_BetaBashCodeExecutionToolResultError"] | components["schemas"]["Output_BetaBashCodeExecutionResultBlock"];
             tool_use_id: string;
-            
             type: "bash_code_execution_tool_result";
         } & {
             [key: string]: unknown;
         };
         Output_BetaBashCodeExecutionToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded" | "output_file_too_large";
-            
             type: "bash_code_execution_tool_result_error";
         } & {
             [key: string]: unknown;
@@ -2661,7 +2360,6 @@ export interface components {
         Output_BetaBrowserToolset20260801: {
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             configs?: components["schemas"]["Output_BetaBrowserToolsetConfigs"] | null;
-            
             type: "browser_toolset_20260801";
         } & {
             [key: string]: unknown;
@@ -2727,7 +2425,6 @@ export interface components {
         };
         Output_BetaCacheControlEphemeral: {
             ttl?: ("5m" | "1h") | null;
-            
             type: "ephemeral";
         } & {
             [key: string]: unknown;
@@ -2740,40 +2437,34 @@ export interface components {
         };
         Output_BetaCacheMissMessagesChanged: {
             cache_missed_input_tokens: number;
-            
             type: "messages_changed";
         } & {
             [key: string]: unknown;
         };
         Output_BetaCacheMissModelChanged: {
             cache_missed_input_tokens: number;
-            
             type: "model_changed";
         } & {
             [key: string]: unknown;
         };
         Output_BetaCacheMissPreviousMessageNotFound: {
-            
             type: "previous_message_not_found";
         } & {
             [key: string]: unknown;
         };
         Output_BetaCacheMissSystemChanged: {
             cache_missed_input_tokens: number;
-            
             type: "system_changed";
         } & {
             [key: string]: unknown;
         };
         Output_BetaCacheMissToolsChanged: {
             cache_missed_input_tokens: number;
-            
             type: "tools_changed";
         } & {
             [key: string]: unknown;
         };
         Output_BetaCacheMissUnavailable: {
-            
             type: "unavailable";
         } & {
             [key: string]: unknown;
@@ -2785,7 +2476,6 @@ export interface components {
             end_char_index: number;
             file_id?: string | null;
             start_char_index: number;
-            
             type: "char_location";
         } & {
             [key: string]: unknown;
@@ -2802,7 +2492,6 @@ export interface components {
             end_block_index: number;
             file_id?: string | null;
             start_block_index: number;
-            
             type: "content_block_location";
         } & {
             [key: string]: unknown;
@@ -2814,7 +2503,6 @@ export interface components {
             end_page_number: number;
             file_id?: string | null;
             start_page_number: number;
-            
             type: "page_location";
         } & {
             [key: string]: unknown;
@@ -2826,7 +2514,6 @@ export interface components {
         };
         Output_BetaCitationsDelta: {
             citation: components["schemas"]["Output_BetaCitationCharLocation"] | components["schemas"]["Output_BetaCitationPageLocation"] | components["schemas"]["Output_BetaCitationContentBlockLocation"] | components["schemas"]["Output_BetaCitationsWebSearchResultLocation"] | components["schemas"]["Output_BetaCitationSearchResultLocation"];
-            
             type: "citations_delta";
         } & {
             [key: string]: unknown;
@@ -2838,7 +2525,6 @@ export interface components {
             source: string;
             start_block_index: number;
             title?: string | null;
-            
             type: "search_result_location";
         } & {
             [key: string]: unknown;
@@ -2847,7 +2533,6 @@ export interface components {
             cited_text: string;
             encrypted_index: string;
             title?: string | null;
-            
             type: "web_search_result_location";
             url: string;
         } & {
@@ -2856,7 +2541,6 @@ export interface components {
         Output_BetaClearThinking20251015EditResponse: {
             cleared_input_tokens: number;
             cleared_thinking_turns: number;
-            
             type: "clear_thinking_20251015";
         } & {
             [key: string]: unknown;
@@ -2864,14 +2548,12 @@ export interface components {
         Output_BetaClearToolUses20250919EditResponse: {
             cleared_input_tokens: number;
             cleared_tool_uses: number;
-            
             type: "clear_tool_uses_20250919";
         } & {
             [key: string]: unknown;
         };
         Output_BetaCodeExecutionOutputBlock: {
             file_id: string;
-            
             type: "code_execution_output";
         } & {
             [key: string]: unknown;
@@ -2881,7 +2563,6 @@ export interface components {
             return_code: number;
             stderr: string;
             stdout: string;
-            
             type: "code_execution_result";
         } & {
             [key: string]: unknown;
@@ -2890,10 +2571,8 @@ export interface components {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20250522";
         } & {
             [key: string]: unknown;
@@ -2902,10 +2581,8 @@ export interface components {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20250825";
         } & {
             [key: string]: unknown;
@@ -2914,10 +2591,8 @@ export interface components {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20260120";
         } & {
             [key: string]: unknown;
@@ -2926,10 +2601,8 @@ export interface components {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20260521";
         } & {
             [key: string]: unknown;
@@ -2937,15 +2610,12 @@ export interface components {
         Output_BetaCodeExecutionToolResultBlock: {
             content: components["schemas"]["Output_BetaCodeExecutionToolResultError"] | components["schemas"]["Output_BetaCodeExecutionResultBlock"] | components["schemas"]["Output_BetaEncryptedCodeExecutionResultBlock"];
             tool_use_id: string;
-            
             type: "code_execution_tool_result";
         } & {
             [key: string]: unknown;
         };
         Output_BetaCodeExecutionToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded";
-            
             type: "code_execution_tool_result_error";
         } & {
             [key: string]: unknown;
@@ -2955,7 +2625,6 @@ export interface components {
             encrypted_content?: string | null;
             signature?: string | null;
             tool_changes?: (components["schemas"]["Output_BetaResponseToolAdditionBlock"] | components["schemas"]["Output_BetaResponseToolRemovalBlock"])[] | null;
-            
             type: "compaction";
         } & {
             [key: string]: unknown;
@@ -2963,7 +2632,6 @@ export interface components {
         Output_BetaCompactionContentBlockDelta: {
             content?: string | null;
             encrypted_content?: string | null;
-            
             type: "compaction_delta";
         } & {
             [key: string]: unknown;
@@ -2974,7 +2642,6 @@ export interface components {
             cache_read_input_tokens: number;
             input_tokens: number;
             output_tokens: number;
-            
             type: "compaction";
         } & {
             [key: string]: unknown;
@@ -3060,7 +2727,6 @@ export interface components {
         Output_BetaComputerToolset20260801: {
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             configs?: components["schemas"]["Output_BetaComputerToolsetConfigs"] | null;
-            
             type: "computer_toolset_20260801";
         } & {
             [key: string]: unknown;
@@ -3111,7 +2777,6 @@ export interface components {
             [key: string]: unknown;
         };
         Output_BetaContainer: {
-            
             expires_at: string;
             id: string;
             skills?: components["schemas"]["Output_BetaContainerSkill"][] | null;
@@ -3120,7 +2785,6 @@ export interface components {
         };
         Output_BetaContainerSkill: {
             skill_id: string;
-            
             type: "anthropic" | "custom";
             version: string;
         } & {
@@ -3128,7 +2792,6 @@ export interface components {
         };
         Output_BetaContainerUploadBlock: {
             file_id: string;
-            
             type: "container_upload";
         } & {
             [key: string]: unknown;
@@ -3144,7 +2807,6 @@ export interface components {
             [key: string]: unknown;
         };
         Output_BetaDirectCaller: {
-            
             type: "direct";
         } & {
             [key: string]: unknown;
@@ -3153,7 +2815,6 @@ export interface components {
             citations?: components["schemas"]["Output_BetaCitationConfig"] | null;
             source: components["schemas"]["Output_BetaBase64PDFSource"] | components["schemas"]["Output_BetaPlainTextSource"];
             title?: string | null;
-            
             type: "document";
         } & {
             [key: string]: unknown;
@@ -3163,7 +2824,6 @@ export interface components {
             encrypted_stdout: string;
             return_code: number;
             stderr: string;
-            
             type: "encrypted_code_execution_result";
         } & {
             [key: string]: unknown;
@@ -3172,22 +2832,18 @@ export interface components {
             from: components["schemas"]["Output_BetaFallbackInfo"];
             to: components["schemas"]["Output_BetaFallbackInfo"];
             trigger: components["schemas"]["Output_BetaFallbackRefusalTrigger"];
-            
             type: "fallback";
         } & {
             [key: string]: unknown;
         };
         Output_BetaFallbackCreditNotApplied: {
-            
             reason: "body_mismatch" | "continuation_excluded" | "continuation_only" | "expired" | "invalid_target_model" | "not_enabled" | "reprice_unavailable" | "temporarily_unavailable" | "variant_fields_present" | "wrong_organization" | "wrong_platform" | "wrong_workspace";
             remove_to_redeem?: string[] | null;
-            
             type: "not_applied";
         } & {
             [key: string]: unknown;
         };
         Output_BetaFallbackCreditRedeemed: {
-            
             type: "redeemed";
         } & {
             [key: string]: unknown;
@@ -3209,21 +2865,18 @@ export interface components {
             input_tokens: number;
             model: ("claude-haiku-5-5" | "claude-sonnet-5-5" | "claude-fable-5-1" | "claude-opus-5-5" | "claude-mythos-5-1" | "claude-sonnet-5" | "claude-fable-5" | "claude-mythos-5" | "claude-opus-5" | "claude-opus-4-8" | "claude-opus-4-7" | "claude-mythos-preview" | "claude-opus-4-6" | "claude-sonnet-4-6" | "claude-haiku-4-5" | "claude-haiku-4-5-20251001" | "claude-opus-4-5" | "claude-opus-4-5-20251101" | "claude-sonnet-4-5" | "claude-sonnet-4-5-20250929") | string;
             output_tokens: number;
-            
             type: "fallback_message";
         } & {
             [key: string]: unknown;
         };
         Output_BetaFallbackRefusalTrigger: {
             category?: ("cyber" | "bio" | "frontier_llm" | "reasoning_extraction" | "general_harms") | null;
-            
             type: "refusal";
         } & {
             [key: string]: unknown;
         };
         Output_BetaInputJSONDelta: {
             partial_json: string;
-            
             type: "input_json_delta";
         } & {
             [key: string]: unknown;
@@ -3252,7 +2905,6 @@ export interface components {
         Output_BetaMCPToolListingBlock: {
             mcp_server_name: string;
             tools: components["schemas"]["Output_BetaMCPTool"][];
-            
             type: "mcp_tool_listing";
         } & {
             [key: string]: unknown;
@@ -3270,7 +2922,6 @@ export interface components {
             content: string | components["schemas"]["Output_BetaTextBlock"][];
             is_error: boolean;
             tool_use_id: string;
-            
             type: "mcp_tool_result";
         } & {
             [key: string]: unknown;
@@ -3283,7 +2934,6 @@ export interface components {
             default_config?: components["schemas"]["Output_BetaMCPToolDefaultConfig"] | null;
             mcp_server_name: string;
             tools?: components["schemas"]["Output_BetaMCPToolParam"][] | null;
-            
             type: "mcp_toolset";
         } & {
             [key: string]: unknown;
@@ -3295,7 +2945,6 @@ export interface components {
             };
             name: string;
             server_name: string;
-            
             type: "mcp_tool_use";
         } & {
             [key: string]: unknown;
@@ -3307,10 +2956,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "memory";
             strict?: boolean | null;
-            
             type: "memory_20250818";
         } & {
             [key: string]: unknown;
@@ -3323,12 +2970,10 @@ export interface components {
             id: string;
             input_transformations?: (components["schemas"]["Output_BetaThinkingDroppedInputTransformation"] | components["schemas"]["Output_BetaThinkingMismatchAllowedInputTransformation"])[] | null;
             model: string;
-            
             role: "assistant";
             stop_details?: components["schemas"]["Output_BetaRefusalStopDetails"] | null;
             stop_reason?: ("end_turn" | "max_tokens" | "stop_sequence" | "tool_use" | "pause_turn" | "compaction" | "refusal" | "model_context_window_exceeded") | null;
             stop_sequence?: string | null;
-            
             type: "message";
             usage: components["schemas"]["Output_BetaUsage"];
         } & {
@@ -3353,7 +2998,6 @@ export interface components {
             input_tokens: number;
             model?: ("claude-haiku-5-5" | "claude-sonnet-5-5" | "claude-fable-5-1" | "claude-opus-5-5" | "claude-mythos-5-1" | "claude-sonnet-5" | "claude-fable-5" | "claude-mythos-5" | "claude-opus-5" | "claude-opus-4-8" | "claude-opus-4-7" | "claude-mythos-preview" | "claude-opus-4-6" | "claude-sonnet-4-6" | "claude-haiku-4-5" | "claude-haiku-4-5-20251001" | "claude-opus-4-5" | "claude-opus-4-5-20251101" | "claude-sonnet-4-5" | "claude-sonnet-4-5-20250929") | string | null;
             output_tokens: number;
-            
             type: "message";
         } & {
             [key: string]: unknown;
@@ -3365,9 +3009,7 @@ export interface components {
         };
         Output_BetaPlainTextSource: {
             data: string;
-            
             media_type: "text/plain";
-            
             type: "text";
         } & {
             [key: string]: unknown;
@@ -3375,7 +3017,6 @@ export interface components {
         Output_BetaRawContentBlockDeltaEvent: {
             delta: components["schemas"]["Output_BetaTextDelta"] | components["schemas"]["Output_BetaInputJSONDelta"] | components["schemas"]["Output_BetaCitationsDelta"] | components["schemas"]["Output_BetaThinkingDelta"] | components["schemas"]["Output_BetaSignatureDelta"] | components["schemas"]["Output_BetaCompactionContentBlockDelta"];
             index: number;
-            
             type: "content_block_delta";
         } & {
             [key: string]: unknown;
@@ -3383,14 +3024,12 @@ export interface components {
         Output_BetaRawContentBlockStartEvent: {
             content_block: components["schemas"]["Output_BetaTextBlock"] | components["schemas"]["Output_BetaThinkingBlock"] | components["schemas"]["Output_BetaRedactedThinkingBlock"] | components["schemas"]["Output_BetaToolUseBlock"] | components["schemas"]["Output_BetaServerToolUseBlock"] | components["schemas"]["Output_BetaWebSearchToolResultBlock"] | components["schemas"]["Output_BetaWebFetchToolResultBlock"] | components["schemas"]["Output_BetaAdvisorToolResultBlock"] | components["schemas"]["Output_BetaCodeExecutionToolResultBlock"] | components["schemas"]["Output_BetaBashCodeExecutionToolResultBlock"] | components["schemas"]["Output_BetaTextEditorCodeExecutionToolResultBlock"] | components["schemas"]["Output_BetaToolSearchToolResultBlock"] | components["schemas"]["Output_BetaMCPToolUseBlock"] | components["schemas"]["Output_BetaMCPToolResultBlock"] | components["schemas"]["Output_BetaContainerUploadBlock"] | components["schemas"]["Output_BetaCompactionBlock"] | components["schemas"]["Output_BetaFallbackBlock"] | components["schemas"]["Output_BetaMCPToolListingBlock"];
             index: number;
-            
             type: "content_block_start";
         } & {
             [key: string]: unknown;
         };
         Output_BetaRawContentBlockStopEvent: {
             index: number;
-            
             type: "content_block_stop";
         } & {
             [key: string]: unknown;
@@ -3399,7 +3038,6 @@ export interface components {
             context_management?: components["schemas"]["Output_BetaContextManagementResponse"] | null;
             delta: components["schemas"]["Output_Delta"];
             input_transformations?: (components["schemas"]["Output_BetaThinkingDroppedInputTransformation"] | components["schemas"]["Output_BetaThinkingMismatchAllowedInputTransformation"])[] | null;
-            
             type: "message_delta";
             usage: components["schemas"]["Output_BetaMessageDeltaUsage"];
         } & {
@@ -3407,20 +3045,17 @@ export interface components {
         };
         Output_BetaRawMessageStartEvent: {
             message: components["schemas"]["Output_BetaMessage"];
-            
             type: "message_start";
         } & {
             [key: string]: unknown;
         };
         Output_BetaRawMessageStopEvent: {
-            
             type: "message_stop";
         } & {
             [key: string]: unknown;
         };
         Output_BetaRedactedThinkingBlock: {
             data: string;
-            
             type: "redacted_thinking";
         } & {
             [key: string]: unknown;
@@ -3431,7 +3066,6 @@ export interface components {
             fallback_credit_token?: string | null;
             fallback_has_prefill_claim?: boolean | null;
             recommended_model?: string | null;
-            
             type: "refusal";
         } & {
             [key: string]: unknown;
@@ -3453,7 +3087,6 @@ export interface components {
         };
         Output_BetaResponseToolAdditionBlock: {
             tool: components["schemas"]["Output_BetaResponseToolChangeToolReference"] | components["schemas"]["Output_BetaResponseToolChangeMCPToolReference"] | components["schemas"]["Output_BetaResponseToolChangeMCPToolsetReference"] | components["schemas"]["Output_BetaToolChangeToolDefinition"];
-            
             type: "tool_addition";
         } & {
             [key: string]: unknown;
@@ -3461,21 +3094,18 @@ export interface components {
         Output_BetaResponseToolChangeMCPToolReference: {
             name: string;
             server_name: string;
-            
             type: "mcp_tool_reference";
         } & {
             [key: string]: unknown;
         };
         Output_BetaResponseToolChangeMCPToolsetReference: {
             server_name: string;
-            
             type: "mcp_toolset_reference";
         } & {
             [key: string]: unknown;
         };
         Output_BetaResponseToolChangeToolReference: {
             name: string;
-            
             type: "tool_reference";
         } & {
             [key: string]: unknown;
@@ -3485,28 +3115,24 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             required?: string[] | null;
-            
             type: "object";
         } & {
             [key: string]: unknown;
         };
         Output_BetaResponseToolRemovalBlock: {
             tool: components["schemas"]["Output_BetaResponseToolChangeToolReference"] | components["schemas"]["Output_BetaResponseToolChangeMCPToolReference"] | components["schemas"]["Output_BetaResponseToolChangeMCPToolsetReference"];
-            
             type: "tool_removal";
         } & {
             [key: string]: unknown;
         };
         Output_BetaServerToolCaller: {
             tool_id: string;
-            
             type: "code_execution_20250825";
         } & {
             [key: string]: unknown;
         };
         Output_BetaServerToolCaller20260120: {
             tool_id: string;
-            
             type: "code_execution_20260120";
         } & {
             [key: string]: unknown;
@@ -3523,16 +3149,13 @@ export interface components {
             input: {
                 [key: string]: unknown;
             };
-            
             name: "advisor" | "web_search" | "web_fetch" | "code_execution" | "bash_code_execution" | "text_editor_code_execution" | "tool_search_tool_regex" | "tool_search_tool_bm25";
-            
             type: "server_tool_use";
         } & {
             [key: string]: unknown;
         };
         Output_BetaSignatureDelta: {
             signature: string;
-            
             type: "signature_delta";
         } & {
             [key: string]: unknown;
@@ -3540,21 +3163,18 @@ export interface components {
         Output_BetaTextBlock: {
             citations?: (components["schemas"]["Output_BetaCitationCharLocation"] | components["schemas"]["Output_BetaCitationPageLocation"] | components["schemas"]["Output_BetaCitationContentBlockLocation"] | components["schemas"]["Output_BetaCitationsWebSearchResultLocation"] | components["schemas"]["Output_BetaCitationSearchResultLocation"])[] | null;
             text: string;
-            
             type: "text";
         } & {
             [key: string]: unknown;
         };
         Output_BetaTextDelta: {
             text: string;
-            
             type: "text_delta";
         } & {
             [key: string]: unknown;
         };
         Output_BetaTextEditorCodeExecutionCreateResultBlock: {
             is_file_update: boolean;
-            
             type: "text_editor_code_execution_create_result";
         } & {
             [key: string]: unknown;
@@ -3565,7 +3185,6 @@ export interface components {
             new_start?: number | null;
             old_lines?: number | null;
             old_start?: number | null;
-            
             type: "text_editor_code_execution_str_replace_result";
         } & {
             [key: string]: unknown;
@@ -3573,28 +3192,23 @@ export interface components {
         Output_BetaTextEditorCodeExecutionToolResultBlock: {
             content: components["schemas"]["Output_BetaTextEditorCodeExecutionToolResultError"] | components["schemas"]["Output_BetaTextEditorCodeExecutionViewResultBlock"] | components["schemas"]["Output_BetaTextEditorCodeExecutionCreateResultBlock"] | components["schemas"]["Output_BetaTextEditorCodeExecutionStrReplaceResultBlock"];
             tool_use_id: string;
-            
             type: "text_editor_code_execution_tool_result";
         } & {
             [key: string]: unknown;
         };
         Output_BetaTextEditorCodeExecutionToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded" | "file_not_found";
             error_message?: string | null;
-            
             type: "text_editor_code_execution_tool_result_error";
         } & {
             [key: string]: unknown;
         };
         Output_BetaTextEditorCodeExecutionViewResultBlock: {
             content: string;
-            
             file_type: "text" | "image" | "pdf";
             num_lines?: number | null;
             start_line?: number | null;
             total_lines?: number | null;
-            
             type: "text_editor_code_execution_view_result";
         } & {
             [key: string]: unknown;
@@ -3602,7 +3216,6 @@ export interface components {
         Output_BetaThinkingBlock: {
             signature: string;
             thinking: string;
-            
             type: "thinking";
         } & {
             [key: string]: unknown;
@@ -3610,25 +3223,20 @@ export interface components {
         Output_BetaThinkingDelta: {
             estimated_tokens?: number | null;
             thinking: string;
-            
             type: "thinking_delta";
         } & {
             [key: string]: unknown;
         };
         Output_BetaThinkingDroppedInputTransformation: {
             path: string;
-            
             reason: "model_binding_mismatch" | "prefix_binding_mismatch" | "organization_binding_mismatch" | "end_user_binding_mismatch";
-            
             type: "thinking_dropped";
         } & {
             [key: string]: unknown;
         };
         Output_BetaThinkingMismatchAllowedInputTransformation: {
             path: string;
-            
             reason: "model_binding_mismatch" | "prefix_binding_mismatch" | "organization_binding_mismatch" | "end_user_binding_mismatch";
-            
             type: "thinking_mismatch_allowed";
         } & {
             [key: string]: unknown;
@@ -3640,10 +3248,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "bash";
             strict?: boolean | null;
-            
             type: "bash_20241022";
         } & {
             [key: string]: unknown;
@@ -3655,17 +3261,14 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "bash";
             strict?: boolean | null;
-            
             type: "bash_20250124";
         } & {
             [key: string]: unknown;
         };
         Output_BetaToolChangeToolDefinition: {
             definition: components["schemas"]["Output_BetaResponseTool"] | components["schemas"]["Output_BetaToolBash20241022"] | components["schemas"]["Output_BetaToolBash20250124"] | components["schemas"]["Output_BetaCodeExecutionTool20250522"] | components["schemas"]["Output_BetaCodeExecutionTool20250825"] | components["schemas"]["Output_BetaCodeExecutionTool20260120"] | components["schemas"]["Output_BetaCodeExecutionTool20260521"] | components["schemas"]["Output_BetaBrowserToolset20260801"] | components["schemas"]["Output_BetaToolComputerUse20241022"] | components["schemas"]["Output_BetaMemoryTool20250818"] | components["schemas"]["Output_BetaToolComputerUse20250124"] | components["schemas"]["Output_BetaToolTextEditor20241022"] | components["schemas"]["Output_BetaToolComputerUse20251124"] | components["schemas"]["Output_BetaComputerToolset20260801"] | components["schemas"]["Output_BetaToolTextEditor20250124"] | components["schemas"]["Output_BetaToolTextEditor20250429"] | components["schemas"]["Output_BetaToolTextEditor20250728"] | components["schemas"]["Output_BetaWebSearchTool20250305"] | components["schemas"]["Output_BetaWebFetchTool20250910"] | components["schemas"]["Output_BetaWebSearchTool20260209"] | components["schemas"]["Output_BetaWebFetchTool20260209"] | components["schemas"]["Output_BetaWebFetchTool20260309"] | components["schemas"]["Output_BetaWebSearchTool20260318"] | components["schemas"]["Output_BetaWebFetchTool20260318"] | components["schemas"]["Output_BetaAdvisorTool20260301"] | components["schemas"]["Output_BetaToolSearchToolBm25_20251119"] | components["schemas"]["Output_BetaToolSearchToolRegex20251119"] | components["schemas"]["Output_BetaMCPToolset"];
-            
             type: "tool_definition";
         } & {
             [key: string]: unknown;
@@ -3680,10 +3283,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "computer";
             strict?: boolean | null;
-            
             type: "computer_20241022";
         } & {
             [key: string]: unknown;
@@ -3698,10 +3299,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "computer";
             strict?: boolean | null;
-            
             type: "computer_20250124";
         } & {
             [key: string]: unknown;
@@ -3717,17 +3316,14 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "computer";
             strict?: boolean | null;
-            
             type: "computer_20251124";
         } & {
             [key: string]: unknown;
         };
         Output_BetaToolReferenceBlock: {
             tool_name: string;
-            
             type: "tool_reference";
         } & {
             [key: string]: unknown;
@@ -3736,10 +3332,8 @@ export interface components {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "tool_search_tool_bm25";
             strict?: boolean | null;
-            
             type: "tool_search_tool_bm25_20251119" | "tool_search_tool_bm25";
         } & {
             [key: string]: unknown;
@@ -3748,10 +3342,8 @@ export interface components {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "tool_search_tool_regex";
             strict?: boolean | null;
-            
             type: "tool_search_tool_regex_20251119" | "tool_search_tool_regex";
         } & {
             [key: string]: unknown;
@@ -3759,23 +3351,19 @@ export interface components {
         Output_BetaToolSearchToolResultBlock: {
             content: components["schemas"]["Output_BetaToolSearchToolResultError"] | components["schemas"]["Output_BetaToolSearchToolSearchResultBlock"];
             tool_use_id: string;
-            
             type: "tool_search_tool_result";
         } & {
             [key: string]: unknown;
         };
         Output_BetaToolSearchToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded";
             error_message?: string | null;
-            
             type: "tool_search_tool_result_error";
         } & {
             [key: string]: unknown;
         };
         Output_BetaToolSearchToolSearchResultBlock: {
             tool_references: components["schemas"]["Output_BetaToolReferenceBlock"][];
-            
             type: "tool_search_tool_search_result";
         } & {
             [key: string]: unknown;
@@ -3787,10 +3375,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "str_replace_editor";
             strict?: boolean | null;
-            
             type: "text_editor_20241022";
         } & {
             [key: string]: unknown;
@@ -3802,10 +3388,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "str_replace_editor";
             strict?: boolean | null;
-            
             type: "text_editor_20250124";
         } & {
             [key: string]: unknown;
@@ -3817,10 +3401,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "str_replace_based_edit_tool";
             strict?: boolean | null;
-            
             type: "text_editor_20250429";
         } & {
             [key: string]: unknown;
@@ -3833,10 +3415,8 @@ export interface components {
                 [key: string]: unknown;
             }[] | null;
             max_characters?: number | null;
-            
             name: "str_replace_based_edit_tool";
             strict?: boolean | null;
-            
             type: "text_editor_20250728";
         } & {
             [key: string]: unknown;
@@ -3849,7 +3429,6 @@ export interface components {
             };
             name: string;
             toolset_name?: string | null;
-            
             type: "tool_use";
         } & {
             [key: string]: unknown;
@@ -3875,7 +3454,6 @@ export interface components {
             country?: string | null;
             region?: string | null;
             timezone?: string | null;
-            
             type: "approximate";
         } & {
             [key: string]: unknown;
@@ -3883,7 +3461,6 @@ export interface components {
         Output_BetaWebFetchBlock: {
             content: components["schemas"]["Output_BetaDocumentBlock"];
             retrieved_at?: string | null;
-            
             type: "web_fetch_result";
             url: string;
         } & {
@@ -3898,10 +3475,8 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean | null;
-            
             type: "web_fetch_20250910";
             url_sources?: components["schemas"]["Output_BetaWebFetchURLSources"] | null;
         } & {
@@ -3916,10 +3491,8 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean | null;
-            
             type: "web_fetch_20260209";
             url_sources?: components["schemas"]["Output_BetaWebFetchURLSources"] | null;
         } & {
@@ -3934,10 +3507,8 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean | null;
-            
             type: "web_fetch_20260309";
             url_sources?: components["schemas"]["Output_BetaWebFetchURLSources"] | null;
             use_cache?: boolean | null;
@@ -3953,11 +3524,9 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             response_inclusion?: ("full" | "excluded") | null;
             strict?: boolean | null;
-            
             type: "web_fetch_20260318";
             url_sources?: components["schemas"]["Output_BetaWebFetchURLSources"] | null;
             use_cache?: boolean | null;
@@ -3968,41 +3537,34 @@ export interface components {
             caller?: components["schemas"]["Output_BetaDirectCaller"] | components["schemas"]["Output_BetaServerToolCaller"] | components["schemas"]["Output_BetaServerToolCaller20260120"] | null;
             content: components["schemas"]["Output_BetaWebFetchToolResultErrorBlock"] | components["schemas"]["Output_BetaWebFetchBlock"];
             tool_use_id: string;
-            
             type: "web_fetch_tool_result";
         } & {
             [key: string]: unknown;
         };
         Output_BetaWebFetchToolResultErrorBlock: {
-            
             error_code: "invalid_tool_input" | "url_too_long" | "url_not_allowed" | "url_not_in_prior_context" | "url_not_accessible" | "unsupported_content_type" | "too_many_requests" | "max_uses_exceeded" | "unavailable" | "content_too_large";
-            
             type: "web_fetch_tool_result_error";
         } & {
             [key: string]: unknown;
         };
         Output_BetaWebFetchURLSourceAll: {
-            
             type: "all";
         } & {
             [key: string]: unknown;
         };
         Output_BetaWebFetchURLSourceExcept: {
             tools: components["schemas"]["Output_BetaWebFetchURLSourceToolReference"][];
-            
             type: "except";
         } & {
             [key: string]: unknown;
         };
         Output_BetaWebFetchURLSourceNone: {
-            
             type: "none";
         } & {
             [key: string]: unknown;
         };
         Output_BetaWebFetchURLSourceOnly: {
             tools: components["schemas"]["Output_BetaWebFetchURLSourceToolReference"][];
-            
             type: "only";
         } & {
             [key: string]: unknown;
@@ -4016,7 +3578,6 @@ export interface components {
         };
         Output_BetaWebFetchURLSourceToolReference: {
             name: string;
-            
             type: "tool_reference";
         } & {
             [key: string]: unknown;
@@ -4025,7 +3586,6 @@ export interface components {
             encrypted_content: string;
             page_age?: string | null;
             title: string;
-            
             type: "web_search_result";
             url: string;
         } & {
@@ -4038,10 +3598,8 @@ export interface components {
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
             max_uses?: number | null;
-            
             name: "web_search";
             strict?: boolean | null;
-            
             type: "web_search_20250305";
             user_location?: components["schemas"]["Output_BetaUserLocation"] | null;
         } & {
@@ -4054,10 +3612,8 @@ export interface components {
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
             max_uses?: number | null;
-            
             name: "web_search";
             strict?: boolean | null;
-            
             type: "web_search_20260209";
             user_location?: components["schemas"]["Output_BetaUserLocation"] | null;
         } & {
@@ -4070,11 +3626,9 @@ export interface components {
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
             max_uses?: number | null;
-            
             name: "web_search";
             response_inclusion?: ("full" | "excluded") | null;
             strict?: boolean | null;
-            
             type: "web_search_20260318";
             user_location?: components["schemas"]["Output_BetaUserLocation"] | null;
         } & {
@@ -4084,15 +3638,12 @@ export interface components {
             caller?: components["schemas"]["Output_BetaDirectCaller"] | components["schemas"]["Output_BetaServerToolCaller"] | components["schemas"]["Output_BetaServerToolCaller20260120"] | null;
             content: components["schemas"]["Output_BetaWebSearchToolResultError"] | components["schemas"]["Output_BetaWebSearchResultBlock"][];
             tool_use_id: string;
-            
             type: "web_search_tool_result";
         } & {
             [key: string]: unknown;
         };
         Output_BetaWebSearchToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "max_uses_exceeded" | "too_many_requests" | "query_too_long" | "request_too_large";
-            
             type: "web_search_tool_result_error";
         } & {
             [key: string]: unknown;
@@ -4133,25 +3684,21 @@ export interface components {
         BetaAdvisorRedactedResultBlock: {
             encrypted_content: string;
             stop_reason?: string | null;
-            
             type: "advisor_redacted_result";
         };
         BetaAdvisorRedactedResultBlockParam: {
             encrypted_content: string;
             stop_reason?: string | null;
-            
             type: "advisor_redacted_result";
         };
         BetaAdvisorResultBlock: {
             stop_reason?: string | null;
             text: string;
-            
             type: "advisor_result";
         };
         BetaAdvisorResultBlockParam: {
             stop_reason?: string | null;
             text: string;
-            
             type: "advisor_result";
         };
         BetaAdvisorTool20260301: {
@@ -4162,70 +3709,53 @@ export interface components {
             max_tokens?: number | null;
             max_uses?: number | null;
             model: ("claude-haiku-5-5" | "claude-sonnet-5-5" | "claude-fable-5-1" | "claude-opus-5-5" | "claude-mythos-5-1" | "claude-sonnet-5" | "claude-fable-5" | "claude-mythos-5" | "claude-opus-5" | "claude-opus-4-8" | "claude-opus-4-7" | "claude-mythos-preview" | "claude-opus-4-6" | "claude-sonnet-4-6" | "claude-haiku-4-5" | "claude-haiku-4-5-20251001" | "claude-opus-4-5" | "claude-opus-4-5-20251101" | "claude-sonnet-4-5" | "claude-sonnet-4-5-20250929") | string;
-            
             name: "advisor";
             strict?: boolean | null;
-            
             type: "advisor_20260301";
         };
         BetaAdvisorToolResultBlock: {
             content: components["schemas"]["BetaAdvisorToolResultError"] | components["schemas"]["BetaAdvisorResultBlock"] | components["schemas"]["BetaAdvisorRedactedResultBlock"];
             tool_use_id: string;
-            
             type: "advisor_tool_result";
         };
         BetaAdvisorToolResultBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             content: components["schemas"]["BetaAdvisorToolResultErrorParam"] | components["schemas"]["BetaAdvisorResultBlockParam"] | components["schemas"]["BetaAdvisorRedactedResultBlockParam"];
             tool_use_id: string;
-            
             type: "advisor_tool_result";
         };
         BetaAdvisorToolResultError: {
-            
             error_code: "max_uses_exceeded" | "prompt_too_long" | "too_many_requests" | "overloaded" | "unavailable" | "execution_time_exceeded" | "model_not_found";
-            
             type: "advisor_tool_result_error";
         };
         BetaAdvisorToolResultErrorParam: {
-            
             error_code: "max_uses_exceeded" | "prompt_too_long" | "too_many_requests" | "overloaded" | "unavailable" | "execution_time_exceeded" | "model_not_found";
-            
             type: "advisor_tool_result_error";
         };
         BetaAllThinkingTurnsParam: {
-            
             type: "all";
         };
         BetaBase64ImageSourceParam: {
             data: string;
-            
             media_type: "image/jpeg" | "image/png" | "image/gif" | "image/webp";
-            
             type: "base64";
         };
         BetaBase64PDFSource: {
             data: string;
-            
             media_type: "application/pdf";
-            
             type: "base64";
         };
         BetaBase64PDFSourceParam: {
             data: string;
-            
             media_type: "application/pdf";
-            
             type: "base64";
         };
         BetaBashCodeExecutionOutputBlock: {
             file_id: string;
-            
             type: "bash_code_execution_output";
         };
         BetaBashCodeExecutionOutputBlockParam: {
             file_id: string;
-            
             type: "bash_code_execution_output";
         };
         BetaBashCodeExecutionResultBlock: {
@@ -4233,7 +3763,6 @@ export interface components {
             return_code: number;
             stderr: string;
             stdout: string;
-            
             type: "bash_code_execution_result";
         };
         BetaBashCodeExecutionResultBlockParam: {
@@ -4241,32 +3770,25 @@ export interface components {
             return_code: number;
             stderr: string;
             stdout: string;
-            
             type: "bash_code_execution_result";
         };
         BetaBashCodeExecutionToolResultBlock: {
             content: components["schemas"]["BetaBashCodeExecutionToolResultError"] | components["schemas"]["BetaBashCodeExecutionResultBlock"];
             tool_use_id: string;
-            
             type: "bash_code_execution_tool_result";
         };
         BetaBashCodeExecutionToolResultBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             content: components["schemas"]["BetaBashCodeExecutionToolResultErrorParam"] | components["schemas"]["BetaBashCodeExecutionResultBlockParam"];
             tool_use_id: string;
-            
             type: "bash_code_execution_tool_result";
         };
         BetaBashCodeExecutionToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded" | "output_file_too_large";
-            
             type: "bash_code_execution_tool_result_error";
         };
         BetaBashCodeExecutionToolResultErrorParam: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded" | "output_file_too_large";
-            
             type: "bash_code_execution_tool_result_error";
         };
         BetaBrowserCloseTabConfig: {
@@ -4481,33 +4003,28 @@ export interface components {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             state_changes?: (components["schemas"]["BetaBrowserStateChangeTabOpenedParam"] | components["schemas"]["BetaBrowserStateChangeDownloadStartedParam"] | components["schemas"]["BetaBrowserStateChangeDownloadCompletedParam"] | components["schemas"]["BetaBrowserStateChangeDownloadFailedParam"])[] | null;
             tabs: components["schemas"]["BetaBrowserStateTabEntryParam"][];
-            
             type: "browser_state";
         };
         BetaBrowserStateChangeDownloadCompletedParam: {
             download_id: string;
             path?: string | null;
             size_bytes?: number | null;
-            
             type: "download_completed";
             url: string;
         };
         BetaBrowserStateChangeDownloadFailedParam: {
             download_id: string;
             error?: string | null;
-            
             type: "download_failed";
             url: string;
         };
         BetaBrowserStateChangeDownloadStartedParam: {
             download_id: string;
-            
             type: "download_started";
             url: string;
         };
         BetaBrowserStateChangeTabOpenedParam: {
             tab_id: string;
-            
             type: "tab_opened";
         };
         BetaBrowserStateTabEntryParam: {
@@ -4527,13 +4044,11 @@ export interface components {
         BetaBrowserToolset20260801: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             configs?: components["schemas"]["BetaBrowserToolsetConfigs"] | null;
-            
             type: "browser_toolset_20260801";
         };
         BetaBrowserToolset20260801Param: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             configs?: components["schemas"]["BetaBrowserToolsetConfigsParam"] | null;
-            
             type: "browser_toolset_20260801";
         };
         BetaBrowserToolsetConfigs: {
@@ -4636,13 +4151,10 @@ export interface components {
         };
         BetaCacheControlEphemeral: {
             ttl?: ("5m" | "1h") | null;
-            
             type: "ephemeral";
         };
         BetaCacheControlEphemeralParam: {
-            
             ttl?: "5m" | "1h";
-            
             type: "ephemeral";
         };
         BetaCitationCharLocation: {
@@ -4652,7 +4164,6 @@ export interface components {
             end_char_index: number;
             file_id?: string | null;
             start_char_index: number;
-            
             type: "char_location";
         };
         BetaCitationCharLocationParam: {
@@ -4661,7 +4172,6 @@ export interface components {
             document_title: string | null;
             end_char_index: number;
             start_char_index: number;
-            
             type: "char_location";
         };
         BetaCitationConfig: {
@@ -4674,7 +4184,6 @@ export interface components {
             end_block_index: number;
             file_id?: string | null;
             start_block_index: number;
-            
             type: "content_block_location";
         };
         BetaCitationContentBlockLocationParam: {
@@ -4683,7 +4192,6 @@ export interface components {
             document_title: string | null;
             end_block_index: number;
             start_block_index: number;
-            
             type: "content_block_location";
         };
         BetaCitationPageLocation: {
@@ -4693,7 +4201,6 @@ export interface components {
             end_page_number: number;
             file_id?: string | null;
             start_page_number: number;
-            
             type: "page_location";
         };
         BetaCitationPageLocationParam: {
@@ -4702,7 +4209,6 @@ export interface components {
             document_title: string | null;
             end_page_number: number;
             start_page_number: number;
-            
             type: "page_location";
         };
         BetaCitationsConfigParam: {
@@ -4718,7 +4224,6 @@ export interface components {
             source: string;
             start_block_index: number;
             title?: string | null;
-            
             type: "search_result_location";
         };
         BetaCitationSearchResultLocationParam: {
@@ -4728,14 +4233,12 @@ export interface components {
             source: string;
             start_block_index: number;
             title: string | null;
-            
             type: "search_result_location";
         };
         BetaCitationsWebSearchResultLocation: {
             cited_text: string;
             encrypted_index: string;
             title?: string | null;
-            
             type: "web_search_result_location";
             url: string;
         };
@@ -4743,13 +4246,11 @@ export interface components {
             cited_text: string;
             encrypted_index: string;
             title: string | null;
-            
             type: "web_search_result_location";
             url: string;
         };
         BetaClearThinking20251015EditParam: {
             keep?: components["schemas"]["BetaThinkingTurnsParam"] | components["schemas"]["BetaAllThinkingTurnsParam"] | "all";
-            
             type: "clear_thinking_20251015";
         };
         BetaClearToolUses20250919EditParam: {
@@ -4758,17 +4259,14 @@ export interface components {
             exclude_tools?: string[] | null;
             keep?: components["schemas"]["BetaToolUsesKeepParam"];
             trigger?: components["schemas"]["BetaInputTokensTriggerParam"] | components["schemas"]["BetaToolUsesTriggerParam"];
-            
             type: "clear_tool_uses_20250919";
         };
         BetaCodeExecutionOutputBlock: {
             file_id: string;
-            
             type: "code_execution_output";
         };
         BetaCodeExecutionOutputBlockParam: {
             file_id: string;
-            
             type: "code_execution_output";
         };
         BetaCodeExecutionResultBlock: {
@@ -4776,7 +4274,6 @@ export interface components {
             return_code: number;
             stderr: string;
             stdout: string;
-            
             type: "code_execution_result";
         };
         BetaCodeExecutionResultBlockParam: {
@@ -4784,119 +4281,95 @@ export interface components {
             return_code: number;
             stderr: string;
             stdout: string;
-            
             type: "code_execution_result";
         };
         BetaCodeExecutionTool20250522: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20250522";
         };
         BetaCodeExecutionTool20250522Param: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[];
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
-            
             name: "code_execution";
             strict?: boolean;
-            
             type: "code_execution_20250522";
         };
         BetaCodeExecutionTool20250825: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20250825";
         };
         BetaCodeExecutionTool20250825Param: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[];
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
-            
             name: "code_execution";
             strict?: boolean;
-            
             type: "code_execution_20250825";
         };
         BetaCodeExecutionTool20260120: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20260120";
         };
         BetaCodeExecutionTool20260120Param: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[];
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
-            
             name: "code_execution";
             strict?: boolean;
-            
             type: "code_execution_20260120";
         };
         BetaCodeExecutionTool20260521: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20260521";
         };
         BetaCodeExecutionTool20260521Param: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[];
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
-            
             name: "code_execution";
             strict?: boolean;
-            
             type: "code_execution_20260521";
         };
         BetaCodeExecutionToolResultBlock: {
             content: components["schemas"]["BetaCodeExecutionToolResultError"] | components["schemas"]["BetaCodeExecutionResultBlock"] | components["schemas"]["BetaEncryptedCodeExecutionResultBlock"];
             tool_use_id: string;
-            
             type: "code_execution_tool_result";
         };
         BetaCodeExecutionToolResultBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             content: components["schemas"]["BetaCodeExecutionToolResultErrorParam"] | components["schemas"]["BetaCodeExecutionResultBlockParam"] | components["schemas"]["BetaEncryptedCodeExecutionResultBlockParam"];
             tool_use_id: string;
-            
             type: "code_execution_tool_result";
         };
         BetaCodeExecutionToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded";
-            
             type: "code_execution_tool_result_error";
         };
         BetaCodeExecutionToolResultErrorParam: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded";
-            
             type: "code_execution_tool_result_error";
         };
         BetaCompact20260112EditParam: {
             instructions?: string | null;
             pause_after_compaction?: boolean;
             trigger?: components["schemas"]["BetaInputTokensTriggerParam"] | null;
-            
             type: "compact_20260112";
         };
         BetaCompactionBlock: {
@@ -4904,7 +4377,6 @@ export interface components {
             encrypted_content?: string | null;
             signature?: string | null;
             tool_changes?: (components["schemas"]["BetaResponseToolAdditionBlock"] | components["schemas"]["BetaResponseToolRemovalBlock"])[] | null;
-            
             type: "compaction";
         };
         BetaCompactionBlockParam: {
@@ -4913,12 +4385,10 @@ export interface components {
             encrypted_content?: string | null;
             signature?: string | null;
             tool_changes?: (components["schemas"]["BetaRequestToolAdditionBlockParam"] | components["schemas"]["BetaRequestToolRemovalBlockParam"])[] | null;
-            
             type: "compaction";
         };
         BetaCompactionConfigParam: {
             instructions?: string | null;
-            
             type: "summarize";
         };
         BetaComputerCursorPositionConfig: {
@@ -5028,13 +4498,11 @@ export interface components {
         BetaComputerToolset20260801: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             configs?: components["schemas"]["BetaComputerToolsetConfigs"] | null;
-            
             type: "computer_toolset_20260801";
         };
         BetaComputerToolset20260801Param: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             configs?: components["schemas"]["BetaComputerToolsetConfigsParam"] | null;
-            
             type: "computer_toolset_20260801";
         };
         BetaComputerToolsetConfigs: {
@@ -5109,7 +4577,6 @@ export interface components {
         };
         BetaContentBlockSourceParam: {
             content: string | (components["schemas"]["BetaTextBlockParam"] | components["schemas"]["BetaImageBlockParam"])[];
-            
             type: "content";
         };
         BetaContextManagementConfigParam: {
@@ -5119,18 +4586,15 @@ export interface components {
             previous_message_id?: null;
         };
         BetaDirectCaller: {
-            
             type: "direct";
         };
         BetaDirectCallerParam: {
-            
             type: "direct";
         };
         BetaDocumentBlock: {
             citations?: components["schemas"]["BetaCitationConfig"] | null;
             source: components["schemas"]["BetaBase64PDFSource"] | components["schemas"]["BetaPlainTextSource"];
             title?: string | null;
-            
             type: "document";
         };
         BetaEncryptedCodeExecutionResultBlock: {
@@ -5138,7 +4602,6 @@ export interface components {
             encrypted_stdout: string;
             return_code: number;
             stderr: string;
-            
             type: "encrypted_code_execution_result";
         };
         BetaEncryptedCodeExecutionResultBlockParam: {
@@ -5146,21 +4609,18 @@ export interface components {
             encrypted_stdout: string;
             return_code: number;
             stderr: string;
-            
             type: "encrypted_code_execution_result";
         };
         BetaFallbackBlock: {
             from: components["schemas"]["BetaFallbackInfo"];
             to: components["schemas"]["BetaFallbackInfo"];
             trigger: components["schemas"]["BetaFallbackRefusalTrigger"];
-            
             type: "fallback";
         };
         BetaFallbackBlockParam: {
             from: components["schemas"]["BetaFallbackInfoParam"];
             to: components["schemas"]["BetaFallbackInfoParam"];
             trigger?: unknown;
-            
             type: "fallback";
         };
         BetaFallbackInfo: {
@@ -5171,27 +4631,22 @@ export interface components {
         };
         BetaFallbackRefusalTrigger: {
             category?: ("cyber" | "bio" | "frontier_llm" | "reasoning_extraction" | "general_harms") | null;
-            
             type: "refusal";
         };
         BetaImageBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             source: components["schemas"]["BetaBase64ImageSourceParam"] | components["schemas"]["BetaURLImageSourceParam"];
             transformations?: components["schemas"]["BetaImageTransformationsParam"] | null;
-            
             type: "image";
         };
         BetaImageTransformationsParam: {
-            
             oversized_image?: "downsize" | "error";
         };
         BetaInputTokensClearAtLeastParam: {
-            
             type: "input_tokens";
             value: number;
         };
         BetaInputTokensTriggerParam: {
-            
             type: "input_tokens";
             value: number;
         };
@@ -5199,7 +4654,6 @@ export interface components {
             schema: {
                 [key: string]: unknown;
             };
-            
             type: "json_schema";
         };
         BetaMCPTool: {
@@ -5228,13 +4682,11 @@ export interface components {
         BetaMCPToolListingBlock: {
             mcp_server_name: string;
             tools: components["schemas"]["BetaMCPTool"][];
-            
             type: "mcp_tool_listing";
         };
         BetaMCPToolListingBlockParam: {
             mcp_server_name: string;
             tools: components["schemas"]["BetaMCPToolParamParam"][];
-            
             type: "mcp_tool_listing";
         };
         BetaMCPToolParam: {
@@ -5255,7 +4707,6 @@ export interface components {
             content: string | components["schemas"]["BetaTextBlock"][];
             is_error: boolean;
             tool_use_id: string;
-            
             type: "mcp_tool_result";
         };
         BetaMCPToolset: {
@@ -5266,7 +4717,6 @@ export interface components {
             default_config?: components["schemas"]["BetaMCPToolDefaultConfig"] | null;
             mcp_server_name: string;
             tools?: components["schemas"]["BetaMCPToolParam"][] | null;
-            
             type: "mcp_toolset";
         };
         BetaMCPToolsetParam: {
@@ -5277,7 +4727,6 @@ export interface components {
             default_config?: components["schemas"]["BetaMCPToolDefaultConfigParam"];
             mcp_server_name: string;
             tools?: components["schemas"]["BetaMCPToolParamParam"][] | null;
-            
             type: "mcp_toolset";
         };
         BetaMCPToolUseBlock: {
@@ -5287,7 +4736,6 @@ export interface components {
             };
             name: string;
             server_name: string;
-            
             type: "mcp_tool_use";
         };
         BetaMCPToolUseBlockParam: {
@@ -5298,7 +4746,6 @@ export interface components {
             };
             name: string;
             server_name: string;
-            
             type: "mcp_tool_use";
         };
         BetaMemoryTool20250818: {
@@ -5308,10 +4755,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "memory";
             strict?: boolean | null;
-            
             type: "memory_20250818";
         };
         BetaMemoryTool20250818Param: {
@@ -5321,17 +4766,14 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "memory";
             strict?: boolean;
-            
             type: "memory_20250818";
         };
         BetaMessageParam: {
             clear_at?: ("next_user_message" | "never") | null;
             content: string | (components["schemas"]["BetaTextBlockParam"] | components["schemas"]["BetaImageBlockParam"] | components["schemas"]["BetaRequestDocumentBlockParam"] | components["schemas"]["BetaSearchResultBlockParam"] | components["schemas"]["BetaThinkingBlockParam"] | components["schemas"]["BetaRedactedThinkingBlockParam"] | components["schemas"]["BetaToolUseBlockParam"] | components["schemas"]["BetaToolResultBlockParam"] | components["schemas"]["BetaServerToolUseBlockParam"] | components["schemas"]["BetaWebSearchToolResultBlockParam"] | components["schemas"]["BetaWebFetchToolResultBlockParam"] | components["schemas"]["BetaAdvisorToolResultBlockParam"] | components["schemas"]["BetaCodeExecutionToolResultBlockParam"] | components["schemas"]["BetaBashCodeExecutionToolResultBlockParam"] | components["schemas"]["BetaTextEditorCodeExecutionToolResultBlockParam"] | components["schemas"]["BetaToolSearchToolResultBlockParam"] | components["schemas"]["BetaMCPToolUseBlockParam"] | components["schemas"]["BetaRequestMCPToolResultBlockParam"] | components["schemas"]["BetaCompactionBlockParam"] | components["schemas"]["BetaRequestToolAdditionBlockParam"] | components["schemas"]["BetaRequestToolRemovalBlockParam"] | components["schemas"]["BetaMCPToolListingBlockParam"] | components["schemas"]["BetaFallbackBlockParam"] | components["schemas"]["BetaTextBlock"] | components["schemas"]["BetaThinkingBlock"] | components["schemas"]["BetaRedactedThinkingBlock"] | components["schemas"]["BetaToolUseBlock"] | components["schemas"]["BetaServerToolUseBlock"] | components["schemas"]["BetaWebSearchToolResultBlock"] | components["schemas"]["BetaWebFetchToolResultBlock"] | components["schemas"]["BetaAdvisorToolResultBlock"] | components["schemas"]["BetaCodeExecutionToolResultBlock"] | components["schemas"]["BetaBashCodeExecutionToolResultBlock"] | components["schemas"]["BetaTextEditorCodeExecutionToolResultBlock"] | components["schemas"]["BetaToolSearchToolResultBlock"] | components["schemas"]["BetaMCPToolUseBlock"] | components["schemas"]["BetaMCPToolResultBlock"] | components["schemas"]["BetaCompactionBlock"] | components["schemas"]["BetaFallbackBlock"] | components["schemas"]["BetaMCPToolListingBlock"])[];
             output_config?: components["schemas"]["BetaSystemMessageOutputConfigParam"] | null;
-            
             role: "user" | "assistant" | "system";
         };
         BetaMetadataParam: {
@@ -5344,26 +4786,20 @@ export interface components {
         };
         BetaPlainTextSource: {
             data: string;
-            
             media_type: "text/plain";
-            
             type: "text";
         };
         BetaPlainTextSourceParam: {
             data: string;
-            
             media_type: "text/plain";
-            
             type: "text";
         };
         BetaRedactedThinkingBlock: {
             data: string;
-            
             type: "redacted_thinking";
         };
         BetaRedactedThinkingBlockParam: {
             data: string;
-            
             type: "redacted_thinking";
         };
         BetaRequestDocumentBlockParam: {
@@ -5372,7 +4808,6 @@ export interface components {
             context?: string | null;
             source: components["schemas"]["BetaBase64PDFSourceParam"] | components["schemas"]["BetaPlainTextSourceParam"] | components["schemas"]["BetaContentBlockSourceParam"] | components["schemas"]["BetaURLPDFSourceParam"];
             title?: string | null;
-            
             type: "document";
         };
         BetaRequestMCPServerToolConfigurationParam: {
@@ -5383,7 +4818,6 @@ export interface components {
             authorization_token?: string | null;
             name: string;
             tool_configuration?: components["schemas"]["BetaRequestMCPServerToolConfigurationParam"] | null;
-            
             type: "url";
             url: string;
         };
@@ -5392,19 +4826,16 @@ export interface components {
             content?: string | components["schemas"]["BetaTextBlockParam"][];
             is_error?: boolean;
             tool_use_id: string;
-            
             type: "mcp_tool_result";
         };
         BetaRequestToolAdditionBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             tool: components["schemas"]["BetaToolChangeToolReferenceParam"] | components["schemas"]["BetaToolChangeMCPToolReferenceParam"] | components["schemas"]["BetaToolChangeMCPToolsetReferenceParam"] | components["schemas"]["BetaToolChangeToolDefinitionParam"];
-            
             type: "tool_addition";
         };
         BetaRequestToolRemovalBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             tool: components["schemas"]["BetaToolChangeToolReferenceParam"] | components["schemas"]["BetaToolChangeMCPToolReferenceParam"] | components["schemas"]["BetaToolChangeMCPToolsetReferenceParam"];
-            
             type: "tool_removal";
         };
         BetaResponseTool: {
@@ -5422,23 +4853,19 @@ export interface components {
         };
         BetaResponseToolAdditionBlock: {
             tool: components["schemas"]["BetaResponseToolChangeToolReference"] | components["schemas"]["BetaResponseToolChangeMCPToolReference"] | components["schemas"]["BetaResponseToolChangeMCPToolsetReference"] | components["schemas"]["BetaToolChangeToolDefinition"];
-            
             type: "tool_addition";
         };
         BetaResponseToolChangeMCPToolReference: {
             name: string;
             server_name: string;
-            
             type: "mcp_tool_reference";
         };
         BetaResponseToolChangeMCPToolsetReference: {
             server_name: string;
-            
             type: "mcp_toolset_reference";
         };
         BetaResponseToolChangeToolReference: {
             name: string;
-            
             type: "tool_reference";
         };
         BetaResponseToolInputSchema: {
@@ -5446,14 +4873,12 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             required?: string[] | null;
-            
             type: "object";
         } & {
             [key: string]: unknown;
         };
         BetaResponseToolRemovalBlock: {
             tool: components["schemas"]["BetaResponseToolChangeToolReference"] | components["schemas"]["BetaResponseToolChangeMCPToolReference"] | components["schemas"]["BetaResponseToolChangeMCPToolsetReference"];
-            
             type: "tool_removal";
         };
         BetaSearchResultBlockParam: {
@@ -5462,27 +4887,22 @@ export interface components {
             content: components["schemas"]["BetaTextBlockParam"][];
             source: string;
             title: string;
-            
             type: "search_result";
         };
         BetaServerToolCaller: {
             tool_id: string;
-            
             type: "code_execution_20250825";
         };
         BetaServerToolCaller20260120: {
             tool_id: string;
-            
             type: "code_execution_20260120";
         };
         BetaServerToolCaller20260120Param: {
             tool_id: string;
-            
             type: "code_execution_20260120";
         };
         BetaServerToolCallerParam: {
             tool_id: string;
-            
             type: "code_execution_20250825";
         };
         BetaServerToolUseBlock: {
@@ -5491,9 +4911,7 @@ export interface components {
             input: {
                 [key: string]: unknown;
             };
-            
             name: "advisor" | "web_search" | "web_fetch" | "code_execution" | "bash_code_execution" | "text_editor_code_execution" | "tool_search_tool_regex" | "tool_search_tool_bm25";
-            
             type: "server_tool_use";
         };
         BetaServerToolUseBlockParam: {
@@ -5503,9 +4921,7 @@ export interface components {
             input: {
                 [key: string]: unknown;
             };
-            
             name: "advisor" | "web_search" | "web_fetch" | "code_execution" | "bash_code_execution" | "text_editor_code_execution" | "tool_search_tool_regex" | "tool_search_tool_bm25";
-            
             type: "server_tool_use";
         };
         BetaSystemMessageOutputConfigParam: {
@@ -5514,24 +4930,20 @@ export interface components {
         BetaTextBlock: {
             citations?: (components["schemas"]["BetaCitationCharLocation"] | components["schemas"]["BetaCitationPageLocation"] | components["schemas"]["BetaCitationContentBlockLocation"] | components["schemas"]["BetaCitationsWebSearchResultLocation"] | components["schemas"]["BetaCitationSearchResultLocation"])[] | null;
             text: string;
-            
             type: "text";
         };
         BetaTextBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             citations?: (components["schemas"]["BetaCitationCharLocationParam"] | components["schemas"]["BetaCitationPageLocationParam"] | components["schemas"]["BetaCitationContentBlockLocationParam"] | components["schemas"]["BetaCitationWebSearchResultLocationParam"] | components["schemas"]["BetaCitationSearchResultLocationParam"])[] | null;
             text: string;
-            
             type: "text";
         };
         BetaTextEditorCodeExecutionCreateResultBlock: {
             is_file_update: boolean;
-            
             type: "text_editor_code_execution_create_result";
         };
         BetaTextEditorCodeExecutionCreateResultBlockParam: {
             is_file_update: boolean;
-            
             type: "text_editor_code_execution_create_result";
         };
         BetaTextEditorCodeExecutionStrReplaceResultBlock: {
@@ -5540,7 +4952,6 @@ export interface components {
             new_start?: number | null;
             old_lines?: number | null;
             old_start?: number | null;
-            
             type: "text_editor_code_execution_str_replace_result";
         };
         BetaTextEditorCodeExecutionStrReplaceResultBlockParam: {
@@ -5549,60 +4960,48 @@ export interface components {
             new_start?: number | null;
             old_lines?: number | null;
             old_start?: number | null;
-            
             type: "text_editor_code_execution_str_replace_result";
         };
         BetaTextEditorCodeExecutionToolResultBlock: {
             content: components["schemas"]["BetaTextEditorCodeExecutionToolResultError"] | components["schemas"]["BetaTextEditorCodeExecutionViewResultBlock"] | components["schemas"]["BetaTextEditorCodeExecutionCreateResultBlock"] | components["schemas"]["BetaTextEditorCodeExecutionStrReplaceResultBlock"];
             tool_use_id: string;
-            
             type: "text_editor_code_execution_tool_result";
         };
         BetaTextEditorCodeExecutionToolResultBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             content: components["schemas"]["BetaTextEditorCodeExecutionToolResultErrorParam"] | components["schemas"]["BetaTextEditorCodeExecutionViewResultBlockParam"] | components["schemas"]["BetaTextEditorCodeExecutionCreateResultBlockParam"] | components["schemas"]["BetaTextEditorCodeExecutionStrReplaceResultBlockParam"];
             tool_use_id: string;
-            
             type: "text_editor_code_execution_tool_result";
         };
         BetaTextEditorCodeExecutionToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded" | "file_not_found";
             error_message?: string | null;
-            
             type: "text_editor_code_execution_tool_result_error";
         };
         BetaTextEditorCodeExecutionToolResultErrorParam: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded" | "file_not_found";
             error_message?: string | null;
-            
             type: "text_editor_code_execution_tool_result_error";
         };
         BetaTextEditorCodeExecutionViewResultBlock: {
             content: string;
-            
             file_type: "text" | "image" | "pdf";
             num_lines?: number | null;
             start_line?: number | null;
             total_lines?: number | null;
-            
             type: "text_editor_code_execution_view_result";
         };
         BetaTextEditorCodeExecutionViewResultBlockParam: {
             content: string;
-            
             file_type: "text" | "image" | "pdf";
             num_lines?: number | null;
             start_line?: number | null;
             total_lines?: number | null;
-            
             type: "text_editor_code_execution_view_result";
         };
         BetaThinkingBlock: {
             signature: string;
             thinking: string;
-            
             type: "thinking";
         };
         BetaThinkingBlockBindingParam: {
@@ -5611,28 +5010,23 @@ export interface components {
         BetaThinkingBlockParam: {
             signature: string;
             thinking: string;
-            
             type: "thinking";
         };
         BetaThinkingConfigAdaptiveParam: {
             block_binding?: components["schemas"]["BetaThinkingBlockBindingParam"] | null;
             display?: ("summarized" | "omitted" | "updates") | null;
-            
             type: "adaptive";
         };
         BetaThinkingConfigDisabledParam: {
-            
             type: "disabled";
         };
         BetaThinkingTurnsParam: {
-            
             type: "thinking_turns";
             value: number;
         };
         BetaTokenTaskBudgetParam: {
             remaining?: number | null;
             total: number;
-            
             type: "tokens";
         };
         BetaToolBash20241022: {
@@ -5642,10 +5036,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "bash";
             strict?: boolean | null;
-            
             type: "bash_20241022";
         };
         BetaToolBash20241022Param: {
@@ -5655,10 +5047,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "bash";
             strict?: boolean;
-            
             type: "bash_20241022";
         };
         BetaToolBash20250124: {
@@ -5668,10 +5058,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "bash";
             strict?: boolean | null;
-            
             type: "bash_20250124";
         };
         BetaToolBash20250124Param: {
@@ -5681,56 +5069,45 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "bash";
             strict?: boolean;
-            
             type: "bash_20250124";
         };
         BetaToolChangeMCPToolReferenceParam: {
             name: string;
             server_name: string;
-            
             type: "mcp_tool_reference";
         };
         BetaToolChangeMCPToolsetReferenceParam: {
             server_name: string;
-            
             type: "mcp_toolset_reference";
         };
         BetaToolChangeToolDefinition: {
             definition: components["schemas"]["BetaResponseTool"] | components["schemas"]["BetaToolBash20241022"] | components["schemas"]["BetaToolBash20250124"] | components["schemas"]["BetaCodeExecutionTool20250522"] | components["schemas"]["BetaCodeExecutionTool20250825"] | components["schemas"]["BetaCodeExecutionTool20260120"] | components["schemas"]["BetaCodeExecutionTool20260521"] | components["schemas"]["BetaBrowserToolset20260801"] | components["schemas"]["BetaToolComputerUse20241022"] | components["schemas"]["BetaMemoryTool20250818"] | components["schemas"]["BetaToolComputerUse20250124"] | components["schemas"]["BetaToolTextEditor20241022"] | components["schemas"]["BetaToolComputerUse20251124"] | components["schemas"]["BetaComputerToolset20260801"] | components["schemas"]["BetaToolTextEditor20250124"] | components["schemas"]["BetaToolTextEditor20250429"] | components["schemas"]["BetaToolTextEditor20250728"] | components["schemas"]["BetaWebSearchTool20250305"] | components["schemas"]["BetaWebFetchTool20250910"] | components["schemas"]["BetaWebSearchTool20260209"] | components["schemas"]["BetaWebFetchTool20260209"] | components["schemas"]["BetaWebFetchTool20260309"] | components["schemas"]["BetaWebSearchTool20260318"] | components["schemas"]["BetaWebFetchTool20260318"] | components["schemas"]["BetaAdvisorTool20260301"] | components["schemas"]["BetaToolSearchToolBm25_20251119"] | components["schemas"]["BetaToolSearchToolRegex20251119"] | components["schemas"]["BetaMCPToolset"];
-            
             type: "tool_definition";
         };
         BetaToolChangeToolDefinitionParam: {
             definition: components["schemas"]["BetaToolParam"] | components["schemas"]["BetaToolBash20241022Param"] | components["schemas"]["BetaToolBash20250124Param"] | components["schemas"]["BetaCodeExecutionTool20250522Param"] | components["schemas"]["BetaCodeExecutionTool20250825Param"] | components["schemas"]["BetaCodeExecutionTool20260120Param"] | components["schemas"]["BetaCodeExecutionTool20260521Param"] | components["schemas"]["BetaBrowserToolset20260801Param"] | components["schemas"]["BetaToolComputerUse20241022Param"] | components["schemas"]["BetaMemoryTool20250818Param"] | components["schemas"]["BetaToolComputerUse20250124Param"] | components["schemas"]["BetaToolTextEditor20241022Param"] | components["schemas"]["BetaToolComputerUse20251124Param"] | components["schemas"]["BetaComputerToolset20260801Param"] | components["schemas"]["BetaToolTextEditor20250124Param"] | components["schemas"]["BetaToolTextEditor20250429Param"] | components["schemas"]["BetaToolTextEditor20250728Param"] | components["schemas"]["BetaWebSearchTool20250305Param"] | components["schemas"]["BetaWebFetchTool20250910Param"] | components["schemas"]["BetaWebSearchTool20260209Param"] | components["schemas"]["BetaWebFetchTool20260209Param"] | components["schemas"]["BetaWebFetchTool20260309Param"] | components["schemas"]["BetaWebSearchTool20260318Param"] | components["schemas"]["BetaWebFetchTool20260318Param"] | components["schemas"]["BetaToolSearchToolBm25_20251119Param"] | components["schemas"]["BetaToolSearchToolRegex20251119Param"] | components["schemas"]["BetaMCPToolsetParam"];
-            
             type: "tool_definition";
         };
         BetaToolChangeToolReferenceParam: {
             name: string;
-            
             type: "tool_reference";
         };
         BetaToolChoiceAnyParam: {
             disable_parallel_tool_use?: boolean;
-            
             type: "any";
         };
         BetaToolChoiceAutoParam: {
             disable_parallel_tool_use?: boolean;
-            
             type: "auto";
         };
         BetaToolChoiceNoneParam: {
-            
             type: "none";
         };
         BetaToolChoiceToolParam: {
             disable_parallel_tool_use?: boolean;
             name: string;
-            
             type: "tool";
         };
         BetaToolComputerUse20241022: {
@@ -5743,10 +5120,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "computer";
             strict?: boolean | null;
-            
             type: "computer_20241022";
         };
         BetaToolComputerUse20241022Param: {
@@ -5759,10 +5134,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "computer";
             strict?: boolean;
-            
             type: "computer_20241022";
         };
         BetaToolComputerUse20250124: {
@@ -5775,10 +5148,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "computer";
             strict?: boolean | null;
-            
             type: "computer_20250124";
         };
         BetaToolComputerUse20250124Param: {
@@ -5791,10 +5162,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "computer";
             strict?: boolean;
-            
             type: "computer_20250124";
         };
         BetaToolComputerUse20251124: {
@@ -5808,10 +5177,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "computer";
             strict?: boolean | null;
-            
             type: "computer_20251124";
         };
         BetaToolComputerUse20251124Param: {
@@ -5825,10 +5192,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "computer";
             strict?: boolean;
-            
             type: "computer_20251124";
         };
         BetaToolParam: {
@@ -5849,13 +5214,11 @@ export interface components {
         };
         BetaToolReferenceBlock: {
             tool_name: string;
-            
             type: "tool_reference";
         };
         BetaToolReferenceBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             tool_name: string;
-            
             type: "tool_reference";
         };
         BetaToolResultBlockParam: {
@@ -5864,84 +5227,67 @@ export interface components {
             is_error?: boolean;
             tool_use_id: string;
             toolset_name?: string | null;
-            
             type: "tool_result";
         };
         BetaToolSearchToolBm25_20251119: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "tool_search_tool_bm25";
             strict?: boolean | null;
-            
             type: "tool_search_tool_bm25_20251119" | "tool_search_tool_bm25";
         };
         BetaToolSearchToolBm25_20251119Param: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[];
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
-            
             name: "tool_search_tool_bm25";
             strict?: boolean;
-            
             type: "tool_search_tool_bm25_20251119" | "tool_search_tool_bm25";
         };
         BetaToolSearchToolRegex20251119: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "tool_search_tool_regex";
             strict?: boolean | null;
-            
             type: "tool_search_tool_regex_20251119" | "tool_search_tool_regex";
         };
         BetaToolSearchToolRegex20251119Param: {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[];
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
-            
             name: "tool_search_tool_regex";
             strict?: boolean;
-            
             type: "tool_search_tool_regex_20251119" | "tool_search_tool_regex";
         };
         BetaToolSearchToolResultBlock: {
             content: components["schemas"]["BetaToolSearchToolResultError"] | components["schemas"]["BetaToolSearchToolSearchResultBlock"];
             tool_use_id: string;
-            
             type: "tool_search_tool_result";
         };
         BetaToolSearchToolResultBlockParam: {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             content: components["schemas"]["BetaToolSearchToolResultErrorParam"] | components["schemas"]["BetaToolSearchToolSearchResultBlockParam"];
             tool_use_id: string;
-            
             type: "tool_search_tool_result";
         };
         BetaToolSearchToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded";
             error_message?: string | null;
-            
             type: "tool_search_tool_result_error";
         };
         BetaToolSearchToolResultErrorParam: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded";
             error_message?: string | null;
-            
             type: "tool_search_tool_result_error";
         };
         BetaToolSearchToolSearchResultBlock: {
             tool_references: components["schemas"]["BetaToolReferenceBlock"][];
-            
             type: "tool_search_tool_search_result";
         };
         BetaToolSearchToolSearchResultBlockParam: {
             tool_references: components["schemas"]["BetaToolReferenceBlockParam"][];
-            
             type: "tool_search_tool_search_result";
         };
         BetaToolTextEditor20241022: {
@@ -5951,10 +5297,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "str_replace_editor";
             strict?: boolean | null;
-            
             type: "text_editor_20241022";
         };
         BetaToolTextEditor20241022Param: {
@@ -5964,10 +5308,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "str_replace_editor";
             strict?: boolean;
-            
             type: "text_editor_20241022";
         };
         BetaToolTextEditor20250124: {
@@ -5977,10 +5319,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "str_replace_editor";
             strict?: boolean | null;
-            
             type: "text_editor_20250124";
         };
         BetaToolTextEditor20250124Param: {
@@ -5990,10 +5330,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "str_replace_editor";
             strict?: boolean;
-            
             type: "text_editor_20250124";
         };
         BetaToolTextEditor20250429: {
@@ -6003,10 +5341,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "str_replace_based_edit_tool";
             strict?: boolean | null;
-            
             type: "text_editor_20250429";
         };
         BetaToolTextEditor20250429Param: {
@@ -6016,10 +5352,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[];
-            
             name: "str_replace_based_edit_tool";
             strict?: boolean;
-            
             type: "text_editor_20250429";
         };
         BetaToolTextEditor20250728: {
@@ -6030,10 +5364,8 @@ export interface components {
                 [key: string]: unknown;
             }[] | null;
             max_characters?: number | null;
-            
             name: "str_replace_based_edit_tool";
             strict?: boolean | null;
-            
             type: "text_editor_20250728";
         };
         BetaToolTextEditor20250728Param: {
@@ -6044,10 +5376,8 @@ export interface components {
                 [key: string]: unknown;
             }[];
             max_characters?: number | null;
-            
             name: "str_replace_based_edit_tool";
             strict?: boolean;
-            
             type: "text_editor_20250728";
         };
         BetaToolUseBlock: {
@@ -6058,7 +5388,6 @@ export interface components {
             };
             name: string;
             toolset_name?: string | null;
-            
             type: "tool_use";
         };
         BetaToolUseBlockParam: {
@@ -6070,26 +5399,21 @@ export interface components {
             };
             name: string;
             toolset_name?: string | null;
-            
             type: "tool_use";
         };
         BetaToolUsesKeepParam: {
-            
             type: "tool_uses";
             value: number;
         };
         BetaToolUsesTriggerParam: {
-            
             type: "tool_uses";
             value: number;
         };
         BetaURLImageSourceParam: {
-            
             type: "url";
             url: string;
         };
         BetaURLPDFSourceParam: {
-            
             type: "url";
             url: string;
         };
@@ -6098,7 +5422,6 @@ export interface components {
             country?: string | null;
             region?: string | null;
             timezone?: string | null;
-            
             type: "approximate";
         };
         BetaUserLocationParam: {
@@ -6106,20 +5429,17 @@ export interface components {
             country?: string | null;
             region?: string | null;
             timezone?: string | null;
-            
             type: "approximate";
         };
         BetaWebFetchBlock: {
             content: components["schemas"]["BetaDocumentBlock"];
             retrieved_at?: string | null;
-            
             type: "web_fetch_result";
             url: string;
         };
         BetaWebFetchBlockParam: {
             content: components["schemas"]["BetaRequestDocumentBlockParam"];
             retrieved_at?: string | null;
-            
             type: "web_fetch_result";
             url: string;
         };
@@ -6132,10 +5452,8 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean | null;
-            
             type: "web_fetch_20250910";
             url_sources?: components["schemas"]["BetaWebFetchURLSources"] | null;
         };
@@ -6148,10 +5466,8 @@ export interface components {
             defer_loading?: boolean;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean;
-            
             type: "web_fetch_20250910";
             url_sources?: components["schemas"]["BetaWebFetchURLSourcesParam"] | null;
         };
@@ -6164,10 +5480,8 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean | null;
-            
             type: "web_fetch_20260209";
             url_sources?: components["schemas"]["BetaWebFetchURLSources"] | null;
         };
@@ -6180,10 +5494,8 @@ export interface components {
             defer_loading?: boolean;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean;
-            
             type: "web_fetch_20260209";
             url_sources?: components["schemas"]["BetaWebFetchURLSourcesParam"] | null;
         };
@@ -6196,10 +5508,8 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean | null;
-            
             type: "web_fetch_20260309";
             url_sources?: components["schemas"]["BetaWebFetchURLSources"] | null;
             use_cache?: boolean | null;
@@ -6213,10 +5523,8 @@ export interface components {
             defer_loading?: boolean;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean;
-            
             type: "web_fetch_20260309";
             url_sources?: components["schemas"]["BetaWebFetchURLSourcesParam"] | null;
             use_cache?: boolean;
@@ -6230,11 +5538,9 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             response_inclusion?: ("full" | "excluded") | null;
             strict?: boolean | null;
-            
             type: "web_fetch_20260318";
             url_sources?: components["schemas"]["BetaWebFetchURLSources"] | null;
             use_cache?: boolean | null;
@@ -6248,12 +5554,9 @@ export interface components {
             defer_loading?: boolean;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
-            
             response_inclusion?: "full" | "excluded";
             strict?: boolean;
-            
             type: "web_fetch_20260318";
             url_sources?: components["schemas"]["BetaWebFetchURLSourcesParam"] | null;
             use_cache?: boolean;
@@ -6262,7 +5565,6 @@ export interface components {
             caller?: components["schemas"]["BetaDirectCaller"] | components["schemas"]["BetaServerToolCaller"] | components["schemas"]["BetaServerToolCaller20260120"] | null;
             content: components["schemas"]["BetaWebFetchToolResultErrorBlock"] | components["schemas"]["BetaWebFetchBlock"];
             tool_use_id: string;
-            
             type: "web_fetch_tool_result";
         };
         BetaWebFetchToolResultBlockParam: {
@@ -6270,55 +5572,42 @@ export interface components {
             caller?: components["schemas"]["BetaDirectCallerParam"] | components["schemas"]["BetaServerToolCallerParam"] | components["schemas"]["BetaServerToolCaller20260120Param"];
             content: components["schemas"]["BetaWebFetchToolResultErrorBlockParam"] | components["schemas"]["BetaWebFetchBlockParam"];
             tool_use_id: string;
-            
             type: "web_fetch_tool_result";
         };
         BetaWebFetchToolResultErrorBlock: {
-            
             error_code: "invalid_tool_input" | "url_too_long" | "url_not_allowed" | "url_not_in_prior_context" | "url_not_accessible" | "unsupported_content_type" | "too_many_requests" | "max_uses_exceeded" | "unavailable" | "content_too_large";
-            
             type: "web_fetch_tool_result_error";
         };
         BetaWebFetchToolResultErrorBlockParam: {
-            
             error_code: "invalid_tool_input" | "url_too_long" | "url_not_allowed" | "url_not_in_prior_context" | "url_not_accessible" | "unsupported_content_type" | "too_many_requests" | "max_uses_exceeded" | "unavailable" | "content_too_large";
-            
             type: "web_fetch_tool_result_error";
         };
         BetaWebFetchURLSourceAll: {
-            
             type: "all";
         };
         BetaWebFetchURLSourceAllParam: {
-            
             type: "all";
         };
         BetaWebFetchURLSourceExcept: {
             tools: components["schemas"]["BetaWebFetchURLSourceToolReference"][];
-            
             type: "except";
         };
         BetaWebFetchURLSourceExceptParam: {
             tools: components["schemas"]["BetaWebFetchURLSourceToolReferenceParam"][];
-            
             type: "except";
         };
         BetaWebFetchURLSourceNone: {
-            
             type: "none";
         };
         BetaWebFetchURLSourceNoneParam: {
-            
             type: "none";
         };
         BetaWebFetchURLSourceOnly: {
             tools: components["schemas"]["BetaWebFetchURLSourceToolReference"][];
-            
             type: "only";
         };
         BetaWebFetchURLSourceOnlyParam: {
             tools: components["schemas"]["BetaWebFetchURLSourceToolReferenceParam"][];
-            
             type: "only";
         };
         BetaWebFetchURLSources: {
@@ -6333,19 +5622,16 @@ export interface components {
         };
         BetaWebFetchURLSourceToolReference: {
             name: string;
-            
             type: "tool_reference";
         };
         BetaWebFetchURLSourceToolReferenceParam: {
             name: string;
-            
             type: "tool_reference";
         };
         BetaWebSearchResultBlock: {
             encrypted_content: string;
             page_age?: string | null;
             title: string;
-            
             type: "web_search_result";
             url: string;
         };
@@ -6353,7 +5639,6 @@ export interface components {
             encrypted_content: string;
             page_age?: string | null;
             title: string;
-            
             type: "web_search_result";
             url: string;
         };
@@ -6364,10 +5649,8 @@ export interface components {
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
             max_uses?: number | null;
-            
             name: "web_search";
             strict?: boolean | null;
-            
             type: "web_search_20250305";
             user_location?: components["schemas"]["BetaUserLocation"] | null;
         };
@@ -6378,10 +5661,8 @@ export interface components {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
             max_uses?: number | null;
-            
             name: "web_search";
             strict?: boolean;
-            
             type: "web_search_20250305";
             user_location?: components["schemas"]["BetaUserLocationParam"] | null;
         };
@@ -6392,10 +5673,8 @@ export interface components {
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
             max_uses?: number | null;
-            
             name: "web_search";
             strict?: boolean | null;
-            
             type: "web_search_20260209";
             user_location?: components["schemas"]["BetaUserLocation"] | null;
         };
@@ -6406,10 +5685,8 @@ export interface components {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
             max_uses?: number | null;
-            
             name: "web_search";
             strict?: boolean;
-            
             type: "web_search_20260209";
             user_location?: components["schemas"]["BetaUserLocationParam"] | null;
         };
@@ -6420,11 +5697,9 @@ export interface components {
             cache_control?: components["schemas"]["BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
             max_uses?: number | null;
-            
             name: "web_search";
             response_inclusion?: ("full" | "excluded") | null;
             strict?: boolean | null;
-            
             type: "web_search_20260318";
             user_location?: components["schemas"]["BetaUserLocation"] | null;
         };
@@ -6435,26 +5710,20 @@ export interface components {
             cache_control?: components["schemas"]["BetaCacheControlEphemeralParam"] | null;
             defer_loading?: boolean;
             max_uses?: number | null;
-            
             name: "web_search";
-            
             response_inclusion?: "full" | "excluded";
             strict?: boolean;
-            
             type: "web_search_20260318";
             user_location?: components["schemas"]["BetaUserLocationParam"] | null;
         };
         BetaWebSearchToolRequestErrorParam: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "max_uses_exceeded" | "too_many_requests" | "query_too_long" | "request_too_large";
-            
             type: "web_search_tool_result_error";
         };
         BetaWebSearchToolResultBlock: {
             caller?: components["schemas"]["BetaDirectCaller"] | components["schemas"]["BetaServerToolCaller"] | components["schemas"]["BetaServerToolCaller20260120"] | null;
             content: components["schemas"]["BetaWebSearchToolResultError"] | components["schemas"]["BetaWebSearchResultBlock"][];
             tool_use_id: string;
-            
             type: "web_search_tool_result";
         };
         BetaWebSearchToolResultBlockParam: {
@@ -6462,13 +5731,10 @@ export interface components {
             caller?: components["schemas"]["BetaDirectCallerParam"] | components["schemas"]["BetaServerToolCallerParam"] | components["schemas"]["BetaServerToolCaller20260120Param"];
             content: components["schemas"]["BetaWebSearchResultBlockParam"][] | components["schemas"]["BetaWebSearchToolRequestErrorParam"];
             tool_use_id: string;
-            
             type: "web_search_tool_result";
         };
         BetaWebSearchToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "max_uses_exceeded" | "too_many_requests" | "query_too_long" | "request_too_large";
-            
             type: "web_search_tool_result_error";
         };
         InputSchemaTyped: {
@@ -6476,7 +5742,6 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             required?: string[] | null;
-            
             type: "object";
         };
         MessagesErrorEvent: {
@@ -6485,12 +5750,10 @@ export interface components {
                 type: string;
             };
             request_id?: string | null;
-            
             type: "error";
         };
         MessagesEvent: components["schemas"]["Output_BetaRawMessageStartEvent"] | components["schemas"]["Output_BetaRawMessageDeltaEvent"] | components["schemas"]["Output_BetaRawMessageStopEvent"] | components["schemas"]["Output_BetaRawContentBlockStartEvent"] | components["schemas"]["Output_BetaRawContentBlockDeltaEvent"] | components["schemas"]["Output_BetaRawContentBlockStopEvent"] | components["schemas"]["MessagesPingEvent"] | components["schemas"]["MessagesErrorEvent"];
         MessagesPingEvent: {
-            
             type: "ping";
         };
         MessagesRequest: {
@@ -6507,21 +5770,17 @@ export interface components {
             mcp_servers?: components["schemas"]["BetaRequestMCPServerURLDefinitionParam"][];
             messages: components["schemas"]["BetaMessageParam"][];
             metadata?: components["schemas"]["BetaMetadataParam"];
-            
             model: "anthropic/claude-sonnet-5";
             output_config?: components["schemas"]["BetaOutputConfigParam"];
-            
             service_tier?: "auto" | "standard_only";
             speed?: ("standard" | "fast") | null;
             stop_sequences?: string[];
             stream?: boolean;
             system?: string | components["schemas"]["BetaTextBlockParam"][];
-            
             temperature?: 1;
             thinking?: components["schemas"]["BetaThinkingConfigDisabledParam"] | components["schemas"]["BetaThinkingConfigAdaptiveParam"];
             tool_choice?: components["schemas"]["BetaToolChoiceAutoParam"] | components["schemas"]["BetaToolChoiceAnyParam"] | components["schemas"]["BetaToolChoiceToolParam"] | components["schemas"]["BetaToolChoiceNoneParam"];
             tools?: (components["schemas"]["BetaToolParam"] | components["schemas"]["BetaToolBash20241022Param"] | components["schemas"]["BetaToolBash20250124Param"] | components["schemas"]["BetaCodeExecutionTool20250522Param"] | components["schemas"]["BetaCodeExecutionTool20250825Param"] | components["schemas"]["BetaCodeExecutionTool20260120Param"] | components["schemas"]["BetaCodeExecutionTool20260521Param"] | components["schemas"]["BetaBrowserToolset20260801Param"] | components["schemas"]["BetaToolComputerUse20241022Param"] | components["schemas"]["BetaMemoryTool20250818Param"] | components["schemas"]["BetaToolComputerUse20250124Param"] | components["schemas"]["BetaToolTextEditor20241022Param"] | components["schemas"]["BetaToolComputerUse20251124Param"] | components["schemas"]["BetaComputerToolset20260801Param"] | components["schemas"]["BetaToolTextEditor20250124Param"] | components["schemas"]["BetaToolTextEditor20250429Param"] | components["schemas"]["BetaToolTextEditor20250728Param"] | components["schemas"]["BetaWebSearchTool20250305Param"] | components["schemas"]["BetaWebFetchTool20250910Param"] | components["schemas"]["BetaWebSearchTool20260209Param"] | components["schemas"]["BetaWebFetchTool20260209Param"] | components["schemas"]["BetaWebFetchTool20260309Param"] | components["schemas"]["BetaWebSearchTool20260318Param"] | components["schemas"]["BetaWebFetchTool20260318Param"] | components["schemas"]["BetaToolSearchToolBm25_20251119Param"] | components["schemas"]["BetaToolSearchToolRegex20251119Param"] | components["schemas"]["BetaMCPToolsetParam"])[];
-            
             top_p?: number;
         } & unknown;
         MessagesResponse: components["schemas"]["Output_BetaMessage"];
@@ -6532,7 +5791,6 @@ export interface components {
             input_tokens: number;
             model: ("claude-haiku-5-5" | "claude-sonnet-5-5" | "claude-fable-5-1" | "claude-opus-5-5" | "claude-mythos-5-1" | "claude-sonnet-5" | "claude-fable-5" | "claude-mythos-5" | "claude-opus-5" | "claude-opus-4-8" | "claude-opus-4-7" | "claude-mythos-preview" | "claude-opus-4-6" | "claude-sonnet-4-6" | "claude-haiku-4-5" | "claude-haiku-4-5-20251001" | "claude-opus-4-5" | "claude-opus-4-5-20251101" | "claude-sonnet-4-5" | "claude-sonnet-4-5-20250929") | string;
             output_tokens: number;
-            
             type: "advisor_message";
         } & {
             [key: string]: unknown;
@@ -6540,7 +5798,6 @@ export interface components {
         Output_BetaAdvisorRedactedResultBlock: {
             encrypted_content: string;
             stop_reason?: string | null;
-            
             type: "advisor_redacted_result";
         } & {
             [key: string]: unknown;
@@ -6548,7 +5805,6 @@ export interface components {
         Output_BetaAdvisorResultBlock: {
             stop_reason?: string | null;
             text: string;
-            
             type: "advisor_result";
         } & {
             [key: string]: unknown;
@@ -6561,10 +5817,8 @@ export interface components {
             max_tokens?: number | null;
             max_uses?: number | null;
             model: ("claude-haiku-5-5" | "claude-sonnet-5-5" | "claude-fable-5-1" | "claude-opus-5-5" | "claude-mythos-5-1" | "claude-sonnet-5" | "claude-fable-5" | "claude-mythos-5" | "claude-opus-5" | "claude-opus-4-8" | "claude-opus-4-7" | "claude-mythos-preview" | "claude-opus-4-6" | "claude-sonnet-4-6" | "claude-haiku-4-5" | "claude-haiku-4-5-20251001" | "claude-opus-4-5" | "claude-opus-4-5-20251101" | "claude-sonnet-4-5" | "claude-sonnet-4-5-20250929") | string;
-            
             name: "advisor";
             strict?: boolean | null;
-            
             type: "advisor_20260301";
         } & {
             [key: string]: unknown;
@@ -6572,31 +5826,25 @@ export interface components {
         Output_BetaAdvisorToolResultBlock: {
             content: components["schemas"]["Output_BetaAdvisorToolResultError"] | components["schemas"]["Output_BetaAdvisorResultBlock"] | components["schemas"]["Output_BetaAdvisorRedactedResultBlock"];
             tool_use_id: string;
-            
             type: "advisor_tool_result";
         } & {
             [key: string]: unknown;
         };
         Output_BetaAdvisorToolResultError: {
-            
             error_code: "max_uses_exceeded" | "prompt_too_long" | "too_many_requests" | "overloaded" | "unavailable" | "execution_time_exceeded" | "model_not_found";
-            
             type: "advisor_tool_result_error";
         } & {
             [key: string]: unknown;
         };
         Output_BetaBase64PDFSource: {
             data: string;
-            
             media_type: "application/pdf";
-            
             type: "base64";
         } & {
             [key: string]: unknown;
         };
         Output_BetaBashCodeExecutionOutputBlock: {
             file_id: string;
-            
             type: "bash_code_execution_output";
         } & {
             [key: string]: unknown;
@@ -6606,7 +5854,6 @@ export interface components {
             return_code: number;
             stderr: string;
             stdout: string;
-            
             type: "bash_code_execution_result";
         } & {
             [key: string]: unknown;
@@ -6614,15 +5861,12 @@ export interface components {
         Output_BetaBashCodeExecutionToolResultBlock: {
             content: components["schemas"]["Output_BetaBashCodeExecutionToolResultError"] | components["schemas"]["Output_BetaBashCodeExecutionResultBlock"];
             tool_use_id: string;
-            
             type: "bash_code_execution_tool_result";
         } & {
             [key: string]: unknown;
         };
         Output_BetaBashCodeExecutionToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded" | "output_file_too_large";
-            
             type: "bash_code_execution_tool_result_error";
         } & {
             [key: string]: unknown;
@@ -6792,7 +6036,6 @@ export interface components {
         Output_BetaBrowserToolset20260801: {
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             configs?: components["schemas"]["Output_BetaBrowserToolsetConfigs"] | null;
-            
             type: "browser_toolset_20260801";
         } & {
             [key: string]: unknown;
@@ -6858,7 +6101,6 @@ export interface components {
         };
         Output_BetaCacheControlEphemeral: {
             ttl?: ("5m" | "1h") | null;
-            
             type: "ephemeral";
         } & {
             [key: string]: unknown;
@@ -6871,40 +6113,34 @@ export interface components {
         };
         Output_BetaCacheMissMessagesChanged: {
             cache_missed_input_tokens: number;
-            
             type: "messages_changed";
         } & {
             [key: string]: unknown;
         };
         Output_BetaCacheMissModelChanged: {
             cache_missed_input_tokens: number;
-            
             type: "model_changed";
         } & {
             [key: string]: unknown;
         };
         Output_BetaCacheMissPreviousMessageNotFound: {
-            
             type: "previous_message_not_found";
         } & {
             [key: string]: unknown;
         };
         Output_BetaCacheMissSystemChanged: {
             cache_missed_input_tokens: number;
-            
             type: "system_changed";
         } & {
             [key: string]: unknown;
         };
         Output_BetaCacheMissToolsChanged: {
             cache_missed_input_tokens: number;
-            
             type: "tools_changed";
         } & {
             [key: string]: unknown;
         };
         Output_BetaCacheMissUnavailable: {
-            
             type: "unavailable";
         } & {
             [key: string]: unknown;
@@ -6916,7 +6152,6 @@ export interface components {
             end_char_index: number;
             file_id?: string | null;
             start_char_index: number;
-            
             type: "char_location";
         } & {
             [key: string]: unknown;
@@ -6933,7 +6168,6 @@ export interface components {
             end_block_index: number;
             file_id?: string | null;
             start_block_index: number;
-            
             type: "content_block_location";
         } & {
             [key: string]: unknown;
@@ -6945,7 +6179,6 @@ export interface components {
             end_page_number: number;
             file_id?: string | null;
             start_page_number: number;
-            
             type: "page_location";
         } & {
             [key: string]: unknown;
@@ -6957,7 +6190,6 @@ export interface components {
         };
         Output_BetaCitationsDelta: {
             citation: components["schemas"]["Output_BetaCitationCharLocation"] | components["schemas"]["Output_BetaCitationPageLocation"] | components["schemas"]["Output_BetaCitationContentBlockLocation"] | components["schemas"]["Output_BetaCitationsWebSearchResultLocation"] | components["schemas"]["Output_BetaCitationSearchResultLocation"];
-            
             type: "citations_delta";
         } & {
             [key: string]: unknown;
@@ -6969,7 +6201,6 @@ export interface components {
             source: string;
             start_block_index: number;
             title?: string | null;
-            
             type: "search_result_location";
         } & {
             [key: string]: unknown;
@@ -6978,7 +6209,6 @@ export interface components {
             cited_text: string;
             encrypted_index: string;
             title?: string | null;
-            
             type: "web_search_result_location";
             url: string;
         } & {
@@ -6987,7 +6217,6 @@ export interface components {
         Output_BetaClearThinking20251015EditResponse: {
             cleared_input_tokens: number;
             cleared_thinking_turns: number;
-            
             type: "clear_thinking_20251015";
         } & {
             [key: string]: unknown;
@@ -6995,14 +6224,12 @@ export interface components {
         Output_BetaClearToolUses20250919EditResponse: {
             cleared_input_tokens: number;
             cleared_tool_uses: number;
-            
             type: "clear_tool_uses_20250919";
         } & {
             [key: string]: unknown;
         };
         Output_BetaCodeExecutionOutputBlock: {
             file_id: string;
-            
             type: "code_execution_output";
         } & {
             [key: string]: unknown;
@@ -7012,7 +6239,6 @@ export interface components {
             return_code: number;
             stderr: string;
             stdout: string;
-            
             type: "code_execution_result";
         } & {
             [key: string]: unknown;
@@ -7021,10 +6247,8 @@ export interface components {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20250522";
         } & {
             [key: string]: unknown;
@@ -7033,10 +6257,8 @@ export interface components {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20250825";
         } & {
             [key: string]: unknown;
@@ -7045,10 +6267,8 @@ export interface components {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20260120";
         } & {
             [key: string]: unknown;
@@ -7057,10 +6277,8 @@ export interface components {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "code_execution";
             strict?: boolean | null;
-            
             type: "code_execution_20260521";
         } & {
             [key: string]: unknown;
@@ -7068,15 +6286,12 @@ export interface components {
         Output_BetaCodeExecutionToolResultBlock: {
             content: components["schemas"]["Output_BetaCodeExecutionToolResultError"] | components["schemas"]["Output_BetaCodeExecutionResultBlock"] | components["schemas"]["Output_BetaEncryptedCodeExecutionResultBlock"];
             tool_use_id: string;
-            
             type: "code_execution_tool_result";
         } & {
             [key: string]: unknown;
         };
         Output_BetaCodeExecutionToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded";
-            
             type: "code_execution_tool_result_error";
         } & {
             [key: string]: unknown;
@@ -7086,7 +6301,6 @@ export interface components {
             encrypted_content?: string | null;
             signature?: string | null;
             tool_changes?: (components["schemas"]["Output_BetaResponseToolAdditionBlock"] | components["schemas"]["Output_BetaResponseToolRemovalBlock"])[] | null;
-            
             type: "compaction";
         } & {
             [key: string]: unknown;
@@ -7094,7 +6308,6 @@ export interface components {
         Output_BetaCompactionContentBlockDelta: {
             content?: string | null;
             encrypted_content?: string | null;
-            
             type: "compaction_delta";
         } & {
             [key: string]: unknown;
@@ -7105,7 +6318,6 @@ export interface components {
             cache_read_input_tokens: number;
             input_tokens: number;
             output_tokens: number;
-            
             type: "compaction";
         } & {
             [key: string]: unknown;
@@ -7191,7 +6403,6 @@ export interface components {
         Output_BetaComputerToolset20260801: {
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             configs?: components["schemas"]["Output_BetaComputerToolsetConfigs"] | null;
-            
             type: "computer_toolset_20260801";
         } & {
             [key: string]: unknown;
@@ -7242,7 +6453,6 @@ export interface components {
             [key: string]: unknown;
         };
         Output_BetaContainer: {
-            
             expires_at: string;
             id: string;
             skills?: components["schemas"]["Output_BetaContainerSkill"][] | null;
@@ -7251,7 +6461,6 @@ export interface components {
         };
         Output_BetaContainerSkill: {
             skill_id: string;
-            
             type: "anthropic" | "custom";
             version: string;
         } & {
@@ -7259,7 +6468,6 @@ export interface components {
         };
         Output_BetaContainerUploadBlock: {
             file_id: string;
-            
             type: "container_upload";
         } & {
             [key: string]: unknown;
@@ -7275,7 +6483,6 @@ export interface components {
             [key: string]: unknown;
         };
         Output_BetaDirectCaller: {
-            
             type: "direct";
         } & {
             [key: string]: unknown;
@@ -7284,7 +6491,6 @@ export interface components {
             citations?: components["schemas"]["Output_BetaCitationConfig"] | null;
             source: components["schemas"]["Output_BetaBase64PDFSource"] | components["schemas"]["Output_BetaPlainTextSource"];
             title?: string | null;
-            
             type: "document";
         } & {
             [key: string]: unknown;
@@ -7294,7 +6500,6 @@ export interface components {
             encrypted_stdout: string;
             return_code: number;
             stderr: string;
-            
             type: "encrypted_code_execution_result";
         } & {
             [key: string]: unknown;
@@ -7303,22 +6508,18 @@ export interface components {
             from: components["schemas"]["Output_BetaFallbackInfo"];
             to: components["schemas"]["Output_BetaFallbackInfo"];
             trigger: components["schemas"]["Output_BetaFallbackRefusalTrigger"];
-            
             type: "fallback";
         } & {
             [key: string]: unknown;
         };
         Output_BetaFallbackCreditNotApplied: {
-            
             reason: "body_mismatch" | "continuation_excluded" | "continuation_only" | "expired" | "invalid_target_model" | "not_enabled" | "reprice_unavailable" | "temporarily_unavailable" | "variant_fields_present" | "wrong_organization" | "wrong_platform" | "wrong_workspace";
             remove_to_redeem?: string[] | null;
-            
             type: "not_applied";
         } & {
             [key: string]: unknown;
         };
         Output_BetaFallbackCreditRedeemed: {
-            
             type: "redeemed";
         } & {
             [key: string]: unknown;
@@ -7340,21 +6541,18 @@ export interface components {
             input_tokens: number;
             model: ("claude-haiku-5-5" | "claude-sonnet-5-5" | "claude-fable-5-1" | "claude-opus-5-5" | "claude-mythos-5-1" | "claude-sonnet-5" | "claude-fable-5" | "claude-mythos-5" | "claude-opus-5" | "claude-opus-4-8" | "claude-opus-4-7" | "claude-mythos-preview" | "claude-opus-4-6" | "claude-sonnet-4-6" | "claude-haiku-4-5" | "claude-haiku-4-5-20251001" | "claude-opus-4-5" | "claude-opus-4-5-20251101" | "claude-sonnet-4-5" | "claude-sonnet-4-5-20250929") | string;
             output_tokens: number;
-            
             type: "fallback_message";
         } & {
             [key: string]: unknown;
         };
         Output_BetaFallbackRefusalTrigger: {
             category?: ("cyber" | "bio" | "frontier_llm" | "reasoning_extraction" | "general_harms") | null;
-            
             type: "refusal";
         } & {
             [key: string]: unknown;
         };
         Output_BetaInputJSONDelta: {
             partial_json: string;
-            
             type: "input_json_delta";
         } & {
             [key: string]: unknown;
@@ -7383,7 +6581,6 @@ export interface components {
         Output_BetaMCPToolListingBlock: {
             mcp_server_name: string;
             tools: components["schemas"]["Output_BetaMCPTool"][];
-            
             type: "mcp_tool_listing";
         } & {
             [key: string]: unknown;
@@ -7401,7 +6598,6 @@ export interface components {
             content: string | components["schemas"]["Output_BetaTextBlock"][];
             is_error: boolean;
             tool_use_id: string;
-            
             type: "mcp_tool_result";
         } & {
             [key: string]: unknown;
@@ -7414,7 +6610,6 @@ export interface components {
             default_config?: components["schemas"]["Output_BetaMCPToolDefaultConfig"] | null;
             mcp_server_name: string;
             tools?: components["schemas"]["Output_BetaMCPToolParam"][] | null;
-            
             type: "mcp_toolset";
         } & {
             [key: string]: unknown;
@@ -7426,7 +6621,6 @@ export interface components {
             };
             name: string;
             server_name: string;
-            
             type: "mcp_tool_use";
         } & {
             [key: string]: unknown;
@@ -7438,10 +6632,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "memory";
             strict?: boolean | null;
-            
             type: "memory_20250818";
         } & {
             [key: string]: unknown;
@@ -7454,12 +6646,10 @@ export interface components {
             id: string;
             input_transformations?: (components["schemas"]["Output_BetaThinkingDroppedInputTransformation"] | components["schemas"]["Output_BetaThinkingMismatchAllowedInputTransformation"])[] | null;
             model: string;
-            
             role: "assistant";
             stop_details?: components["schemas"]["Output_BetaRefusalStopDetails"] | null;
             stop_reason?: ("end_turn" | "max_tokens" | "stop_sequence" | "tool_use" | "pause_turn" | "compaction" | "refusal" | "model_context_window_exceeded") | null;
             stop_sequence?: string | null;
-            
             type: "message";
             usage: components["schemas"]["Output_BetaUsage"];
         } & {
@@ -7484,7 +6674,6 @@ export interface components {
             input_tokens: number;
             model?: ("claude-haiku-5-5" | "claude-sonnet-5-5" | "claude-fable-5-1" | "claude-opus-5-5" | "claude-mythos-5-1" | "claude-sonnet-5" | "claude-fable-5" | "claude-mythos-5" | "claude-opus-5" | "claude-opus-4-8" | "claude-opus-4-7" | "claude-mythos-preview" | "claude-opus-4-6" | "claude-sonnet-4-6" | "claude-haiku-4-5" | "claude-haiku-4-5-20251001" | "claude-opus-4-5" | "claude-opus-4-5-20251101" | "claude-sonnet-4-5" | "claude-sonnet-4-5-20250929") | string | null;
             output_tokens: number;
-            
             type: "message";
         } & {
             [key: string]: unknown;
@@ -7496,9 +6685,7 @@ export interface components {
         };
         Output_BetaPlainTextSource: {
             data: string;
-            
             media_type: "text/plain";
-            
             type: "text";
         } & {
             [key: string]: unknown;
@@ -7506,7 +6693,6 @@ export interface components {
         Output_BetaRawContentBlockDeltaEvent: {
             delta: components["schemas"]["Output_BetaTextDelta"] | components["schemas"]["Output_BetaInputJSONDelta"] | components["schemas"]["Output_BetaCitationsDelta"] | components["schemas"]["Output_BetaThinkingDelta"] | components["schemas"]["Output_BetaSignatureDelta"] | components["schemas"]["Output_BetaCompactionContentBlockDelta"];
             index: number;
-            
             type: "content_block_delta";
         } & {
             [key: string]: unknown;
@@ -7514,14 +6700,12 @@ export interface components {
         Output_BetaRawContentBlockStartEvent: {
             content_block: components["schemas"]["Output_BetaTextBlock"] | components["schemas"]["Output_BetaThinkingBlock"] | components["schemas"]["Output_BetaRedactedThinkingBlock"] | components["schemas"]["Output_BetaToolUseBlock"] | components["schemas"]["Output_BetaServerToolUseBlock"] | components["schemas"]["Output_BetaWebSearchToolResultBlock"] | components["schemas"]["Output_BetaWebFetchToolResultBlock"] | components["schemas"]["Output_BetaAdvisorToolResultBlock"] | components["schemas"]["Output_BetaCodeExecutionToolResultBlock"] | components["schemas"]["Output_BetaBashCodeExecutionToolResultBlock"] | components["schemas"]["Output_BetaTextEditorCodeExecutionToolResultBlock"] | components["schemas"]["Output_BetaToolSearchToolResultBlock"] | components["schemas"]["Output_BetaMCPToolUseBlock"] | components["schemas"]["Output_BetaMCPToolResultBlock"] | components["schemas"]["Output_BetaContainerUploadBlock"] | components["schemas"]["Output_BetaCompactionBlock"] | components["schemas"]["Output_BetaFallbackBlock"] | components["schemas"]["Output_BetaMCPToolListingBlock"];
             index: number;
-            
             type: "content_block_start";
         } & {
             [key: string]: unknown;
         };
         Output_BetaRawContentBlockStopEvent: {
             index: number;
-            
             type: "content_block_stop";
         } & {
             [key: string]: unknown;
@@ -7530,7 +6714,6 @@ export interface components {
             context_management?: components["schemas"]["Output_BetaContextManagementResponse"] | null;
             delta: components["schemas"]["Output_Delta"];
             input_transformations?: (components["schemas"]["Output_BetaThinkingDroppedInputTransformation"] | components["schemas"]["Output_BetaThinkingMismatchAllowedInputTransformation"])[] | null;
-            
             type: "message_delta";
             usage: components["schemas"]["Output_BetaMessageDeltaUsage"];
         } & {
@@ -7538,20 +6721,17 @@ export interface components {
         };
         Output_BetaRawMessageStartEvent: {
             message: components["schemas"]["Output_BetaMessage"];
-            
             type: "message_start";
         } & {
             [key: string]: unknown;
         };
         Output_BetaRawMessageStopEvent: {
-            
             type: "message_stop";
         } & {
             [key: string]: unknown;
         };
         Output_BetaRedactedThinkingBlock: {
             data: string;
-            
             type: "redacted_thinking";
         } & {
             [key: string]: unknown;
@@ -7562,7 +6742,6 @@ export interface components {
             fallback_credit_token?: string | null;
             fallback_has_prefill_claim?: boolean | null;
             recommended_model?: string | null;
-            
             type: "refusal";
         } & {
             [key: string]: unknown;
@@ -7584,7 +6763,6 @@ export interface components {
         };
         Output_BetaResponseToolAdditionBlock: {
             tool: components["schemas"]["Output_BetaResponseToolChangeToolReference"] | components["schemas"]["Output_BetaResponseToolChangeMCPToolReference"] | components["schemas"]["Output_BetaResponseToolChangeMCPToolsetReference"] | components["schemas"]["Output_BetaToolChangeToolDefinition"];
-            
             type: "tool_addition";
         } & {
             [key: string]: unknown;
@@ -7592,21 +6770,18 @@ export interface components {
         Output_BetaResponseToolChangeMCPToolReference: {
             name: string;
             server_name: string;
-            
             type: "mcp_tool_reference";
         } & {
             [key: string]: unknown;
         };
         Output_BetaResponseToolChangeMCPToolsetReference: {
             server_name: string;
-            
             type: "mcp_toolset_reference";
         } & {
             [key: string]: unknown;
         };
         Output_BetaResponseToolChangeToolReference: {
             name: string;
-            
             type: "tool_reference";
         } & {
             [key: string]: unknown;
@@ -7616,28 +6791,24 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             required?: string[] | null;
-            
             type: "object";
         } & {
             [key: string]: unknown;
         };
         Output_BetaResponseToolRemovalBlock: {
             tool: components["schemas"]["Output_BetaResponseToolChangeToolReference"] | components["schemas"]["Output_BetaResponseToolChangeMCPToolReference"] | components["schemas"]["Output_BetaResponseToolChangeMCPToolsetReference"];
-            
             type: "tool_removal";
         } & {
             [key: string]: unknown;
         };
         Output_BetaServerToolCaller: {
             tool_id: string;
-            
             type: "code_execution_20250825";
         } & {
             [key: string]: unknown;
         };
         Output_BetaServerToolCaller20260120: {
             tool_id: string;
-            
             type: "code_execution_20260120";
         } & {
             [key: string]: unknown;
@@ -7654,16 +6825,13 @@ export interface components {
             input: {
                 [key: string]: unknown;
             };
-            
             name: "advisor" | "web_search" | "web_fetch" | "code_execution" | "bash_code_execution" | "text_editor_code_execution" | "tool_search_tool_regex" | "tool_search_tool_bm25";
-            
             type: "server_tool_use";
         } & {
             [key: string]: unknown;
         };
         Output_BetaSignatureDelta: {
             signature: string;
-            
             type: "signature_delta";
         } & {
             [key: string]: unknown;
@@ -7671,21 +6839,18 @@ export interface components {
         Output_BetaTextBlock: {
             citations?: (components["schemas"]["Output_BetaCitationCharLocation"] | components["schemas"]["Output_BetaCitationPageLocation"] | components["schemas"]["Output_BetaCitationContentBlockLocation"] | components["schemas"]["Output_BetaCitationsWebSearchResultLocation"] | components["schemas"]["Output_BetaCitationSearchResultLocation"])[] | null;
             text: string;
-            
             type: "text";
         } & {
             [key: string]: unknown;
         };
         Output_BetaTextDelta: {
             text: string;
-            
             type: "text_delta";
         } & {
             [key: string]: unknown;
         };
         Output_BetaTextEditorCodeExecutionCreateResultBlock: {
             is_file_update: boolean;
-            
             type: "text_editor_code_execution_create_result";
         } & {
             [key: string]: unknown;
@@ -7696,7 +6861,6 @@ export interface components {
             new_start?: number | null;
             old_lines?: number | null;
             old_start?: number | null;
-            
             type: "text_editor_code_execution_str_replace_result";
         } & {
             [key: string]: unknown;
@@ -7704,28 +6868,23 @@ export interface components {
         Output_BetaTextEditorCodeExecutionToolResultBlock: {
             content: components["schemas"]["Output_BetaTextEditorCodeExecutionToolResultError"] | components["schemas"]["Output_BetaTextEditorCodeExecutionViewResultBlock"] | components["schemas"]["Output_BetaTextEditorCodeExecutionCreateResultBlock"] | components["schemas"]["Output_BetaTextEditorCodeExecutionStrReplaceResultBlock"];
             tool_use_id: string;
-            
             type: "text_editor_code_execution_tool_result";
         } & {
             [key: string]: unknown;
         };
         Output_BetaTextEditorCodeExecutionToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded" | "file_not_found";
             error_message?: string | null;
-            
             type: "text_editor_code_execution_tool_result_error";
         } & {
             [key: string]: unknown;
         };
         Output_BetaTextEditorCodeExecutionViewResultBlock: {
             content: string;
-            
             file_type: "text" | "image" | "pdf";
             num_lines?: number | null;
             start_line?: number | null;
             total_lines?: number | null;
-            
             type: "text_editor_code_execution_view_result";
         } & {
             [key: string]: unknown;
@@ -7733,7 +6892,6 @@ export interface components {
         Output_BetaThinkingBlock: {
             signature: string;
             thinking: string;
-            
             type: "thinking";
         } & {
             [key: string]: unknown;
@@ -7741,25 +6899,20 @@ export interface components {
         Output_BetaThinkingDelta: {
             estimated_tokens?: number | null;
             thinking: string;
-            
             type: "thinking_delta";
         } & {
             [key: string]: unknown;
         };
         Output_BetaThinkingDroppedInputTransformation: {
             path: string;
-            
             reason: "model_binding_mismatch" | "prefix_binding_mismatch" | "organization_binding_mismatch" | "end_user_binding_mismatch";
-            
             type: "thinking_dropped";
         } & {
             [key: string]: unknown;
         };
         Output_BetaThinkingMismatchAllowedInputTransformation: {
             path: string;
-            
             reason: "model_binding_mismatch" | "prefix_binding_mismatch" | "organization_binding_mismatch" | "end_user_binding_mismatch";
-            
             type: "thinking_mismatch_allowed";
         } & {
             [key: string]: unknown;
@@ -7771,10 +6924,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "bash";
             strict?: boolean | null;
-            
             type: "bash_20241022";
         } & {
             [key: string]: unknown;
@@ -7786,17 +6937,14 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "bash";
             strict?: boolean | null;
-            
             type: "bash_20250124";
         } & {
             [key: string]: unknown;
         };
         Output_BetaToolChangeToolDefinition: {
             definition: components["schemas"]["Output_BetaResponseTool"] | components["schemas"]["Output_BetaToolBash20241022"] | components["schemas"]["Output_BetaToolBash20250124"] | components["schemas"]["Output_BetaCodeExecutionTool20250522"] | components["schemas"]["Output_BetaCodeExecutionTool20250825"] | components["schemas"]["Output_BetaCodeExecutionTool20260120"] | components["schemas"]["Output_BetaCodeExecutionTool20260521"] | components["schemas"]["Output_BetaBrowserToolset20260801"] | components["schemas"]["Output_BetaToolComputerUse20241022"] | components["schemas"]["Output_BetaMemoryTool20250818"] | components["schemas"]["Output_BetaToolComputerUse20250124"] | components["schemas"]["Output_BetaToolTextEditor20241022"] | components["schemas"]["Output_BetaToolComputerUse20251124"] | components["schemas"]["Output_BetaComputerToolset20260801"] | components["schemas"]["Output_BetaToolTextEditor20250124"] | components["schemas"]["Output_BetaToolTextEditor20250429"] | components["schemas"]["Output_BetaToolTextEditor20250728"] | components["schemas"]["Output_BetaWebSearchTool20250305"] | components["schemas"]["Output_BetaWebFetchTool20250910"] | components["schemas"]["Output_BetaWebSearchTool20260209"] | components["schemas"]["Output_BetaWebFetchTool20260209"] | components["schemas"]["Output_BetaWebFetchTool20260309"] | components["schemas"]["Output_BetaWebSearchTool20260318"] | components["schemas"]["Output_BetaWebFetchTool20260318"] | components["schemas"]["Output_BetaAdvisorTool20260301"] | components["schemas"]["Output_BetaToolSearchToolBm25_20251119"] | components["schemas"]["Output_BetaToolSearchToolRegex20251119"] | components["schemas"]["Output_BetaMCPToolset"];
-            
             type: "tool_definition";
         } & {
             [key: string]: unknown;
@@ -7811,10 +6959,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "computer";
             strict?: boolean | null;
-            
             type: "computer_20241022";
         } & {
             [key: string]: unknown;
@@ -7829,10 +6975,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "computer";
             strict?: boolean | null;
-            
             type: "computer_20250124";
         } & {
             [key: string]: unknown;
@@ -7848,17 +6992,14 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "computer";
             strict?: boolean | null;
-            
             type: "computer_20251124";
         } & {
             [key: string]: unknown;
         };
         Output_BetaToolReferenceBlock: {
             tool_name: string;
-            
             type: "tool_reference";
         } & {
             [key: string]: unknown;
@@ -7867,10 +7008,8 @@ export interface components {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "tool_search_tool_bm25";
             strict?: boolean | null;
-            
             type: "tool_search_tool_bm25_20251119" | "tool_search_tool_bm25";
         } & {
             [key: string]: unknown;
@@ -7879,10 +7018,8 @@ export interface components {
             allowed_callers?: ("direct" | "code_execution_20250825" | "code_execution_20260120" | "code_execution_20260521")[] | null;
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
-            
             name: "tool_search_tool_regex";
             strict?: boolean | null;
-            
             type: "tool_search_tool_regex_20251119" | "tool_search_tool_regex";
         } & {
             [key: string]: unknown;
@@ -7890,23 +7027,19 @@ export interface components {
         Output_BetaToolSearchToolResultBlock: {
             content: components["schemas"]["Output_BetaToolSearchToolResultError"] | components["schemas"]["Output_BetaToolSearchToolSearchResultBlock"];
             tool_use_id: string;
-            
             type: "tool_search_tool_result";
         } & {
             [key: string]: unknown;
         };
         Output_BetaToolSearchToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "too_many_requests" | "execution_time_exceeded";
             error_message?: string | null;
-            
             type: "tool_search_tool_result_error";
         } & {
             [key: string]: unknown;
         };
         Output_BetaToolSearchToolSearchResultBlock: {
             tool_references: components["schemas"]["Output_BetaToolReferenceBlock"][];
-            
             type: "tool_search_tool_search_result";
         } & {
             [key: string]: unknown;
@@ -7918,10 +7051,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "str_replace_editor";
             strict?: boolean | null;
-            
             type: "text_editor_20241022";
         } & {
             [key: string]: unknown;
@@ -7933,10 +7064,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "str_replace_editor";
             strict?: boolean | null;
-            
             type: "text_editor_20250124";
         } & {
             [key: string]: unknown;
@@ -7948,10 +7077,8 @@ export interface components {
             input_examples?: {
                 [key: string]: unknown;
             }[] | null;
-            
             name: "str_replace_based_edit_tool";
             strict?: boolean | null;
-            
             type: "text_editor_20250429";
         } & {
             [key: string]: unknown;
@@ -7964,10 +7091,8 @@ export interface components {
                 [key: string]: unknown;
             }[] | null;
             max_characters?: number | null;
-            
             name: "str_replace_based_edit_tool";
             strict?: boolean | null;
-            
             type: "text_editor_20250728";
         } & {
             [key: string]: unknown;
@@ -7980,7 +7105,6 @@ export interface components {
             };
             name: string;
             toolset_name?: string | null;
-            
             type: "tool_use";
         } & {
             [key: string]: unknown;
@@ -8006,7 +7130,6 @@ export interface components {
             country?: string | null;
             region?: string | null;
             timezone?: string | null;
-            
             type: "approximate";
         } & {
             [key: string]: unknown;
@@ -8014,7 +7137,6 @@ export interface components {
         Output_BetaWebFetchBlock: {
             content: components["schemas"]["Output_BetaDocumentBlock"];
             retrieved_at?: string | null;
-            
             type: "web_fetch_result";
             url: string;
         } & {
@@ -8029,10 +7151,8 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean | null;
-            
             type: "web_fetch_20250910";
             url_sources?: components["schemas"]["Output_BetaWebFetchURLSources"] | null;
         } & {
@@ -8047,10 +7167,8 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean | null;
-            
             type: "web_fetch_20260209";
             url_sources?: components["schemas"]["Output_BetaWebFetchURLSources"] | null;
         } & {
@@ -8065,10 +7183,8 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             strict?: boolean | null;
-            
             type: "web_fetch_20260309";
             url_sources?: components["schemas"]["Output_BetaWebFetchURLSources"] | null;
             use_cache?: boolean | null;
@@ -8084,11 +7200,9 @@ export interface components {
             defer_loading?: boolean | null;
             max_content_tokens?: number | null;
             max_uses?: number | null;
-            
             name: "web_fetch";
             response_inclusion?: ("full" | "excluded") | null;
             strict?: boolean | null;
-            
             type: "web_fetch_20260318";
             url_sources?: components["schemas"]["Output_BetaWebFetchURLSources"] | null;
             use_cache?: boolean | null;
@@ -8099,41 +7213,34 @@ export interface components {
             caller?: components["schemas"]["Output_BetaDirectCaller"] | components["schemas"]["Output_BetaServerToolCaller"] | components["schemas"]["Output_BetaServerToolCaller20260120"] | null;
             content: components["schemas"]["Output_BetaWebFetchToolResultErrorBlock"] | components["schemas"]["Output_BetaWebFetchBlock"];
             tool_use_id: string;
-            
             type: "web_fetch_tool_result";
         } & {
             [key: string]: unknown;
         };
         Output_BetaWebFetchToolResultErrorBlock: {
-            
             error_code: "invalid_tool_input" | "url_too_long" | "url_not_allowed" | "url_not_in_prior_context" | "url_not_accessible" | "unsupported_content_type" | "too_many_requests" | "max_uses_exceeded" | "unavailable" | "content_too_large";
-            
             type: "web_fetch_tool_result_error";
         } & {
             [key: string]: unknown;
         };
         Output_BetaWebFetchURLSourceAll: {
-            
             type: "all";
         } & {
             [key: string]: unknown;
         };
         Output_BetaWebFetchURLSourceExcept: {
             tools: components["schemas"]["Output_BetaWebFetchURLSourceToolReference"][];
-            
             type: "except";
         } & {
             [key: string]: unknown;
         };
         Output_BetaWebFetchURLSourceNone: {
-            
             type: "none";
         } & {
             [key: string]: unknown;
         };
         Output_BetaWebFetchURLSourceOnly: {
             tools: components["schemas"]["Output_BetaWebFetchURLSourceToolReference"][];
-            
             type: "only";
         } & {
             [key: string]: unknown;
@@ -8147,7 +7254,6 @@ export interface components {
         };
         Output_BetaWebFetchURLSourceToolReference: {
             name: string;
-            
             type: "tool_reference";
         } & {
             [key: string]: unknown;
@@ -8156,7 +7262,6 @@ export interface components {
             encrypted_content: string;
             page_age?: string | null;
             title: string;
-            
             type: "web_search_result";
             url: string;
         } & {
@@ -8169,10 +7274,8 @@ export interface components {
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
             max_uses?: number | null;
-            
             name: "web_search";
             strict?: boolean | null;
-            
             type: "web_search_20250305";
             user_location?: components["schemas"]["Output_BetaUserLocation"] | null;
         } & {
@@ -8185,10 +7288,8 @@ export interface components {
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
             max_uses?: number | null;
-            
             name: "web_search";
             strict?: boolean | null;
-            
             type: "web_search_20260209";
             user_location?: components["schemas"]["Output_BetaUserLocation"] | null;
         } & {
@@ -8201,11 +7302,9 @@ export interface components {
             cache_control?: components["schemas"]["Output_BetaCacheControlEphemeral"] | null;
             defer_loading?: boolean | null;
             max_uses?: number | null;
-            
             name: "web_search";
             response_inclusion?: ("full" | "excluded") | null;
             strict?: boolean | null;
-            
             type: "web_search_20260318";
             user_location?: components["schemas"]["Output_BetaUserLocation"] | null;
         } & {
@@ -8215,15 +7314,12 @@ export interface components {
             caller?: components["schemas"]["Output_BetaDirectCaller"] | components["schemas"]["Output_BetaServerToolCaller"] | components["schemas"]["Output_BetaServerToolCaller20260120"] | null;
             content: components["schemas"]["Output_BetaWebSearchToolResultError"] | components["schemas"]["Output_BetaWebSearchResultBlock"][];
             tool_use_id: string;
-            
             type: "web_search_tool_result";
         } & {
             [key: string]: unknown;
         };
         Output_BetaWebSearchToolResultError: {
-            
             error_code: "invalid_tool_input" | "unavailable" | "max_uses_exceeded" | "too_many_requests" | "query_too_long" | "request_too_large";
-            
             type: "web_search_tool_result_error";
         } & {
             [key: string]: unknown;
@@ -8236,6 +7332,2194 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export type operations = Record<string, never>;
+
+}
+declare namespace ModelContract_cd62f9d5ea30935d {
+export type paths = Record<string, never>;
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        ChatCompletionAllowedTools: {
+            mode: "auto" | "required";
+            tools: {
+                [key: string]: unknown;
+            }[];
+        };
+        ChatCompletionAllowedToolsChoice: {
+            allowed_tools: components["schemas"]["ChatCompletionAllowedTools"];
+            type: "allowed_tools";
+        };
+        ChatCompletionFunctionCallOption: {
+            name: string;
+        };
+        ChatCompletionFunctions: {
+            name: string;
+            parameters?: components["schemas"]["FunctionParameters"];
+        };
+        ChatCompletionMessageCustomToolCall: {
+            custom: {
+                input: string;
+                name: string;
+            };
+            id: string;
+            type: "custom";
+        };
+        ChatCompletionMessageToolCall: {
+            function: {
+                arguments: string;
+                name: string;
+            };
+            id: string;
+            type: "function";
+        };
+        ChatCompletionMessageToolCalls: (components["schemas"]["ChatCompletionMessageToolCall"] | components["schemas"]["ChatCompletionMessageCustomToolCall"])[];
+        ChatCompletionNamedToolChoice: {
+            function: {
+                name: string;
+            };
+            type: "function";
+        };
+        ChatCompletionNamedToolChoiceCustom: {
+            custom: {
+                name: string;
+            };
+            type: "custom";
+        };
+        ChatCompletionRequestAssistantMessage: {
+            audio?: {
+                id: string;
+            } | null;
+            content?: (string | components["schemas"]["ChatCompletionRequestAssistantMessageContentPart"][]) | null;
+            function_call?: {
+                arguments: string;
+                name: string;
+            } | null;
+            name?: string;
+            refusal?: string | null;
+            role: "assistant";
+            tool_calls?: components["schemas"]["ChatCompletionMessageToolCalls"];
+        };
+        ChatCompletionRequestAssistantMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"] | components["schemas"]["ChatCompletionRequestMessageContentPartRefusal"];
+        ChatCompletionRequestDeveloperMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestMessageContentPartText"][];
+            name?: string;
+            role: "developer";
+        };
+        ChatCompletionRequestFunctionMessage: {
+            content: string | null;
+            name: string;
+            role: "function";
+        };
+        ChatCompletionRequestMessage: components["schemas"]["ChatCompletionRequestDeveloperMessage"] | components["schemas"]["ChatCompletionRequestSystemMessage"] | components["schemas"]["ChatCompletionRequestUserMessage"] | components["schemas"]["ChatCompletionRequestAssistantMessage"] | components["schemas"]["ChatCompletionRequestToolMessage"] | components["schemas"]["ChatCompletionRequestFunctionMessage"];
+        ChatCompletionRequestMessageContentPartAudio: {
+            input_audio: {
+                data: string;
+                format: "wav" | "mp3";
+            };
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            type: "input_audio";
+        };
+        ChatCompletionRequestMessageContentPartFile: {
+            file: {
+                file_data?: string;
+                file_id?: string;
+                filename?: string;
+            };
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            type: "file";
+        };
+        ChatCompletionRequestMessageContentPartImage: {
+            image_url: {
+                detail?: "auto" | "low" | "high" | "original";
+                url: string;
+            };
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            type: "image_url";
+        };
+        ChatCompletionRequestMessageContentPartRefusal: {
+            refusal: string;
+            type: "refusal";
+        };
+        ChatCompletionRequestMessageContentPartText: {
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            text: string;
+            type: "text";
+        };
+        ChatCompletionRequestMessageContentPartVideo: {
+            type: "video_url";
+            video_url: {
+                url: string;
+            };
+        };
+        ChatCompletionRequestSystemMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestSystemMessageContentPart"][];
+            name?: string;
+            role: "system";
+        };
+        ChatCompletionRequestSystemMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"];
+        ChatCompletionRequestToolMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestToolMessageContentPart"][];
+            role: "tool";
+            tool_call_id: string;
+        };
+        ChatCompletionRequestToolMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"];
+        ChatCompletionRequestUserMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestUserMessageContentPart"][];
+            name?: string;
+            role: "user";
+        };
+        ChatCompletionRequestUserMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"] | components["schemas"]["ChatCompletionRequestMessageContentPartImage"] | components["schemas"]["ChatCompletionRequestMessageContentPartAudio"] | components["schemas"]["ChatCompletionRequestMessageContentPartFile"] | components["schemas"]["ChatCompletionRequestMessageContentPartVideo"];
+        ChatCompletionStreamOptions: {
+            include_obfuscation?: boolean;
+            include_usage?: boolean;
+        } | null;
+        ChatCompletionTool: {
+            function: components["schemas"]["FunctionObject"];
+            type: "function";
+        };
+        ChatCompletionToolChoiceOption: ("none" | "auto" | "required") | components["schemas"]["ChatCompletionAllowedToolsChoice"] | components["schemas"]["ChatCompletionNamedToolChoice"] | components["schemas"]["ChatCompletionNamedToolChoiceCustom"];
+        ChatEvent: components["schemas"]["Output_CreateChatCompletionStreamResponse"] | components["schemas"]["GatewayErrorResponse"];
+        ChatRequest: {
+            audio?: never;
+            frequency_penalty?: number | null;
+            function_call?: ("none" | "auto") | components["schemas"]["ChatCompletionFunctionCallOption"];
+            functions?: components["schemas"]["ChatCompletionFunctions"][];
+            logit_bias?: {
+                [key: string]: number;
+            } | null;
+            logprobs?: boolean | null;
+            max_completion_tokens?: number | null;
+            max_tokens?: number | null;
+            messages: components["schemas"]["ChatCompletionRequestMessage"][];
+            metadata?: components["schemas"]["Metadata"];
+            modalities?: "text"[] | null;
+            model: "google/gemini-3.8-flash";
+            moderation?: components["schemas"]["ModerationParam"] | null;
+            n?: number | null;
+            parallel_tool_calls?: components["schemas"]["ParallelToolCalls"];
+            prediction?: components["schemas"]["PredictionContent"] | null;
+            presence_penalty?: number | null;
+            prompt_cache_key?: string | null;
+            prompt_cache_options?: components["schemas"]["PromptCacheOptionsParam"];
+            reasoning?: {
+                effort?: string;
+                enabled?: boolean;
+                exclude?: boolean;
+                max_tokens?: number;
+            };
+            reasoning_effort?: components["schemas"]["ReasoningEffort"];
+            response_format?: components["schemas"]["ResponseFormatText"] | components["schemas"]["ResponseFormatJsonSchema"] | components["schemas"]["ResponseFormatJsonObject"];
+            safety_identifier?: string | null;
+            seed?: number | null;
+            service_tier?: components["schemas"]["ServiceTier"];
+            stop?: components["schemas"]["StopConfiguration"];
+            stream?: boolean | null;
+            stream_options?: components["schemas"]["ChatCompletionStreamOptions"];
+            temperature?: number | null;
+            tool_choice?: components["schemas"]["ChatCompletionToolChoiceOption"];
+            tools?: (components["schemas"]["ChatCompletionTool"] | components["schemas"]["CustomToolChatCompletions"])[];
+            top_logprobs?: number | null;
+            top_p?: number | null;
+            user?: string | null;
+            verbosity?: components["schemas"]["Verbosity"];
+            web_search_options?: {
+                search_context_size?: components["schemas"]["WebSearchContextSize"];
+                user_location?: {
+                    approximate: components["schemas"]["WebSearchLocation"];
+                    type: "approximate";
+                } | null;
+            };
+        };
+        ChatResponse: components["schemas"]["Output_CreateChatCompletionResponse"];
+        CustomToolChatCompletions: {
+            custom: {
+                format?: {
+                    type: "text";
+                } | {
+                    grammar: {
+                        definition: string;
+                        syntax: "lark" | "regex";
+                    };
+                    type: "grammar";
+                };
+                name: string;
+            };
+            type: "custom";
+        };
+        FunctionObject: {
+            name: string;
+            parameters?: components["schemas"]["FunctionParameters"];
+            strict?: boolean | null;
+        };
+        FunctionParameters: {
+            [key: string]: unknown;
+        };
+        GatewayErrorResponse: {
+            error: {
+                code?: string | null;
+                message: string;
+                metadata?: {
+                    provider_name?: unknown;
+                    raw?: unknown;
+                };
+                param?: unknown;
+                type?: string;
+            };
+            usage?: {
+                [key: string]: unknown;
+            };
+        };
+        Metadata: {
+            [key: string]: string;
+        } | null;
+        ModerationConfigParam: {
+            mode: components["schemas"]["ModerationMode"];
+        };
+        ModerationMode: "score" | "block";
+        ModerationParam: {
+            model: string;
+            policy?: components["schemas"]["ModerationPolicyParam"] | null;
+        };
+        ModerationPolicyParam: {
+            input?: components["schemas"]["ModerationConfigParam"] | null;
+            output?: components["schemas"]["ModerationConfigParam"] | null;
+        };
+        Output_ChatCompletionMessageCustomToolCall: {
+            custom: {
+                input: string;
+                name: string;
+            };
+            id: string;
+            type: "custom";
+        };
+        Output_ChatCompletionMessageToolCall: {
+            function: {
+                arguments: string;
+                name: string;
+            };
+            id: string;
+            type: "function";
+        };
+        Output_ChatCompletionMessageToolCallChunk: {
+            function?: {
+                arguments?: string;
+                name?: string;
+            };
+            id?: string;
+            index: number;
+            type?: "function";
+        };
+        Output_ChatCompletionMessageToolCalls: (components["schemas"]["Output_ChatCompletionMessageToolCall"] | components["schemas"]["Output_ChatCompletionMessageCustomToolCall"])[];
+        Output_ChatCompletionModeration: {
+            input: components["schemas"]["Output_ChatCompletionModerationResults"] | components["schemas"]["Output_ChatCompletionModerationError"];
+            output: components["schemas"]["Output_ChatCompletionModerationResults"] | components["schemas"]["Output_ChatCompletionModerationError"];
+        };
+        Output_ChatCompletionModerationError: {
+            code: string;
+            message: string;
+            type: "error";
+        };
+        Output_ChatCompletionModerationResults: {
+            model: string;
+            results: components["schemas"]["Output_ModerationResultBody"][];
+            type: "moderation_results";
+        };
+        Output_ChatCompletionResponseMessage: {
+            annotations?: {
+                type: "url_citation";
+                url_citation: {
+                    end_index: number;
+                    start_index: number;
+                    title: string;
+                    url: string;
+                };
+            }[];
+            audio?: {
+                data: string;
+                expires_at: number;
+                id: string;
+                transcript: string;
+            } | null;
+            content: string | null;
+            function_call?: {
+                arguments: string;
+                name: string;
+            } | null;
+            images?: {
+                image_url: {
+                    url: string;
+                };
+                type: "image_url";
+            }[];
+            reasoning?: string | null;
+            reasoning_details?: {
+                data?: string;
+                format?: string;
+                id?: string;
+                index: number;
+                signature?: string;
+                text?: string;
+                type: string;
+            }[];
+            refusal?: string | null;
+            role: "assistant";
+            tool_calls?: components["schemas"]["Output_ChatCompletionMessageToolCalls"] | null;
+        };
+        Output_ChatCompletionStreamResponseDelta: {
+            content?: string | null;
+            function_call?: {
+                arguments?: string;
+                name?: string;
+            };
+            images?: {
+                image_url: {
+                    url: string;
+                };
+                type: "image_url";
+            }[];
+            reasoning?: string | null;
+            reasoning_details?: {
+                data?: string;
+                format?: string;
+                id?: string;
+                index: number;
+                signature?: string;
+                text?: string;
+                type: string;
+            }[];
+            refusal?: string | null;
+            role?: "developer" | "system" | "user" | "assistant" | "tool";
+            tool_calls?: components["schemas"]["Output_ChatCompletionMessageToolCallChunk"][];
+        };
+        Output_ChatCompletionTokenLogprob: {
+            bytes: number[] | null;
+            logprob: number;
+            token: string;
+            top_logprobs: {
+                bytes: number[] | null;
+                logprob: number;
+                token: string;
+            }[];
+        };
+        Output_CompletionUsage: {
+            completion_tokens: number;
+            completion_tokens_details?: {
+                accepted_prediction_tokens?: number;
+                audio_tokens?: number;
+                image_tokens?: number;
+                reasoning_tokens?: number;
+                rejected_prediction_tokens?: number;
+                text_tokens?: number;
+            };
+            prompt_tokens: number;
+            prompt_tokens_details?: {
+                audio_tokens?: number;
+                cache_write_tokens?: number;
+                cached_tokens?: number;
+                image_tokens?: number;
+                text_tokens?: number;
+                video_tokens?: number;
+            };
+            total_tokens: number;
+        };
+        Output_CreateChatCompletionResponse: {
+            choices: {
+                finish_reason: "stop" | "length" | "tool_calls" | "content_filter" | "function_call" | "no_content" | "error";
+                index: number;
+                logprobs?: {
+                    content: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                    refusal: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                } | null;
+                message: components["schemas"]["Output_ChatCompletionResponseMessage"];
+                native_finish_reason?: string | null;
+            }[];
+            created: number;
+            id: string;
+            metadata?: components["schemas"]["Output_Metadata"];
+            model: string;
+            moderation?: components["schemas"]["Output_ChatCompletionModeration"] | null;
+            object: "chat.completion";
+            service_tier?: components["schemas"]["Output_ServiceTier"];
+            system_fingerprint?: string | null;
+            usage?: components["schemas"]["Output_CompletionUsage"];
+        };
+        Output_CreateChatCompletionStreamResponse: {
+            choices: {
+                delta: components["schemas"]["Output_ChatCompletionStreamResponseDelta"];
+                finish_reason: "stop" | "length" | "tool_calls" | "content_filter" | "function_call" | null | "no_content" | "error";
+                index: number;
+                logprobs?: {
+                    content: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                    refusal: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                } | null;
+                native_finish_reason?: string | null;
+            }[];
+            created: number;
+            id: string;
+            model: string;
+            moderation?: components["schemas"]["Output_ChatCompletionModeration"] | null;
+            obfuscation?: string;
+            object: "chat.completion.chunk";
+            service_tier?: components["schemas"]["Output_ServiceTier"];
+            system_fingerprint?: string | null;
+            usage?: components["schemas"]["Output_CompletionUsage"] | null;
+        };
+        Output_Metadata: {
+            [key: string]: string;
+        } | null;
+        Output_ModerationInputType: "text" | "image";
+        Output_ModerationResultBody: {
+            categories: {
+                [key: string]: boolean;
+            };
+            category_applied_input_types: {
+                [key: string]: components["schemas"]["Output_ModerationInputType"][];
+            };
+            category_scores: {
+                [key: string]: number;
+            };
+            flagged: boolean;
+            model: string;
+            type: "moderation_result";
+        };
+        Output_ServiceTier: ("auto" | "default" | "flex" | "scale" | "priority" | "fast") | null;
+        ParallelToolCalls: boolean;
+        PredictionContent: {
+            content: string | components["schemas"]["ChatCompletionRequestMessageContentPartText"][];
+            type: "content";
+        };
+        PromptCacheBreakpointParam: {
+            mode: "explicit";
+        };
+        PromptCacheModeEnum: "implicit" | "explicit";
+        PromptCacheOptionsParam: {
+            mode?: components["schemas"]["PromptCacheModeEnum"];
+            ttl?: components["schemas"]["PromptCacheTTLEnum"];
+        };
+        PromptCacheTTLEnum: "30m";
+        ReasoningEffort: ("none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max") | null;
+        ResponseFormatJsonObject: {
+            type: "json_object";
+        };
+        ResponseFormatJsonSchema: {
+            json_schema: {
+                name: string;
+                schema?: components["schemas"]["ResponseFormatJsonSchemaSchema"];
+                strict?: boolean | null;
+            };
+            type: "json_schema";
+        };
+        ResponseFormatJsonSchemaSchema: {
+            [key: string]: unknown;
+        };
+        ResponseFormatText: {
+            type: "text";
+        };
+        ServiceTier: ("auto" | "default" | "flex" | "scale" | "priority" | "fast") | null;
+        StopConfiguration: ((string | null) | string[]) | null;
+        Verbosity: ("low" | "medium" | "high") | null;
+        WebSearchContextSize: "low" | "medium" | "high";
+        WebSearchLocation: {
+            city?: string;
+            country?: string;
+            region?: string;
+            timezone?: string;
+        };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export type operations = Record<string, never>;
+
+}
+declare namespace ModelContract_aa393677798a6e79 {
+export type paths = Record<string, never>;
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        ChatCompletionAllowedTools: {
+            mode: "auto" | "required";
+            tools: {
+                [key: string]: unknown;
+            }[];
+        };
+        ChatCompletionAllowedToolsChoice: {
+            allowed_tools: components["schemas"]["ChatCompletionAllowedTools"];
+            type: "allowed_tools";
+        };
+        ChatCompletionFunctionCallOption: {
+            name: string;
+        };
+        ChatCompletionFunctions: {
+            name: string;
+            parameters?: components["schemas"]["FunctionParameters"];
+        };
+        ChatCompletionMessageCustomToolCall: {
+            custom: {
+                input: string;
+                name: string;
+            };
+            id: string;
+            type: "custom";
+        };
+        ChatCompletionMessageToolCall: {
+            function: {
+                arguments: string;
+                name: string;
+            };
+            id: string;
+            type: "function";
+        };
+        ChatCompletionMessageToolCalls: (components["schemas"]["ChatCompletionMessageToolCall"] | components["schemas"]["ChatCompletionMessageCustomToolCall"])[];
+        ChatCompletionNamedToolChoice: {
+            function: {
+                name: string;
+            };
+            type: "function";
+        };
+        ChatCompletionNamedToolChoiceCustom: {
+            custom: {
+                name: string;
+            };
+            type: "custom";
+        };
+        ChatCompletionRequestAssistantMessage: {
+            audio?: {
+                id: string;
+            } | null;
+            content?: (string | components["schemas"]["ChatCompletionRequestAssistantMessageContentPart"][]) | null;
+            function_call?: {
+                arguments: string;
+                name: string;
+            } | null;
+            name?: string;
+            refusal?: string | null;
+            role: "assistant";
+            tool_calls?: components["schemas"]["ChatCompletionMessageToolCalls"];
+        };
+        ChatCompletionRequestAssistantMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"] | components["schemas"]["ChatCompletionRequestMessageContentPartRefusal"];
+        ChatCompletionRequestDeveloperMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestMessageContentPartText"][];
+            name?: string;
+            role: "developer";
+        };
+        ChatCompletionRequestFunctionMessage: {
+            content: string | null;
+            name: string;
+            role: "function";
+        };
+        ChatCompletionRequestMessage: components["schemas"]["ChatCompletionRequestDeveloperMessage"] | components["schemas"]["ChatCompletionRequestSystemMessage"] | components["schemas"]["ChatCompletionRequestUserMessage"] | components["schemas"]["ChatCompletionRequestAssistantMessage"] | components["schemas"]["ChatCompletionRequestToolMessage"] | components["schemas"]["ChatCompletionRequestFunctionMessage"];
+        ChatCompletionRequestMessageContentPartAudio: {
+            input_audio: {
+                data: string;
+                format: "wav" | "mp3";
+            };
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            type: "input_audio";
+        };
+        ChatCompletionRequestMessageContentPartFile: {
+            file: {
+                file_data?: string;
+                file_id?: string;
+                filename?: string;
+            };
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            type: "file";
+        };
+        ChatCompletionRequestMessageContentPartImage: {
+            image_url: {
+                detail?: "auto" | "low" | "high" | "original";
+                url: string;
+            };
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            type: "image_url";
+        };
+        ChatCompletionRequestMessageContentPartRefusal: {
+            refusal: string;
+            type: "refusal";
+        };
+        ChatCompletionRequestMessageContentPartText: {
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            text: string;
+            type: "text";
+        };
+        ChatCompletionRequestMessageContentPartVideo: {
+            type: "video_url";
+            video_url: {
+                url: string;
+            };
+        };
+        ChatCompletionRequestSystemMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestSystemMessageContentPart"][];
+            name?: string;
+            role: "system";
+        };
+        ChatCompletionRequestSystemMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"];
+        ChatCompletionRequestToolMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestToolMessageContentPart"][];
+            role: "tool";
+            tool_call_id: string;
+        };
+        ChatCompletionRequestToolMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"];
+        ChatCompletionRequestUserMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestUserMessageContentPart"][];
+            name?: string;
+            role: "user";
+        };
+        ChatCompletionRequestUserMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"] | components["schemas"]["ChatCompletionRequestMessageContentPartImage"] | components["schemas"]["ChatCompletionRequestMessageContentPartAudio"] | components["schemas"]["ChatCompletionRequestMessageContentPartFile"] | components["schemas"]["ChatCompletionRequestMessageContentPartVideo"];
+        ChatCompletionStreamOptions: {
+            include_obfuscation?: boolean;
+            include_usage?: boolean;
+        } | null;
+        ChatCompletionTool: {
+            function: components["schemas"]["FunctionObject"];
+            type: "function";
+        };
+        ChatCompletionToolChoiceOption: ("none" | "auto" | "required") | components["schemas"]["ChatCompletionAllowedToolsChoice"] | components["schemas"]["ChatCompletionNamedToolChoice"] | components["schemas"]["ChatCompletionNamedToolChoiceCustom"];
+        ChatEvent: components["schemas"]["Output_CreateChatCompletionStreamResponse"] | components["schemas"]["GatewayErrorResponse"];
+        ChatRequest: {
+            audio?: never;
+            frequency_penalty?: number | null;
+            function_call?: ("none" | "auto") | components["schemas"]["ChatCompletionFunctionCallOption"];
+            functions?: components["schemas"]["ChatCompletionFunctions"][];
+            logit_bias?: {
+                [key: string]: number;
+            } | null;
+            logprobs?: boolean | null;
+            max_completion_tokens?: number | null;
+            max_tokens?: number | null;
+            messages: components["schemas"]["ChatCompletionRequestMessage"][];
+            metadata?: components["schemas"]["Metadata"];
+            modalities?: "text"[] | null;
+            model: "google/gemini-3.1-flash-lite";
+            moderation?: components["schemas"]["ModerationParam"] | null;
+            n?: number | null;
+            parallel_tool_calls?: components["schemas"]["ParallelToolCalls"];
+            prediction?: components["schemas"]["PredictionContent"] | null;
+            presence_penalty?: number | null;
+            prompt_cache_key?: string | null;
+            prompt_cache_options?: components["schemas"]["PromptCacheOptionsParam"];
+            reasoning?: {
+                effort?: string;
+                enabled?: boolean;
+                exclude?: boolean;
+                max_tokens?: number;
+            };
+            reasoning_effort?: components["schemas"]["ReasoningEffort"];
+            response_format?: components["schemas"]["ResponseFormatText"] | components["schemas"]["ResponseFormatJsonSchema"] | components["schemas"]["ResponseFormatJsonObject"];
+            safety_identifier?: string | null;
+            seed?: number | null;
+            service_tier?: components["schemas"]["ServiceTier"];
+            stop?: components["schemas"]["StopConfiguration"];
+            stream?: boolean | null;
+            stream_options?: components["schemas"]["ChatCompletionStreamOptions"];
+            temperature?: number | null;
+            tool_choice?: components["schemas"]["ChatCompletionToolChoiceOption"];
+            tools?: (components["schemas"]["ChatCompletionTool"] | components["schemas"]["CustomToolChatCompletions"])[];
+            top_logprobs?: number | null;
+            top_p?: number | null;
+            user?: string | null;
+            verbosity?: components["schemas"]["Verbosity"];
+            web_search_options?: {
+                search_context_size?: components["schemas"]["WebSearchContextSize"];
+                user_location?: {
+                    approximate: components["schemas"]["WebSearchLocation"];
+                    type: "approximate";
+                } | null;
+            };
+        };
+        ChatResponse: components["schemas"]["Output_CreateChatCompletionResponse"];
+        CustomToolChatCompletions: {
+            custom: {
+                format?: {
+                    type: "text";
+                } | {
+                    grammar: {
+                        definition: string;
+                        syntax: "lark" | "regex";
+                    };
+                    type: "grammar";
+                };
+                name: string;
+            };
+            type: "custom";
+        };
+        FunctionObject: {
+            name: string;
+            parameters?: components["schemas"]["FunctionParameters"];
+            strict?: boolean | null;
+        };
+        FunctionParameters: {
+            [key: string]: unknown;
+        };
+        GatewayErrorResponse: {
+            error: {
+                code?: string | null;
+                message: string;
+                metadata?: {
+                    provider_name?: unknown;
+                    raw?: unknown;
+                };
+                param?: unknown;
+                type?: string;
+            };
+            usage?: {
+                [key: string]: unknown;
+            };
+        };
+        Metadata: {
+            [key: string]: string;
+        } | null;
+        ModerationConfigParam: {
+            mode: components["schemas"]["ModerationMode"];
+        };
+        ModerationMode: "score" | "block";
+        ModerationParam: {
+            model: string;
+            policy?: components["schemas"]["ModerationPolicyParam"] | null;
+        };
+        ModerationPolicyParam: {
+            input?: components["schemas"]["ModerationConfigParam"] | null;
+            output?: components["schemas"]["ModerationConfigParam"] | null;
+        };
+        Output_ChatCompletionMessageCustomToolCall: {
+            custom: {
+                input: string;
+                name: string;
+            };
+            id: string;
+            type: "custom";
+        };
+        Output_ChatCompletionMessageToolCall: {
+            function: {
+                arguments: string;
+                name: string;
+            };
+            id: string;
+            type: "function";
+        };
+        Output_ChatCompletionMessageToolCallChunk: {
+            function?: {
+                arguments?: string;
+                name?: string;
+            };
+            id?: string;
+            index: number;
+            type?: "function";
+        };
+        Output_ChatCompletionMessageToolCalls: (components["schemas"]["Output_ChatCompletionMessageToolCall"] | components["schemas"]["Output_ChatCompletionMessageCustomToolCall"])[];
+        Output_ChatCompletionModeration: {
+            input: components["schemas"]["Output_ChatCompletionModerationResults"] | components["schemas"]["Output_ChatCompletionModerationError"];
+            output: components["schemas"]["Output_ChatCompletionModerationResults"] | components["schemas"]["Output_ChatCompletionModerationError"];
+        };
+        Output_ChatCompletionModerationError: {
+            code: string;
+            message: string;
+            type: "error";
+        };
+        Output_ChatCompletionModerationResults: {
+            model: string;
+            results: components["schemas"]["Output_ModerationResultBody"][];
+            type: "moderation_results";
+        };
+        Output_ChatCompletionResponseMessage: {
+            annotations?: {
+                type: "url_citation";
+                url_citation: {
+                    end_index: number;
+                    start_index: number;
+                    title: string;
+                    url: string;
+                };
+            }[];
+            audio?: {
+                data: string;
+                expires_at: number;
+                id: string;
+                transcript: string;
+            } | null;
+            content: string | null;
+            function_call?: {
+                arguments: string;
+                name: string;
+            } | null;
+            images?: {
+                image_url: {
+                    url: string;
+                };
+                type: "image_url";
+            }[];
+            reasoning?: string | null;
+            reasoning_details?: {
+                data?: string;
+                format?: string;
+                id?: string;
+                index: number;
+                signature?: string;
+                text?: string;
+                type: string;
+            }[];
+            refusal?: string | null;
+            role: "assistant";
+            tool_calls?: components["schemas"]["Output_ChatCompletionMessageToolCalls"] | null;
+        };
+        Output_ChatCompletionStreamResponseDelta: {
+            content?: string | null;
+            function_call?: {
+                arguments?: string;
+                name?: string;
+            };
+            images?: {
+                image_url: {
+                    url: string;
+                };
+                type: "image_url";
+            }[];
+            reasoning?: string | null;
+            reasoning_details?: {
+                data?: string;
+                format?: string;
+                id?: string;
+                index: number;
+                signature?: string;
+                text?: string;
+                type: string;
+            }[];
+            refusal?: string | null;
+            role?: "developer" | "system" | "user" | "assistant" | "tool";
+            tool_calls?: components["schemas"]["Output_ChatCompletionMessageToolCallChunk"][];
+        };
+        Output_ChatCompletionTokenLogprob: {
+            bytes: number[] | null;
+            logprob: number;
+            token: string;
+            top_logprobs: {
+                bytes: number[] | null;
+                logprob: number;
+                token: string;
+            }[];
+        };
+        Output_CompletionUsage: {
+            completion_tokens: number;
+            completion_tokens_details?: {
+                accepted_prediction_tokens?: number;
+                audio_tokens?: number;
+                image_tokens?: number;
+                reasoning_tokens?: number;
+                rejected_prediction_tokens?: number;
+                text_tokens?: number;
+            };
+            prompt_tokens: number;
+            prompt_tokens_details?: {
+                audio_tokens?: number;
+                cache_write_tokens?: number;
+                cached_tokens?: number;
+                image_tokens?: number;
+                text_tokens?: number;
+                video_tokens?: number;
+            };
+            total_tokens: number;
+        };
+        Output_CreateChatCompletionResponse: {
+            choices: {
+                finish_reason: "stop" | "length" | "tool_calls" | "content_filter" | "function_call" | "no_content" | "error";
+                index: number;
+                logprobs?: {
+                    content: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                    refusal: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                } | null;
+                message: components["schemas"]["Output_ChatCompletionResponseMessage"];
+                native_finish_reason?: string | null;
+            }[];
+            created: number;
+            id: string;
+            metadata?: components["schemas"]["Output_Metadata"];
+            model: string;
+            moderation?: components["schemas"]["Output_ChatCompletionModeration"] | null;
+            object: "chat.completion";
+            service_tier?: components["schemas"]["Output_ServiceTier"];
+            system_fingerprint?: string | null;
+            usage?: components["schemas"]["Output_CompletionUsage"];
+        };
+        Output_CreateChatCompletionStreamResponse: {
+            choices: {
+                delta: components["schemas"]["Output_ChatCompletionStreamResponseDelta"];
+                finish_reason: "stop" | "length" | "tool_calls" | "content_filter" | "function_call" | null | "no_content" | "error";
+                index: number;
+                logprobs?: {
+                    content: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                    refusal: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                } | null;
+                native_finish_reason?: string | null;
+            }[];
+            created: number;
+            id: string;
+            model: string;
+            moderation?: components["schemas"]["Output_ChatCompletionModeration"] | null;
+            obfuscation?: string;
+            object: "chat.completion.chunk";
+            service_tier?: components["schemas"]["Output_ServiceTier"];
+            system_fingerprint?: string | null;
+            usage?: components["schemas"]["Output_CompletionUsage"] | null;
+        };
+        Output_Metadata: {
+            [key: string]: string;
+        } | null;
+        Output_ModerationInputType: "text" | "image";
+        Output_ModerationResultBody: {
+            categories: {
+                [key: string]: boolean;
+            };
+            category_applied_input_types: {
+                [key: string]: components["schemas"]["Output_ModerationInputType"][];
+            };
+            category_scores: {
+                [key: string]: number;
+            };
+            flagged: boolean;
+            model: string;
+            type: "moderation_result";
+        };
+        Output_ServiceTier: ("auto" | "default" | "flex" | "scale" | "priority" | "fast") | null;
+        ParallelToolCalls: boolean;
+        PredictionContent: {
+            content: string | components["schemas"]["ChatCompletionRequestMessageContentPartText"][];
+            type: "content";
+        };
+        PromptCacheBreakpointParam: {
+            mode: "explicit";
+        };
+        PromptCacheModeEnum: "implicit" | "explicit";
+        PromptCacheOptionsParam: {
+            mode?: components["schemas"]["PromptCacheModeEnum"];
+            ttl?: components["schemas"]["PromptCacheTTLEnum"];
+        };
+        PromptCacheTTLEnum: "30m";
+        ReasoningEffort: ("none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max") | null;
+        ResponseFormatJsonObject: {
+            type: "json_object";
+        };
+        ResponseFormatJsonSchema: {
+            json_schema: {
+                name: string;
+                schema?: components["schemas"]["ResponseFormatJsonSchemaSchema"];
+                strict?: boolean | null;
+            };
+            type: "json_schema";
+        };
+        ResponseFormatJsonSchemaSchema: {
+            [key: string]: unknown;
+        };
+        ResponseFormatText: {
+            type: "text";
+        };
+        ServiceTier: ("auto" | "default" | "flex" | "scale" | "priority" | "fast") | null;
+        StopConfiguration: ((string | null) | string[]) | null;
+        Verbosity: ("low" | "medium" | "high") | null;
+        WebSearchContextSize: "low" | "medium" | "high";
+        WebSearchLocation: {
+            city?: string;
+            country?: string;
+            region?: string;
+            timezone?: string;
+        };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export type operations = Record<string, never>;
+
+}
+declare namespace ModelContract_962e7b87ec69a9e3 {
+export type paths = Record<string, never>;
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        ChatCompletionAllowedTools: {
+            mode: "auto" | "required";
+            tools: {
+                [key: string]: unknown;
+            }[];
+        };
+        ChatCompletionAllowedToolsChoice: {
+            allowed_tools: components["schemas"]["ChatCompletionAllowedTools"];
+            type: "allowed_tools";
+        };
+        ChatCompletionFunctionCallOption: {
+            name: string;
+        };
+        ChatCompletionFunctions: {
+            name: string;
+            parameters?: components["schemas"]["FunctionParameters"];
+        };
+        ChatCompletionMessageCustomToolCall: {
+            custom: {
+                input: string;
+                name: string;
+            };
+            id: string;
+            type: "custom";
+        };
+        ChatCompletionMessageToolCall: {
+            function: {
+                arguments: string;
+                name: string;
+            };
+            id: string;
+            type: "function";
+        };
+        ChatCompletionMessageToolCalls: (components["schemas"]["ChatCompletionMessageToolCall"] | components["schemas"]["ChatCompletionMessageCustomToolCall"])[];
+        ChatCompletionNamedToolChoice: {
+            function: {
+                name: string;
+            };
+            type: "function";
+        };
+        ChatCompletionNamedToolChoiceCustom: {
+            custom: {
+                name: string;
+            };
+            type: "custom";
+        };
+        ChatCompletionRequestAssistantMessage: {
+            audio?: {
+                id: string;
+            } | null;
+            content?: (string | components["schemas"]["ChatCompletionRequestAssistantMessageContentPart"][]) | null;
+            function_call?: {
+                arguments: string;
+                name: string;
+            } | null;
+            name?: string;
+            refusal?: string | null;
+            role: "assistant";
+            tool_calls?: components["schemas"]["ChatCompletionMessageToolCalls"];
+        };
+        ChatCompletionRequestAssistantMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"] | components["schemas"]["ChatCompletionRequestMessageContentPartRefusal"];
+        ChatCompletionRequestDeveloperMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestMessageContentPartText"][];
+            name?: string;
+            role: "developer";
+        };
+        ChatCompletionRequestFunctionMessage: {
+            content: string | null;
+            name: string;
+            role: "function";
+        };
+        ChatCompletionRequestMessage: components["schemas"]["ChatCompletionRequestDeveloperMessage"] | components["schemas"]["ChatCompletionRequestSystemMessage"] | components["schemas"]["ChatCompletionRequestUserMessage"] | components["schemas"]["ChatCompletionRequestAssistantMessage"] | components["schemas"]["ChatCompletionRequestToolMessage"] | components["schemas"]["ChatCompletionRequestFunctionMessage"];
+        ChatCompletionRequestMessageContentPartAudio: {
+            input_audio: {
+                data: string;
+                format: "wav" | "mp3";
+            };
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            type: "input_audio";
+        };
+        ChatCompletionRequestMessageContentPartFile: {
+            file: {
+                file_data?: string;
+                file_id?: string;
+                filename?: string;
+            };
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            type: "file";
+        };
+        ChatCompletionRequestMessageContentPartImage: {
+            image_url: {
+                detail?: "auto" | "low" | "high" | "original";
+                url: string;
+            };
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            type: "image_url";
+        };
+        ChatCompletionRequestMessageContentPartRefusal: {
+            refusal: string;
+            type: "refusal";
+        };
+        ChatCompletionRequestMessageContentPartText: {
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            text: string;
+            type: "text";
+        };
+        ChatCompletionRequestMessageContentPartVideo: {
+            type: "video_url";
+            video_url: {
+                url: string;
+            };
+        };
+        ChatCompletionRequestSystemMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestSystemMessageContentPart"][];
+            name?: string;
+            role: "system";
+        };
+        ChatCompletionRequestSystemMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"];
+        ChatCompletionRequestToolMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestToolMessageContentPart"][];
+            role: "tool";
+            tool_call_id: string;
+        };
+        ChatCompletionRequestToolMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"];
+        ChatCompletionRequestUserMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestUserMessageContentPart"][];
+            name?: string;
+            role: "user";
+        };
+        ChatCompletionRequestUserMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"] | components["schemas"]["ChatCompletionRequestMessageContentPartImage"] | components["schemas"]["ChatCompletionRequestMessageContentPartAudio"] | components["schemas"]["ChatCompletionRequestMessageContentPartFile"] | components["schemas"]["ChatCompletionRequestMessageContentPartVideo"];
+        ChatCompletionStreamOptions: {
+            include_obfuscation?: boolean;
+            include_usage?: boolean;
+        } | null;
+        ChatCompletionTool: {
+            function: components["schemas"]["FunctionObject"];
+            type: "function";
+        };
+        ChatCompletionToolChoiceOption: ("none" | "auto" | "required") | components["schemas"]["ChatCompletionAllowedToolsChoice"] | components["schemas"]["ChatCompletionNamedToolChoice"] | components["schemas"]["ChatCompletionNamedToolChoiceCustom"];
+        ChatEvent: components["schemas"]["Output_CreateChatCompletionStreamResponse"] | components["schemas"]["GatewayErrorResponse"];
+        ChatRequest: {
+            audio?: never;
+            frequency_penalty?: number | null;
+            function_call?: ("none" | "auto") | components["schemas"]["ChatCompletionFunctionCallOption"];
+            functions?: components["schemas"]["ChatCompletionFunctions"][];
+            logit_bias?: {
+                [key: string]: number;
+            } | null;
+            logprobs?: boolean | null;
+            max_completion_tokens?: number | null;
+            max_tokens?: number | null;
+            messages: components["schemas"]["ChatCompletionRequestMessage"][];
+            metadata?: components["schemas"]["Metadata"];
+            modalities?: "text"[] | null;
+            model: "google/gemini-3.8-flash";
+            moderation?: components["schemas"]["ModerationParam"] | null;
+            n?: number | null;
+            parallel_tool_calls?: components["schemas"]["ParallelToolCalls"];
+            prediction?: components["schemas"]["PredictionContent"] | null;
+            presence_penalty?: number | null;
+            prompt_cache_key?: string | null;
+            prompt_cache_options?: components["schemas"]["PromptCacheOptionsParam"];
+            reasoning?: {
+                effort?: string;
+                enabled?: boolean;
+                exclude?: boolean;
+                max_tokens?: number;
+            };
+            reasoning_effort?: components["schemas"]["ReasoningEffort"];
+            response_format?: components["schemas"]["ResponseFormatText"] | components["schemas"]["ResponseFormatJsonSchema"] | components["schemas"]["ResponseFormatJsonObject"];
+            safety_identifier?: string | null;
+            seed?: number | null;
+            service_tier?: components["schemas"]["ServiceTier"];
+            stop?: components["schemas"]["StopConfiguration"];
+            stream?: boolean | null;
+            stream_options?: components["schemas"]["ChatCompletionStreamOptions"];
+            temperature?: number | null;
+            tool_choice?: components["schemas"]["ChatCompletionToolChoiceOption"];
+            tools?: (components["schemas"]["ChatCompletionTool"] | components["schemas"]["CustomToolChatCompletions"])[];
+            top_logprobs?: number | null;
+            top_p?: number | null;
+            user?: string | null;
+            verbosity?: components["schemas"]["Verbosity"];
+            web_search_options?: {
+                search_context_size?: components["schemas"]["WebSearchContextSize"];
+                user_location?: {
+                    approximate: components["schemas"]["WebSearchLocation"];
+                    type: "approximate";
+                } | null;
+            };
+        };
+        ChatResponse: components["schemas"]["Output_CreateChatCompletionResponse"];
+        CustomToolChatCompletions: {
+            custom: {
+                format?: {
+                    type: "text";
+                } | {
+                    grammar: {
+                        definition: string;
+                        syntax: "lark" | "regex";
+                    };
+                    type: "grammar";
+                };
+                name: string;
+            };
+            type: "custom";
+        };
+        FunctionObject: {
+            name: string;
+            parameters?: components["schemas"]["FunctionParameters"];
+            strict?: boolean | null;
+        };
+        FunctionParameters: {
+            [key: string]: unknown;
+        };
+        GatewayErrorResponse: {
+            error: {
+                code?: string | null;
+                message: string;
+                metadata?: {
+                    provider_name?: unknown;
+                    raw?: unknown;
+                };
+                param?: unknown;
+                type?: string;
+            };
+            usage?: {
+                [key: string]: unknown;
+            };
+        };
+        Metadata: {
+            [key: string]: string;
+        } | null;
+        ModerationConfigParam: {
+            mode: components["schemas"]["ModerationMode"];
+        };
+        ModerationMode: "score" | "block";
+        ModerationParam: {
+            model: string;
+            policy?: components["schemas"]["ModerationPolicyParam"] | null;
+        };
+        ModerationPolicyParam: {
+            input?: components["schemas"]["ModerationConfigParam"] | null;
+            output?: components["schemas"]["ModerationConfigParam"] | null;
+        };
+        Output_ChatCompletionMessageCustomToolCall: {
+            custom: {
+                input: string;
+                name: string;
+            };
+            id: string;
+            type: "custom";
+        };
+        Output_ChatCompletionMessageToolCall: {
+            function: {
+                arguments: string;
+                name: string;
+            };
+            id: string;
+            type: "function";
+        };
+        Output_ChatCompletionMessageToolCallChunk: {
+            function?: {
+                arguments?: string;
+                name?: string;
+            };
+            id?: string;
+            index: number;
+            type?: "function";
+        };
+        Output_ChatCompletionMessageToolCalls: (components["schemas"]["Output_ChatCompletionMessageToolCall"] | components["schemas"]["Output_ChatCompletionMessageCustomToolCall"])[];
+        Output_ChatCompletionModeration: {
+            input: components["schemas"]["Output_ChatCompletionModerationResults"] | components["schemas"]["Output_ChatCompletionModerationError"];
+            output: components["schemas"]["Output_ChatCompletionModerationResults"] | components["schemas"]["Output_ChatCompletionModerationError"];
+        };
+        Output_ChatCompletionModerationError: {
+            code: string;
+            message: string;
+            type: "error";
+        };
+        Output_ChatCompletionModerationResults: {
+            model: string;
+            results: components["schemas"]["Output_ModerationResultBody"][];
+            type: "moderation_results";
+        };
+        Output_ChatCompletionResponseMessage: {
+            annotations?: {
+                type: "url_citation";
+                url_citation: {
+                    end_index: number;
+                    start_index: number;
+                    title: string;
+                    url: string;
+                };
+            }[];
+            audio?: {
+                data: string;
+                expires_at: number;
+                id: string;
+                transcript: string;
+            } | null;
+            content: string | null;
+            function_call?: {
+                arguments: string;
+                name: string;
+            } | null;
+            images?: {
+                image_url: {
+                    url: string;
+                };
+                type: "image_url";
+            }[];
+            reasoning?: string | null;
+            reasoning_details?: {
+                data?: string;
+                format?: string;
+                id?: string;
+                index: number;
+                signature?: string;
+                text?: string;
+                type: string;
+            }[];
+            refusal?: string | null;
+            role: "assistant";
+            tool_calls?: components["schemas"]["Output_ChatCompletionMessageToolCalls"] | null;
+        };
+        Output_ChatCompletionStreamResponseDelta: {
+            content?: string | null;
+            function_call?: {
+                arguments?: string;
+                name?: string;
+            };
+            images?: {
+                image_url: {
+                    url: string;
+                };
+                type: "image_url";
+            }[];
+            reasoning?: string | null;
+            reasoning_details?: {
+                data?: string;
+                format?: string;
+                id?: string;
+                index: number;
+                signature?: string;
+                text?: string;
+                type: string;
+            }[];
+            refusal?: string | null;
+            role?: "developer" | "system" | "user" | "assistant" | "tool";
+            tool_calls?: components["schemas"]["Output_ChatCompletionMessageToolCallChunk"][];
+        };
+        Output_ChatCompletionTokenLogprob: {
+            bytes: number[] | null;
+            logprob: number;
+            token: string;
+            top_logprobs: {
+                bytes: number[] | null;
+                logprob: number;
+                token: string;
+            }[];
+        };
+        Output_CompletionUsage: {
+            completion_tokens: number;
+            completion_tokens_details?: {
+                accepted_prediction_tokens?: number;
+                audio_tokens?: number;
+                image_tokens?: number;
+                reasoning_tokens?: number;
+                rejected_prediction_tokens?: number;
+                text_tokens?: number;
+            };
+            prompt_tokens: number;
+            prompt_tokens_details?: {
+                audio_tokens?: number;
+                cache_write_tokens?: number;
+                cached_tokens?: number;
+                image_tokens?: number;
+                text_tokens?: number;
+                video_tokens?: number;
+            };
+            total_tokens: number;
+        };
+        Output_CreateChatCompletionResponse: {
+            choices: {
+                finish_reason: "stop" | "length" | "tool_calls" | "content_filter" | "function_call" | "no_content" | "error";
+                index: number;
+                logprobs?: {
+                    content: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                    refusal: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                } | null;
+                message: components["schemas"]["Output_ChatCompletionResponseMessage"];
+                native_finish_reason?: string | null;
+            }[];
+            created: number;
+            id: string;
+            metadata?: components["schemas"]["Output_Metadata"];
+            model: string;
+            moderation?: components["schemas"]["Output_ChatCompletionModeration"] | null;
+            object: "chat.completion";
+            service_tier?: components["schemas"]["Output_ServiceTier"];
+            system_fingerprint?: string | null;
+            usage?: components["schemas"]["Output_CompletionUsage"];
+        };
+        Output_CreateChatCompletionStreamResponse: {
+            choices: {
+                delta: components["schemas"]["Output_ChatCompletionStreamResponseDelta"];
+                finish_reason: "stop" | "length" | "tool_calls" | "content_filter" | "function_call" | null | "no_content" | "error";
+                index: number;
+                logprobs?: {
+                    content: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                    refusal: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                } | null;
+                native_finish_reason?: string | null;
+            }[];
+            created: number;
+            id: string;
+            model: string;
+            moderation?: components["schemas"]["Output_ChatCompletionModeration"] | null;
+            obfuscation?: string;
+            object: "chat.completion.chunk";
+            service_tier?: components["schemas"]["Output_ServiceTier"];
+            system_fingerprint?: string | null;
+            usage?: components["schemas"]["Output_CompletionUsage"] | null;
+        };
+        Output_Metadata: {
+            [key: string]: string;
+        } | null;
+        Output_ModerationInputType: "text" | "image";
+        Output_ModerationResultBody: {
+            categories: {
+                [key: string]: boolean;
+            };
+            category_applied_input_types: {
+                [key: string]: components["schemas"]["Output_ModerationInputType"][];
+            };
+            category_scores: {
+                [key: string]: number;
+            };
+            flagged: boolean;
+            model: string;
+            type: "moderation_result";
+        };
+        Output_ServiceTier: ("auto" | "default" | "flex" | "scale" | "priority" | "fast") | null;
+        ParallelToolCalls: boolean;
+        PredictionContent: {
+            content: string | components["schemas"]["ChatCompletionRequestMessageContentPartText"][];
+            type: "content";
+        };
+        PromptCacheBreakpointParam: {
+            mode: "explicit";
+        };
+        PromptCacheModeEnum: "implicit" | "explicit";
+        PromptCacheOptionsParam: {
+            mode?: components["schemas"]["PromptCacheModeEnum"];
+            ttl?: components["schemas"]["PromptCacheTTLEnum"];
+        };
+        PromptCacheTTLEnum: "30m";
+        ReasoningEffort: ("none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max") | null;
+        ResponseFormatJsonObject: {
+            type: "json_object";
+        };
+        ResponseFormatJsonSchema: {
+            json_schema: {
+                name: string;
+                schema?: components["schemas"]["ResponseFormatJsonSchemaSchema"];
+                strict?: boolean | null;
+            };
+            type: "json_schema";
+        };
+        ResponseFormatJsonSchemaSchema: {
+            [key: string]: unknown;
+        };
+        ResponseFormatText: {
+            type: "text";
+        };
+        ServiceTier: ("auto" | "default" | "flex" | "scale" | "priority" | "fast") | null;
+        StopConfiguration: ((string | null) | string[]) | null;
+        Verbosity: ("low" | "medium" | "high") | null;
+        WebSearchContextSize: "low" | "medium" | "high";
+        WebSearchLocation: {
+            city?: string;
+            country?: string;
+            region?: string;
+            timezone?: string;
+        };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export type operations = Record<string, never>;
+
+}
+declare namespace ModelContract_77b5dbc317075e9d {
+export type paths = Record<string, never>;
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        ChatCompletionAllowedTools: {
+            mode: "auto" | "required";
+            tools: {
+                [key: string]: unknown;
+            }[];
+        };
+        ChatCompletionAllowedToolsChoice: {
+            allowed_tools: components["schemas"]["ChatCompletionAllowedTools"];
+            type: "allowed_tools";
+        };
+        ChatCompletionFunctionCallOption: {
+            name: string;
+        };
+        ChatCompletionFunctions: {
+            name: string;
+            parameters?: components["schemas"]["FunctionParameters"];
+        };
+        ChatCompletionMessageCustomToolCall: {
+            custom: {
+                input: string;
+                name: string;
+            };
+            id: string;
+            type: "custom";
+        };
+        ChatCompletionMessageToolCall: {
+            function: {
+                arguments: string;
+                name: string;
+            };
+            id: string;
+            type: "function";
+        };
+        ChatCompletionMessageToolCalls: (components["schemas"]["ChatCompletionMessageToolCall"] | components["schemas"]["ChatCompletionMessageCustomToolCall"])[];
+        ChatCompletionNamedToolChoice: {
+            function: {
+                name: string;
+            };
+            type: "function";
+        };
+        ChatCompletionNamedToolChoiceCustom: {
+            custom: {
+                name: string;
+            };
+            type: "custom";
+        };
+        ChatCompletionRequestAssistantMessage: {
+            audio?: {
+                id: string;
+            } | null;
+            content?: (string | components["schemas"]["ChatCompletionRequestAssistantMessageContentPart"][]) | null;
+            function_call?: {
+                arguments: string;
+                name: string;
+            } | null;
+            name?: string;
+            refusal?: string | null;
+            role: "assistant";
+            tool_calls?: components["schemas"]["ChatCompletionMessageToolCalls"];
+        };
+        ChatCompletionRequestAssistantMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"] | components["schemas"]["ChatCompletionRequestMessageContentPartRefusal"];
+        ChatCompletionRequestDeveloperMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestMessageContentPartText"][];
+            name?: string;
+            role: "developer";
+        };
+        ChatCompletionRequestFunctionMessage: {
+            content: string | null;
+            name: string;
+            role: "function";
+        };
+        ChatCompletionRequestMessage: components["schemas"]["ChatCompletionRequestDeveloperMessage"] | components["schemas"]["ChatCompletionRequestSystemMessage"] | components["schemas"]["ChatCompletionRequestUserMessage"] | components["schemas"]["ChatCompletionRequestAssistantMessage"] | components["schemas"]["ChatCompletionRequestToolMessage"] | components["schemas"]["ChatCompletionRequestFunctionMessage"];
+        ChatCompletionRequestMessageContentPartAudio: {
+            input_audio: {
+                data: string;
+                format: "wav" | "mp3";
+            };
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            type: "input_audio";
+        };
+        ChatCompletionRequestMessageContentPartFile: {
+            file: {
+                file_data?: string;
+                file_id?: string;
+                filename?: string;
+            };
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            type: "file";
+        };
+        ChatCompletionRequestMessageContentPartImage: {
+            image_url: {
+                detail?: "auto" | "low" | "high" | "original";
+                url: string;
+            };
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            type: "image_url";
+        };
+        ChatCompletionRequestMessageContentPartRefusal: {
+            refusal: string;
+            type: "refusal";
+        };
+        ChatCompletionRequestMessageContentPartText: {
+            prompt_cache_breakpoint?: components["schemas"]["PromptCacheBreakpointParam"];
+            text: string;
+            type: "text";
+        };
+        ChatCompletionRequestMessageContentPartVideo: {
+            type: "video_url";
+            video_url: {
+                url: string;
+            };
+        };
+        ChatCompletionRequestSystemMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestSystemMessageContentPart"][];
+            name?: string;
+            role: "system";
+        };
+        ChatCompletionRequestSystemMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"];
+        ChatCompletionRequestToolMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestToolMessageContentPart"][];
+            role: "tool";
+            tool_call_id: string;
+        };
+        ChatCompletionRequestToolMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"];
+        ChatCompletionRequestUserMessage: {
+            content: string | components["schemas"]["ChatCompletionRequestUserMessageContentPart"][];
+            name?: string;
+            role: "user";
+        };
+        ChatCompletionRequestUserMessageContentPart: components["schemas"]["ChatCompletionRequestMessageContentPartText"] | components["schemas"]["ChatCompletionRequestMessageContentPartImage"] | components["schemas"]["ChatCompletionRequestMessageContentPartAudio"] | components["schemas"]["ChatCompletionRequestMessageContentPartFile"] | components["schemas"]["ChatCompletionRequestMessageContentPartVideo"];
+        ChatCompletionStreamOptions: {
+            include_obfuscation?: boolean;
+            include_usage?: boolean;
+        } | null;
+        ChatCompletionTool: {
+            function: components["schemas"]["FunctionObject"];
+            type: "function";
+        };
+        ChatCompletionToolChoiceOption: ("none" | "auto" | "required") | components["schemas"]["ChatCompletionAllowedToolsChoice"] | components["schemas"]["ChatCompletionNamedToolChoice"] | components["schemas"]["ChatCompletionNamedToolChoiceCustom"];
+        ChatEvent: components["schemas"]["Output_CreateChatCompletionStreamResponse"] | components["schemas"]["GatewayErrorResponse"];
+        ChatRequest: {
+            audio?: never;
+            frequency_penalty?: number | null;
+            function_call?: ("none" | "auto") | components["schemas"]["ChatCompletionFunctionCallOption"];
+            functions?: components["schemas"]["ChatCompletionFunctions"][];
+            logit_bias?: {
+                [key: string]: number;
+            } | null;
+            logprobs?: boolean | null;
+            max_completion_tokens?: number | null;
+            max_tokens?: number | null;
+            messages: components["schemas"]["ChatCompletionRequestMessage"][];
+            metadata?: components["schemas"]["Metadata"];
+            modalities?: "text"[] | null;
+            model: "google/gemini-3.8-flash";
+            moderation?: components["schemas"]["ModerationParam"] | null;
+            n?: number | null;
+            parallel_tool_calls?: components["schemas"]["ParallelToolCalls"];
+            prediction?: components["schemas"]["PredictionContent"] | null;
+            presence_penalty?: number | null;
+            prompt_cache_key?: string | null;
+            prompt_cache_options?: components["schemas"]["PromptCacheOptionsParam"];
+            reasoning?: {
+                effort?: string;
+                enabled?: boolean;
+                exclude?: boolean;
+                max_tokens?: number;
+            };
+            reasoning_effort?: components["schemas"]["ReasoningEffort"];
+            response_format?: components["schemas"]["ResponseFormatText"] | components["schemas"]["ResponseFormatJsonSchema"] | components["schemas"]["ResponseFormatJsonObject"];
+            safety_identifier?: string | null;
+            seed?: number | null;
+            service_tier?: components["schemas"]["ServiceTier"];
+            stop?: components["schemas"]["StopConfiguration"];
+            stream?: boolean | null;
+            stream_options?: components["schemas"]["ChatCompletionStreamOptions"];
+            temperature?: number | null;
+            tool_choice?: components["schemas"]["ChatCompletionToolChoiceOption"];
+            tools?: (components["schemas"]["ChatCompletionTool"] | components["schemas"]["CustomToolChatCompletions"])[];
+            top_logprobs?: number | null;
+            top_p?: number | null;
+            user?: string | null;
+            verbosity?: components["schemas"]["Verbosity"];
+            web_search_options?: {
+                search_context_size?: components["schemas"]["WebSearchContextSize"];
+                user_location?: {
+                    approximate: components["schemas"]["WebSearchLocation"];
+                    type: "approximate";
+                } | null;
+            };
+        };
+        ChatResponse: components["schemas"]["Output_CreateChatCompletionResponse"];
+        CustomToolChatCompletions: {
+            custom: {
+                format?: {
+                    type: "text";
+                } | {
+                    grammar: {
+                        definition: string;
+                        syntax: "lark" | "regex";
+                    };
+                    type: "grammar";
+                };
+                name: string;
+            };
+            type: "custom";
+        };
+        FunctionObject: {
+            name: string;
+            parameters?: components["schemas"]["FunctionParameters"];
+            strict?: boolean | null;
+        };
+        FunctionParameters: {
+            [key: string]: unknown;
+        };
+        GatewayErrorResponse: {
+            error: {
+                code?: string | null;
+                message: string;
+                metadata?: {
+                    provider_name?: unknown;
+                    raw?: unknown;
+                };
+                param?: unknown;
+                type?: string;
+            };
+            usage?: {
+                [key: string]: unknown;
+            };
+        };
+        Metadata: {
+            [key: string]: string;
+        } | null;
+        ModerationConfigParam: {
+            mode: components["schemas"]["ModerationMode"];
+        };
+        ModerationMode: "score" | "block";
+        ModerationParam: {
+            model: string;
+            policy?: components["schemas"]["ModerationPolicyParam"] | null;
+        };
+        ModerationPolicyParam: {
+            input?: components["schemas"]["ModerationConfigParam"] | null;
+            output?: components["schemas"]["ModerationConfigParam"] | null;
+        };
+        Output_ChatCompletionMessageCustomToolCall: {
+            custom: {
+                input: string;
+                name: string;
+            };
+            id: string;
+            type: "custom";
+        };
+        Output_ChatCompletionMessageToolCall: {
+            function: {
+                arguments: string;
+                name: string;
+            };
+            id: string;
+            type: "function";
+        };
+        Output_ChatCompletionMessageToolCallChunk: {
+            function?: {
+                arguments?: string;
+                name?: string;
+            };
+            id?: string;
+            index: number;
+            type?: "function";
+        };
+        Output_ChatCompletionMessageToolCalls: (components["schemas"]["Output_ChatCompletionMessageToolCall"] | components["schemas"]["Output_ChatCompletionMessageCustomToolCall"])[];
+        Output_ChatCompletionModeration: {
+            input: components["schemas"]["Output_ChatCompletionModerationResults"] | components["schemas"]["Output_ChatCompletionModerationError"];
+            output: components["schemas"]["Output_ChatCompletionModerationResults"] | components["schemas"]["Output_ChatCompletionModerationError"];
+        };
+        Output_ChatCompletionModerationError: {
+            code: string;
+            message: string;
+            type: "error";
+        };
+        Output_ChatCompletionModerationResults: {
+            model: string;
+            results: components["schemas"]["Output_ModerationResultBody"][];
+            type: "moderation_results";
+        };
+        Output_ChatCompletionResponseMessage: {
+            annotations?: {
+                type: "url_citation";
+                url_citation: {
+                    end_index: number;
+                    start_index: number;
+                    title: string;
+                    url: string;
+                };
+            }[];
+            audio?: {
+                data: string;
+                expires_at: number;
+                id: string;
+                transcript: string;
+            } | null;
+            content: string | null;
+            function_call?: {
+                arguments: string;
+                name: string;
+            } | null;
+            images?: {
+                image_url: {
+                    url: string;
+                };
+                type: "image_url";
+            }[];
+            reasoning?: string | null;
+            reasoning_details?: {
+                data?: string;
+                format?: string;
+                id?: string;
+                index: number;
+                signature?: string;
+                text?: string;
+                type: string;
+            }[];
+            refusal?: string | null;
+            role: "assistant";
+            tool_calls?: components["schemas"]["Output_ChatCompletionMessageToolCalls"] | null;
+        };
+        Output_ChatCompletionStreamResponseDelta: {
+            content?: string | null;
+            function_call?: {
+                arguments?: string;
+                name?: string;
+            };
+            images?: {
+                image_url: {
+                    url: string;
+                };
+                type: "image_url";
+            }[];
+            reasoning?: string | null;
+            reasoning_details?: {
+                data?: string;
+                format?: string;
+                id?: string;
+                index: number;
+                signature?: string;
+                text?: string;
+                type: string;
+            }[];
+            refusal?: string | null;
+            role?: "developer" | "system" | "user" | "assistant" | "tool";
+            tool_calls?: components["schemas"]["Output_ChatCompletionMessageToolCallChunk"][];
+        };
+        Output_ChatCompletionTokenLogprob: {
+            bytes: number[] | null;
+            logprob: number;
+            token: string;
+            top_logprobs: {
+                bytes: number[] | null;
+                logprob: number;
+                token: string;
+            }[];
+        };
+        Output_CompletionUsage: {
+            completion_tokens: number;
+            completion_tokens_details?: {
+                accepted_prediction_tokens?: number;
+                audio_tokens?: number;
+                image_tokens?: number;
+                reasoning_tokens?: number;
+                rejected_prediction_tokens?: number;
+                text_tokens?: number;
+            };
+            prompt_tokens: number;
+            prompt_tokens_details?: {
+                audio_tokens?: number;
+                cache_write_tokens?: number;
+                cached_tokens?: number;
+                image_tokens?: number;
+                text_tokens?: number;
+                video_tokens?: number;
+            };
+            total_tokens: number;
+        };
+        Output_CreateChatCompletionResponse: {
+            choices: {
+                finish_reason: "stop" | "length" | "tool_calls" | "content_filter" | "function_call" | "no_content" | "error";
+                index: number;
+                logprobs?: {
+                    content: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                    refusal: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                } | null;
+                message: components["schemas"]["Output_ChatCompletionResponseMessage"];
+                native_finish_reason?: string | null;
+            }[];
+            created: number;
+            id: string;
+            metadata?: components["schemas"]["Output_Metadata"];
+            model: string;
+            moderation?: components["schemas"]["Output_ChatCompletionModeration"] | null;
+            object: "chat.completion";
+            service_tier?: components["schemas"]["Output_ServiceTier"];
+            system_fingerprint?: string | null;
+            usage?: components["schemas"]["Output_CompletionUsage"];
+        };
+        Output_CreateChatCompletionStreamResponse: {
+            choices: {
+                delta: components["schemas"]["Output_ChatCompletionStreamResponseDelta"];
+                finish_reason: "stop" | "length" | "tool_calls" | "content_filter" | "function_call" | null | "no_content" | "error";
+                index: number;
+                logprobs?: {
+                    content: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                    refusal: components["schemas"]["Output_ChatCompletionTokenLogprob"][] | null;
+                } | null;
+                native_finish_reason?: string | null;
+            }[];
+            created: number;
+            id: string;
+            model: string;
+            moderation?: components["schemas"]["Output_ChatCompletionModeration"] | null;
+            obfuscation?: string;
+            object: "chat.completion.chunk";
+            service_tier?: components["schemas"]["Output_ServiceTier"];
+            system_fingerprint?: string | null;
+            usage?: components["schemas"]["Output_CompletionUsage"] | null;
+        };
+        Output_Metadata: {
+            [key: string]: string;
+        } | null;
+        Output_ModerationInputType: "text" | "image";
+        Output_ModerationResultBody: {
+            categories: {
+                [key: string]: boolean;
+            };
+            category_applied_input_types: {
+                [key: string]: components["schemas"]["Output_ModerationInputType"][];
+            };
+            category_scores: {
+                [key: string]: number;
+            };
+            flagged: boolean;
+            model: string;
+            type: "moderation_result";
+        };
+        Output_ServiceTier: ("auto" | "default" | "flex" | "scale" | "priority" | "fast") | null;
+        ParallelToolCalls: boolean;
+        PredictionContent: {
+            content: string | components["schemas"]["ChatCompletionRequestMessageContentPartText"][];
+            type: "content";
+        };
+        PromptCacheBreakpointParam: {
+            mode: "explicit";
+        };
+        PromptCacheModeEnum: "implicit" | "explicit";
+        PromptCacheOptionsParam: {
+            mode?: components["schemas"]["PromptCacheModeEnum"];
+            ttl?: components["schemas"]["PromptCacheTTLEnum"];
+        };
+        PromptCacheTTLEnum: "30m";
+        ReasoningEffort: ("none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max") | null;
+        ResponseFormatJsonObject: {
+            type: "json_object";
+        };
+        ResponseFormatJsonSchema: {
+            json_schema: {
+                name: string;
+                schema?: components["schemas"]["ResponseFormatJsonSchemaSchema"];
+                strict?: boolean | null;
+            };
+            type: "json_schema";
+        };
+        ResponseFormatJsonSchemaSchema: {
+            [key: string]: unknown;
+        };
+        ResponseFormatText: {
+            type: "text";
+        };
+        ServiceTier: ("auto" | "default" | "flex" | "scale" | "priority" | "fast") | null;
+        StopConfiguration: ((string | null) | string[]) | null;
+        Verbosity: ("low" | "medium" | "high") | null;
+        WebSearchContextSize: "low" | "medium" | "high";
+        WebSearchLocation: {
+            city?: string;
+            country?: string;
+            region?: string;
+            timezone?: string;
+        };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export type operations = Record<string, never>;
+
+}
+/* The MIT License
+
+Copyright (c) OpenAI (https://openai.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+ */
+declare namespace ModelContract_0ba35fa84594102e {
+export type paths = Record<string, never>;
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        GatewayErrorResponse: {
+            error: {
+                code?: string | null;
+                message: string;
+                metadata?: {
+                    provider_name?: unknown;
+                    raw?: unknown;
+                };
+                param?: unknown;
+                type?: string;
+            };
+            usage?: {
+                [key: string]: unknown;
+            };
+        };
+        GatewayImageError: {
+            error: {
+                code?: string | null;
+                message: string;
+                metadata?: {
+                    provider_name?: unknown;
+                    raw?: unknown;
+                };
+                param?: unknown;
+                type?: string;
+            };
+            type: "error";
+        };
+        ImageEditEvent: components["schemas"]["Output_ImageEditStreamEvent"] | components["schemas"]["GatewayErrorResponse"] | components["schemas"]["GatewayImageError"];
+        ImageEditRequest: {
+            background?: ("transparent" | "opaque" | "auto") | null;
+            image: Blob | Blob[];
+            mask?: Blob;
+            model: "openai/gpt-image-2.5-flare";
+            n?: number | null;
+            output_compression?: number | null;
+            output_format?: ("png" | "jpeg" | "webp") | null;
+            partial_images?: components["schemas"]["PartialImages"];
+            prompt: string;
+            quality?: ("low" | "medium" | "high" | "xhigh" | "max" | "auto") | null;
+            size?: (string | ("1024x1024" | "1536x1024" | "1024x1536" | "auto" | "256x256" | "512x512")) | null;
+            stream?: boolean | null;
+            user?: string;
+        };
+        ImageEditResponse: components["schemas"]["Output_ImagesResponse"];
+        ImageGenerationEvent: components["schemas"]["Output_ImageGenStreamEvent"] | components["schemas"]["GatewayErrorResponse"] | components["schemas"]["GatewayImageError"];
+        ImageGenerationRequest: {
+            background?: ("transparent" | "opaque" | "auto") | null;
+            model: "openai/gpt-image-2.5-flare";
+            moderation?: ("low" | "auto") | null;
+            n?: number | null;
+            output_compression?: number | null;
+            output_format?: ("png" | "jpeg" | "webp") | null;
+            partial_images?: components["schemas"]["PartialImages"];
+            prompt: string;
+            quality?: ("low" | "medium" | "high" | "xhigh" | "max" | "auto") | null;
+            size?: (string | ("auto" | "1024x1024" | "1536x1024" | "1024x1536" | "256x256" | "512x512" | "1792x1024" | "1024x1792")) | null;
+            stream?: boolean | null;
+            user?: string;
+        };
+        ImageGenerationResponse: components["schemas"]["Output_ImagesResponse"];
+        Output_Image: {
+            b64_json?: string;
+            revised_prompt?: string;
+            url?: string;
+        };
+        Output_ImageEditCompletedEvent: {
+            b64_json: string;
+            background: "transparent" | "opaque" | "auto";
+            created_at: number;
+            output_format: "png" | "webp" | "jpeg";
+            quality: "low" | "medium" | "high" | "xhigh" | "max" | "auto";
+            size: string | ("1024x1024" | "1024x1536" | "1536x1024" | "auto");
+            type: "image_edit.completed";
+            usage: components["schemas"]["Output_ImagesUsage"];
+        };
+        Output_ImageEditPartialImageEvent: {
+            b64_json: string;
+            background: "transparent" | "opaque" | "auto";
+            created_at: number;
+            output_format: "png" | "webp" | "jpeg";
+            partial_image_index: number;
+            quality: "low" | "medium" | "high" | "xhigh" | "max" | "auto";
+            size: string | ("1024x1024" | "1024x1536" | "1536x1024" | "auto");
+            type: "image_edit.partial_image";
+        };
+        Output_ImageEditStreamEvent: components["schemas"]["Output_ImageEditPartialImageEvent"] | components["schemas"]["Output_ImageEditCompletedEvent"];
+        Output_ImageGenCompletedEvent: {
+            b64_json: string;
+            background: "transparent" | "opaque" | "auto";
+            created_at: number;
+            output_format: "png" | "webp" | "jpeg";
+            quality: "low" | "medium" | "high" | "xhigh" | "max" | "auto";
+            size: string | ("1024x1024" | "1024x1536" | "1536x1024" | "auto");
+            type: "image_generation.completed";
+            usage: components["schemas"]["Output_ImagesUsage"];
+        };
+        Output_ImageGenInputUsageDetails: {
+            image_tokens: number;
+            text_tokens: number;
+        };
+        Output_ImageGenOutputTokensDetails: {
+            image_tokens: number;
+            text_tokens: number;
+        };
+        Output_ImageGenPartialImageEvent: {
+            b64_json: string;
+            background: "transparent" | "opaque" | "auto";
+            created_at: number;
+            output_format: "png" | "webp" | "jpeg";
+            partial_image_index: number;
+            quality: "low" | "medium" | "high" | "xhigh" | "max" | "auto";
+            size: string | ("1024x1024" | "1024x1536" | "1536x1024" | "auto");
+            type: "image_generation.partial_image";
+        };
+        Output_ImageGenStreamEvent: components["schemas"]["Output_ImageGenPartialImageEvent"] | components["schemas"]["Output_ImageGenCompletedEvent"];
+        Output_ImageGenUsage: {
+            input_tokens: number;
+            input_tokens_details: components["schemas"]["Output_ImageGenInputUsageDetails"];
+            output_tokens: number;
+            output_tokens_details?: components["schemas"]["Output_ImageGenOutputTokensDetails"];
+            total_tokens: number;
+        };
+        Output_ImagesResponse: {
+            background?: "transparent" | "opaque";
+            created: number;
+            data?: components["schemas"]["Output_Image"][];
+            output_format?: "png" | "webp" | "jpeg";
+            quality?: "low" | "medium" | "high" | "xhigh" | "max";
+            size?: string | ("1024x1024" | "1024x1536" | "1536x1024");
+            usage?: components["schemas"]["Output_ImageGenUsage"];
+        };
+        Output_ImagesUsage: {
+            input_tokens: number;
+            input_tokens_details: {
+                image_tokens: number;
+                text_tokens: number;
+            };
+            output_tokens: number;
+            total_tokens: number;
+        };
+        PartialImages: number | null;
     };
     responses: never;
     parameters: never;
@@ -8279,7 +9563,6 @@ export interface components {
         };
         GatewayHeartbeatRequest: {
             event_id?: string | null;
-            
             type: "gateway.heartbeat";
         };
         GatewayLiveAudio: {
@@ -8293,14 +9576,11 @@ export interface components {
             delegation?: components["schemas"]["GatewayClientDelegation"] | null;
             input?: components["schemas"]["LiveInitialItem"][] | null;
             instructions?: string | null;
-            
             model: "openai/gpt-live-1";
-            
             store?: false;
         };
         GatewayLiveTransport: {
             sdp: string;
-            
             type: "webrtc";
         };
         GatewayLiveUpdateSession: {
@@ -8310,7 +9590,6 @@ export interface components {
             content: string;
             delegation_id: string | null;
             event_id?: string | null;
-            
             type: "session.commentary.append";
         };
         LiveEvent: components["schemas"]["Output_LiveServerEvent"] | components["schemas"]["LiveSessionCreated"] | components["schemas"]["LiveHeartbeatAcknowledged"] | components["schemas"]["LiveSessionIdle"] | components["schemas"]["LiveSessionResumed"] | components["schemas"]["LiveSessionClosing"] | components["schemas"]["LiveGatewayError"];
@@ -8325,85 +9604,68 @@ export interface components {
                 param?: unknown;
                 type?: string;
             };
-            
             type: "gateway.error";
         };
         LiveHeartbeatAcknowledged: {
-            
             type: "gateway.heartbeat.ack";
         };
         LiveInitialAssistantMessageItemParam: {
             content: (components["schemas"]["LiveInitialTextContentPartParam"] | components["schemas"]["LiveInitialOutputTextContentPartParam"])[] | string;
             id?: string | null;
-            
             role: "assistant";
             status?: components["schemas"]["LiveInitialMessageStatus"] | null;
-            
             type?: "message";
         };
         LiveInitialDeveloperMessageItemParam: {
             content: components["schemas"]["LiveInitialInputTextContentPartParam"][] | string;
             id?: string | null;
-            
             role: "developer";
             status?: components["schemas"]["LiveInitialMessageStatus"] | null;
-            
             type?: "message";
         };
         LiveInitialInputTextContentPartParam: {
             text: string;
-            
             type: "input_text";
         };
         LiveInitialItem: components["schemas"]["LiveInitialDeveloperMessageItemParam"] | components["schemas"]["LiveInitialUserMessageItemParam"] | components["schemas"]["LiveInitialAssistantMessageItemParam"];
-        
         LiveInitialMessageStatus: "incomplete" | "completed";
         LiveInitialOutputTextContentPartParam: {
             text: string;
-            
             type: "output_text";
         };
         LiveInitialTextContentPartParam: {
             text: string;
-            
             type: "text";
         };
         LiveInitialUserMessageItemParam: {
             content: components["schemas"]["LiveInitialInputTextContentPartParam"][] | string;
             id?: string | null;
-            
             role: "user";
             status?: components["schemas"]["LiveInitialMessageStatus"] | null;
-            
             type?: "message";
         };
         LiveInputAudioMuteParam: {
             event_id?: string | null;
-            
             type: "session.input_audio.mute";
         };
         LiveInputAudioUnmuteParam: {
             event_id?: string | null;
-            
             type: "session.input_audio.unmute";
         };
         LiveInstructionsAppendParam: {
             content: string;
             delegation_id: string | null;
             event_id?: string | null;
-            
             type: "session.instructions.append";
         };
         LiveRequest: components["schemas"]["LiveStartRequest"] | components["schemas"]["LiveUpdateRequest"] | components["schemas"]["LiveInstructionsAppendParam"] | components["schemas"]["LiveThinkingAppendParam"] | components["schemas"]["LiveCommentaryAppendParam"] | components["schemas"]["LiveInputAudioMuteParam"] | components["schemas"]["LiveInputAudioUnmuteParam"] | components["schemas"]["LiveSessionCloseParam"] | components["schemas"]["GatewayHeartbeatRequest"];
         LiveResponse: components["schemas"]["LiveSessionCreated"];
         LiveSessionCloseParam: {
             event_id?: string | null;
-            
             type: "session.close";
         };
         LiveSessionClosing: {
             reason: string;
-            
             type: "gateway.session.closing";
         };
         LiveSessionCreated: {
@@ -8411,44 +9673,34 @@ export interface components {
                 id: string;
             };
             transport: components["schemas"]["Output_LiveWebRTCTransport"];
-            
             type: "gateway.session.created";
         };
-        
         LiveSessionIdle: {
-            
             closes_in_seconds: number;
-            
             idle_seconds: number;
-            
             type: "gateway.session.idle";
         };
-        
         LiveSessionResumed: {
             session: {
                 id: string;
             };
-            
             type: "gateway.session.resumed";
         };
         LiveStartRequest: {
             event_id?: string | null;
             session: components["schemas"]["GatewayLiveSession"];
             transport: components["schemas"]["GatewayLiveTransport"];
-            
             type: "session.start";
         };
         LiveThinkingAppendParam: {
             content: string;
             delegation_id: string | null;
             event_id?: string | null;
-            
             type: "session.thinking.append";
         };
         LiveUpdateRequest: {
             event_id?: string | null;
             session: components["schemas"]["GatewayLiveUpdateSession"];
-            
             type: "session.update";
         };
         Output_LiveAllowedServerEventParam: {
@@ -8460,7 +9712,6 @@ export interface components {
             data_channel: components["schemas"]["Output_LiveDataChannelConfigParam"];
         };
         Output_LiveClientDelegationParam: {
-            
             type: "client";
         };
         Output_LiveCommentaryAppended: {
@@ -8468,7 +9719,6 @@ export interface components {
             end_ms: number;
             event_id: string;
             start_ms: number;
-            
             type: "session.commentary.appended";
         };
         Output_LiveContextWindowUsage: {
@@ -8486,14 +9736,12 @@ export interface components {
             delegation: components["schemas"]["Output_LiveDelegationItem"];
             event_id: string;
             offset_ms: number;
-            
             type: "session.delegation.created";
         };
         Output_LiveDelegationItem: {
             id: string;
             response_id?: string;
             target: "client" | "responses";
-            
             type: "delegation";
         };
         Output_LiveDelegationReasoningInputParam: {
@@ -8507,12 +9755,10 @@ export interface components {
             client_event_id?: string;
             error: components["schemas"]["Output_LiveLiveError"];
             event_id: string;
-            
             type: "error";
         };
         Output_LiveFunctionToolChoiceParam: {
             name: string;
-            
             type: "function";
         };
         Output_LiveFunctionToolInputParam: {
@@ -8522,7 +9768,6 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             strict?: boolean | null;
-            
             type: "function";
         };
         Output_LiveInfoEvent: {
@@ -8530,38 +9775,30 @@ export interface components {
             code: string;
             event_id: string;
             message: string;
-            
             type: "info";
         };
         Output_LiveInitialAssistantMessageItemParam: {
             content: (components["schemas"]["Output_LiveInitialTextContentPartParam"] | components["schemas"]["Output_LiveInitialOutputTextContentPartParam"])[];
             id?: string | null;
-            
             role: "assistant";
             status?: components["schemas"]["Output_LiveInitialMessageStatus"] | null;
-            
             type?: "message";
         };
         Output_LiveInitialDeveloperMessageItemParam: {
             content: components["schemas"]["Output_LiveInitialInputTextContentPartParam"][];
             id?: string | null;
-            
             role: "developer";
             status?: components["schemas"]["Output_LiveInitialMessageStatus"] | null;
-            
             type?: "message";
         };
         Output_LiveInitialInputTextContentPartParam: {
             text: string;
-            
             type?: "input_text";
         };
         Output_LiveInitialItem: components["schemas"]["Output_LiveInitialDeveloperMessageItemParam"] | components["schemas"]["Output_LiveInitialUserMessageItemParam"] | components["schemas"]["Output_LiveInitialAssistantMessageItemParam"];
-        
         Output_LiveInitialMessageStatus: "incomplete" | "completed";
         Output_LiveInitialOutputTextContentPartParam: {
             text: string;
-            
             type: "output_text";
         };
         Output_LiveInitialSessionAudioOutputParam: {
@@ -8573,33 +9810,27 @@ export interface components {
         };
         Output_LiveInitialTextContentPartParam: {
             text: string;
-            
             type?: "text";
         };
         Output_LiveInitialUserMessageItemParam: {
             content: components["schemas"]["Output_LiveInitialInputTextContentPartParam"][];
             id?: string | null;
-            
             role: "user";
             status?: components["schemas"]["Output_LiveInitialMessageStatus"] | null;
-            
             type?: "message";
         };
         Output_LiveInputAudioAppend: {
             audio: string;
-            
             type: "session.input_audio.append";
         };
         Output_LiveInputAudioMuted: {
             client_event_id?: string;
             event_id: string;
-            
             type: "session.input_audio.muted";
         };
         Output_LiveInputAudioUnmuted: {
             client_event_id?: string;
             event_id: string;
-            
             type: "session.input_audio.unmuted";
         };
         Output_LiveInputTranscriptDelta: {
@@ -8608,7 +9839,6 @@ export interface components {
             end_ms: number;
             event_id: string;
             start_ms: number;
-            
             type: "session.input_transcript.delta";
         };
         Output_LiveInstructionsAppended: {
@@ -8616,7 +9846,6 @@ export interface components {
             end_ms: number;
             event_id: string;
             start_ms: number;
-            
             type: "session.instructions.appended";
         };
         Output_LiveLiveError: {
@@ -8629,14 +9858,12 @@ export interface components {
         Output_LiveMCPToolChoiceParam: {
             name: string;
             server_label: string;
-            
             type: "mcp";
         };
         Output_LiveOutputAudioDelta: {
             delta: string;
             end_ms?: number;
             start_ms?: number;
-            
             type: "session.output_audio.delta";
         };
         Output_LiveOutputTranscriptDelta: {
@@ -8645,12 +9872,9 @@ export interface components {
             end_ms: number;
             event_id: string;
             start_ms: number;
-            
             type: "session.output_transcript.delta";
         };
-        
         Output_LiveReasoningEffort: "none" | "minimal" | "low" | "medium" | "high" | "xhigh";
-        
         Output_LiveReasoningSummary: "concise" | "detailed" | "auto";
         Output_LiveResponseEvent: {
             client_event_id?: string;
@@ -8659,12 +9883,10 @@ export interface components {
                 [key: string]: unknown;
             };
             event_id: string;
-            
             type: "response.event";
         };
         Output_LiveResponsesDelegationParam: {
             responses: components["schemas"]["Output_LiveResponsesDelegationSettingsInputParam"];
-            
             type: "responses";
         };
         Output_LiveResponsesDelegationSettingsInputParam: {
@@ -8678,24 +9900,19 @@ export interface components {
             tool_choice?: components["schemas"]["Output_LiveToolChoiceEnum"] | components["schemas"]["Output_LiveFunctionToolChoiceParam"] | components["schemas"]["Output_LiveMCPToolChoiceParam"];
             tools?: (components["schemas"]["Output_LiveFunctionToolInputParam"] | components["schemas"]["Output_LiveWebSearchToolInputParam"])[];
         };
-        
         Output_LiveResponsesServiceTier: "auto" | "default" | "fast_tier_temp_pilot" | "flex" | "priority" | "ultrafast";
         Output_LiveServerEvent: components["schemas"]["Output_LiveServerEvent-2"];
         "Output_LiveServerEvent-2": components["schemas"]["Output_LiveSessionStarted"] | components["schemas"]["Output_LiveSessionUpdated"] | components["schemas"]["Output_LiveInputAudioMuted"] | components["schemas"]["Output_LiveInputAudioUnmuted"] | components["schemas"]["Output_LiveInstructionsAppended"] | components["schemas"]["Output_LiveThinkingAppended"] | components["schemas"]["Output_LiveCommentaryAppended"] | components["schemas"]["Output_LiveInputAudioAppend"] | components["schemas"]["Output_LiveOutputAudioDelta"] | components["schemas"]["Output_LiveInputTranscriptDelta"] | components["schemas"]["Output_LiveOutputTranscriptDelta"] | components["schemas"]["Output_LiveDelegationCreated"] | components["schemas"]["Output_LiveResponseEvent"] | components["schemas"]["Output_LiveSessionUsageUpdated"] | components["schemas"]["Output_LiveSessionClosed"] | components["schemas"]["Output_LiveErrorEvent"] | components["schemas"]["Output_LiveInfoEvent"] | components["schemas"]["Output_LiveTransportDTMFReceived"] | components["schemas"]["Output_LiveTransportDTMFSend"] | components["schemas"]["Output_LiveTransportRinging"] | components["schemas"]["Output_LiveTransportAnswered"] | components["schemas"]["Output_LiveTransportFailed"];
         Output_LiveSessionAudioFormatPCMAParam: {
             rate: number;
-            
             type: "audio/pcma";
         };
         Output_LiveSessionAudioFormatPCMParam: {
-            
             rate: 16000 | 24000;
-            
             type: "audio/pcm";
         };
         Output_LiveSessionAudioFormatPCMUParam: {
             rate: number;
-            
             type: "audio/pcmu";
         };
         Output_LiveSessionClosed: {
@@ -8703,7 +9920,6 @@ export interface components {
             event_id: string;
             reason: "close_requested" | "expired" | "content" | "remote_hangup" | "connection_lost";
             session: components["schemas"]["Output_LiveSessionResourceParam"];
-            
             type: "session.closed";
             usage: components["schemas"]["Output_LiveSessionUsage"];
         };
@@ -8716,7 +9932,6 @@ export interface components {
             input?: components["schemas"]["Output_LiveInitialItem"][];
             instructions?: string | null;
             model: components["schemas"]["Output_ModelIdsLive"];
-            
             status: "active";
             store?: boolean;
         };
@@ -8724,14 +9939,12 @@ export interface components {
             client_event_id?: string;
             event_id: string;
             session: components["schemas"]["Output_LiveSessionResourceParam"];
-            
             type: "session.started";
         };
         Output_LiveSessionUpdated: {
             client_event_id?: string;
             event_id: string;
             session: components["schemas"]["Output_LiveSessionResourceParam"];
-            
             type: "session.updated";
         };
         Output_LiveSessionUsage: {
@@ -8741,68 +9954,56 @@ export interface components {
             client_event_id?: string;
             context_window?: components["schemas"]["Output_LiveContextWindowUsage"];
             event_id: string;
-            
             type: "session.usage.updated";
             usage: components["schemas"]["Output_LiveSessionUsage"];
         };
-        
         Output_LiveTextVerbosity: "low" | "medium" | "high";
         Output_LiveThinkingAppended: {
             client_event_id?: string;
             end_ms: number;
             event_id: string;
             start_ms: number;
-            
             type: "session.thinking.appended";
         };
-        
         Output_LiveToolChoiceEnum: "auto" | "none" | "required";
         Output_LiveTransportAnswered: {
             event_id: string;
             session_id: string;
-            
             type: "transport.answered";
         };
         Output_LiveTransportCallError: {
             code: string;
             message: string;
             param?: string;
-            
             type: "call_error";
         };
         Output_LiveTransportDTMFReceived: {
             event: string;
             event_id: string;
-            
             type: "transport.dtmf.received";
         };
         Output_LiveTransportDTMFSend: {
             client_event_id?: string;
             event: string;
             event_id: string;
-            
             type: "transport.dtmf.send";
         };
         Output_LiveTransportFailed: {
             error: components["schemas"]["Output_LiveTransportCallError"];
             event_id: string;
             session_id: string;
-            
             type: "transport.failed";
         };
         Output_LiveTransportRinging: {
             event_id: string;
             session_id: string;
-            
             type: "transport.ringing";
         };
         Output_LiveWebRTCTransport: {
             sdp: string;
-            
             type: "webrtc";
         };
         Output_LiveWebSearchToolInputParam: {
-            
             type: "web_search";
         };
         Output_ModelIdsLive: string | "gpt-live-1";
@@ -8823,7 +10024,7 @@ declare module "@lovable.dev/ai-gateway" {
     "responses": "openai/chat-latest" | "openai/gpt-5" | "openai/gpt-5-mini" | "openai/gpt-5-nano" | "openai/gpt-5.2" | "openai/gpt-5.4" | "openai/gpt-5.4-mini" | "openai/gpt-5.4-nano" | "openai/gpt-5.4-pro" | "openai/gpt-5.5" | "openai/gpt-5.5-pro" | "openai/gpt-5.6-luna" | "openai/gpt-5.6-sol" | "openai/gpt-5.6-terra" | "openai/gpt-6-astra";
     "messages": "anthropic/claude-opus-5-5" | "anthropic/claude-sonnet-5";
     "interactions": never;
-    "image-generation": "google/gemini-2.5-flash-image" | "google/gemini-3-pro-image" | "google/gemini-3.1-flash-image" | "google/gemini-3.1-flash-lite-image" | "openai/gpt-image-1-mini" | "openai/gpt-image-2";
+    "image-generation": "google/gemini-2.5-flash-image" | "google/gemini-3-pro-image" | "google/gemini-3.1-flash-image" | "google/gemini-3.1-flash-lite-image" | "google/gemini-nano-banana-3" | "openai/gpt-image-1-mini" | "openai/gpt-image-2";
     "image-edit": "openai/gpt-image-1-mini" | "openai/gpt-image-2";
     "embeddings": "google/gemini-embedding-001" | "google/gemini-embedding-2" | "openai/text-embedding-3-large" | "openai/text-embedding-3-small";
     "speech": "google/gemini-2.5-flash-lite-preview-tts" | "google/gemini-2.5-flash-tts" | "google/gemini-2.5-pro-tts" | "google/gemini-3.1-flash-tts-preview" | "openai/gpt-4o-mini-tts";
@@ -8832,6 +10033,37 @@ declare module "@lovable.dev/ai-gateway" {
     "videos": "google/gemini-omni-1.1-flash" | "google/veo-3.1" | "google/veo-3.1-fast" | "google/veo-3.1-lite";
     "systemone": never;
     "live": "openai/gpt-live-1";
+  }
+  interface ModelDeprecations {
+    "google/gemini-2.5-flash-image": { replacedBy: "google/gemini-3-pro-image" };
+    "google/gemini-2.5-flash-lite-preview-tts": { replacedBy: "google/gemini-2.5-flash-tts" };
+    "google/gemini-3.1-flash-image": Record<string, never>;
+    "google/gemini-3.5-flash": { replacedBy: "google/gemini-3.8-flash" };
+    "google/gemini-3.7-flash": { replacedBy: "google/gemini-3.8-flash" };
+    "openai/gpt-4o-mini-transcribe": Record<string, never>;
+    "openai/gpt-4o-mini-tts": Record<string, never>;
+    "openai/gpt-4o-transcribe": Record<string, never>;
+    "openai/gpt-5.2": { replacedBy: "openai/gpt-5.6-sol" };
+    "openai/gpt-5.4-nano": { replacedBy: "openai/gpt-6-luna" };
+    "openai/gpt-5.4-pro": { replacedBy: "openai/gpt-5.5-pro" };
+  }
+  interface ModelRetirements {
+    "anthropic/claude-haiku-4-5": { replacedBy: "anthropic/claude-haiku-5-5" };
+    "anthropic/claude-haiku-4-5-20251001": { replacedBy: "anthropic/claude-haiku-5-5" };
+    "google/gemini-2.5-flash": { replacedBy: "google/gemini-3.8-flash" };
+    "google/gemini-2.5-flash-image-preview": { replacedBy: "google/gemini-2.5-flash-image" };
+    "google/gemini-2.5-flash-lite": { replacedBy: "google/gemini-3.1-flash-lite" };
+    "google/gemini-2.5-pro": { replacedBy: "google/gemini-3.8-flash" };
+    "google/gemini-3-pro-image-preview": { replacedBy: "google/gemini-3-pro-image" };
+    "google/gemini-3-pro-preview": { replacedBy: "google/gemini-3.1-pro-preview" };
+    "google/gemini-3.1-flash-image-preview": { replacedBy: "google/gemini-3.1-flash-image" };
+    "google/gemini-3.1-flash-lite-preview": { replacedBy: "google/gemini-3.1-flash-lite" };
+    "google/gemini-3.6-flash": { replacedBy: "google/gemini-3.8-flash" };
+    "google/gemini-embedding-2-preview": { replacedBy: "google/gemini-embedding-2" };
+    "openai/gpt-5": { replacedBy: "openai/gpt-6-sol" };
+    "openai/gpt-5-mini": { replacedBy: "openai/gpt-6-luna" };
+    "openai/gpt-5-nano": { replacedBy: "openai/gpt-6-luna" };
+    "openai/gpt-image-1-mini": { replacedBy: "openai/gpt-image-2.5-flare" };
   }
   interface MessagesFieldsByModel {
     "anthropic/claude-opus-5-5": ModelContract_cfe0652e9d685783.components["schemas"]["MessagesRequest"];
@@ -8850,6 +10082,78 @@ declare module "@lovable.dev/ai-gateway" {
   }
   interface MessagesEventByModel {
     "anthropic/claude-sonnet-5": ModelContract_2cd37409a483435a.components["schemas"]["MessagesEvent"];
+  }
+  interface ChatFieldsByModel {
+    /** @deprecated Retired. The gateway answers with google/gemini-3.8-flash; name that model. */
+    "google/gemini-2.5-flash": ModelContract_cd62f9d5ea30935d.components["schemas"]["ChatRequest"];
+  }
+  interface ChatResponseByModel {
+    /** @deprecated Retired. The gateway answers with google/gemini-3.8-flash; name that model. */
+    "google/gemini-2.5-flash": ModelContract_cd62f9d5ea30935d.components["schemas"]["ChatResponse"];
+  }
+  interface ChatEventByModel {
+    /** @deprecated Retired. The gateway answers with google/gemini-3.8-flash; name that model. */
+    "google/gemini-2.5-flash": ModelContract_cd62f9d5ea30935d.components["schemas"]["ChatEvent"];
+  }
+  interface ChatFieldsByModel {
+    /** @deprecated Retired. The gateway answers with google/gemini-3.1-flash-lite; name that model. */
+    "google/gemini-2.5-flash-lite": ModelContract_aa393677798a6e79.components["schemas"]["ChatRequest"];
+  }
+  interface ChatResponseByModel {
+    /** @deprecated Retired. The gateway answers with google/gemini-3.1-flash-lite; name that model. */
+    "google/gemini-2.5-flash-lite": ModelContract_aa393677798a6e79.components["schemas"]["ChatResponse"];
+  }
+  interface ChatEventByModel {
+    /** @deprecated Retired. The gateway answers with google/gemini-3.1-flash-lite; name that model. */
+    "google/gemini-2.5-flash-lite": ModelContract_aa393677798a6e79.components["schemas"]["ChatEvent"];
+  }
+  interface ChatFieldsByModel {
+    /** @deprecated Retired. The gateway answers with google/gemini-3.8-flash; name that model. */
+    "google/gemini-2.5-pro": ModelContract_962e7b87ec69a9e3.components["schemas"]["ChatRequest"];
+  }
+  interface ChatResponseByModel {
+    /** @deprecated Retired. The gateway answers with google/gemini-3.8-flash; name that model. */
+    "google/gemini-2.5-pro": ModelContract_962e7b87ec69a9e3.components["schemas"]["ChatResponse"];
+  }
+  interface ChatEventByModel {
+    /** @deprecated Retired. The gateway answers with google/gemini-3.8-flash; name that model. */
+    "google/gemini-2.5-pro": ModelContract_962e7b87ec69a9e3.components["schemas"]["ChatEvent"];
+  }
+  interface ChatFieldsByModel {
+    /** @deprecated Retired. The gateway answers with google/gemini-3.8-flash; name that model. */
+    "google/gemini-3.6-flash": ModelContract_77b5dbc317075e9d.components["schemas"]["ChatRequest"];
+  }
+  interface ChatResponseByModel {
+    /** @deprecated Retired. The gateway answers with google/gemini-3.8-flash; name that model. */
+    "google/gemini-3.6-flash": ModelContract_77b5dbc317075e9d.components["schemas"]["ChatResponse"];
+  }
+  interface ChatEventByModel {
+    /** @deprecated Retired. The gateway answers with google/gemini-3.8-flash; name that model. */
+    "google/gemini-3.6-flash": ModelContract_77b5dbc317075e9d.components["schemas"]["ChatEvent"];
+  }
+  interface ImageFieldsByModel {
+    /** @deprecated Retired. The gateway answers with openai/gpt-image-2.5-flare; name that model. */
+    "openai/gpt-image-1-mini": ModelContract_0ba35fa84594102e.components["schemas"]["ImageGenerationRequest"];
+  }
+  interface ImageEditFieldsByModel {
+    /** @deprecated Retired. The gateway answers with openai/gpt-image-2.5-flare; name that model. */
+    "openai/gpt-image-1-mini": ModelContract_0ba35fa84594102e.components["schemas"]["ImageEditRequest"];
+  }
+  interface ImageResponseByModel {
+    /** @deprecated Retired. The gateway answers with openai/gpt-image-2.5-flare; name that model. */
+    "openai/gpt-image-1-mini": ModelContract_0ba35fa84594102e.components["schemas"]["ImageGenerationResponse"];
+  }
+  interface ImageEditResponseByModel {
+    /** @deprecated Retired. The gateway answers with openai/gpt-image-2.5-flare; name that model. */
+    "openai/gpt-image-1-mini": ModelContract_0ba35fa84594102e.components["schemas"]["ImageEditResponse"];
+  }
+  interface ImageEventByModel {
+    /** @deprecated Retired. The gateway answers with openai/gpt-image-2.5-flare; name that model. */
+    "openai/gpt-image-1-mini": ModelContract_0ba35fa84594102e.components["schemas"]["ImageGenerationEvent"];
+  }
+  interface ImageEditEventByModel {
+    /** @deprecated Retired. The gateway answers with openai/gpt-image-2.5-flare; name that model. */
+    "openai/gpt-image-1-mini": ModelContract_0ba35fa84594102e.components["schemas"]["ImageEditEvent"];
   }
   interface LiveFieldsByModel {
     "openai/gpt-live-1": ModelContract_a738949d5a7e663e.components["schemas"]["LiveRequest"];

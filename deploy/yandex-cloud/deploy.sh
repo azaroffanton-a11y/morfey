@@ -11,9 +11,10 @@ command -v bun >/dev/null || { echo 'Install Bun before deploying'; exit 1; }
 [[ -s /etc/morfey/app.env ]] || { echo 'Create /etc/morfey/app.env from the existing VM environment first'; exit 1; }
 # Do not print credentials. Public browser settings must be present at build time too.
 set -a; source /etc/morfey/app.env; set +a
-for name in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY YANDEX_API_KEY YANDEX_FOLDER_ID LOVABLE_API_KEY; do
+for name in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY YANDEX_API_KEY YANDEX_FOLDER_ID PROXYAPI_KEY; do
   [[ -n ${!name:-} ]] || { echo "Missing setting: $name"; exit 1; }
 done
+[[ ${AI_PROVIDER:-} == proxyapi ]] || { echo 'Set AI_PROVIDER=proxyapi for the VM; no fallback to Lovable'; exit 1; }
 systemctl disable --now morfey-update.timer 2>/dev/null || true
 if systemctl is-active --quiet morfey-update.service; then echo "Old update still running; deploy later"; exit 1; fi
 # Leave the currently serving process and its working tree untouched.
@@ -26,6 +27,8 @@ git -C "$repo" archive "$rev" | tar -x -C "$release"
 cd "$release"
 bun install --frozen-lockfile
 bun run build:vm
+# Read-only authenticated catalog check before starting or switching any instance.
+bun deploy/yandex-cloud/check-models.ts
 getent passwd morfey >/dev/null || useradd --system --home /nonexistent --shell /usr/sbin/nologin morfey
 install -m 644 deploy/yandex-cloud/morfey@.service /etc/systemd/system/morfey@.service
 systemctl daemon-reload

@@ -1,4 +1,4 @@
-import { streamResponse } from "@lovable.dev/ai-gateway";
+import { streamResponse } from "./model-provider.server";
 import {
   storyIntentSchema,
   latestCallerRequest,

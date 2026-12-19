@@ -24,9 +24,10 @@ url=${SUPABASE_URL:-${VITE_SUPABASE_URL:-}}
 [[ -n ${SUPABASE_URL:-} ]] || printf '\nSUPABASE_URL=%s\n' "$url" >> /etc/morfey/app.env
 [[ -n ${VITE_SUPABASE_PUBLISHABLE_KEY:-} ]] || printf '\nVITE_SUPABASE_PUBLISHABLE_KEY=%s\n' "$pub" >> /etc/morfey/app.env
 [[ -n ${VITE_SUPABASE_URL:-} ]] || printf '\nVITE_SUPABASE_URL=%s\n' "$url" >> /etc/morfey/app.env
-for name in YANDEX_API_KEY YANDEX_FOLDER_ID LOVABLE_API_KEY; do
+for name in YANDEX_API_KEY YANDEX_FOLDER_ID PROXYAPI_KEY; do
   [[ -n ${!name:-} ]] || { echo "Missing private setting: $name. Add it securely to /etc/morfey/app.env"; exit 1; }
 done
+[[ ${AI_PROVIDER:-} == proxyapi ]] || { echo 'Set AI_PROVIDER=proxyapi in the protected VM environment'; exit 1; }
 git -C /opt/morfey archive origin/main deploy/yandex-cloud | tar -x -C /opt/morfey-tools
 files=/opt/morfey-tools/deploy/yandex-cloud
 install -m 755 "$files/deploy.sh" /usr/local/sbin/morfey-deploy

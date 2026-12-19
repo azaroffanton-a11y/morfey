@@ -1,4 +1,4 @@
-import { generateChatCompletion } from "@lovable.dev/ai-gateway";
+import { generateChatCompletion } from "./model-provider.server";
 import { metadataSchema } from "./storycraft";
 import { AMBIENCE_CATALOG, SOUND_CATALOG } from "./story-sounds";
 

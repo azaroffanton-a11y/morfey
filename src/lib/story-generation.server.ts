@@ -161,7 +161,8 @@ export async function generateOwnedStory(
     const { data: stored, error: readError } = await context.supabase.rpc("read_universe");
     if (readError || !stored) throw new Error("Сначала сохраните профиль ребёнка");
     const world = worldSchema.parse({ ...(stored as object), job: null });
-    const { streamMessage, GatewayError } = await import("@lovable.dev/ai-gateway");
+    const { GatewayError } = await import("@lovable.dev/ai-gateway");
+    const { streamMessage, ProxyAPIError } = await import("./model-provider.server");
     const canonical = storyCanonical(
       world,
       options.brief ?? null,
@@ -169,7 +170,7 @@ export async function generateOwnedStory(
     );
     async function call(system: string, prompt: string) {
       try {
-        const response = await streamMessage<typeof STORY_MODEL>(
+        const response = await streamMessage(
           storyRequest(system, prompt),
           {
             ...(options.signal ? { signal: options.signal } : {}),
@@ -223,7 +224,7 @@ export async function generateOwnedStory(
         if (!text.trim()) throw new Error("Пустой ответ");
         return storyText(text);
       } catch (error) {
-        if (error instanceof GatewayError)
+        if (error instanceof GatewayError || error instanceof ProxyAPIError)
           console.error("Story gateway failure", {
             code: error.code,
             httpStatus: error.httpStatus,

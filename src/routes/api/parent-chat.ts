@@ -51,7 +51,8 @@ export const Route = createFileRoute("/api/parent-chat")({
           );
 
         const { createUIMessageStream, createUIMessageStreamResponse } = await import("ai");
-        const { streamResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
+        const { GatewayError } = await import("@lovable.dev/ai-gateway");
+        const { streamResponse, ProxyAPIError } = await import("@/lib/model-provider.server");
         const { worldSchema } = await import("@/lib/world-schema");
         const { personalization } = await import("@/lib/storycraft");
         const assistantId = crypto.randomUUID();
@@ -186,7 +187,7 @@ export const Route = createFileRoute("/api/parent-chat")({
                 messageMetadata: { createdAt },
               });
             } catch (error) {
-              const gateway = error instanceof GatewayError ? error : null;
+              const gateway = error instanceof GatewayError || error instanceof ProxyAPIError ? error : null;
               if (gateway)
                 console.error("Parent chat gateway", {
                   code: gateway.code,

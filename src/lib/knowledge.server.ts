@@ -1,4 +1,4 @@
-import { generateChatCompletion } from "@lovable.dev/ai-gateway";
+import { generateChatCompletion } from "./model-provider.server";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
