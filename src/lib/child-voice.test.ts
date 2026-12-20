@@ -65,8 +65,8 @@ describe("the child's name in the live voice", () => {
 });
 
 describe("Sphere reply length", () => {
-  it("limits each reply to one or two short phrases", () => {
-    expect(SPHERE_CONVERSATION).toContain("одной-двумя короткими фразами");
+  it("limits each reply to one or two natural phrases", () => {
+    expect(SPHERE_CONVERSATION).toContain("одной-двумя естественными фразами");
     expect(SPHERE_CONVERSATION).not.toContain("двумя-тремя короткими фразами");
   });
 });

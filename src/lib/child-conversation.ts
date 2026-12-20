@@ -88,7 +88,7 @@ export function conversationDirection(seed: string, child: TalkChild | null = nu
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
 export const SPHERE_OPENING =
-  "Поздоровайся, поделись удивительным фактом и предложи два действия: одно развивает тему, второе открывает новую тему вне разговора и известных интересов ребёнка.";
+  "Поздоровайся и зацепи ребёнка удивительной живой деталью или неожиданным свойством окружающего мира, чтобы разжечь любопытство.";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -166,8 +166,8 @@ export function sphereOpening({
   const age = (date: string | null) => (date ? calendarDaysAgo(date, now, timeZone) : null);
   const theme = interest?.trim() ? clip(interest, 60) : "";
   const hook = theme
-    ? `начни разговор с темы ${theme}: каждый раз находи достоверный, удивительный интересный факт по теме и открой выбор из двух физических действий героя без деталей: первое открывает приключение через этот факт, а второе раскрывает приключение в совсем другой новой теме не из диалога и не из интересов ребенка.`
-    : "каждый раз находи достоверный, удивительный интересный факт и открой выбор из двух физических действий героя в разных темах без деталей.";
+    ? `начни разговор с темы ${theme}: зацепи ребёнка удивительной живой деталью или неожиданным свойством этого явления, чтобы разжечь любопытство.`
+    : "зацепи ребёнка удивительной живой деталью или неожиданным свойством окружающего мира, чтобы разжечь любопытство.";
   const timing = (text: string, date: string | null) => {
     const event = eventCalendar(text, date, now, timeZone);
     return `Записано: ${event.sourceDate ?? "дата неизвестна"}. ${event.guidance}`;

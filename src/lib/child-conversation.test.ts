@@ -3,7 +3,6 @@ import {
   daysAgo,
   SPHERE_OPENING,
   OPENING_COMMAND_BYTES,
-  OPENING_FROM_BRIEF,
   sphereOpening,
   interruptsReply,
   conversationDirection,
@@ -254,10 +253,11 @@ describe("what the Sphere opens a conversation with", () => {
     expect(opening.brief).toContain("storyInterest");
     expect(opening.brief).not.toContain("Был у врача");
   });
-  it("uses the full opening brief when the approved themed hook exceeds the command limit", () => {
-    const opening = open({ interest: "Космос" });
+  it("uses the approved themed hook directly within the command limit", () => {
+    const interest = "Космос и далёкие звёзды с необычными планетами, кометами и туманностями";
+    const opening = open({ interest });
     expect(opening.kind).toBe("default");
-    expect(opening.command).toBe(OPENING_FROM_BRIEF);
+    expect(opening.command).toContain("зацепи ребёнка");
     expect(opening.brief).toContain("Космос");
     expect(new TextEncoder().encode(opening.command).length).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
   });
