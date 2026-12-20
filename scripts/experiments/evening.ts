@@ -50,7 +50,7 @@ import {
 import { metadataSchema, parseProse, storyText } from "../../src/lib/storycraft";
 import { firstClosedScene } from "../../src/lib/story-stream";
 import { withoutStressMarks } from "../../src/lib/child-phonetics";
-import { EVENING_LIMITS, EVENING_MODELS, assertTestModel } from "./policy";
+import { EVENING_LIMITS, EVENING_MODELS, TEST_MODELS, assertTestModel, testAuthor } from "./policy";
 import { ask, readAccount } from "./bench";
 import {
   ARBITER_JUDGE,
@@ -73,6 +73,7 @@ const out = arg("out") ?? "/mnt/documents/evenings";
 const name = arg("name") ?? `evening-${new Date().toISOString().slice(0, 16).replace(/[:T]/gu, "-")}`;
 const judgesOnly = process.argv.includes("--judges-only");
 const noJudges = process.argv.includes("--no-judges");
+const author = testAuthor(arg("author"));
 if (judgesOnly && noJudges) throw new Error("--judges-only and --no-judges cannot be combined");
 // A series is a run of consecutive bench evenings that remember each other.
 const series = arg("series") ?? "main";
@@ -104,6 +105,7 @@ type Run = {
   story?: { raw: string; plan: string; title: string; scenes: { title: string; text: string }[] };
   judges: Record<string, { model: string; text: string }>;
   notes: string[];
+  authorInput?: { system: string; canonical: string; model: (typeof TEST_MODELS.authors)[number] };
 };
 
 for (const model of Object.values(EVENING_MODELS)) assertTestModel(model);
@@ -346,8 +348,10 @@ async function playEvening(owner: string): Promise<Run> {
 
 // The author's one pass over a request, kept on the run as delivered.
 async function writeTale(run: Run, canonical: Parameters<typeof storyPrompt>[0]) {
+  run.authorInput = { system: STORY_SYSTEM, canonical, model: author };
+  save(run);
   const began = Date.now();
-  const stream = await streamMessage(storyRequest(STORY_SYSTEM, storyPrompt(canonical)), {
+  const stream = await streamMessage({ ...storyRequest(STORY_SYSTEM, storyPrompt(canonical)), model: author }, {
     maxRetries: 0,
   });
   let raw = "";
@@ -375,6 +379,21 @@ async function writeTale(run: Run, canonical: Parameters<typeof storyPrompt>[0])
 // child told and the transition are the saved ones; nothing is added to the series memory.
 async function rewriteTale(owner: string, from: string): Promise<Run> {
   const source = JSON.parse(readFileSync(`${out}/${from}.json`, "utf8")) as Run;
+  if (source.authorInput) {
+    if (source.authorInput.system !== STORY_SYSTEM)
+      throw new Error("The saved prompt differs; this would not be a same-brief comparison");
+    const { story: _story, recorded: _recorded, ...kept } = source;
+    const run: Run = {
+      ...kept,
+      name,
+      startedAt: new Date().toISOString(),
+      timings: {},
+      judges: {},
+      notes: [...source.notes, `Точное задание автора и разговор взяты из вечера «${from}».`],
+    };
+    await writeTale(run, source.authorInput.canonical);
+    return run;
+  }
   const ledger = readLedger(ledgerFile);
   const at = ledger.findIndex((evening) => evening.name === from);
   const saved = ledger[at];

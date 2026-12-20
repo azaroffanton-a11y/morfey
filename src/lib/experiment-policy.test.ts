@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { assertTestModel, EVENING_LIMITS, reserveRun } from "../../scripts/experiments/policy";
+import { assertTestModel, EVENING_LIMITS, reserveRun, testAuthor } from "../../scripts/experiments/policy";
 
 describe("owner's economical experiment policy", () => {
+  it("keeps Opus as the default and permits the requested Sonnet comparator", () => {
+    expect(testAuthor()).toBe("anthropic/claude-opus-5-5");
+    expect(testAuthor("anthropic/claude-sonnet-5-5")).toBe("anthropic/claude-sonnet-5-5");
+  });
+  it("rejects any other experimental author before inference", () => {
+    expect(() => testAuthor("anthropic/claude-haiku-5-5")).toThrow("allowed Sonnet or Opus");
+    expect(() => testAuthor("openai/gpt-6-astra")).toThrow("allowed Sonnet or Opus");
+  });
   it("allows fifteen child turns in one test evening", () => {
     expect(EVENING_LIMITS.childTurns).toBe(15);
   });

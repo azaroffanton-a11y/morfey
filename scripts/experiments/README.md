@@ -22,6 +22,8 @@ Four perspectives in one model are not four independent experts. Order reversal 
 
 `--no-judges` saves the full conversation, transition, tale and measurements without calling any judge or the Editor. `--judges-only --as <report>` re-reads a saved evening with the current judges into a separate report. Reports go to `/mnt/documents/evenings/<run>.md`. One evening per check, no retries; paid runs need the owner's go-ahead.
 
+`--author anthropic/claude-sonnet-5-5` selects an allowed experimental author only; production stays unchanged. Each new run saves the exact system prompt and canonical author input before inference. `--story-from` reuses these bytes without rereading the account and refuses a changed system prompt, so a model comparison cannot accidentally use different memories or dates. Legacy runs still reconstruct their input from the ledger.
+
 # Improvement loop
 
 `loop.ts` compares variants of the service on a frozen set of saved talks (bench evenings with their ledger entries). A variant is a copy of the project outside the repository (`rsync` to `/tmp/loop/<vN>`, `node_modules` symlinked) with one change applied; the script is run from that copy, so the orchestrator, the request and the author are that variant's own. Production code is not touched by the loop.
