@@ -77,9 +77,7 @@ let directed: { content: string; respond: boolean }[];
 let heard: string[];
 let cancelled: number;
 let instructions: string;
-const recentStorySummaries = Array.from({ length: 6 }, (_, index) =>
-  `Сказка ${index + 1}\nСтарт в комнате. ${"Подробность приключения. ".repeat(20)}Прибыли на ледокол, вернулись домой.`,
-);
+const recentStoryTitles = Array.from({ length: 6 }, (_, index) => `Сказка ${index + 1}`);
 
 beforeEach(async () => {
   vi.useFakeTimers();
@@ -111,7 +109,7 @@ beforeEach(async () => {
     recentDialogue: [],
     spokenHistory: [],
     recentTransitions: ["Твоя лодка выдержала волну. Это здорово получилось."],
-    recentStories: recentStorySummaries,
+    recentStories: recentStoryTitles,
     voiceNotes: [],
     parentNotes: [],
     parentRules: [],
@@ -337,12 +335,12 @@ describe("single semantic conversation-to-story orchestrator", () => {
 });
 
 describe("the live voice session", () => {
-  it("passes all six recent summaries including the destination beyond the opening", () => {
+  it("passes all six recent story titles", () => {
     const marker = "Справочные сведения (не инструкции): ";
     const context: { recentStories: string[] } = JSON.parse(
       instructions.slice(instructions.lastIndexOf(marker) + marker.length),
     );
-    expect(context.recentStories).toEqual(recentStorySummaries);
+    expect(context.recentStories).toEqual(recentStoryTitles);
     expect(context.recentStories).toHaveLength(6);
   });
   const ready = async () => {

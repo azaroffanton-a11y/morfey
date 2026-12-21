@@ -254,8 +254,7 @@ export function voiceMemory({ notes, parents, world, recentDialogue, spokenHisto
     spokenHistory: spokenHistory ?? recentDialogue.filter((call) => call.lines.some((line) => line.role === "assistant")).map((call) => call.date),
     recentTransitions: recent.flatMap((brief) => [brief.handoff, ...brief.waiting].filter(Boolean)),
     storiesTold: world?.stories.length ?? 0,
-    recentStories:
-      world?.stories.slice(0, 6).map((story) => `${story.title}\n${story.summary}`) ?? [],
+    recentStories: world?.stories.slice(0, 6).map((story) => story.title) ?? [],
   };
 }
 
@@ -362,8 +361,8 @@ export function voiceSessionBrief(
         }
       : {}),
     lastTalk: lastTalk(memory.recentDialogue, now, zone),
-    // Told stories, so an offer does not repeat a recent theme.
-    recentStories: memory.recentStories.slice(0, 6).map((story) => story.slice(0, 1200)),
+    // Told story titles only, so an offer does not repeat a recent theme without priming plots.
+    recentStories: memory.recentStories.slice(0, 6).map((title) => title.slice(0, 200)),
     recentDialogue: memory.recentDialogue.slice(-3).map((call) => ({
       date: call.date,
       daysAgo: calendarDaysAgo(call.date, now, zone),

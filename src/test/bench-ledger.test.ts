@@ -65,7 +65,7 @@ describe("the test bench remembers its own evenings", () => {
     const next = voiceMemory(withBenchEvenings(sources(), [evening]));
     expect(next.storyInterest).not.toBe(first.storyInterest);
     expect(next.storiesTold).toBe(1);
-    expect(next.recentStories[0]).toContain("Кит у маяка");
+    expect(next.recentStories[0]).toBe("Кит у маяка");
     expect(next.recentTransitions).toEqual(["Ты открываешь окно.", "Лодка отходит от берега."]);
     expect(next.recentDialogue.at(-1)?.lines[0]?.text).toBe("Привет!");
     // A chosen neighbouring world becomes an interest once; a known one is not doubled.

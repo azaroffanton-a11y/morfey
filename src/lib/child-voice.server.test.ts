@@ -189,7 +189,7 @@ describe("authenticated question history", () => {
     expect(context.recentStories).toHaveLength(world.stories.length);
     const title = world.stories[0]?.title;
     if (!title) throw new Error("Fixture missing a story");
-    expect(context.recentStories[0]).toContain(title);
+    expect(context.recentStories[0]).toBe(title);
   });
   it("loads only the owner's recent provider dialogue, preserving both roles without promoting Sphere words to facts", async () => {
     const fetcher = vi.fn(
