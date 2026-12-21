@@ -88,7 +88,7 @@ export function conversationDirection(seed: string, child: TalkChild | null = nu
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
 export const SPHERE_OPENING =
-  "Поздоровайся, зацепи ребёнка удивительной живой деталью окружающего мира и передай слово лёгким вопросом, чтобы ему было просто отозваться.";
+  "Поздоровайся, поделись удивительным достоверным фактом и предложи выбор из двух обобщенных направлений без деталей: одно развивает тему, второе открывает новую тему вне разговора и интересов ребёнка.";
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -166,8 +166,8 @@ export function sphereOpening({
   const age = (date: string | null) => (date ? calendarDaysAgo(date, now, timeZone) : null);
   const theme = interest?.trim() ? clip(interest, 60) : "";
   const hook = theme
-    ? `начни разговор с темы ${theme}: зацепи ребёнка удивительной живой деталью или неожиданным свойством этого явления, чтобы разжечь любопытство, и закончи лёгким вопросом, чтобы ему было просто подхватить разговор.`
-    : "зацепи ребёнка удивительной живой деталью или неожиданным свойством окружающего мира, чтобы разжечь любопытство, и закончи лёгким вопросом, чтобы ему было просто подхватить разговор.";
+    ? `начни разговор с темы ${theme}: поделись достоверным удивительным фактом по теме и открой выбор из двух обобщенных направлений без деталей: первое развивает этот факт, второе открывает иное приключение в совсем другой новой теме не из диалога и не из интересов ребёнка.`
+    : "поделись удивительным достоверным фактом и предложи выбор из двух обобщенных направлений без деталей: одно развивает тему, второе открывает новую тему вне разговора и интересов ребёнка.";
   const timing = (text: string, date: string | null) => {
     const event = eventCalendar(text, date, now, timeZone);
     return `Записано: ${event.sourceDate ?? "дата неизвестна"}. ${event.guidance}`;
