@@ -36,7 +36,6 @@ import { assessStoryIntent, intentEvening, INTENT_INSTRUCTIONS } from "../../src
 import { prepareStoryBrief } from "../../src/lib/story-brief";
 import {
   dialogueTurns,
-  storyConfirmation,
   type DialogueLine,
   type StoryIntent,
 } from "../../src/lib/sphere-story";
@@ -63,6 +62,7 @@ import {
   type EveningText,
 } from "./judges";
 import { DAY_MS, appendLedger, readLedger, withBenchEvenings, type BenchEvening } from "./ledger";
+import { eveningTurn } from "./evening-turn";
 
 const arg = (name: string) => {
   const at = process.argv.indexOf(`--${name}`);
@@ -248,17 +248,19 @@ async function playEvening(owner: string): Promise<Run> {
           item: { type: "message", role: "user", content: [{ type: "input_text", text: said }] },
         }),
       );
-      socket?.send(JSON.stringify({ type: "response.create" }));
       const snapshot = dialogueTurns(lines).slice(-40);
       const began = Date.now();
-      const [answer, decision] = await Promise.all([
-        reply(),
-        assessStoryIntent(snapshot, new AbortController().signal, runID, undefined, intentEvening(memory)),
-      ]);
+      const { answer, decision } = await eveningTurn(
+        snapshot,
+        () => assessStoryIntent(snapshot, new AbortController().signal, runID, undefined, intentEvening(memory)),
+        () => {
+          socket?.send(JSON.stringify({ type: "response.create" }));
+          return reply();
+        },
+      );
       run.timings[`intent_turn_${turn}_ms`] = Date.now() - began;
-      if (storyConfirmation(snapshot, decision)) {
-        // The reply to the consenting turn is never voiced: the bridge follows.
-        if (answer.text) run.log.push({ speaker: "unheard", text: answer.text });
+      if (answer === null) {
+        // No live reply was requested: the bridge and author follow consent.
         run.decision = decision;
         run.dialogue = snapshot;
         break;

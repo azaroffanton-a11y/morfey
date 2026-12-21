@@ -28,6 +28,7 @@ describe("intent generation without a wonder of its own", () => {
     const decision = await assessStoryIntent(lines, new AbortController().signal, "test-no-wonder");
     const request = streamResponse.mock.calls[0]?.[0];
     expect(request).toBeDefined();
+    expect(request.instructions).toContain("handoff — одна-две спокойные тёплые фразы");
     expect(request.text.format.schema.properties).not.toHaveProperty("wonder");
     expect(request.text.format.schema.required).not.toContain("wonder");
     expect(request.text.format.schema.properties).not.toHaveProperty("rule");
