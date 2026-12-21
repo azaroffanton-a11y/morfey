@@ -6,6 +6,7 @@ import {
   storyText,
   metadataSchema,
   openingSummary,
+  STORYCRAFT_SYSTEM,
 } from "./storycraft";
 
 const prose = (words: number, scenes: number) =>
@@ -162,6 +163,16 @@ describe("Personal story rules", () => {
     expect(metadataSchema.parse({}).summary).toBe("");
     expect(openingSummary([{ text: "Герой вышел во двор. Там было тихо." }])).toBe(
       "Герой вышел во двор. Там было тихо.",
+    );
+  });
+  it("keeps the approved rule for clear stories heard aloud", () => {
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "— Простота и ясность: Сказку слушают на слух — ребёнок должен легко представить происходящее и пересказать сюжет. Избегай метафор, абстракций и витиеватых речей, не одушевляй неживые предметы. Персонажи говорят просто и естественно, а чудо наглядно и понятно.",
+    );
+  });
+  it("keeps the approved rule for a fresh heroic task and methods", () => {
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "— Роль героя и свежесть сюжета: Избегай шаблонов, запрещены повторяющиеся сюжеты. Герой каждый раз решает принципиально новую задачу новыми методами и в новых условиях.",
     );
   });
 });
