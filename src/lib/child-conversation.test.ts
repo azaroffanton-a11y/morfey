@@ -3,7 +3,6 @@ import {
   daysAgo,
   SPHERE_OPENING,
   OPENING_COMMAND_BYTES,
-  OPENING_FROM_BRIEF,
   sphereOpening,
   interruptsReply,
   conversationDirection,
@@ -254,14 +253,14 @@ describe("what the Sphere opens a conversation with", () => {
     expect(opening.brief).toContain("storyInterest");
     expect(opening.brief).not.toContain("Был у врача");
   });
-  it("keeps the complete themed hook in the brief when the command would exceed the provider limit", () => {
+  it("fits the complete themed hook into the greeting command even for the longest theme", () => {
     const interest = "Космос и далёкие звёзды с необычными планетами, кометами и туманностями";
     const opening = open({ interest });
     expect(opening.kind).toBe("default");
-    expect(opening.command).toBe(OPENING_FROM_BRIEF);
-    expect(opening.brief).toContain("поделись достоверным удивительным фактом по теме");
-    expect(opening.brief).toContain("второе раскрывает конкретное приключение и формирует альтернативную искру для сказки из совсем другой темы вне этого факта и разговора.");
-    expect(opening.brief).toContain("Космос");
+    expect(opening.command).toContain("Космос");
+    expect(opening.command).toContain(
+      "поделись достоверным удивительным фактом и дай выбор из двух направлений без деталей: первое открывает действие в мире факта, второе — в совершенно иной среде.",
+    );
     expect(new TextEncoder().encode(opening.command).length).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
   });
   it("does not bring back a talk older than three days", () => {

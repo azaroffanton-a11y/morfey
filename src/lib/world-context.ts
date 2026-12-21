@@ -36,11 +36,13 @@ export function storyInterestInTurn(
 }
 
 export const DIRECT_REQUEST_TURNS = 3;
-// The author is given the child himself (confirmed real life and interests), tonight's
-// talk with the words that led into the tale, and earlier tales to steer away from.
+// The author is given the child's confirmed real life and tonight's talk with the words
+// that led into the tale. Interests belong to the voice, which picks tonight's theme;
+// earlier tales are not shown, so each one is written from a clean page.
 export function storyWritingContext(world: UniverseState, brief: StoryBrief | null = null) {
+  const { identity, facts, removed } = childRealityContext(world);
   return {
-    reality: childRealityContext(world),
+    reality: { identity, facts, removed },
     currentStory: brief
       ? {
           request: brief.request,
@@ -60,11 +62,6 @@ export function storyWritingContext(world: UniverseState, brief: StoryBrief | nu
             : { callerTurns: brief.callerTurns.slice(-DIRECT_REQUEST_TURNS) }),
         }
       : null,
-    alreadyTold: world.stories.slice(0, 6).map((story) => ({
-      title: story.title,
-      summary: story.summary,
-      ...(story.conflictType ? { conflictType: story.conflictType } : {}),
-    })),
   };
 }
 

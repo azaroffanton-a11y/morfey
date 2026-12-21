@@ -111,9 +111,9 @@ describe("fast story preparation", () => {
     expect(mocks.settle.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.prose.mock.invocationCallOrder[0] ?? 0,
     );
-    // Interests lead the talk; the author reads them only inside the real-life guard.
+    // Interests lead the talk; the author reads only confirmed real life.
     const prompt = String(mocks.prose.mock.calls[0]?.[0].messages[0].content);
-    expect(prompt).not.toMatch(/"(?:newInterests|storyInterest|storyShape|voiceNotes)"/u);
+    expect(prompt).not.toMatch(/"(?:newInterests|storyInterest|storyShape|voiceNotes|interests|alreadyTold)"/u);
     expect(prompt).toContain('"reality"');
   });
   it("gives the writer the child's own theme and complete spoken bridge, in one prose call", async () => {

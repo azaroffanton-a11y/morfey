@@ -15,7 +15,7 @@ const generated: GeneratedStory = {
   scenes: [{ title: "Берег", text: "Волна.", sfx: "" }],
 };
 describe("story writing context", () => {
-  it("gives the author tonight's talk, real life and complete summaries of the six recent tales", () => {
+  it("gives the author tonight's talk and real life, without earlier tales or interests", () => {
     const world = createSeed();
     const first = world.stories[0];
     if (!first) throw new Error("seed has no stories");
@@ -26,12 +26,9 @@ describe("story writing context", () => {
       summary: `${summary} ${index}`,
     }));
     const context = storyWritingContext(world);
-    expect(Object.keys(context).sort()).toEqual(["alreadyTold", "currentStory", "reality"]);
-    expect(context.alreadyTold).toEqual(world.stories.slice(0, 6).map((story) => ({
-      title: story.title,
-      summary: story.summary,
-    })));
-    expect(context.alreadyTold).toHaveLength(6);
+    expect(Object.keys(context).sort()).toEqual(["currentStory", "reality"]);
+    expect(Object.keys(context.reality).sort()).toEqual(["facts", "identity", "removed"]);
+    expect(JSON.stringify(context)).not.toContain("затопленную башню");
     expect(JSON.stringify(context)).not.toMatch(/characters|locations|artifacts|openThreads/u);
   });
   it("opens every evening with one of the child's own interests, in turn", () => {
@@ -87,7 +84,6 @@ describe("story writing context", () => {
     const first = storyWritingContext(world);
     const next = storyWritingContext({ ...world, knowledge: [{ key: "place", category: "fact", text: "Занимается на хоккейной площадке", source: "parent", deleted: false }] });
     expect(first.reality.facts).not.toEqual(next.reality.facts);
-    expect(first.reality.interests).toEqual(next.reality.interests);
   });
   it("does not promote interests into household facts", () => {
     const world = createSeed();
@@ -101,7 +97,7 @@ describe("story writing context", () => {
     world.knowledge = [];
     const context = storyWritingContext(world);
     expect(context.reality.facts).toEqual(["Лёва", "8 лет"]);
-    expect(context.reality.interests).toEqual(["Морские глубины"]);
+    expect(JSON.stringify(context)).not.toContain("Морские глубины");
   });
   it("keeps dog absence and scooter ownership exact despite a fictional story request", () => {
     const world = createSeed();
@@ -173,7 +169,7 @@ describe("story writing context", () => {
     const context = storyWritingContext(world, brief);
     expect(brief.rule).toBe("");
     expect(context.currentStory).not.toHaveProperty("rule");
-    expect(context.alreadyTold[0]).toEqual({ title: first.title, summary: first.summary, conflictType: "поломка" });
+    expect(JSON.stringify(context)).not.toContain("поломка");
   });
   it("gives the writer any confirmed relative, not a default one", () => {
     const world = createSeed();
