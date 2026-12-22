@@ -261,7 +261,7 @@ describe("what the Sphere opens a conversation with", () => {
     expect(opening.command).toBe(OPENING_FROM_BRIEF);
     expect(opening.brief).toContain("Космос");
     expect(opening.brief).toContain(
-      "поделись достоверным удивительным фактом и дай выбор из двух направлений: первое открывает действие приключения по теме этого факта, второе — в иной теме, которая может быть интересна ребёнку этого возраста.",
+      "поделись достоверным удивительным фактом и дай выбор из двух направлений: первое открывает действие приключения по теме этого факта, второе — действие приключения в иной теме, которая может быть интересна ребёнку этого возраста.",
     );
     expect(new TextEncoder().encode(opening.command).length).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
   });
