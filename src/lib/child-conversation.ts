@@ -20,8 +20,36 @@ function seedNumber(seed: string) {
 // (`contrastVector`), so it never has to be invented from nothing or from his household.
 // Each is a place where something happens, not a lesson, suits a span of ages and is open
 // to every child of that age. `theme` names the world, `world` is the same in the genitive.
+// Curated concept vocabulary, not substring stems or an open-ended semantic model.
+// Explicit word/phrase forms match at token boundaries; unknown phrases remain unknown.
+const INTEREST_DOMAINS = {
+  ocean: "море|моря|морем|морской|морские|морских|морские обитатели|океан|океана|океане|рыба|рыбы|рыб|рыбами|рыбалка|рыбалкой|рыболовство|дайвинг|дайвингом|киты|китов|дельфины|дельфинов|акулы|акул|батискаф|подводный мир|корабли|кораблей|парусники|парусных".split("|"),
+  rail: "поезд|поезда|поездов|поездами|поездах|железная дорога|железные дороги|железной дороги|железнодорожный|железнодорожные|локомотив|локомотивы|локомотивов|паровоз|паровозы|паровозов|паровозами|паровозе|паровозах|экспресс|электрички".split("|"),
+  astronomy: "космос|космоса|космосом|космический|космические|космических|астрономия|астрономией|звезды|звезд|звездами|планеты|планет|планетами|ракеты|ракет|ракетами|телескоп|телескопы|марс|сатурн|невесомость".split("|"),
+  geology: "геология|геологией|вулканы|вулканов|вулканами|гейзеры|гейзеров|минералы|минералов|самоцветы|самоцветов|кристаллы|кристаллов|пещеры|пещер|пещерами|камни|камней".split("|"),
+  wildlife: "животные|животных|животными|звери|зверей|зверями|зоология|зоологией|птицы|птиц|собаки|собак|собаками|кошки|кошек|слоны|слонов|львы|львов|вороны|ворон|осьминоги|осьминогов".split("|"),
+  forest: "лес|леса|лесом|лесные|лесных|деревья|деревьев|деревьями|ботаника|ботаникой|растения|растений".split("|"),
+  rivers: "река|реки|рек|рекой|речной|речные|водопад|водопады|водопадов|ручьи|ручьев|рафтинг|рафтингом|плоты|плотов".split("|"),
+  polar: "арктика|арктики|арктике|антарктида|антарктиды|антарктике|полярный|полярные|полярных|ледокол|ледоколы|ледоколов|северное сияние|северного сияния|север|севера".split("|"),
+  aviation: "авиация|авиации|авиацией|самолет|самолеты|самолетов|самолетами|дирижабль|дирижабли|дирижаблей|гидроплан|гидропланы|воздушные шары|воздушных шаров".split("|"),
+  machines: "техника|техникой|машины|машин|машинами|механизмы|механизмов|механизмами|роботы|роботов|роботами|экскаватор|экскаваторы|краны|кранов|изобретения|изобретений".split("|"),
+  archaeology: "археология|археологией|раскопки|раскопок|раскопками|пирамиды|пирамид|древние города|древних городов|древний египет".split("|"),
+  paleontology: "динозавр|динозавры|динозавров|динозаврами|палеонтология|палеонтологией|ископаемые|ископаемых|тираннозавр|тираннозавры".split("|"),
+  navigation: "следопыты|следопытов|следопытами|ориентирование|ориентированием|компас|компасы|компасом|поход|походы|походов|походами".split("|"),
+  desert: "пустыня|пустыни|пустынь|пустыней|барханы|барханов|караваны|караванов|оазисы|оазисов".split("|"),
+  jungle: "джунгли|джунглей|джунглях|тропики|тропиков|тропические леса|тропических лесов|лианы|лиан".split("|"),
+  mountains: "горы|гор|горами|горный|горные|горных|альпинизм|альпинизмом|эверест|спасатели|спасателей".split("|"),
+  weather: "погода|погоды|погодой|метеорология|метеорологией|грозы|гроз|молнии|молний|ураганы|ураганов|торнадо|облака|облаков|радуга|радуги".split("|"),
+  architecture: "замок|замки|замков|замками|крепость|крепости|крепостей|башня|башни|башен|архитектура|архитектурой".split("|"),
+  investigation: "расследование|расследования|расследований|детектив|детективы|детективов|улики|улик|шифры|шифров|шифровки|шифровок|головоломки|головоломок".split("|"),
+  expeditions: "экспедиция|экспедиции|экспедиций|путешествия|путешествий|путешествиями|кругосветное путешествие|кругосветные путешествия".split("|"),
+} as const;
+type InterestDomain = keyof typeof INTEREST_DOMAINS;
+
 type CuriosityVector = {
   id: string;
+  domain: InterestDomain;
+  tags: readonly string[];
   from: number;
   to: number;
   name: string;
@@ -31,45 +59,45 @@ type CuriosityVector = {
 const OLDEST = 99;
 const vectors: CuriosityVector[] = [
   // Up to six: a world one can touch and point at.
-  { id: "animal-homes", from: 0, to: 5, name: "норы и тропы зверей", theme: "лесные норы и тайные звериные тропы: кто куда спешит ночью", world: "лесных нор и тайных звериных троп" },
-  { id: "big-machines", from: 0, to: 6, name: "большие машины", theme: "большие машины за работой: экскаватор, подъёмный кран, пожарная машина", world: "подъёмных кранов, экскаваторов и пожарных машин" },
-  { id: "fog-train", from: 0, to: 6, name: "поезд сквозь туман", theme: "поезд, который идёт сквозь туман, тоннели и высокие мосты", world: "поезда, идущего сквозь туман и тоннели" },
-  { id: "lighthouse", from: 0, to: 6, name: "маяк и ночное море", theme: "маяк над ночным морем и корабли, которым он светит", world: "маяка над ночным морем" },
-  { id: "giant-trees", from: 0, to: 6, name: "деревья-великаны", theme: "деревья-великаны с дуплами, гнёздами и подвесными мостами", world: "деревьев-великанов и подвесных мостов" },
-  { id: "water-ice", from: 0, to: 5, name: "ручьи и льдины", theme: "весенние ручьи, льдины и кораблики, уплывающие к большой реке", world: "весенних ручьёв, льдин и корабликов" },
-  { id: "sea-shore", from: 0, to: 6, name: "морской берег", theme: "морской берег: киты, крабы, ракушки и гроты в скалах", world: "морского берега с китами, крабами и гротами" },
-  { id: "sky-lights", from: 0, to: 6, name: "небо над головой", theme: "небо: воздушные шары, облака, радуга, луна и звёзды", world: "воздушных шаров, облаков и радуги" },
-  { id: "snow-north", from: 0, to: 6, name: "снежный север", theme: "снежный север: олени, собачьи упряжки и высокие сугробы", world: "снежного севера с оленями и упряжками" },
-  { id: "baby-animals", from: 0, to: 5, name: "звериные малыши", theme: "звериные малыши и их первый большой поход", world: "звериных малышей и их первого похода" },
+  { id: "animal-homes", domain: "wildlife", tags: ["норы", "звериные тропы"], from: 0, to: 5, name: "норы и тропы зверей", theme: "лесные норы и тайные звериные тропы: кто куда спешит ночью", world: "лесных нор и тайных звериных троп" },
+  { id: "big-machines", domain: "machines", tags: ["пожарные машины", "подъемные краны"], from: 0, to: 6, name: "большие машины", theme: "большие машины за работой: экскаватор, подъёмный кран, пожарная машина", world: "подъёмных кранов, экскаваторов и пожарных машин" },
+  { id: "fog-train", domain: "rail", tags: ["поезд сквозь туман"], from: 0, to: 6, name: "поезд сквозь туман", theme: "поезд, который идёт сквозь туман, тоннели и высокие мосты", world: "поезда, идущего сквозь туман и тоннели" },
+  { id: "lighthouse", domain: "ocean", tags: ["маяк", "маяки", "маяков"], from: 0, to: 6, name: "маяк и ночное море", theme: "маяк над ночным морем и корабли, которым он светит", world: "маяка над ночным морем" },
+  { id: "giant-trees", domain: "forest", tags: ["дупла", "гнезда"], from: 0, to: 6, name: "деревья-великаны", theme: "деревья-великаны с дуплами, гнёздами и подвесными мостами", world: "деревьев-великанов и подвесных мостов" },
+  { id: "water-ice", domain: "rivers", tags: ["кораблики", "льдины"], from: 0, to: 5, name: "ручьи и льдины", theme: "весенние ручьи, льдины и кораблики, уплывающие к большой реке", world: "весенних ручьёв, льдин и корабликов" },
+  { id: "sea-shore", domain: "ocean", tags: ["крабы", "ракушки"], from: 0, to: 6, name: "морской берег", theme: "морской берег: киты, крабы, ракушки и гроты в скалах", world: "морского берега с китами, крабами и гротами" },
+  { id: "sky-lights", domain: "aviation", tags: ["луна", "радуга", "облака"], from: 0, to: 6, name: "небо над головой", theme: "небо: воздушные шары, облака, радуга, луна и звёзды", world: "воздушных шаров, облаков и радуги" },
+  { id: "snow-north", domain: "polar", tags: ["олени", "упряжки"], from: 0, to: 6, name: "снежный север", theme: "снежный север: олени, собачьи упряжки и высокие сугробы", world: "снежного севера с оленями и упряжками" },
+  { id: "baby-animals", domain: "wildlife", tags: ["звериные малыши"], from: 0, to: 5, name: "звериные малыши", theme: "звериные малыши и их первый большой поход", world: "звериных малышей и их первого похода" },
   // Six and older: far places, the elements, rare craft and old secrets.
-  { id: "deep-sea", from: 6, to: OLDEST, name: "глубины океана", theme: "глубины океана: батискаф, светящиеся рыбы, затонувшие корабли", world: "океанских глубин и затонувших кораблей" },
-  { id: "polar", from: 6, to: OLDEST, name: "ледокол и полярная ночь", theme: "полярные льды: ледокол, полярная ночь и северное сияние", world: "ледоколов, полярных льдов и северного сияния" },
-  { id: "elements", from: 6, to: OLDEST, name: "вулканы и гейзеры", theme: "вулканы, гейзеры и горячие источники на краю земли", world: "вулканов, гейзеров и горячих источников" },
-  { id: "sailing", from: 6, to: OLDEST, name: "парусник по звёздам", theme: "старинный парусник, который идёт через океан по звёздам", world: "старинных парусников и пути по звёздам" },
-  { id: "observatory", from: 6, to: OLDEST, name: "обсерватория над облаками", theme: "горная обсерватория над облаками и огромный телескоп", world: "горной обсерватории над облаками" },
-  { id: "caves", from: 6, to: OLDEST, name: "пещеры и кристаллы", theme: "пещеры с огромными кристаллами и подземными озёрами", world: "пещер с кристаллами и подземными озёрами" },
-  { id: "lost-cities", from: 6, to: OLDEST, name: "затерянные города", theme: "затерянные города в джунглях и пирамиды с потайными ходами", world: "затерянных городов в джунглях" },
-  { id: "rare-craft", from: 6, to: 10, name: "дирижабли и гидропланы", theme: "необычные аппараты: дирижабль, гидроплан, вездеход", world: "дирижаблей, гидропланов и вездеходов" },
-  { id: "space", from: 6, to: OLDEST, name: "космос вблизи", theme: "космос вблизи: станция в невесомости, марсоходы, кольца Сатурна", world: "космических станций, марсоходов и колец Сатурна" },
-  { id: "ancient-finds", from: 5, to: 10, name: "динозавры и раскопки", theme: "динозавры и раскопки: кости, следы в камне, янтарь", world: "динозавров и древних раскопок" },
-  { id: "trails", from: 6, to: OLDEST, name: "следы и тайные знаки", theme: "следопыты: тайные знаки, следы зверей, путь по компасу", world: "следопытов, тайных знаков и компаса" },
-  { id: "treasures", from: 6, to: 10, name: "клады и метеориты", theme: "клады, самоцветы и упавшие метеориты", world: "кладов, самоцветов и упавших метеоритов" },
-  { id: "mountain-express", from: 6, to: OLDEST, name: "ночной экспресс", theme: "ночной экспресс, который идёт через горный перевал", world: "ночного экспресса через горный перевал" },
-  { id: "desert", from: 6, to: OLDEST, name: "пустыня и караваны", theme: "пустыня: караваны, барханы, оазисы и песчаные бури", world: "пустынь, караванов и оазисов" },
-  { id: "jungle", from: 6, to: OLDEST, name: "джунгли", theme: "джунгли: лианы, висячие мосты и река с порогами", world: "джунглей, лиан и висячих мостов" },
-  { id: "working-animals", from: 6, to: 10, name: "горные спасатели", theme: "горные спасатели и их собаки, которые находят путь в метель", world: "горных спасателей и собак-следопытов" },
-  { id: "storms", from: 7, to: OLDEST, name: "грозы и ураганы", theme: "грозы, молнии и охотники за ураганами", world: "гроз, молний и охотников за ураганами" },
-  { id: "castles", from: 6, to: OLDEST, name: "замки и подземные ходы", theme: "старинные замки, башни и подземные ходы", world: "старинных замков и подземных ходов" },
-  { id: "wild-rivers", from: 6, to: OLDEST, name: "горные реки", theme: "горные реки: пороги, водопады и плот", world: "горных рек, порогов и водопадов" },
-  { id: "savanna", from: 5, to: 10, name: "саванна", theme: "саванна: слоны, львы и великое кочевье зверей", world: "саванны со слонами, львами и великим кочевьем" },
+  { id: "deep-sea", domain: "ocean", tags: ["глубины океана", "подводное плавание"], from: 6, to: OLDEST, name: "глубины океана", theme: "глубины океана: батискаф, светящиеся рыбы, затонувшие корабли", world: "океанских глубин и затонувших кораблей" },
+  { id: "polar", domain: "polar", tags: ["полярная ночь"], from: 6, to: OLDEST, name: "ледокол и полярная ночь", theme: "полярные льды: ледокол, полярная ночь и северное сияние", world: "ледоколов, полярных льдов и северного сияния" },
+  { id: "elements", domain: "geology", tags: ["горячие источники"], from: 6, to: OLDEST, name: "вулканы и гейзеры", theme: "вулканы, гейзеры и горячие источники на краю земли", world: "вулканов, гейзеров и горячих источников" },
+  { id: "sailing", domain: "ocean", tags: ["парусный спорт", "парусник", "парусники"], from: 6, to: OLDEST, name: "парусник по звёздам", theme: "старинный парусник, который идёт через океан по звёздам", world: "старинных парусников и пути по звёздам" },
+  { id: "observatory", domain: "astronomy", tags: ["обсерватория", "обсерватории"], from: 6, to: OLDEST, name: "обсерватория над облаками", theme: "горная обсерватория над облаками и огромный телескоп", world: "горной обсерватории над облаками" },
+  { id: "caves", domain: "geology", tags: ["спелеология", "спелеологией"], from: 6, to: OLDEST, name: "пещеры и кристаллы", theme: "пещеры с огромными кристаллами и подземными озёрами", world: "пещер с кристаллами и подземными озёрами" },
+  { id: "lost-cities", domain: "archaeology", tags: ["затерянные города"], from: 6, to: OLDEST, name: "затерянные города", theme: "затерянные города в джунглях и пирамиды с потайными ходами", world: "затерянных городов в джунглях" },
+  { id: "rare-craft", domain: "aviation", tags: ["вездеход", "вездеходы"], from: 6, to: 10, name: "дирижабли и гидропланы", theme: "необычные аппараты: дирижабль, гидроплан, вездеход", world: "дирижаблей, гидропланов и вездеходов" },
+  { id: "space", domain: "astronomy", tags: ["марсоход", "марсоходы"], from: 6, to: OLDEST, name: "космос вблизи", theme: "космос вблизи: станция в невесомости, марсоходы, кольца Сатурна", world: "космических станций, марсоходов и колец Сатурна" },
+  { id: "ancient-finds", domain: "paleontology", tags: ["янтарь"], from: 5, to: 10, name: "динозавры и раскопки", theme: "динозавры и раскопки: кости, следы в камне, янтарь", world: "динозавров и древних раскопок" },
+  { id: "trails", domain: "navigation", tags: ["следы зверей"], from: 6, to: OLDEST, name: "следы и тайные знаки", theme: "следопыты: тайные знаки, следы зверей, путь по компасу", world: "следопытов, тайных знаков и компаса" },
+  { id: "treasures", domain: "geology", tags: ["клады", "кладов", "метеориты", "метеоритов"], from: 6, to: 10, name: "клады и метеориты", theme: "клады, самоцветы и упавшие метеориты", world: "кладов, самоцветов и упавших метеоритов" },
+  { id: "mountain-express", domain: "rail", tags: ["ночной экспресс"], from: 6, to: OLDEST, name: "ночной экспресс", theme: "ночной экспресс, который идёт через горный перевал", world: "ночного экспресса через горный перевал" },
+  { id: "desert", domain: "desert", tags: ["песчаные бури"], from: 6, to: OLDEST, name: "пустыня и караваны", theme: "пустыня: караваны, барханы, оазисы и песчаные бури", world: "пустынь, караванов и оазисов" },
+  { id: "jungle", domain: "jungle", tags: ["висячие мосты"], from: 6, to: OLDEST, name: "джунгли", theme: "джунгли: лианы, висячие мосты и река с порогами", world: "джунглей, лиан и висячих мостов" },
+  { id: "working-animals", domain: "mountains", tags: ["собаки-спасатели", "собаки следопыты"], from: 6, to: 10, name: "горные спасатели", theme: "горные спасатели и их собаки, которые находят путь в метель", world: "горных спасателей и собак-следопытов" },
+  { id: "storms", domain: "weather", tags: ["охотники за ураганами"], from: 7, to: OLDEST, name: "грозы и ураганы", theme: "грозы, молнии и охотники за ураганами", world: "гроз, молний и охотников за ураганами" },
+  { id: "castles", domain: "architecture", tags: ["подземные ходы"], from: 6, to: OLDEST, name: "замки и подземные ходы", theme: "старинные замки, башни и подземные ходы", world: "старинных замков и подземных ходов" },
+  { id: "wild-rivers", domain: "rivers", tags: ["пороги"], from: 6, to: OLDEST, name: "горные реки", theme: "горные реки: пороги, водопады и плот", world: "горных рек, порогов и водопадов" },
+  { id: "savanna", domain: "wildlife", tags: ["саванна", "саванны", "сафари"], from: 5, to: 10, name: "саванна", theme: "саванна: слоны, львы и великое кочевье зверей", world: "саванны со слонами, львами и великим кочевьем" },
   // Nine and older: the edge of the known and honest riddles.
-  { id: "orbit", from: 9, to: OLDEST, name: "орбитальная станция", theme: "орбитальная станция на границе тени Земли", world: "орбитальной станции на границе тени Земли" },
-  { id: "expeditions", from: 9, to: OLDEST, name: "великие экспедиции", theme: "великие экспедиции: полюса, Эверест, кругосветные плавания", world: "экспедиций к полюсам и на Эверест" },
-  { id: "investigation", from: 9, to: OLDEST, name: "настоящие расследования", theme: "настоящие расследования: отпечатки, шифровки, улики", world: "настоящих расследований, улик и шифровок" },
-  { id: "submarine", from: 9, to: OLDEST, name: "подводная лодка подо льдом", theme: "подводная лодка, которая идёт под арктическим льдом", world: "подводной лодки под арктическим льдом" },
-  { id: "underground-rivers", from: 9, to: OLDEST, name: "подземные реки", theme: "подземные реки и залы под древними замками", world: "подземных рек под древними замками" },
-  { id: "animal-minds", from: 8, to: OLDEST, name: "умные звери", theme: "умные звери: вороны, осьминоги, дельфины и их хитрости", world: "дельфинов, осьминогов и их хитростей" },
-  { id: "ancient-makers", from: 9, to: OLDEST, name: "механизмы древних", theme: "древние мастера и их загадочные механизмы", world: "древних мастеров и их загадочных механизмов" },
+  { id: "orbit", domain: "astronomy", tags: ["орбитальная станция"], from: 9, to: OLDEST, name: "орбитальная станция", theme: "орбитальная станция на границе тени Земли", world: "орбитальной станции на границе тени Земли" },
+  { id: "expeditions", domain: "expeditions", tags: ["великие экспедиции"], from: 9, to: OLDEST, name: "великие экспедиции", theme: "великие экспедиции: полюса, Эверест, кругосветные плавания", world: "экспедиций к полюсам и на Эверест" },
+  { id: "investigation", domain: "investigation", tags: ["отпечатки"], from: 9, to: OLDEST, name: "настоящие расследования", theme: "настоящие расследования: отпечатки, шифровки, улики", world: "настоящих расследований, улик и шифровок" },
+  { id: "submarine", domain: "ocean", tags: ["подводная лодка", "подводные лодки", "субмарина"], from: 9, to: OLDEST, name: "подводная лодка подо льдом", theme: "подводная лодка, которая идёт под арктическим льдом", world: "подводной лодки под арктическим льдом" },
+  { id: "underground-rivers", domain: "rivers", tags: ["подземные реки"], from: 9, to: OLDEST, name: "подземные реки", theme: "подземные реки и залы под древними замками", world: "подземных рек под древними замками" },
+  { id: "animal-minds", domain: "wildlife", tags: ["дельфины", "дельфинов"], from: 8, to: OLDEST, name: "умные звери", theme: "умные звери: вороны, осьминоги, дельфины и их хитрости", world: "дельфинов, осьминогов и их хитростей" },
+  { id: "ancient-makers", domain: "machines", tags: ["древние мастера"], from: 9, to: OLDEST, name: "механизмы древних", theme: "древние мастера и их загадочные механизмы", world: "древних мастеров и их загадочных механизмов" },
 ];
 
 export type TalkChild = { name: string; age: number };
@@ -109,6 +137,24 @@ function shuffled<T>(items: T[], seed: number) {
   return order;
 }
 
+function conceptText(text: string) {
+  return (text.normalize("NFKC").toLowerCase().replace(/ё/gu, "е").match(/[\p{L}\p{N}]+/gu) ?? []).join(" ");
+}
+
+function namesConcept(text: string, aliases: readonly string[]) {
+  return aliases.some((alias) => ` ${text} `.includes(` ${conceptText(alias)} `));
+}
+
+// Domains let "рыбы" exclude an ocean world and "поезда" exclude an express,
+// without confusing incidental letters with concepts. Tags add world-specific aliases.
+export function contrastInterestDomains(interests: string[]): InterestDomain[] {
+  const texts = interests.map(conceptText);
+  return (Object.keys(INTEREST_DOMAINS) as InterestDomain[]).filter((domain) =>
+    texts.some((text) => namesConcept(text, INTEREST_DOMAINS[domain]) ||
+      vectors.some((vector) => vector.domain === domain && namesConcept(text, vector.tags))),
+  );
+}
+
 // The world of tonight's second branch. `turn` only grows (a new day, a tale told), and
 // the suited worlds are walked in a shuffled order that is reshuffled once all of them
 // were named: a random run with no repeats, with no state to store. Worlds the child's
@@ -118,14 +164,12 @@ export function contrastVector(child: TalkChild | null, turn: number, interests:
     (vector) => !child || (child.age >= vector.from && child.age <= vector.to),
   );
   const aged = suited.length ? suited : vectors;
-  const stems = interests
-    .flatMap((interest) => interest.toLowerCase().match(/[а-яё]{4,}/gu) ?? [])
-    .map((word) => word.slice(0, 5));
-  const fresh = aged.filter((vector) => {
-    const text = `${vector.name} ${vector.theme} ${vector.world}`.toLowerCase();
-    return !stems.some((stem) => text.includes(stem));
-  });
-  const pool = fresh.length >= 6 ? fresh : aged;
+  const covered = new Set(contrastInterestDomains(interests));
+  const fresh = aged.filter((vector) => !covered.has(vector.domain));
+  // Never restore covered worlds just because fewer than six choices remain.
+  // If every eligible domain is covered, contrast is impossible within this catalog:
+  // retain the age-suited pool rather than inventing a new world or throwing.
+  const pool = fresh.length ? fresh : aged;
   const step = Math.max(0, Math.floor(Number.isFinite(turn) ? turn : 0));
   const round = Math.floor(step / pool.length);
   const order = (index: number) => shuffled(pool, seedNumber(`${child?.name ?? ""}:${index}`));

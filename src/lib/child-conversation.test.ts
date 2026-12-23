@@ -9,6 +9,7 @@ import {
   conversationDirection,
   curiosityVectors,
   contrastVector,
+  contrastInterestDomains,
   STORY_OFFER_MIN_TURNS,
   INVITE_STEP_NOTE,
   CHILD_QUIET_NUDGE,
@@ -86,6 +87,39 @@ describe("conversation diversity and story bridge", () => {
     );
     for (const world of spaceFan) expect(`${world.name} ${world.theme} ${world.world}`).not.toMatch(/косм|динозавр/iu);
     for (const world of spaceFan) expect(world.world).not.toMatch(/кино|мультфильм|рекорд/u);
+  });
+  it.each(["Рыбы", "Увлекается дайвингом", "Морские обитатели", "Жизнь рыб", "Подводный мир"])("excludes the ocean domain for the known concept %s", (interest) => {
+    expect(contrastInterestDomains([interest])).toContain("ocean");
+    for (let turn = 0; turn < 80; turn += 1)
+      expect(contrastVector({ name: "Антон", age: 9 }, turn, [interest]).domain).not.toBe("ocean");
+  });
+  it.each(["Поезда", "Играет с паровозами", "Железные дороги", "Локомотивы"])("excludes an express for the rail concept %s", (interest) => {
+    expect(contrastInterestDomains([interest])).toContain("rail");
+    for (let turn = 0; turn < 80; turn += 1)
+      expect(contrastVector({ name: "Антон", age: 7 }, turn, [interest]).domain).not.toBe("rail");
+  });
+  it("matches complete concepts, not coincidental substrings, and leaves unknown interests alone", () => {
+    expect(contrastInterestDomains(["Морепродукты", "Замокание", "Рыбаков", "Любимый выдуманный мир"])).toEqual([]);
+    for (let turn = 0; turn < 40; turn += 1)
+      expect(contrastVector({ name: "Антон", age: 7 }, turn, ["Неизвестное увлечение"])).toBe(contrastVector({ name: "Антон", age: 7 }, turn));
+  });
+  it("normalizes spelling and combines several interests without excluding unrelated domains", () => {
+    expect(contrastInterestDomains(["  ЗВЁЗДЫ! ", "поездами", "дайвинг"])).toEqual(["ocean", "rail", "astronomy"]);
+    expect(contrastInterestDomains(["Космические станции"])).not.toContain("rail");
+    expect(contrastInterestDomains(["Спелеология"])).toContain("geology");
+  });
+  it("keeps a small uncovered pool rather than restoring covered interests", () => {
+    const interests = ["Рыбы", "Космос", "Геология", "Животные", "Арктика", "Авиация", "Археология", "Динозавры", "Ориентирование", "Пустыня", "Джунгли", "Горы", "Погода", "Замки", "Реки"];
+    const worlds = Array.from({ length: 40 }, (_, turn) => contrastVector({ name: "Антон", age: 7 }, turn, interests));
+    expect(new Set(worlds.map((world) => world.id))).toEqual(new Set(["mountain-express"]));
+  });
+  it("retains age eligibility when every available domain is already covered", () => {
+    const interests = ["Животные", "Техника", "Поезда", "Рыбы", "Лес", "Реки", "Авиация", "Арктика"];
+    for (let turn = 0; turn < 40; turn += 1) {
+      const world = contrastVector({ name: "Алиса", age: 4 }, turn, interests);
+      expect(world.from).toBeLessThanOrEqual(4);
+      expect(world.to).toBeGreaterThanOrEqual(4);
+    }
   });
   it("accepts a soft preparation in the Sphere's own words", () => {
     const text = "Сказка будет. Я начинаю собирать её по искорке. Устраивайся поудобнее.";

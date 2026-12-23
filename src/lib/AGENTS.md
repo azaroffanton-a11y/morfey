@@ -73,3 +73,5 @@
 
 - Metadata summaries are saved with the story for the parent chat; the voice's `recentStories` receives only titles, and the author receives neither. Why: plot summaries primed repeated tropes in both tales and dialogue.
 - The live voice receives the child's interests and tonight's `contrastTheme`, never `reality.facts`; confirmed household facts reach the author alone. Why: facts named in the talk became the tale's theme and its whole inventory.
+
+- Contrast-world filtering uses curated concept domains and whole-token synonym/forms plus per-world tags in `child-conversation.ts`, never truncated substrings or model calls; unknown concepts stay unclassified, small fresh pools stay fresh, and complete coverage explicitly falls back to age eligibility. Why: semantic equivalents such as fish/ocean and train/express must share exclusions without claiming unrestricted language understanding.
