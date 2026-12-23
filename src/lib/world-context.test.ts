@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { storyInterestInTurn, mergeStory, storagePayload, storyWritingContext } from "./world-context";
+import {
+  storyInterestInTurn,
+  mergeStory,
+  storagePayload,
+  storyFactCandidates,
+  storyWritingContext,
+} from "./world-context";
 import { confirmedBrief as prepareStoryBrief } from "@/test/story-intent-fixture";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { COOLDOWN_MS } from "./cooldown";
@@ -15,7 +21,7 @@ const generated: GeneratedStory = {
   scenes: [{ title: "Берег", text: "Волна.", sfx: "" }],
 };
 describe("story writing context", () => {
-  it("gives the author tonight's talk and real life, without earlier tales or interests", () => {
+  it("gives the author tonight's talk and selected real life, without earlier tales, interests or removed tags", () => {
     const world = createSeed();
     const first = world.stories[0];
     if (!first) throw new Error("seed has no stories");
@@ -25,11 +31,15 @@ describe("story writing context", () => {
       title: `Сказка ${index}`,
       summary: `${summary} ${index}`,
     }));
-    const context = storyWritingContext(world);
+    const context = storyWritingContext(world, null, {
+      guards: ["Есть бабушка"],
+      optional: ["дача"],
+    });
     expect(Object.keys(context).sort()).toEqual(["currentStory", "reality"]);
-    expect(Object.keys(context.reality).sort()).toEqual(["facts", "identity", "removed"]);
+    expect(Object.keys(context.reality).sort()).toEqual(["guards", "identity", "optional"]);
     expect(JSON.stringify(context)).not.toContain("затопленную башню");
     expect(JSON.stringify(context)).not.toMatch(/characters|locations|artifacts|openThreads/u);
+    expect(Object.keys(storyWritingContext(world).reality)).toEqual(["identity"]);
   });
   it("opens every evening with one of the child's own interests, in turn", () => {
     const child = { name: "Антон", age: 7 };
@@ -78,12 +88,12 @@ describe("story writing context", () => {
       expect(turns.slice(Math.max(0, told - 3), told)).not.toContain(vector),
     );
   });
-  it("changing real-life places changes the guard only", () => {
+  it("changing real-life places changes the fact candidates only", () => {
     const world = createSeed();
     world.knowledge = [{ key: "place", category: "fact", text: "Есть дача", source: "parent", deleted: false }];
-    const first = storyWritingContext(world);
-    const next = storyWritingContext({ ...world, knowledge: [{ key: "place", category: "fact", text: "Занимается на хоккейной площадке", source: "parent", deleted: false }] });
-    expect(first.reality.facts).not.toEqual(next.reality.facts);
+    const first = storyFactCandidates(world);
+    const next = storyFactCandidates({ ...world, knowledge: [{ key: "place", category: "fact", text: "Занимается на хоккейной площадке", source: "parent", deleted: false }] });
+    expect(first).not.toEqual(next);
   });
   it("does not promote interests into household facts", () => {
     const world = createSeed();
@@ -95,8 +105,8 @@ describe("story writing context", () => {
       favorites: "",
     };
     world.knowledge = [];
+    expect(storyFactCandidates(world)).toEqual([]);
     const context = storyWritingContext(world);
-    expect(context.reality.facts).toEqual(["Лёва", "8 лет"]);
     expect(JSON.stringify(context)).not.toContain("Морские глубины");
   });
   it("keeps dog absence and scooter ownership exact despite a fictional story request", () => {
@@ -122,13 +132,11 @@ describe("story writing context", () => {
       [{ role: "user", text: "Расскажи сказку про волшебную собаку и велосипед." }],
       "",
     );
-    const context = storyWritingContext(world, brief);
-    expect(context.reality.facts).toEqual([
-      "Лёва",
-      "8 лет",
+    expect(storyFactCandidates(world)).toEqual([
       "У нас нет собаки.",
       "У меня самокат.",
     ]);
+    const context = storyWritingContext(world, brief);
     expect(context.currentStory?.request).toBe(brief.request);
   });
   it("gives the writer the played-out scene and the spoken road so the tale continues from them", () => {
@@ -177,7 +185,7 @@ describe("story writing context", () => {
     world.knowledge = [
       { key: "gran", category: "fact", text: "Живёт с бабушкой", source: "parent", deleted: false },
     ];
-    const text = JSON.stringify(storyWritingContext(world).reality);
+    const text = JSON.stringify(storyFactCandidates(world));
     expect(text).toContain("Живёт с бабушкой");
     expect(text).not.toMatch(/пап|мам|дедушк/iu);
   });
@@ -200,9 +208,9 @@ describe("story writing context", () => {
         deleted: true,
       },
     ];
+    expect(storyFactCandidates(world)).toEqual([]);
     const context = storyWritingContext(world);
-    expect(context.reality.facts).toEqual(["Лёва", "8 лет"]);
-    expect(context.reality.removed).toEqual(["Ждёт маму у окна"]);
+    expect(context.reality).not.toHaveProperty("removed");
   });
   it("passes the complete spoken bridge when the child requests their own theme without accepting an offer", () => {
     const brief = prepareStoryBrief(

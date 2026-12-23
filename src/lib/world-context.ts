@@ -1,4 +1,4 @@
-import { childRealityContext } from "./knowledge";
+import { childRealityContext, memoryTags } from "./knowledge";
 import type { GeneratedStory } from "./story-generation";
 import type { Story, UniverseState } from "./types";
 import type { StoryBrief } from "./story-brief";
@@ -36,13 +36,31 @@ export function storyInterestInTurn(
 }
 
 export const DIRECT_REQUEST_TURNS = 3;
-// The author is given the child's confirmed real life and tonight's talk with the words
-// that led into the tale. Interests belong to the voice, which picks tonight's theme;
-// earlier tales are not shown, so each one is written from a clean page.
-export function storyWritingContext(world: UniverseState, brief: StoryBrief | null = null) {
-  const { identity, facts, removed } = childRealityContext(world);
+
+export type SelectedStoryFacts = {
+  guards: string[];
+  optional: string[];
+};
+
+// Confirmed real-life facts without name and age (already carried in identity),
+// ready for per-story selection against tonight's accepted spark.
+export function storyFactCandidates(world: UniverseState) {
+  return memoryTags(world, "fact").map((tag) => tag.text);
+}
+
+// The author is given the child's identity, facts selected for tonight's spark (guards and
+// optional strokes) and tonight's talk with the words that led into the tale. Interests belong
+// to the voice; earlier tales and removed tags are not shown.
+export function storyWritingContext(
+  world: UniverseState,
+  brief: StoryBrief | null = null,
+  selected: SelectedStoryFacts | null = null,
+) {
+  const { identity } = childRealityContext(world);
   return {
-    reality: { identity, facts, removed },
+    reality: selected
+      ? { identity, guards: selected.guards, optional: selected.optional }
+      : { identity },
     currentStory: brief
       ? {
           request: brief.request,

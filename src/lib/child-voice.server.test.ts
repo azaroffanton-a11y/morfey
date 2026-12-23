@@ -136,7 +136,8 @@ describe("authenticated question history", () => {
     const now = Date.parse("2026-12-09T18:00:00Z");
     const tonight = voiceSessionBrief(memory, "tonight", now, "Europe/Moscow");
     const data = reference(tonight);
-    expect(Object.keys(data.reality).sort()).toEqual(["interests", "removed"]);
+    expect(Object.keys(data.reality).sort()).toEqual(["interests"]);
+    expect(data.reality).not.toHaveProperty("removed");
     expect(typeof data.contrastTheme).toBe("string");
     expect(data.contrastTheme.length).toBeGreaterThan(10);
     expect(tonight.opening.brief).toContain("второе — действие приключения в мире ");

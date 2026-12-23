@@ -20,6 +20,8 @@ import { assessStoryIntent, intentEvening, INTENT_INSTRUCTIONS } from "../../src
 import { prepareStoryBrief } from "../../src/lib/story-brief";
 import { storyConfirmation, type DialogueLine } from "../../src/lib/sphere-story";
 import { STORY_SYSTEM, storyCanonical, storyPrompt, storyRequest } from "../../src/lib/story-generation.server";
+import { selectStoryFacts } from "../../src/lib/story-facts.server";
+import { storyFactCandidates, storyWritingContext } from "../../src/lib/world-context";
 import { parseProse, storyText } from "../../src/lib/storycraft";
 import { firstClosedScene } from "../../src/lib/story-stream";
 import { ask, readAccount } from "./bench";
@@ -152,10 +154,17 @@ async function playCase(owner: string, variant: string, from: string) {
       const tonight = withBenchEvenings(stored, [...ledger.slice(0, at), { ...evening, brief }]);
       const settled = voiceMemory(tonight);
       if (!tonight.world) throw new Error("The account has no child profile");
+      const factSelection = await selectStoryFacts(
+        storyWritingContext(tonight.world, brief).currentStory,
+        storyFactCandidates(tonight.world),
+      );
       run.canonical = storyCanonical(
         tonight.world,
         brief,
         Date.parse(saved.at),
+        factSelection.status === "fallback"
+          ? null
+          : { guards: factSelection.guards, optional: factSelection.optional },
       );
       began = Date.now();
       const stream = await streamMessage(storyRequest(STORY_SYSTEM, storyPrompt(run.canonical)), {

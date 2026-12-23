@@ -21,7 +21,9 @@ const prose = (words: number, scenes: number) =>
 describe("Personal story rules", () => {
   it("makes the audience child the protagonist while keeping reality as optional personal strokes", () => {
     expect(STORYCRAFT_SYSTEM).toContain("— audience: имя и возраст ребёнка — главного героя сказки.");
-    expect(STORYCRAFT_SYSTEM).toContain("— reality: приметы привычной жизни ребёнка. Служат штрихами его индивидуальности в сказках и используются при необходимости только те, которые нужны для органичного обогащения истории.");
+    expect(STORYCRAFT_SYSTEM).toContain(
+      "— reality: сведения о настоящей привычной жизни ребёнка. guards — границы правды: не противоречь им, но упоминать не обязан. optional — необязательные штрихи индивидуальности ребёнка в сказках и используются при необходимости только те, которые нужны для органичного обогащения истории.",
+    );
     expect(STORYCRAFT_SYSTEM).toContain("— Уютный финал: История приносит чувство завершённости, оставляет светлое тёплое послевкусие и плавно затихает в естественной обстановке финала");
   });
   it("calibrates the tale by the profile's own age and name, with no fixed target age", () => {

@@ -345,7 +345,6 @@ export function voiceSessionBrief(
     reality: memory.reality
       ? {
           interests: memory.reality.interests,
-          removed: memory.reality.removed,
         }
       : null,
     parentNotes: [

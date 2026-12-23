@@ -1,0 +1,114 @@
+import { z } from "zod";
+import { generateChatCompletion } from "./model-provider.server";
+import type { SelectedStoryFacts } from "./world-context";
+
+export const FACT_SELECTOR_MODEL = "google/gemini-3.1-flash-lite" as const;
+
+// Owner-approved fact selector brief (23 Dec 2026): splits confirmed real-life facts
+// against tonight's accepted spark into truth boundaries (guards) and optional strokes.
+export const FACT_SELECTOR_SYSTEM = `Ты отбираешь факты о настоящей жизни ребёнка для автора сказки.
+На вход приходят:
+— currentStory: принятый зачин сегодняшнего вечера (и spokenBridge, если есть).
+— facts: список подтверждённых фактов о ребёнке (без имени и возраста).
+
+Раздели факты на два списка и верни только JSON:
+{"guards": ["..."], "optional": ["..."]}
+
+Правила:
+1. guards — границы правды, которым автор не должен противоречить: кто есть в семье, друзья, знакомые, питомцы, постоянные умения, особенности, привычки и ограничения. Если в факте склеены родство и другое, в guards запиши только родство, а остальное проверь отдельно по правилам optional.
+2. optional — короткие фрагменты, которые прямо работают на искру текущего зачина (currentStory):
+   — оставляй только то, что напрямую относится к теме или действию зачина; смежные фрагменты, не нужные самой искре не включай;
+   — не притягивай факты по далёкой ассоциации;
+   — если факт составной и уместна только его часть, запиши только уместную часть;
+   — места и локации включай только при совпадении масштаба среды зачина или среды перехода;
+   — если зачин слишком общий или пустой, верни "optional": [].
+3. Не выдумывай новых фактов и ничего не добавляй от себя. Каждый пункт опирается только на входные facts. Пустой список — нормальный ответ.`;
+
+const selectionSchema = z.object({
+  guards: z.array(z.string()),
+  optional: z.array(z.string()),
+});
+
+const cleanList = (items: string[]) => [
+  ...new Set(items.map((item) => item.trim()).filter(Boolean)),
+];
+
+export function parseSelectedFacts(raw: string): SelectedStoryFacts {
+  const parsed: unknown = JSON.parse(
+    raw.trim().replace(/^```(?:json)?\s*|\s*```$/gu, ""),
+  );
+  const value = Array.isArray(parsed)
+    ? parsed.find((entry) => entry !== null && typeof entry === "object" && !Array.isArray(entry))
+    : parsed;
+  const checked = selectionSchema.parse(value);
+  return {
+    guards: cleanList(checked.guards),
+    optional: cleanList(checked.optional),
+  };
+}
+
+export type FactSelectionResult = SelectedStoryFacts & {
+  input: string[];
+  dropped: string[];
+  status: "selected" | "empty" | "fallback";
+  error?: string;
+};
+
+export function droppedFacts(input: string[], selected: SelectedStoryFacts) {
+  const kept = new Set(
+    [...selected.guards, ...selected.optional].map((item) => item.toLocaleLowerCase("ru")),
+  );
+  return input.filter((item) => !kept.has(item.toLocaleLowerCase("ru")));
+}
+
+export async function selectStoryFacts(
+  currentStory: Record<string, unknown> | null,
+  facts: string[],
+  options: { runId?: string; signal?: AbortSignal } = {},
+): Promise<FactSelectionResult> {
+  const input = cleanList(facts);
+  if (!input.length) {
+    return { guards: [], optional: [], input: [], dropped: [], status: "empty" };
+  }
+  try {
+    const response = await generateChatCompletion(
+      {
+        model: FACT_SELECTOR_MODEL,
+        max_tokens: 1000,
+        temperature: 0.1,
+        reasoning_effort: "low",
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: FACT_SELECTOR_SYSTEM },
+          {
+            role: "user",
+            content: JSON.stringify({ currentStory, facts: input }),
+          },
+        ],
+      },
+      options,
+    );
+    const choice = response.choices[0];
+    if (choice?.finish_reason !== "stop" || !choice.message.content)
+      throw new Error("Fact selection response incomplete");
+    const selected = parseSelectedFacts(choice.message.content);
+    return {
+      ...selected,
+      input,
+      dropped: droppedFacts(input, selected),
+      status: "selected",
+    };
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    const message = error instanceof Error ? error.message : "unknown";
+    console.error("Story fact selection unavailable, continuing with identity only", message);
+    return {
+      guards: [],
+      optional: [],
+      input,
+      dropped: input,
+      status: "fallback",
+      error: message,
+    };
+  }
+}

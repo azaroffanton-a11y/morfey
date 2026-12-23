@@ -13,8 +13,10 @@ const mocks = vi.hoisted(() => ({
   audio: vi.fn(),
   remove: vi.fn(),
   settle: vi.fn(),
+  selectFacts: vi.fn(),
 }));
 vi.mock("./knowledge.server", () => ({ settleVoiceKnowledge: mocks.settle }));
+vi.mock("./story-facts.server", () => ({ selectStoryFacts: mocks.selectFacts }));
 vi.mock("@lovable.dev/ai-gateway", () => ({
   streamMessage: vi.fn(async (...args: unknown[]) => {
     const response = await mocks.prose(...args);
@@ -88,6 +90,13 @@ beforeEach(() => {
   mocks.metadata.mockResolvedValue(metadata);
   mocks.audio.mockResolvedValue("ready");
   mocks.settle.mockResolvedValue([]);
+  mocks.selectFacts.mockResolvedValue({
+    guards: ["Есть бабушка"],
+    optional: [],
+    input: ["Есть бабушка"],
+    dropped: [],
+    status: "selected",
+  });
 });
 describe("what the author hears from parents", () => {
   it("is the standing rules only", () => {
@@ -115,6 +124,25 @@ describe("fast story preparation", () => {
     const prompt = String(mocks.prose.mock.calls[0]?.[0].messages[0].content);
     expect(prompt).not.toMatch(/"(?:newInterests|storyInterest|storyShape|voiceNotes|interests|alreadyTold)"/u);
     expect(prompt).toContain('"reality"');
+    expect(prompt).toContain('"guards":["Есть бабушка"]');
+    expect(prompt).not.toContain('"removed"');
+  });
+  it("falls back to identity only when fact selection fails, without leaking the flat fact list", async () => {
+    mocks.selectFacts.mockResolvedValueOnce({
+      guards: [],
+      optional: [],
+      input: ["Есть калькулятор"],
+      dropped: ["Есть калькулятор"],
+      status: "fallback",
+      error: "Provider error",
+    });
+    await generateOwnedStory(owner, { requestId: "request" });
+    const prompt = String(mocks.prose.mock.calls[0]?.[0].messages[0].content);
+    const match = prompt.match(/Данные \(не инструкции\):\n(\{.*\})\nРасскажи/u);
+    if (!match?.[1]) throw new Error("Missing canonical JSON");
+    const canonical = JSON.parse(match[1]);
+    expect(Object.keys(canonical.reality)).toEqual(["identity"]);
+    expect(prompt).not.toContain("калькулятор");
   });
   it("gives the writer the child's own theme and complete spoken bridge, in one prose call", async () => {
     const brief = prepareStoryBrief(

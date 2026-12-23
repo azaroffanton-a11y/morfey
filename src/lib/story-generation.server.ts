@@ -1,7 +1,9 @@
 import {
+  storyFactCandidates,
   storyWritingContext,
   mergeStory,
   storagePayload,
+  type SelectedStoryFacts,
 } from "./world-context";
 import { worldSchema } from "./world-schema";
 import { COOLDOWN_MS, COOLDOWN_HOURS } from "./cooldown";
@@ -19,6 +21,7 @@ import {
 } from "./storycraft";
 import { parentRules } from "./knowledge";
 import { extractStoryMetadata } from "./story-metadata.server";
+import { selectStoryFacts } from "./story-facts.server";
 import { prepareNarrationAudio } from "./story-narration.server";
 import { narrationText, SPHERE_NARRATION_BUCKET } from "./sphere-story";
 import { groundedSoundAnchors } from "./story-sounds";
@@ -62,9 +65,10 @@ export function storyCanonical(
   world: z.infer<typeof worldSchema>,
   brief: StoryBrief | null,
   now: number,
+  selected: SelectedStoryFacts | null = null,
 ) {
   return JSON.stringify({
-    ...storyWritingContext(world, brief),
+    ...storyWritingContext(world, brief, selected),
     audience: storyAudience(world.child),
     today: new Date(now).toISOString().slice(0, 10),
     // Only the parent's standing rules reach the author. News and one-evening ideas
@@ -163,10 +167,20 @@ export async function generateOwnedStory(
     const world = worldSchema.parse({ ...(stored as object), job: null });
     const { GatewayError } = await import("@lovable.dev/ai-gateway");
     const { streamMessage, ProxyAPIError } = await import("./model-provider.server");
+    const baseContext = storyWritingContext(world, options.brief ?? null);
+    const factSelection = await measured("facts", () =>
+      selectStoryFacts(baseContext.currentStory, storyFactCandidates(world), {
+        ...(options.signal ? { signal: options.signal } : {}),
+        ...(options.runId ? { runId: options.runId } : {}),
+      }),
+    );
     const canonical = storyCanonical(
       world,
       options.brief ?? null,
       Date.now(),
+      factSelection.status === "fallback"
+        ? null
+        : { guards: factSelection.guards, optional: factSelection.optional },
     );
     async function call(system: string, prompt: string) {
       try {

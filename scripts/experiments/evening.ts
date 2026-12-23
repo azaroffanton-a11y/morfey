@@ -46,6 +46,8 @@ import {
   storyPrompt,
   storyRequest,
 } from "../../src/lib/story-generation.server";
+import { selectStoryFacts, type FactSelectionResult } from "../../src/lib/story-facts.server";
+import { storyFactCandidates, storyWritingContext } from "../../src/lib/world-context";
 import { metadataSchema, parseProse, storyText } from "../../src/lib/storycraft";
 import { firstClosedScene } from "../../src/lib/story-stream";
 import { withoutStressMarks } from "../../src/lib/child-phonetics";
@@ -106,6 +108,7 @@ type Run = {
   judges: Record<string, { model: string; text: string }>;
   notes: string[];
   authorInput?: { system: string; canonical: string; model: (typeof TEST_MODELS.authors)[number] };
+  factSelection?: FactSelectionResult;
 };
 
 for (const model of Object.values(EVENING_MODELS)) assertTestModel(model);
@@ -334,10 +337,20 @@ async function playEvening(owner: string): Promise<Run> {
   const tonight = withBenchEvenings(stored, [...earlier, evening]);
   const settled = voiceMemory(tonight);
   if (!tonight.world) throw new Error("The account has no child profile");
+  const factsBegan = Date.now();
+  const factSelection = await selectStoryFacts(
+    storyWritingContext(tonight.world, brief).currentStory,
+    storyFactCandidates(tonight.world),
+  );
+  run.timings["facts_ms"] = Date.now() - factsBegan;
+  run.factSelection = factSelection;
   const canonical = storyCanonical(
     tonight.world,
     brief,
     clock(),
+    factSelection.status === "fallback"
+      ? null
+      : { guards: factSelection.guards, optional: factSelection.optional },
   );
   const { prose, parsed } = await writeTale(run, canonical);
   // The tale's description, as the real save attaches it: the next evening avoids
@@ -413,12 +426,22 @@ async function rewriteTale(owner: string, from: string): Promise<Run> {
     judges: {},
     notes: [...source.notes, `Разговор, память и переход взяты из вечера «${from}»; заново написана только сказка.`],
   };
+  const factsBegan = Date.now();
+  const factSelection = await selectStoryFacts(
+    storyWritingContext(tonight.world, saved.brief).currentStory,
+    storyFactCandidates(tonight.world),
+  );
+  run.timings["facts_ms"] = Date.now() - factsBegan;
+  run.factSelection = factSelection;
   await writeTale(
     run,
     storyCanonical(
       tonight.world,
       saved.brief,
       Date.parse(saved.at),
+      factSelection.status === "fallback"
+        ? null
+        : { guards: factSelection.guards, optional: factSelection.optional },
     ),
   );
   return run;
@@ -545,6 +568,18 @@ function report(run: Run, facts: Record<string, unknown>) {
     run.brief?.handoff || "_(нет)_",
     "",
     ...(run.brief?.waiting ?? []).map((line, index) => `${index + 1}. ${line}\n`),
+    ...(run.factSelection
+      ? [
+          "## Отбор фактов для автора",
+          "",
+          `Статус: ${run.factSelection.status}${run.factSelection.error ? ` (${run.factSelection.error})` : ""}`,
+          `- guards: ${run.factSelection.guards.join("; ") || "нет"}`,
+          `- optional: ${run.factSelection.optional.join("; ") || "нет"}`,
+          `- отсеяно: ${run.factSelection.dropped.join("; ") || "нет"}`,
+          `- на входе: ${run.factSelection.input.join("; ") || "нет"}`,
+          "",
+        ]
+      : []),
     "## План автора (ребёнок его не слышит)",
     "",
     run.story?.plan || "_(нет)_",
