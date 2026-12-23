@@ -4,25 +4,24 @@ import type { SelectedStoryFacts } from "./world-context";
 
 export const FACT_SELECTOR_MODEL = "google/gemini-3.1-flash-lite" as const;
 
-// Owner-approved fact selector brief (23 Dec 2026): splits confirmed real-life facts
-// against tonight's accepted spark into truth boundaries (guards) and optional strokes.
+// Owner-approved fact selector brief (23 Dec 2026, 20:22 UTC): splits confirmed real-life facts
+// against tonight's accepted spark into disjoint truth boundaries (guards) and optional strokes.
 export const FACT_SELECTOR_SYSTEM = `Ты отбираешь факты о настоящей жизни ребёнка для автора сказки.
 На вход приходят:
 — currentStory: принятый зачин сегодняшнего вечера (и spokenBridge, если есть).
 — facts: список подтверждённых фактов о ребёнке (без имени и возраста).
 
-Раздели факты на два списка и верни только JSON:
+Распредели нужные факты по двум непересекающимся спискам и верни только JSON:
 {"guards": ["..."], "optional": ["..."]}
 
 Правила:
-1. guards — границы правды, которым автор не должен противоречить: кто есть в семье, друзья, знакомые, питомцы, постоянные умения, особенности, привычки и ограничения. Если в факте склеены родство и другое, в guards запиши только родство, а остальное проверь отдельно по правилам optional.
-2. optional — короткие фрагменты, которые прямо работают на искру текущего зачина (currentStory):
-   — оставляй только то, что напрямую относится к теме или действию зачина; смежные фрагменты, не нужные самой искре не включай;
-   — не притягивай факты по далёкой ассоциации;
-   — если факт составной и уместна только его часть, запиши только уместную часть;
-   — места и локации включай только при совпадении масштаба среды зачина или среды перехода;
+1. guards — только устойчивая правда о людях, питомцах и самом ребёнке, которой автор должен соответствовать: кто есть в семье, друзья, знакомые, питомцы вместе с их особенностями, а также постоянные особенности самого ребёнка. Если к человеку добавлена отдельная деталь, в guards сохрани самого человека с его особенностями, а отдельную деталь проверь для optional.
+2. optional — только короткие фрагменты, прямо работающие на искру текущего зачина (currentStory):
+   — оставляй то, что напрямую относится к теме или действию зачина;
+   — из составного факта бери только уместную часть;
+   — место или локацию включай при совпадении масштаба среды зачина или среды перехода;
    — если зачин слишком общий или пустой, верни "optional": [].
-3. Не выдумывай новых фактов и ничего не добавляй от себя. Каждый пункт опирается только на входные facts. Пустой список — нормальный ответ.`;
+3. Факты, которые не подходят ни под guards, ни под optional, просто опускай. Каждый пункт опирается только на входные facts и попадает не более чем в один список. Пустой список — нормальный ответ.`;
 
 const selectionSchema = z.object({
   guards: z.array(z.string()),
@@ -41,10 +40,12 @@ export function parseSelectedFacts(raw: string): SelectedStoryFacts {
     ? parsed.find((entry) => entry !== null && typeof entry === "object" && !Array.isArray(entry))
     : parsed;
   const checked = selectionSchema.parse(value);
-  return {
-    guards: cleanList(checked.guards),
-    optional: cleanList(checked.optional),
-  };
+  const guards = cleanList(checked.guards);
+  const guardKeys = new Set(guards.map((item) => item.toLocaleLowerCase("ru")));
+  const optional = cleanList(checked.optional).filter(
+    (item) => !guardKeys.has(item.toLocaleLowerCase("ru")),
+  );
+  return { guards, optional };
 }
 
 export type FactSelectionResult = SelectedStoryFacts & {

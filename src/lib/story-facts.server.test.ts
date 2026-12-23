@@ -46,6 +46,18 @@ describe("story fact selector", () => {
       guards: [],
       optional: ["фонарик"],
     });
+
+    expect(
+      parseSelectedFacts(
+        JSON.stringify({
+          guards: ["Есть младший брат Лёва, 1,5 года, не умеет говорить", "Есть фонарик"],
+          optional: ["есть фонарик", "дача"],
+        }),
+      ),
+    ).toEqual({
+      guards: ["Есть младший брат Лёва, 1,5 года, не умеет говорить", "Есть фонарик"],
+      optional: ["дача"],
+    });
   });
 
   it("rejects malformed selector JSON so callers can fall back safely", () => {
