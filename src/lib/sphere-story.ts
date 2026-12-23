@@ -78,6 +78,8 @@ export const storyIntentSchema = z
     confirmation: z.string().max(8000),
     // Bounded by the dialogue itself: storyConfirmation checks every index.
     offerTurns: z.array(z.number().int().min(0)),
+    // The author receives a theme, not the voice's literal invitation. Old decisions read.
+    direction: z.string().max(8000).optional(),
     handoff: z.string().max(1600),
     // How tonight's one wonder works, decided before the opening is written.
     rule: z.string().max(1600).default(""),

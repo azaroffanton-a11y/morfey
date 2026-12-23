@@ -48,8 +48,9 @@ export const storyBriefSchema = z
       .optional(),
     // The listening child's profile name, only so the waiting lines stress it correctly.
     listener: z.string().max(120).optional(),
-    // Retired fields of earlier stored requests are accepted and ignored.
+    // Short author direction; absent in earlier requests, whose original context still reads.
     direction: z.string().max(8000).optional(),
+    // Retired field of earlier stored requests is accepted and ignored.
     openingImage: z.string().max(1600).optional(),
   })
   .strict();
@@ -111,6 +112,7 @@ export function prepareStoryBrief(
   return storyBriefSchema.parse({
     source: "confirmed_dialogue",
     request: text,
+    ...(decision.direction !== undefined ? { direction: decision.direction.trim() } : {}),
     acceptedOffer,
     answeredLine,
     prologue,

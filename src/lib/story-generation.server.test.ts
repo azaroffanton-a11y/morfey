@@ -5,6 +5,7 @@ import { createDemoWorld as createSeed } from "@/test/demo-world";
 import { generateOwnedStory, storyCanonical } from "./story-generation.server";
 import { confirmedBrief as prepareStoryBrief } from "@/test/story-intent-fixture";
 import { childRealityContext } from "./knowledge";
+import { prepareStoryBrief as briefFromDecision } from "./story-brief";
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
@@ -102,6 +103,23 @@ describe("what the author hears from parents", () => {
   });
 });
 describe("fast story preparation", () => {
+  it("sends B's clean direction and unchanged bridge through the actual author call", async () => {
+    const bridge = "Устраивайся поудобнее. Сейчас начнётся приключение.";
+    const brief = briefFromDecision([
+      { role: "assistant", text: "Тихая комната с пинцетами и лупами. Хочешь сказку?" },
+      { role: "user", text: "Да" },
+    ], bridge, [], [], {
+      intent: "prepare", confirmation: "Да", offerTurns: [0],
+      direction: "Приключение в мастерской роботов", handoff: bridge,
+    });
+    await generateOwnedStory(owner, { requestId: "request", brief });
+    const prompt = String(mocks.prose.mock.calls[0]?.[0].messages[0].content);
+    expect(prompt).toContain('"direction":"Приключение в мастерской роботов"');
+    expect(prompt).toContain(`"spokenBridge":${JSON.stringify([bridge])}`);
+    expect(prompt).not.toContain("пинцетами");
+    expect(prompt).not.toMatch(/"(?:request|prologue|acceptedOffer|answeredLine|callerTurns)"/u);
+    expect(mocks.prose).toHaveBeenCalledTimes(1);
+  });
   it("saves what the child said in the conversation before the story is written", async () => {
     const fresh = childRealityContext(createSeed()).interests[0];
     expect(fresh).toBeTruthy();

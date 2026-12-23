@@ -14,6 +14,8 @@
 //        under the report name given by --as).
 //        --story-from <run> keeps that run's talk, memory and transition and has today's
 //        author write the tale again under --name: a comparison on the same request.
+//        Add --clean-author-context --no-judges for B: reassess only the saved talk's
+//        direction, keeping A's exact canonical personalization and spoken bridge.
 import { streamMessage } from "@lovable.dev/ai-gateway";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { voiceMemory, voiceSessionBrief } from "../../src/lib/child-voice.server";
@@ -87,6 +89,9 @@ const reportName = arg("as") ?? name;
 const dialogueOnly = process.argv.includes("--dialogue-only");
 // A saved evening whose request is written again by today's author.
 const storyFrom = arg("story-from");
+const cleanAuthorContext = process.argv.includes("--clean-author-context");
+if (cleanAuthorContext && (!storyFrom || !noJudges || judgesOnly || dialogueOnly))
+  throw new Error("Clean author comparison needs --story-from and --no-judges only");
 mkdirSync(out, { recursive: true });
 const stateFile = `${out}/${name}.json`;
 
@@ -381,6 +386,34 @@ async function writeTale(run: Run, canonical: Parameters<typeof storyPrompt>[0])
 // child told and the transition are the saved ones; nothing is added to the series memory.
 async function rewriteTale(owner: string, from: string): Promise<Run> {
   const source = JSON.parse(readFileSync(`${out}/${from}.json`, "utf8")) as Run;
+  if (cleanAuthorContext) {
+    if (!source.authorInput || !source.decision || !source.brief || !source.dialogue.length)
+      throw new Error("A must contain its exact author input, confirmed talk and bridge");
+    if (existsSync(stateFile)) throw new Error("Choose a new B name; never overwrite an outcome");
+    if (source.authorInput.model !== author) throw new Error("A and B must use the same author");
+    const canonical = JSON.parse(source.authorInput.canonical) as Record<string, unknown>;
+    const current = canonical["currentStory"] as { spokenBridge?: string[] } | null;
+    if (!current || !Array.isArray(current.spokenBridge))
+      throw new Error("A must contain its exact spoken bridge");
+    const decision = await assessStoryIntent(
+      source.dialogue, new AbortController().signal, crypto.randomUUID(), undefined,
+      { childAge: source.child.age, childName: source.child.name },
+    );
+    if (!decision.direction?.trim()) throw new Error("B direction is missing; do not buy a tale");
+    const brief = prepareStoryBrief(
+      source.dialogue, source.brief.handoff, source.brief.waiting, [], decision, source.child.name,
+    );
+    // The newly generated handoff is deliberately ignored. A's complete bridge wins.
+    canonical["currentStory"] = { direction: brief.direction, spokenBridge: current.spokenBridge };
+    const { story: _story, recorded: _recorded, ...kept } = source;
+    const run: Run = {
+      ...kept, name, startedAt: new Date().toISOString(), decision, timings: {}, judges: {},
+      notes: [...source.notes, `Вариант Б: разговор, память и переход из «${from}»; автору только direction вместо диалога.`],
+    };
+    save(run);
+    await writeTale(run, JSON.stringify(canonical));
+    return run;
+  }
   if (source.authorInput) {
     if (source.authorInput.system !== STORY_SYSTEM)
       throw new Error("The saved prompt differs; this would not be a same-brief comparison");
