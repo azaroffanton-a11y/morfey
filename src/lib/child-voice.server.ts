@@ -10,6 +10,7 @@ import { readParentMessages } from "./parent-chat.server";
 import { SPHERE_CONVERSATION, nameStressRule, voiceContext, type VoiceNote } from "./child-voice";
 import { voiceTranscriptSchema } from "./journal";
 import {
+  contrastVector,
   lastTalk,
   sphereOpening,
   talkResumption,
@@ -305,6 +306,14 @@ export function voiceSessionBrief(
     const { guidance, ...calendar } = eventCalendar(text, date, now, zone);
     return calendar.eventDate ? { ...calendar, guidance } : calendar;
   };
+  // The second branch of tonight's forks: a world outside his saved interests, new each
+  // evening. The count only grows with the days and the tales told.
+  const dayStart = today ? Date.parse(`${today}T00:00:00Z`) : Number.NaN;
+  const contrast = contrastVector(
+    memory.child,
+    (Number.isFinite(dayStart) ? Math.round(dayStart / 86_400_000) : 0) + memory.storiesTold,
+    memory.reality?.interests ?? [],
+  );
   const opening = resumed
     ? talkResumption(resumed.lines)
     : sphereOpening({
@@ -316,6 +325,7 @@ export function voiceSessionBrief(
         timeZone: zone,
         child: memory.child,
         interest: memory.storyInterest,
+        contrast: contrast.world,
       });
   const childGender = memory.child ? resolveChildGender(memory.child.name) : null;
   const stressRule = memory.child ? nameStressRule(memory.child.name) : "";
@@ -329,12 +339,12 @@ export function voiceSessionBrief(
         }
       : null,
     storyInterest: memory.storyInterest,
-    // Interests choose vectors, facts only ground details: two lists the voice
-    // model cannot confuse, the same contract the author reads.
+    contrastTheme: contrast.theme,
+    // The voice knows his interests only. Household facts stay with the author: named
+    // in the talk they became the tale's theme and its whole inventory.
     reality: memory.reality
       ? {
           interests: memory.reality.interests,
-          facts: memory.reality.facts,
           removed: memory.reality.removed,
         }
       : null,

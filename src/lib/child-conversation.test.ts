@@ -8,6 +8,7 @@ import {
   interruptsReply,
   conversationDirection,
   curiosityVectors,
+  contrastVector,
   STORY_OFFER_MIN_TURNS,
   INVITE_STEP_NOTE,
   CHILD_QUIET_NUDGE,
@@ -57,8 +58,34 @@ describe("conversation diversity and story bridge", () => {
       new Set(seeds.flatMap((seed) => curiosityVectors(seed, { name, age: 7 }).map((v) => v.id)));
     expect(worlds("Алиса")).toEqual(worlds("Антон"));
     expect(worlds("Саша")).toEqual(worlds("Антон"));
-    for (const id of ["rare-craft", "working-animals", "backstage", "space", "deep-sea"])
+    for (const id of ["rare-craft", "working-animals", "polar", "space", "deep-sea"])
       expect(worlds("Алиса").has(id)).toBe(true);
+  });
+  it("names a contrast world each evening in a shuffled order without repeats", () => {
+    const child = { name: "Антон", age: 7 };
+    const ids = Array.from({ length: 200 }, (_, turn) => contrastVector(child, 20_000 + turn).id);
+    const size = new Set(ids).size;
+    expect(size).toBeGreaterThanOrEqual(18);
+    // Every world comes round before any returns, also across a reshuffle.
+    ids.forEach((id, index) => expect(ids.slice(Math.max(0, index - 3), index)).not.toContain(id));
+    for (let start = 0; start + size <= ids.length; start += size) {
+      const from = Math.ceil((20_000 + start) / size) * size - 20_000;
+      if (from + size <= ids.length) expect(new Set(ids.slice(from, from + size)).size).toBe(size);
+    }
+    // Shuffled, not the catalog's own order, and the same evening names the same world.
+    expect(ids.slice(0, size)).not.toEqual(curiosityVectors("stories", child, Infinity).map((v) => v.id).slice(0, size));
+    expect(contrastVector(child, 20_005)).toBe(contrastVector(child, 20_005));
+  });
+  it("keeps the contrast world suited to the age and outside saved interests", () => {
+    const turns = Array.from({ length: 80 }, (_, turn) => turn);
+    const little = new Set(turns.map((turn) => contrastVector({ name: "Алиса", age: 4 }, turn).id));
+    expect(little.has("lighthouse")).toBe(true);
+    expect(little.has("deep-sea")).toBe(false);
+    const spaceFan = turns.map((turn) =>
+      contrastVector({ name: "Антон", age: 7 }, turn, ["Космос и ракеты", "Динозавры"]),
+    );
+    for (const world of spaceFan) expect(`${world.name} ${world.theme} ${world.world}`).not.toMatch(/косм|динозавр/iu);
+    for (const world of spaceFan) expect(world.world).not.toMatch(/кино|мультфильм|рекорд/u);
   });
   it("accepts a soft preparation in the Sphere's own words", () => {
     const text = "Сказка будет. Я начинаю собирать её по искорке. Устраивайся поудобнее.";
@@ -256,12 +283,12 @@ describe("what the Sphere opens a conversation with", () => {
   });
   it("keeps the complete long themed hook in the brief and sends a bounded greeting command", () => {
     const interest = "Космос и далёкие звёзды с необычными планетами, кометами и туманностями";
-    const opening = open({ interest });
+    const opening = open({ interest, contrast: "ледоколов, полярных льдов и северного сияния" });
     expect(opening.kind).toBe("default");
     expect(opening.command).toBe(OPENING_FROM_BRIEF);
     expect(opening.brief).toContain("Космос");
     expect(opening.brief).toContain(
-      "поделись достоверным удивительным фактом и дай выбор из двух направлений: первое открывает действие приключения по теме этого факта, второе — действие приключения в иной теме, которая может быть интересна ребёнку этого возраста.",
+      "поделись достоверным удивительным фактом и дай выбор из двух направлений: первое открывает действие приключения по теме этого факта, второе — действие приключения в мире ледоколов, полярных льдов и северного сияния.",
     );
     expect(new TextEncoder().encode(opening.command).length).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
   });

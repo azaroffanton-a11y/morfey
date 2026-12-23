@@ -67,7 +67,10 @@ describe("the child's name in the live voice", () => {
 describe("Sphere reply length", () => {
   it("offers simple tangible adventure-start actions in two distinct settings", () => {
     expect(SPHERE_CONVERSATION).toContain("— первое направление открывает осязаемое действие приключения по теме этого факта;");
-    expect(SPHERE_CONVERSATION).toContain("— второе направление открывает осязаемое действие приключения в иной теме, которая может быть интересна ребёнку этого возраста.");
+    expect(SPHERE_CONVERSATION).toContain("— второе направление открывает осязаемое действие приключения в контрастной теме из {contrastTheme}.");
+    expect(SPHERE_CONVERSATION).toContain("делись реальным достоверным интересным фактом по теме. Открывай");
+    expect(SPHERE_CONVERSATION).toContain("— contrastTheme: контрастный мир для второго направления не из сохраненных интересов ребенка.");
+    expect(SPHERE_CONVERSATION).toContain("— reality: интересы и увлечения ребёнка. Помогает говорить на одном языке; сказка рождается из сегодняшней искры.");
     expect(SPHERE_CONVERSATION).toContain("Действия короткие и простые — не придумывай за автора, о чём будет сказка.");
     expect(SPHERE_CONVERSATION).not.toContain("Зачины давай широкими, манящими образами");
   });

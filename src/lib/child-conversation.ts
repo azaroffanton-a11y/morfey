@@ -15,50 +15,61 @@ function seedNumber(seed: string) {
   return number;
 }
 
-// Worlds next to a child's own interests. Tonight's talk always starts from an interest
-// the child already has; a neighbouring world is only a spare direction when that one did
-// not catch, and becomes an interest when the child himself speaks of it with pull.
-// Each suits a span of ages and is open to every child of that age: the voice model picks
-// by the child himself, never by this table.
+// Worlds of adventure outside a child's own interests. Tonight's talk starts from an
+// interest the child already has; one of these worlds is the second branch of every fork
+// (`contrastVector`), so it never has to be invented from nothing or from his household.
+// Each is a place where something happens, not a lesson, suits a span of ages and is open
+// to every child of that age. `theme` names the world, `world` is the same in the genitive.
 type CuriosityVector = {
   id: string;
   from: number;
   to: number;
   name: string;
   theme: string;
+  world: string;
 };
 const OLDEST = 99;
 const vectors: CuriosityVector[] = [
-  // Up to five: the world one can touch and point at.
-  { id: "animal-homes", from: 0, to: 5, name: "как живут звери", theme: "звери и птицы: кто где спит, как прячется, строит дом и зовёт своих" },
-  { id: "big-machines", from: 0, to: 6, name: "большие машины", theme: "большие машины — экскаватор, подъёмный кран, пожарная машина, поезд — и что у каждой самое сильное" },
-  { id: "water-ice", from: 0, to: 5, name: "вода и лёд", theme: "вода и лёд: ручьи, сосульки, лужи, кораблики, почему лёд плавает" },
-  { id: "growing", from: 0, to: 5, name: "что как растёт", theme: "что как растёт: семечко, гриб, ягода, дерево-великан" },
-  { id: "sky-lights", from: 0, to: 6, name: "что видно на небе", theme: "что видно на небе: луна, звёзды, радуга, самолёт и его след" },
-  { id: "sea-shore", from: 0, to: 6, name: "морской берег", theme: "морской берег: ракушки, крабы, киты, маяк" },
-  { id: "baby-animals", from: 0, to: 5, name: "детёныши зверей", theme: "детёныши и их мамы: как они учатся ходить, плавать и летать" },
-  // Six to eight: rules, tests and the physics of things.
-  { id: "lost-cities", from: 6, to: 10, name: "затерянные города и пещеры", theme: "затерянные города, пещеры с огромными кристаллами, пирамиды с потайными ходами" },
-  { id: "elements", from: 6, to: OLDEST, name: "вулканы, гейзеры и льды", theme: "вулканы, гейзеры, ледники, северное сияние и полярные экспедиции на ледоколах" },
-  { id: "rare-craft", from: 6, to: 10, name: "необычные аппараты", theme: "необычные аппараты: батискаф, дирижабль, поезд на магнитной подушке, вездеход" },
-  { id: "trails", from: 6, to: OLDEST, name: "шифры и следы", theme: "шифры, тайные знаки, следы зверей, путь по звёздам и компасу" },
-  { id: "deep-sea", from: 6, to: OLDEST, name: "глубины океана", theme: "глубины океана: светящиеся рыбы, осьминоги, затонувшие корабли" },
-  { id: "space", from: 6, to: OLDEST, name: "космос вблизи", theme: "космос вблизи: марсоходы, кольца Сатурна, жизнь на станции в невесомости" },
-  { id: "animal-records", from: 5, to: 10, name: "звери-рекордсмены", theme: "звери-рекордсмены: кто быстрее всех, кто видит в темноте, кто строит плотины и мосты" },
-  { id: "ancient-finds", from: 5, to: 10, name: "динозавры и древние находки", theme: "динозавры и древние находки: кости, следы в камне, янтарь" },
-  { id: "backstage", from: 6, to: OLDEST, name: "как делают мультфильмы и трюки", theme: "как делают мультфильмы, цирковые трюки и театральные превращения" },
-  { id: "working-animals", from: 6, to: 10, name: "звери-помощники", theme: "звери, которые работают вместе с людьми: лошади, собаки-спасатели, дельфины" },
-  { id: "sport-records", from: 6, to: OLDEST, name: "спорт и рекорды", theme: "спорт и рекорды: скорость, лёд, высота и хитрые приёмы мастеров" },
-  { id: "great-builds", from: 6, to: OLDEST, name: "великие постройки", theme: "великие постройки: мосты, маяки, башни, замки и как их возводили" },
-  { id: "treasures", from: 6, to: 10, name: "клады и метеориты", theme: "клады, самоцветы и метеориты: где их находят и по чему узнают" },
-  // Nine and older: how it really works, honest riddles.
-  { id: "engineering", from: 9, to: OLDEST, name: "как устроены большие машины", theme: "как устроены ракета, подводная лодка, гидростанция и небоскрёб" },
-  { id: "investigation", from: 9, to: OLDEST, name: "настоящие расследования", theme: "настоящие загадки и расследования: отпечатки, шифровки, улики" },
-  { id: "expeditions", from: 9, to: OLDEST, name: "великие экспедиции", theme: "великие экспедиции: полюса, Эверест, кругосветные плавания" },
-  { id: "phenomena", from: 8, to: OLDEST, name: "опыты и явления", theme: "опыты и явления: магниты, молнии, оптические обманы, невесомость" },
-  { id: "animal-minds", from: 8, to: OLDEST, name: "ум животных", theme: "ум животных: вороны, осьминоги, дельфины и их хитрости" },
-  { id: "ancient-makers", from: 9, to: OLDEST, name: "изобретения древних", theme: "древние цивилизации и их изобретения: водопроводы, календари, механизмы" },
-  { id: "film-craft", from: 9, to: OLDEST, name: "как снимают кино", theme: "как снимают кино: декорации, трюки, спецэффекты, озвучка" },
+  // Up to six: a world one can touch and point at.
+  { id: "animal-homes", from: 0, to: 5, name: "норы и тропы зверей", theme: "лесные норы и тайные звериные тропы: кто куда спешит ночью", world: "лесных нор и тайных звериных троп" },
+  { id: "big-machines", from: 0, to: 6, name: "большие машины", theme: "большие машины за работой: экскаватор, подъёмный кран, пожарная машина", world: "подъёмных кранов, экскаваторов и пожарных машин" },
+  { id: "fog-train", from: 0, to: 6, name: "поезд сквозь туман", theme: "поезд, который идёт сквозь туман, тоннели и высокие мосты", world: "поезда, идущего сквозь туман и тоннели" },
+  { id: "lighthouse", from: 0, to: 6, name: "маяк и ночное море", theme: "маяк над ночным морем и корабли, которым он светит", world: "маяка над ночным морем" },
+  { id: "giant-trees", from: 0, to: 6, name: "деревья-великаны", theme: "деревья-великаны с дуплами, гнёздами и подвесными мостами", world: "деревьев-великанов и подвесных мостов" },
+  { id: "water-ice", from: 0, to: 5, name: "ручьи и льдины", theme: "весенние ручьи, льдины и кораблики, уплывающие к большой реке", world: "весенних ручьёв, льдин и корабликов" },
+  { id: "sea-shore", from: 0, to: 6, name: "морской берег", theme: "морской берег: киты, крабы, ракушки и гроты в скалах", world: "морского берега с китами, крабами и гротами" },
+  { id: "sky-lights", from: 0, to: 6, name: "небо над головой", theme: "небо: воздушные шары, облака, радуга, луна и звёзды", world: "воздушных шаров, облаков и радуги" },
+  { id: "snow-north", from: 0, to: 6, name: "снежный север", theme: "снежный север: олени, собачьи упряжки и высокие сугробы", world: "снежного севера с оленями и упряжками" },
+  { id: "baby-animals", from: 0, to: 5, name: "звериные малыши", theme: "звериные малыши и их первый большой поход", world: "звериных малышей и их первого похода" },
+  // Six and older: far places, the elements, rare craft and old secrets.
+  { id: "deep-sea", from: 6, to: OLDEST, name: "глубины океана", theme: "глубины океана: батискаф, светящиеся рыбы, затонувшие корабли", world: "океанских глубин и затонувших кораблей" },
+  { id: "polar", from: 6, to: OLDEST, name: "ледокол и полярная ночь", theme: "полярные льды: ледокол, полярная ночь и северное сияние", world: "ледоколов, полярных льдов и северного сияния" },
+  { id: "elements", from: 6, to: OLDEST, name: "вулканы и гейзеры", theme: "вулканы, гейзеры и горячие источники на краю земли", world: "вулканов, гейзеров и горячих источников" },
+  { id: "sailing", from: 6, to: OLDEST, name: "парусник по звёздам", theme: "старинный парусник, который идёт через океан по звёздам", world: "старинных парусников и пути по звёздам" },
+  { id: "observatory", from: 6, to: OLDEST, name: "обсерватория над облаками", theme: "горная обсерватория над облаками и огромный телескоп", world: "горной обсерватории над облаками" },
+  { id: "caves", from: 6, to: OLDEST, name: "пещеры и кристаллы", theme: "пещеры с огромными кристаллами и подземными озёрами", world: "пещер с кристаллами и подземными озёрами" },
+  { id: "lost-cities", from: 6, to: OLDEST, name: "затерянные города", theme: "затерянные города в джунглях и пирамиды с потайными ходами", world: "затерянных городов в джунглях" },
+  { id: "rare-craft", from: 6, to: 10, name: "дирижабли и гидропланы", theme: "необычные аппараты: дирижабль, гидроплан, вездеход", world: "дирижаблей, гидропланов и вездеходов" },
+  { id: "space", from: 6, to: OLDEST, name: "космос вблизи", theme: "космос вблизи: станция в невесомости, марсоходы, кольца Сатурна", world: "космических станций, марсоходов и колец Сатурна" },
+  { id: "ancient-finds", from: 5, to: 10, name: "динозавры и раскопки", theme: "динозавры и раскопки: кости, следы в камне, янтарь", world: "динозавров и древних раскопок" },
+  { id: "trails", from: 6, to: OLDEST, name: "следы и тайные знаки", theme: "следопыты: тайные знаки, следы зверей, путь по компасу", world: "следопытов, тайных знаков и компаса" },
+  { id: "treasures", from: 6, to: 10, name: "клады и метеориты", theme: "клады, самоцветы и упавшие метеориты", world: "кладов, самоцветов и упавших метеоритов" },
+  { id: "mountain-express", from: 6, to: OLDEST, name: "ночной экспресс", theme: "ночной экспресс, который идёт через горный перевал", world: "ночного экспресса через горный перевал" },
+  { id: "desert", from: 6, to: OLDEST, name: "пустыня и караваны", theme: "пустыня: караваны, барханы, оазисы и песчаные бури", world: "пустынь, караванов и оазисов" },
+  { id: "jungle", from: 6, to: OLDEST, name: "джунгли", theme: "джунгли: лианы, висячие мосты и река с порогами", world: "джунглей, лиан и висячих мостов" },
+  { id: "working-animals", from: 6, to: 10, name: "горные спасатели", theme: "горные спасатели и их собаки, которые находят путь в метель", world: "горных спасателей и собак-следопытов" },
+  { id: "storms", from: 7, to: OLDEST, name: "грозы и ураганы", theme: "грозы, молнии и охотники за ураганами", world: "гроз, молний и охотников за ураганами" },
+  { id: "castles", from: 6, to: OLDEST, name: "замки и подземные ходы", theme: "старинные замки, башни и подземные ходы", world: "старинных замков и подземных ходов" },
+  { id: "wild-rivers", from: 6, to: OLDEST, name: "горные реки", theme: "горные реки: пороги, водопады и плот", world: "горных рек, порогов и водопадов" },
+  { id: "savanna", from: 5, to: 10, name: "саванна", theme: "саванна: слоны, львы и великое кочевье зверей", world: "саванны со слонами, львами и великим кочевьем" },
+  // Nine and older: the edge of the known and honest riddles.
+  { id: "orbit", from: 9, to: OLDEST, name: "орбитальная станция", theme: "орбитальная станция на границе тени Земли", world: "орбитальной станции на границе тени Земли" },
+  { id: "expeditions", from: 9, to: OLDEST, name: "великие экспедиции", theme: "великие экспедиции: полюса, Эверест, кругосветные плавания", world: "экспедиций к полюсам и на Эверест" },
+  { id: "investigation", from: 9, to: OLDEST, name: "настоящие расследования", theme: "настоящие расследования: отпечатки, шифровки, улики", world: "настоящих расследований, улик и шифровок" },
+  { id: "submarine", from: 9, to: OLDEST, name: "подводная лодка подо льдом", theme: "подводная лодка, которая идёт под арктическим льдом", world: "подводной лодки под арктическим льдом" },
+  { id: "underground-rivers", from: 9, to: OLDEST, name: "подземные реки", theme: "подземные реки и залы под древними замками", world: "подземных рек под древними замками" },
+  { id: "animal-minds", from: 8, to: OLDEST, name: "умные звери", theme: "умные звери: вороны, осьминоги, дельфины и их хитрости", world: "дельфинов, осьминогов и их хитростей" },
+  { id: "ancient-makers", from: 9, to: OLDEST, name: "механизмы древних", theme: "древние мастера и их загадочные механизмы", world: "древних мастеров и их загадочных механизмов" },
 ];
 
 export type TalkChild = { name: string; age: number };
@@ -79,6 +90,59 @@ export function curiosityVectors(seed: string, child: TalkChild | null, count = 
 }
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 
+// A repeatable shuffle: the same seed always gives the same order.
+function shuffled<T>(items: T[], seed: number) {
+  const order = [...items];
+  let state = seed >>> 0;
+  const random = () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
+  };
+  for (let index = order.length - 1; index > 0; index -= 1) {
+    const other = Math.floor(random() * (index + 1));
+    const held = order[index] as T;
+    order[index] = order[other] as T;
+    order[other] = held;
+  }
+  return order;
+}
+
+// The world of tonight's second branch. `turn` only grows (a new day, a tale told), and
+// the suited worlds are walked in a shuffled order that is reshuffled once all of them
+// were named: a random run with no repeats, with no state to store. Worlds the child's
+// saved interests already cover are left out, so the branch is a contrast to them.
+export function contrastVector(child: TalkChild | null, turn: number, interests: string[] = []) {
+  const suited = vectors.filter(
+    (vector) => !child || (child.age >= vector.from && child.age <= vector.to),
+  );
+  const aged = suited.length ? suited : vectors;
+  const stems = interests
+    .flatMap((interest) => interest.toLowerCase().match(/[а-яё]{4,}/gu) ?? [])
+    .map((word) => word.slice(0, 5));
+  const fresh = aged.filter((vector) => {
+    const text = `${vector.name} ${vector.theme} ${vector.world}`.toLowerCase();
+    return !stems.some((stem) => text.includes(stem));
+  });
+  const pool = fresh.length >= 6 ? fresh : aged;
+  const step = Math.max(0, Math.floor(Number.isFinite(turn) ? turn : 0));
+  const round = Math.floor(step / pool.length);
+  const order = (index: number) => shuffled(pool, seedNumber(`${child?.name ?? ""}:${index}`));
+  // The last worlds of a round keep their shuffled place; the ones that closed the round
+  // before are moved back, so a world does not return right after the reshuffle.
+  const kept = Math.min(3, Math.floor(pool.length / 4));
+  const current = order(round);
+  const closing = round > 0 && kept > 0 ? order(round - 1).slice(-kept) : [];
+  const head = current.slice(0, current.length - kept);
+  const walk = [
+    ...head.filter((vector) => !closing.includes(vector)),
+    ...head.filter((vector) => closing.includes(vector)),
+    ...current.slice(current.length - kept),
+  ];
+  return walk[step % pool.length] ?? pool[0]!;
+}
+
 export function conversationDirection(seed: string, child: TalkChild | null = null) {
   const worlds = curiosityVectors(seed, child)
     .map((vector) => vector.theme)
@@ -87,8 +151,12 @@ export function conversationDirection(seed: string, child: TalkChild | null = nu
 }
 
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
-export const SPHERE_OPENING =
-  "Поздоровайся, поделись достоверным удивительным фактом и дай выбор из двух направлений: первое открывает действие приключения по теме этого факта, второе — действие приключения в иной теме, которая может быть интересна ребёнку этого возраста.";
+// The opening hook; its second branch is named by tonight's contrast world.
+const openingHook = (world: string) =>
+  `поделись достоверным удивительным фактом и дай выбор из двух направлений: первое открывает действие приключения по теме этого факта, второе — действие приключения в мире ${world}.`;
+// The world named when a call has none of its own: any age can picture it.
+const SPARE_WORLD = "маяка над ночным морем";
+export const SPHERE_OPENING = `Поздоровайся, ${openingHook(SPARE_WORLD)}`;
 
 // Elapsed whole days since an earlier conversation, computed in code: the voice model
 // must not do date arithmetic or guess how long ago something was said.
@@ -144,10 +212,13 @@ export function sphereOpening({
   now,
   timeZone = "UTC",
   interest,
+  contrast,
   spokenHistory,
 }: {
   // Tonight's theme, named in the opening itself so the voice does not pick another.
   interest?: string | null;
+  // Tonight's contrast world in the genitive: the second branch of the opening fork.
+  contrast?: string | null;
   parentNotes: { date: string | null; statement: string }[];
   voiceNotes: {
     date: string;
@@ -166,8 +237,8 @@ export function sphereOpening({
   const age = (date: string | null) => (date ? calendarDaysAgo(date, now, timeZone) : null);
   const theme = interest?.trim() ? clip(interest, 60) : "";
   const hook = theme
-    ? `начни разговор с темы ${theme}: поделись достоверным удивительным фактом и дай выбор из двух направлений: первое открывает действие приключения по теме этого факта, второе — действие приключения в иной теме, которая может быть интересна ребёнку этого возраста.`
-    : "поделись достоверным удивительным фактом и дай выбор из двух направлений: первое открывает действие приключения по теме этого факта, второе — действие приключения в иной теме, которая может быть интересна ребёнку этого возраста.";
+    ? `начни разговор с темы ${theme}: ${openingHook(contrast?.trim() || SPARE_WORLD)}`
+    : openingHook(contrast?.trim() || SPARE_WORLD);
   const timing = (text: string, date: string | null) => {
     const event = eventCalendar(text, date, now, timeZone);
     return `Записано: ${event.sourceDate ?? "дата неизвестна"}. ${event.guidance}`;
