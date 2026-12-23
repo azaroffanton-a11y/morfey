@@ -87,6 +87,7 @@ describe("story fact selector", () => {
     expect(mocks.completion).toHaveBeenCalledTimes(1);
     const [payload, opts] = mocks.completion.mock.calls[0] ?? [];
     expect(payload.model).toBe(FACT_SELECTOR_MODEL);
+    expect(payload.max_tokens).toBe(8192);
     expect(payload.messages[0].content).toBe(FACT_SELECTOR_SYSTEM);
     expect(JSON.parse(payload.messages[1].content)).toEqual({ currentStory, facts });
     expect(opts).toEqual({ runId: "run-1" });
@@ -111,6 +112,17 @@ describe("story fact selector", () => {
     expect(result.optional).toEqual([]);
     expect(result.dropped).toEqual(facts);
     expect(result.error).toBeTruthy();
+    spy.mockRestore();
+  });
+
+  it("includes finish_reason in fallback error when response is truncated", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.completion.mockResolvedValueOnce({
+      choices: [{ finish_reason: "length", message: { content: "" } }],
+    });
+    const result = await selectStoryFacts({ request: "Про море" }, ["Есть сейф"]);
+    expect(result.status).toBe("fallback");
+    expect(result.error).toContain("finish_reason=length");
     spy.mockRestore();
   });
 

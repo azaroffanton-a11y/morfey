@@ -74,7 +74,7 @@ export async function selectStoryFacts(
     const response = await generateChatCompletion(
       {
         model: FACT_SELECTOR_MODEL,
-        max_tokens: 1000,
+        max_tokens: 8192,
         temperature: 0.1,
         reasoning_effort: "low",
         response_format: { type: "json_object" },
@@ -90,7 +90,9 @@ export async function selectStoryFacts(
     );
     const choice = response.choices[0];
     if (choice?.finish_reason !== "stop" || !choice.message.content)
-      throw new Error("Fact selection response incomplete");
+      throw new Error(
+        `Fact selection response incomplete (finish_reason=${choice?.finish_reason ?? "none"}, content=${choice?.message.content ? "present" : "empty"})`,
+      );
     const selected = parseSelectedFacts(choice.message.content);
     return {
       ...selected,
