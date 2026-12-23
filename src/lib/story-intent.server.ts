@@ -14,7 +14,7 @@ export const INTENT_INSTRUCTIONS = `Ты невидимый оркестрато
 РЕШЕНИЕ
 prepare — ребёнок согласился слушать сказку или сам попросил её. continue — всё остальное.
 ripe — true, когда ребёнок уже рассказал своё или устал, а Морфей ещё не позвал его в сказку; для prepare — false.
-confirmation — последняя реплика ребёнка точно из currentCallerText. offerTurns — индексы реплик assistant сегодняшнего разговора, из которого выросла сказка; если он попросил свою тему — пустой массив. direction — (только для prepare) короткая тема или направление будущей сказки в 2–5 слов. Если ребёнок сам назвал свою мечту или событие — сохрани его суть. Для continue handoff, direction и offerTurns пустые.
+confirmation — последняя реплика ребёнка точно из currentCallerText. offerTurns — индексы реплик assistant сегодняшнего разговора, из которого выросла сказка; если он попросил свою тему — пустой массив. Для continue handoff и offerTurns пустые.
 
 ПЕРЕХОД К СКАЗКЕ (только для prepare)
 Пока сказочник пишет сказку, Морфей тем же голосом произнесёт твои слова поверх тихой музыки. Саму сказку начинает и придумывает сказочник.
@@ -76,7 +76,6 @@ export async function assessStoryIntent(
               ripe: { type: "boolean" },
               confirmation: { type: "string" },
               offerTurns: { type: "array", items: { type: "integer" } },
-              direction: { type: "string" },
               handoff: { type: "string" },
             },
             required: [
@@ -84,7 +83,6 @@ export async function assessStoryIntent(
               "ripe",
               "confirmation",
               "offerTurns",
-              "direction",
               "handoff",
             ],
           },

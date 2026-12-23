@@ -15,60 +15,6 @@ const generated: GeneratedStory = {
   scenes: [{ title: "Берег", text: "Волна.", sfx: "" }],
 };
 describe("story writing context", () => {
-  it.each([
-    {
-      label: "accepted invitation",
-      lines: [
-        { role: "assistant" as const, text: "Мастерская с пинцетами и лупами. Рассказать?" },
-        { role: "user" as const, text: "Да" },
-      ],
-      offerTurns: [0],
-      direction: "Приключение в мастерской роботов",
-    },
-    {
-      label: "child's own dream",
-      lines: [
-        { role: "assistant" as const, text: "Хочешь сказку про часы?" },
-        { role: "user" as const, text: "Хочу летать вместе с Тимой." },
-      ],
-      offerTurns: [],
-      direction: "Полёт вместе с Тимой",
-    },
-    {
-      label: "own request after refusal",
-      lines: [
-        { role: "assistant" as const, text: "Хочешь сказку про часы?" },
-        { role: "user" as const, text: "Нет, не хочу часы." },
-        { role: "assistant" as const, text: "А какую хочешь?" },
-        { role: "user" as const, text: "Просто сказку на сон." },
-      ],
-      offerTurns: [],
-      direction: "Спокойная сказка на сон",
-    },
-  ])("passes only direction and the same bridge for $label, retaining personalization", ({ lines, offerTurns, direction }) => {
-    const world = createSeed();
-    const bridge = "Устраивайся поудобнее. Сейчас начнётся приключение.";
-    const confirmation = lines.at(-1)!.text;
-    const brief = briefFromDecision(lines, bridge, [], [], {
-      intent: "prepare", confirmation, offerTurns, direction, handoff: bridge,
-    });
-    const legacy = { ...brief };
-    delete legacy.direction;
-    const a = storyWritingContext(world, legacy);
-    for (const stored of [brief, decodeStoryRequest(encodeStoryRequest(brief)).brief]) {
-      const b = storyWritingContext(world, stored);
-      expect(b.currentStory).toEqual({ direction, spokenBridge: [bridge] });
-      expect(b.reality).toEqual(a.reality);
-    }
-    expect(brief.request).toBe(confirmation);
-    expect(brief.callerTurns).toContain(confirmation);
-  });
-  it("keeps a refusal from starting a tale even if direction is present", () => {
-    expect(() => briefFromDecision(
-      [{ role: "user", text: "Нет" }], "", [], [],
-      { intent: "continue", confirmation: "Нет", offerTurns: [], direction: "", handoff: "" },
-    )).toThrow("current confirmation");
-  });
   it("gives the author tonight's talk and real life, without earlier tales or interests", () => {
     const world = createSeed();
     const first = world.stories[0];
@@ -183,7 +129,7 @@ describe("story writing context", () => {
       "У нас нет собаки.",
       "У меня самокат.",
     ]);
-    expect(context.currentStory).toHaveProperty("request", brief.request);
+    expect(context.currentStory?.request).toBe(brief.request);
   });
   it("gives the writer the played-out scene and the spoken road so the tale continues from them", () => {
     const lines = [

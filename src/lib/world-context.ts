@@ -36,8 +36,8 @@ export function storyInterestInTurn(
 }
 
 export const DIRECT_REQUEST_TURNS = 3;
-// The author is given confirmed real life and a short direction, not literal dialogue.
-// Earlier stored requests retain their original projection. Interests belong to the voice;
+// The author is given the child's confirmed real life and tonight's talk with the words
+// that led into the tale. Interests belong to the voice, which picks tonight's theme;
 // earlier tales are not shown, so each one is written from a clean page.
 export function storyWritingContext(world: UniverseState, brief: StoryBrief | null = null) {
   const { identity, facts, removed } = childRealityContext(world);
@@ -45,23 +45,21 @@ export function storyWritingContext(world: UniverseState, brief: StoryBrief | nu
     reality: { identity, facts, removed },
     currentStory: brief
       ? {
-          ...(brief.direction !== undefined
-            ? {
-                direction: brief.direction,
-                spokenBridge: [brief.handoff, ...brief.waiting].filter(Boolean),
-              }
-            : {
-                request: brief.request,
-                // Legacy requests retain their exact original projection.
-                spokenBridge: [brief.handoff, ...brief.waiting].filter(Boolean),
-                ...(brief.prologue.length
-                  ? { prologue: brief.prologue }
-                  : { acceptedOffer: brief.acceptedOffer }),
-                ...(brief.answeredLine ? { answeredLine: brief.answeredLine } : {}),
-                ...(brief.prologue.length || brief.acceptedOffer.trim()
-                  ? {}
-                  : { callerTurns: brief.callerTurns.slice(-DIRECT_REQUEST_TURNS) }),
-              }),
+          request: brief.request,
+          // Already spoken while the tale was written; the author does not repeat it.
+          spokenBridge: [brief.handoff, ...brief.waiting].filter(Boolean),
+          // The scene played out aloud and the road spoken after it; requests stored
+          // before the shared opening carry only the accepted offer.
+          ...(brief.prologue.length
+            ? { prologue: brief.prologue }
+            : { acceptedOffer: brief.acceptedOffer }),
+          ...(brief.answeredLine ? { answeredLine: brief.answeredLine } : {}),
+          // The accepted invitation already names tonight's spark; the rest of the talk
+          // stays out, so its passing details do not become a list to work through. A
+          // tale the child asked for himself has no invitation: his last words carry it.
+          ...(brief.prologue.length || brief.acceptedOffer.trim()
+            ? {}
+            : { callerTurns: brief.callerTurns.slice(-DIRECT_REQUEST_TURNS) }),
         }
       : null,
   };

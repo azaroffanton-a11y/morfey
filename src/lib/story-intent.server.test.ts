@@ -9,7 +9,7 @@ import { prepareStoryBrief, encodeStoryRequest, decodeStoryRequest } from "./sto
 describe("intent generation without a wonder of its own", () => {
   it("requests only the handoff, without backup lines or wonder, and preserves it in the stored brief", async () => {
     const response = {
-      intent: "prepare", ripe: false, confirmation: "Да", offerTurns: [0], direction: "Приключение в мастерской роботов",
+      intent: "prepare", ripe: false, confirmation: "Да", offerTurns: [0],
       handoff: "Устраивайся поудобнее.",
     };
     streamResponse.mockResolvedValue((async function* () {
@@ -33,8 +33,6 @@ describe("intent generation without a wonder of its own", () => {
     expect(request.text.format.schema.required).not.toContain("wonder");
     expect(request.text.format.schema.properties).not.toHaveProperty("rule");
     expect(request.text.format.schema.properties).not.toHaveProperty("waiting");
-    expect(request.text.format.schema.properties.direction).toEqual({ type: "string" });
-    expect(request.text.format.schema.required).toContain("direction");
     expect(request.text.format.schema.required).not.toContain("waiting");
     expect(decision).toMatchObject(response);
     expect(decision.waiting).toEqual([]);
@@ -42,7 +40,6 @@ describe("intent generation without a wonder of its own", () => {
     const stored = decodeStoryRequest(encodeStoryRequest(brief));
     expect(stored.confirmation).toBe("Да");
     expect(stored.brief?.handoff).toBe(response.handoff);
-    expect(stored.brief?.direction).toBe(response.direction);
     expect(stored.brief?.waiting).toEqual([]);
     expect(stored.brief).not.toHaveProperty("wonder");
     expect(stored.brief?.rule).toBe("");
