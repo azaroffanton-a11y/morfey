@@ -1,4 +1,5 @@
 import { generateChatCompletion } from "./model-provider.server";
+import { PRODUCTION_MODELS } from "./production-models";
 import { metadataSchema } from "./storycraft";
 import { AMBIENCE_CATALOG, SOUND_CATALOG } from "./story-sounds";
 
@@ -13,7 +14,7 @@ export async function extractStoryMetadata(
 ) {
   const response = await generateChatCompletion(
     {
-      model: "google/gemini-3.1-flash-lite",
+      model: PRODUCTION_MODELS.metadata,
       max_tokens: 16000,
       temperature: 0.1,
       reasoning_effort: "low",

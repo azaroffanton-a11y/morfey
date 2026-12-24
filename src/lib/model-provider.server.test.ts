@@ -3,6 +3,7 @@ const mocks = vi.hoisted(() => ({ response: vi.fn(), message: vi.fn(), chat: vi.
 vi.mock("@lovable.dev/ai-gateway", () => ({
   streamResponse: mocks.response, streamMessage: mocks.message, generateChatCompletion: mocks.chat,
 }));
+import { PRODUCTION_MODELS } from "./production-models";
 import { checkProxyAPIModels, PROXYAPI_MODELS, ProxyAPIError, streamResponse, streamMessage, generateChatCompletion } from "./model-provider.server";
 const request = { model: "openai/gpt-5.6-terra" as const, input: "Проверка" };
 const useProxy = () => { vi.stubEnv("AI_PROVIDER", "proxyapi"); vi.stubEnv("PROXYAPI_KEY", "test-only-credential"); };
@@ -86,7 +87,8 @@ describe("model provider selection and native surfaces", () => {
     useProxy(); vi.stubGlobal("fetch", vi.fn().mockResolvedValue(sse([{ type: "response.completed", response: {} }])));
     await expect(collect(await streamResponse(request))).rejects.toThrow("Некорректный ответ");
   });
-  it("checks all five models read-only without paid generation", async () => {
+  it("checks every model the service calls, read-only and without paid generation", async () => {
+    expect(new Set(PROXYAPI_MODELS)).toEqual(new Set(Object.values(PRODUCTION_MODELS)));
     useProxy(); const fetcher = vi.fn().mockResolvedValue(Response.json({ data: PROXYAPI_MODELS.map((id) => ({ id })) })); vi.stubGlobal("fetch", fetcher);
     await checkProxyAPIModels(); expect(fetcher).toHaveBeenCalledTimes(1);
     expect(fetcher.mock.calls[0]?.[0]).toBe("https://api.proxyapi.ru/v1/models");

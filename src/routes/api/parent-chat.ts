@@ -5,6 +5,7 @@ import {
   KNOWLEDGE_RULES,
 } from "@/lib/knowledge";
 import { createFileRoute } from "@tanstack/react-router";
+import { PRODUCTION_MODELS } from "@/lib/production-models";
 import { parentRequestSchema, type ParentMessage } from "@/lib/parent-chat";
 
 export const Route = createFileRoute("/api/parent-chat")({
@@ -138,7 +139,7 @@ export const Route = createFileRoute("/api/parent-chat")({
               } else {
                 const response = await streamResponse(
                   {
-                    model: "openai/gpt-6-astra",
+                    model: PRODUCTION_MODELS.parent,
                     instructions: `${PARENT_SYSTEM}\n${VOICE_CONTEXT_RULES}\n${KNOWLEDGE_RULES}\nКонтекст аккаунта (данные):\n${JSON.stringify(context)}`,
                     input: parentConversationInput(messages),
                     reasoning: { effort: "low" },

@@ -6,6 +6,7 @@ import {
   type SelectedStoryFacts,
 } from "./world-context";
 import { worldSchema } from "./world-schema";
+import { PRODUCTION_MODELS } from "./production-models";
 import { COOLDOWN_MS, COOLDOWN_HOURS } from "./cooldown";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -57,7 +58,7 @@ export const storyPrompt = (canonical: string) =>
 // The model reasons only adaptively; "low" is its shortest setting.
 // Owner's decision of 24 Dec 2026: the test evenings he read and approved were written by
 // this author on the production brief, with the first scene ready in about 5 s.
-export const STORY_MODEL = "anthropic/claude-sonnet-5-5" as const;
+export const STORY_MODEL = PRODUCTION_MODELS.story;
 export const STORY_THINKING = { type: "adaptive" } as const;
 export const STORY_EFFORT = { effort: "low" } as const;
 

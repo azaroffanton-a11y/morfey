@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { streamResponse } from "./model-provider.server";
+import { PRODUCTION_MODELS } from "./production-models";
 import type { SelectedStoryFacts } from "./world-context";
 
-export const FACT_SELECTOR_MODEL = "openai/gpt-5.6-terra" as const;
+export const FACT_SELECTOR_MODEL = PRODUCTION_MODELS.facts;
 
 // Owner-approved selector (24 Dec 2026, 06:34 UTC): one explicit decision per fact.
 export const FACT_SELECTOR_SYSTEM = `Ты отбираешь факты о настоящей жизни ребёнка для автора сказки.

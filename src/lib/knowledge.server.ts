@@ -1,4 +1,5 @@
 import { generateChatCompletion } from "./model-provider.server";
+import { PRODUCTION_MODELS } from "./production-models";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -110,7 +111,7 @@ export async function extractMemory(
 ) {
   const response = await generateChatCompletion(
     {
-      model: "google/gemini-3.8-flash",
+      model: PRODUCTION_MODELS.memory,
       // Generous: a talkative evening must not lose its memory to a truncated answer.
       max_tokens: 8192,
       temperature: 0.1,

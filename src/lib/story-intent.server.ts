@@ -1,4 +1,5 @@
 import { streamResponse } from "./model-provider.server";
+import { PRODUCTION_MODELS } from "./production-models";
 import {
   storyIntentSchema,
   latestCallerRequest,
@@ -46,7 +47,7 @@ export async function assessStoryIntent(
 ) {
   const stream = await streamResponse(
     {
-      model: "openai/gpt-5.6-terra",
+      model: PRODUCTION_MODELS.intent,
       // Every reply of the live voice waits for this decision's first word. Without
       // reasoning it is named in about 0.6 s instead of 0.6–3.8 s, with the same decisions.
       reasoning: { effort: "none" },

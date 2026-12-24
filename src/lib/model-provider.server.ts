@@ -1,14 +1,10 @@
 import * as gateway from "@lovable.dev/ai-gateway";
 import { z } from "zod";
+import { PRODUCTION_MODELS } from "./production-models";
 
 // Native surfaces are preserved: no prompt rewrites or model substitutions.
-export const PROXYAPI_MODELS = [
-  "anthropic/claude-sonnet-5-5",
-  "openai/gpt-5.6-terra",
-  "openai/gpt-6-astra",
-  "google/gemini-3.8-flash",
-  "google/gemini-3.1-flash-lite",
-] as const;
+// Every model the service calls, each once: what the VM's key must be allowed to use.
+export const PROXYAPI_MODELS = [...new Set(Object.values(PRODUCTION_MODELS))];
 
 export class ProxyAPIError extends Error {
   override readonly name = "ProxyAPIError";
@@ -126,9 +122,10 @@ function checkError(event: unknown) {
   return parsed.success ? parsed.data.type : null;
 }
 
-type IntentRequest = Parameters<typeof gateway.streamResponse<"openai/gpt-5.6-terra">>[0];
-type ParentRequest = Parameters<typeof gateway.streamResponse<"openai/gpt-6-astra">>[0];
-export async function streamResponse(payload: IntentRequest | ParentRequest, options: gateway.CallOptions = {}) {
+type IntentRequest = Parameters<typeof gateway.streamResponse<typeof PRODUCTION_MODELS.intent>>[0];
+type FactsRequest = Parameters<typeof gateway.streamResponse<typeof PRODUCTION_MODELS.facts>>[0];
+type ParentRequest = Parameters<typeof gateway.streamResponse<typeof PRODUCTION_MODELS.parent>>[0];
+export async function streamResponse(payload: IntentRequest | FactsRequest | ParentRequest, options: gateway.CallOptions = {}) {
   if (!usesProxyAPI()) return gateway.streamResponse(payload, options);
   const response = await proxyRequest("responses", { ...payload, stream: true }, options.signal);
   return (async function* () {
@@ -142,7 +139,7 @@ export async function streamResponse(payload: IntentRequest | ParentRequest, opt
   })();
 }
 
-type StoryRequest = Parameters<typeof gateway.streamMessage<"anthropic/claude-sonnet-5-5">>[0];
+type StoryRequest = Parameters<typeof gateway.streamMessage<typeof PRODUCTION_MODELS.story>>[0];
 export async function streamMessage(payload: StoryRequest, options: gateway.CallOptions = {}) {
   if (!usesProxyAPI()) return gateway.streamMessage(payload, options);
   const response = await proxyRequest("messages", { ...payload, stream: true }, options.signal);
@@ -155,8 +152,8 @@ const chatResponse = z.object({ choices: z.array(z.object({
   finish_reason: z.string().nullable(),
   message: z.object({ content: z.string().nullable() }),
 })) });
-type MemoryRequest = Parameters<typeof gateway.generateChatCompletion<"google/gemini-3.8-flash">>[0];
-type MetadataRequest = Parameters<typeof gateway.generateChatCompletion<"google/gemini-3.1-flash-lite">>[0];
+type MemoryRequest = Parameters<typeof gateway.generateChatCompletion<typeof PRODUCTION_MODELS.memory>>[0];
+type MetadataRequest = Parameters<typeof gateway.generateChatCompletion<typeof PRODUCTION_MODELS.metadata>>[0];
 export async function generateChatCompletion(payload: MemoryRequest | MetadataRequest, options: gateway.CallOptions = {}) {
   if (!usesProxyAPI()) return gateway.generateChatCompletion(payload, options);
   const response = await proxyRequest("chat/completions", { ...payload, stream: false }, options.signal);
