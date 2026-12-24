@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FACT_SELECTOR_MODEL,
   FACT_SELECTOR_SYSTEM,
-  droppedFacts,
   parseSelectedFacts,
   selectStoryFacts,
 } from "./story-facts.server";
@@ -12,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("./model-provider.server", () => ({
-  generateChatCompletion: mocks.completion,
+  streamResponse: mocks.completion,
 }));
 
 beforeEach(() => {
@@ -78,63 +77,85 @@ describe("story fact selector", () => {
     });
   });
 
-  it("calls the lightweight JSON model with the approved prompt and reports dropped facts", async () => {
-    mocks.completion.mockResolvedValue({
-      choices: [
-        {
-          finish_reason: "stop",
-          message: {
-            content: JSON.stringify({
-              guards: ["Есть дедушка"],
-              optional: ["дача"],
-            }),
-          },
-        },
-      ],
-    });
-    const currentStory = { acceptedOffer: "Сказка про лесную тропу", spokenBridge: ["Ветки шуршат."] };
+  it("uses the approved Responses model and keeps source-based skip diagnostics", async () => {
     const facts = ["Дедушка — учёный", "Есть квадроцикл на даче", "Есть калькулятор"];
+    completed({ decisions: [
+      { fact: facts[0], role: "guard", text: "Дедушка" },
+      { fact: facts[1], role: "optional", text: "даче" },
+      { fact: facts[2], role: "skip", text: "" },
+    ] });
+    const currentStory = { acceptedOffer: "Сказка про лесную тропу", spokenBridge: ["Ветки шуршат."] };
     const result = await selectStoryFacts(currentStory, facts, { runId: "run-1" });
-
     expect(mocks.completion).toHaveBeenCalledTimes(1);
     const [payload, opts] = mocks.completion.mock.calls[0] ?? [];
+    expect(payload.model).toBe("openai/gpt-5.6-terra");
     expect(payload.model).toBe(FACT_SELECTOR_MODEL);
-    expect(payload.max_tokens).toBe(8192);
-    expect(payload.messages[0].content).toBe(FACT_SELECTOR_SYSTEM);
-    expect(JSON.parse(payload.messages[1].content)).toEqual({ currentStory, facts });
+    expect(payload.reasoning).toEqual({ effort: "none" });
+    expect(payload.instructions).toBe(FACT_SELECTOR_SYSTEM);
+    expect(payload.text.format).toMatchObject({ type: "json_schema", strict: true });
+    expect(payload.text.format.schema.properties.decisions.items.required).toEqual(["fact", "role", "text"]);
+    expect(JSON.parse(payload.input[0].content)).toEqual({ currentStory, facts });
     expect(opts).toEqual({ runId: "run-1" });
     expect(result).toEqual({
-      guards: ["Есть дедушка"],
-      optional: ["дача"],
-      input: facts,
-      dropped: droppedFacts(facts, { guards: ["Есть дедушка"], optional: ["дача"] }),
-      status: "selected",
+      guards: ["Дедушка"], optional: ["даче"], input: facts,
+      dropped: ["Есть калькулятор"], status: "selected",
     });
   });
 
-  it("falls back to empty selection on provider failure or invalid JSON without throwing", async () => {
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.completion.mockResolvedValueOnce({
-      choices: [{ finish_reason: "stop", message: { content: "сломанный ответ" } }],
+  it("preserves family characteristics and removes cross-list duplicates", () => {
+    expect(parseSelectedFacts(JSON.stringify({ decisions: [
+      { fact: "Есть брат Лёва, 1,5 года, не говорит", role: "guard", text: "Есть брат Лёва, 1,5 года, не говорит" },
+      { fact: "Второе описание", role: "optional", text: "есть брат лёва, 1,5 года, не говорит" },
+      { fact: "Играет в шахматы", role: "skip", text: "" },
+    ] }))).toEqual({ guards: ["Есть брат Лёва, 1,5 года, не говорит"], optional: [] });
+  });
+
+  it("accepts an explicit skip for every fact with empty optional", async () => {
+    completed({ decisions: [{ fact: "Играет в шахматы", role: "skip", text: "" }] });
+    expect(await selectStoryFacts(null, ["Играет в шахматы"])).toEqual({
+      input: ["Играет в шахматы"], dropped: ["Играет в шахматы"], guards: [], optional: [], status: "selected",
     });
-    const facts = ["Есть калькулятор", "Есть сейф"];
-    const result = await selectStoryFacts({ request: "Про море" }, facts);
+  });
+
+  it.each([
+    { decisions: [] },
+    { decisions: [{ fact: "Чужой факт", role: "skip", text: "" }] },
+    { decisions: [{ fact: "Есть сейф", role: "guard", text: "" }] },
+    { decisions: [{ fact: "Есть сейф", role: "skip", text: "сейф" }] },
+    { decisions: [{ fact: "Есть сейф", role: "unknown", text: "" }] },
+    { decisions: [
+      { fact: "Есть сейф", role: "skip", text: "" },
+      { fact: "Есть сейф", role: "optional", text: "сейф" },
+    ] },
+  ])("falls back for incomplete, duplicate or invalid decisions: %j", async (output) => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    completed(output);
+    const result = await selectStoryFacts({ request: "Про море" }, ["Есть сейф"]);
     expect(result.status).toBe("fallback");
     expect(result.guards).toEqual([]);
     expect(result.optional).toEqual([]);
-    expect(result.dropped).toEqual(facts);
-    expect(result.error).toBeTruthy();
+    expect(result.dropped).toEqual(["Есть сейф"]);
     spy.mockRestore();
   });
 
-  it("includes finish_reason in fallback error when response is truncated", async () => {
+  it("falls back on provider failure without replay", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.completion.mockResolvedValueOnce({
-      choices: [{ finish_reason: "length", message: { content: "" } }],
-    });
-    const result = await selectStoryFacts({ request: "Про море" }, ["Есть сейф"]);
+    mocks.completion.mockRejectedValueOnce(new Error("provider failed"));
+    const result = await selectStoryFacts(null, ["Есть сейф"]);
     expect(result.status).toBe("fallback");
-    expect(result.error).toContain("finish_reason=length");
+    expect(mocks.completion).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+  });
+
+  it("does not accept partial text without response.completed", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.completion.mockResolvedValueOnce((async function* () {
+      yield { type: "response.output_text.delta", delta: '{"decisions":[]}' };
+      yield { type: "response.incomplete" };
+    })());
+    const result = await selectStoryFacts(null, ["Есть сейф"]);
+    expect(result.status).toBe("fallback");
+    expect(result.error).toContain("no completed output");
     spy.mockRestore();
   });
 
@@ -147,3 +168,11 @@ describe("story fact selector", () => {
     ).rejects.toThrow("aborted");
   });
 });
+
+function completed(output: unknown) {
+  mocks.completion.mockResolvedValueOnce((async function* () {
+    yield { type: "response.completed", response: { status: "completed", output: [
+      { type: "message", content: [{ type: "output_text", text: JSON.stringify(output) }] },
+    ] } };
+  })());
+}

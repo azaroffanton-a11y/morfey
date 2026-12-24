@@ -1,32 +1,53 @@
 import { z } from "zod";
-import { generateChatCompletion } from "./model-provider.server";
+import { streamResponse } from "./model-provider.server";
 import type { SelectedStoryFacts } from "./world-context";
 
-export const FACT_SELECTOR_MODEL = "google/gemini-3.1-flash-lite" as const;
+export const FACT_SELECTOR_MODEL = "openai/gpt-5.6-terra" as const;
 
-// Owner-approved fact selector brief (23 Dec 2026, 20:45 UTC): splits confirmed real-life facts
-// against tonight's accepted spark into disjoint truth boundaries (guards) and optional strokes.
+// Owner-approved selector (24 Dec 2026, 06:34 UTC): one explicit decision per fact.
 export const FACT_SELECTOR_SYSTEM = `Ты отбираешь факты о настоящей жизни ребёнка для автора сказки.
 На вход приходят:
 — currentStory: принятый зачин сегодняшнего вечера (и spokenBridge, если есть).
 — facts: список подтверждённых фактов о ребёнке (без имени и возраста).
 
-Распредели нужные факты по двум непересекающимся спискам и верни только JSON:
-{"guards": ["..."], "optional": ["..."]}
+Для каждого факта из facts верни решение в JSON:
+{"decisions": [{"fact": "...", "role": "guard|optional|skip", "text": "..."}]}
 
 Правила:
-1. guards — только устойчивая правда, которую автор не может нарушать: кто есть в семье, друзья, знакомые и питомцы вместе с их возрастом и особенностями, а также ограничения и личные особенности самого ребёнка. Если к человеку добавлена отдельная деталь, в guards сохрани самого человека с его особенностями, а отдельную деталь проверь для optional.
-2. optional — только короткие фрагменты, прямо работающие на искру текущего зачина (currentStory):
-   — оставляй занятия, вещи и детали, которые напрямую относятся к теме или действию зачина;
-   — из составного факта бери только уместную часть;
-   — место или локацию включай при совпадении масштаба среды зачина или среды перехода;
-   — если зачин слишком общий или пустой, верни "optional": [].
-3. Факты, которые не подходят ни под guards, ни под optional, просто опускай. Каждый пункт опирается только на входные facts и попадает не более чем в один список. Пустой список — нормальный ответ.`;
+1. skip — решение по умолчанию для большинства фактов. Ставь skip всему, что не относится к составу семьи, друзьям, питомцам или ограничениям и не работает прямо на искру currentStory.
+2. guard — только кто есть в семье, друзья, знакомые и питомцы вместе с их возрастом и особенностями, а также постоянные ограничения самого ребёнка. Хобби, занятия, поездки, вещи и места сюда не входят. Если в факте о человеке есть отдельная деталь, в guard оставь самого человека с его особенностями, а деталь оцени отдельно в text (или пропусти).
+3. optional — только короткие фрагменты, прямо работающие на тему или действие текущего зачина (currentStory). Из составного факта бери только уместную часть. Место или локацию включай только при совпадении масштаба среды зачина или среды перехода. Если зачин слишком общий или пустой, не ставь optional ни одному факту.
+4. Поле text заполняй только коротким точным фрагментом из входного fact (для skip оставляй пустую строку). Ничего не выдумывай.`;
 
 const selectionSchema = z.object({
   guards: z.array(z.string()),
   optional: z.array(z.string()),
 });
+
+const decisionsSchema = z.object({
+  decisions: z.array(z.object({
+    fact: z.string(),
+    role: z.enum(["guard", "optional", "skip"]),
+    text: z.string(),
+  }).strict()),
+}).strict();
+
+function parseDecisions(raw: string, input?: string[]) {
+  const { decisions } = decisionsSchema.parse(JSON.parse(raw));
+  if (input) {
+    const seen = new Set<string>();
+    for (const decision of decisions) {
+      if (!input.includes(decision.fact) || seen.has(decision.fact))
+        throw new Error("Fact selection has unknown or duplicate facts");
+      seen.add(decision.fact);
+      if (decision.role === "skip" ? decision.text !== "" : !decision.text.trim())
+        throw new Error("Fact selection has invalid decision text");
+    }
+    if (seen.size !== input.length)
+      throw new Error("Fact selection is missing decisions");
+  }
+  return decisions;
+}
 
 const cleanList = (items: string[]) => [
   ...new Set(items.map((item) => item.trim()).filter(Boolean)),
@@ -39,7 +60,15 @@ export function parseSelectedFacts(raw: string): SelectedStoryFacts {
   const value = Array.isArray(parsed)
     ? parsed.find((entry) => entry !== null && typeof entry === "object" && !Array.isArray(entry))
     : parsed;
-  const checked = selectionSchema.parse(value);
+  const checked = value && typeof value === "object" && "decisions" in value
+    ? (() => {
+        const decisions = parseDecisions(JSON.stringify(value));
+        return {
+          guards: decisions.filter((item) => item.role === "guard").map((item) => item.text),
+          optional: decisions.filter((item) => item.role === "optional").map((item) => item.text),
+        };
+      })()
+    : selectionSchema.parse(value);
   const guards = cleanList(checked.guards);
   const guardKeys = new Set(guards.map((item) => item.toLocaleLowerCase("ru")));
   const optional = cleanList(checked.optional).filter(
@@ -72,33 +101,58 @@ export async function selectStoryFacts(
     return { guards: [], optional: [], input: [], dropped: [], status: "empty" };
   }
   try {
-    const response = await generateChatCompletion(
+    const stream = await streamResponse(
       {
         model: FACT_SELECTOR_MODEL,
-        max_tokens: 8192,
-        temperature: 0.1,
-        reasoning_effort: "low",
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: FACT_SELECTOR_SYSTEM },
-          {
-            role: "user",
-            content: JSON.stringify({ currentStory, facts: input }),
+        reasoning: { effort: "none" },
+        instructions: FACT_SELECTOR_SYSTEM,
+        input: [{ role: "user", content: JSON.stringify({ currentStory, facts: input }) }],
+        text: {
+          format: {
+            type: "json_schema",
+            name: "story_fact_decisions",
+            strict: true,
+            schema: {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                decisions: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      fact: { type: "string", enum: input },
+                      role: { type: "string", enum: ["guard", "optional", "skip"] },
+                      text: { type: "string" },
+                    },
+                    required: ["fact", "role", "text"],
+                  },
+                },
+              },
+              required: ["decisions"],
+            },
           },
-        ],
+        },
       },
       options,
     );
-    const choice = response.choices[0];
-    if (choice?.finish_reason !== "stop" || !choice.message.content)
-      throw new Error(
-        `Fact selection response incomplete (finish_reason=${choice?.finish_reason ?? "none"}, content=${choice?.message.content ? "present" : "empty"})`,
-      );
-    const selected = parseSelectedFacts(choice.message.content);
+    let result: string | undefined;
+    for await (const event of stream) {
+      if (event.type === "response.completed" && event.response.status === "completed") {
+        result = event.response.output.flatMap((item) => item.type === "message"
+          ? item.content.flatMap((part) => part.type === "output_text" ? [part.text] : [])
+          : []).join("");
+      }
+    }
+    options.signal?.throwIfAborted();
+    if (!result) throw new Error("Fact selection response incomplete (no completed output)");
+    const decisions = parseDecisions(result, input);
+    const selected = parseSelectedFacts(result);
     return {
       ...selected,
       input,
-      dropped: droppedFacts(input, selected),
+      dropped: decisions.filter((item) => item.role === "skip").map((item) => item.fact),
       status: "selected",
     };
   } catch (error) {
