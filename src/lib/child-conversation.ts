@@ -187,17 +187,10 @@ export function contrastVector(child: TalkChild | null, turn: number, interests:
   return walk[step % pool.length] ?? pool[0]!;
 }
 
-export function conversationDirection(seed: string, child: TalkChild | null = null) {
-  const worlds = curiosityVectors(seed, child)
-    .map((vector) => vector.theme)
-    .join("; ");
-  return `Сегодня легко начать с storyInterest. Рядом есть и другие темы, если захочется: ${worlds}. recentDialogue и recentStories — прошлые вечера и сказки, чтобы не повторяться.`;
-}
-
 // Used only when the call's memory could not be read; a real call opens with sphereOpening.
 // The opening hook; its second branch is named by tonight's contrast world.
 const openingHook = (world: string) =>
-  `поделись достоверным удивительным фактом и дай выбор из двух направлений: первое открывает действие приключения по теме этого факта, второе — действие приключения в мире ${world}.`;
+  `поделись неожиданным реальным фактом и дай выбор из двух коротких действий приключения: первое — по теме этого факта, второе — в мире ${world}.`;
 // The world named when a call has none of its own: any age can picture it.
 const SPARE_WORLD = "маяка над ночным морем";
 export const SPHERE_OPENING = `Поздоровайся, ${openingHook(SPARE_WORLD)}`;
@@ -225,9 +218,6 @@ const clip = (text: string, limit: number) => {
     ? `${characters.slice(0, limit).join("").trimEnd()}…`
     : characters.join("");
 };
-const when = (days: number) =>
-  days === 0 ? "сегодня" : days === 1 ? "вчера" : `дней назад: ${days}`;
-
 // The shortest opening command: everything it needs is in the brief.
 export const OPENING_FROM_BRIEF =
   "Начни разговор сейчас: поздоровайся тепло и коротко и возьми первый подходящий вариант из «Первой реплики».";
@@ -276,7 +266,6 @@ export function sphereOpening({
   spokenHistory?: string[];
   now: number;
   timeZone?: string;
-  child?: TalkChild | null;
 }): SphereOpening {
   const age = (date: string | null) => (date ? calendarDaysAgo(date, now, timeZone) : null);
   const theme = interest?.trim() ? clip(interest, 60) : "";
@@ -351,11 +340,6 @@ export function sphereOpening({
     )
     .slice(-3);
   const awaited = ahead.length > 0 || expected.length > 0;
-  const greetings = recentDialogue.slice(-15).flatMap((call) => {
-    const first = dialogueTurns(call.lines).find((line) => line.role === "assistant");
-    const days = age(call.date);
-    return first && days !== null ? [`(${when(days)}) «${clip(first.text, 200)}»`] : [];
-  });
   const variants: string[] = [];
   if (news.length)
     variants.push(
@@ -398,9 +382,6 @@ export function sphereOpening({
   const brief = [
     "Первая реплика этого разговора. Поздоровайся одной тёплой короткой репликой и возьми первый подходящий вариант; говори о деле как друг, который сам в курсе. Приветствие о событии — отдельная реплика; к storyInterest перейди после ответа ребёнка.",
     ...variants.map((text, index) => `${index + 1}) ${text}`),
-    greetings.length
-      ? `Твои недавние приветствия: ${greetings.join("; ")}. Сегодня начни по-другому.`
-      : "",
   ]
     .filter(Boolean)
     .join("\n");

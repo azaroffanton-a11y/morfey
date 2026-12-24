@@ -3,10 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 const { streamResponse } = vi.hoisted(() => ({ streamResponse: vi.fn() }));
 vi.mock("@lovable.dev/ai-gateway", () => ({ streamResponse }));
 
-import { assessStoryIntent } from "./story-intent.server";
+import { assessStoryIntent, intentEvening } from "./story-intent.server";
 import { prepareStoryBrief, encodeStoryRequest, decodeStoryRequest } from "./story-brief";
 
 describe("intent generation without a wonder of its own", () => {
+  it("gives the orchestrator age only, without the child's name or previous speech", () => {
+    expect(intentEvening({ child: { name: "Антон", age: 7 } })).toEqual({ childAge: 7 });
+    expect(intentEvening(null)).toEqual({ childAge: null });
+  });
   it("requests only the handoff, without backup lines or wonder, and preserves it in the stored brief", async () => {
     const response = {
       intent: "prepare", ripe: false, confirmation: "Да", offerTurns: [0],
@@ -36,7 +40,7 @@ describe("intent generation without a wonder of its own", () => {
     expect(request.text.format.schema.required).not.toContain("waiting");
     expect(decision).toMatchObject(response);
     expect(decision.waiting).toEqual([]);
-    const brief = prepareStoryBrief(lines, decision.handoff, decision.waiting, [], decision);
+    const brief = prepareStoryBrief(lines, decision.handoff, decision.waiting, decision);
     const stored = decodeStoryRequest(encodeStoryRequest(brief));
     expect(stored.confirmation).toBe("Да");
     expect(stored.brief?.handoff).toBe(response.handoff);

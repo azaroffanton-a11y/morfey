@@ -23,14 +23,12 @@ handoff — одна-две спокойные тёплые фразы для р
 // Besides tonight's talk the lead-in needs only whom it is spoken to.
 export type IntentEvening = {
   childAge: number | null;
-  childName?: string | null;
 };
 export function intentEvening(
   memory: { child?: { name: string; age: number } | null } | null | undefined,
 ): IntentEvening {
   return {
     childAge: memory?.child?.age ?? null,
-    childName: memory?.child?.name ?? null,
   };
 }
 

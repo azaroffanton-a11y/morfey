@@ -61,12 +61,12 @@ describe("the test bench remembers its own evenings", () => {
     },
   } as unknown as BenchEvening;
 
-  it("gives the next evening another interest, greeting history and told tale", () => {
+  it("gives the next evening another interest without prior story or transition examples", () => {
     const next = voiceMemory(withBenchEvenings(sources(), [evening]));
     expect(next.storyInterest).not.toBe(first.storyInterest);
     expect(next.storiesTold).toBe(1);
-    expect(next.recentStories[0]).toBe("Кит у маяка");
-    expect(next.recentTransitions).toEqual(["Ты открываешь окно.", "Лодка отходит от берега."]);
+    expect(next).not.toHaveProperty("recentStories");
+    expect(next).not.toHaveProperty("recentTransitions");
     expect(next.recentDialogue.at(-1)?.lines[0]?.text).toBe("Привет!");
     // A chosen neighbouring world becomes an interest once; a known one is not doubled.
     expect(next.reality?.interests.filter((interest) => interest === "киты")).toHaveLength(1);

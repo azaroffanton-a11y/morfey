@@ -121,12 +121,6 @@ async function playCase(owner: string, variant: string, from: string) {
       if (!saved) throw new Error(`The series holds no evening ${from}`);
       const stored = await readAccount(owner);
       const memory = voiceMemory(withBenchEvenings(stored, ledger.slice(0, at)));
-      const previousSpeech = [
-        ...memory.recentDialogue.flatMap((call) =>
-          call.lines.filter((line) => line.role === "assistant").map((line) => line.text),
-        ),
-        ...memory.recentTransitions,
-      ];
       let began = Date.now();
       const decision = await assessStoryIntent(
         source.dialogue,
@@ -141,8 +135,7 @@ async function playCase(owner: string, variant: string, from: string) {
       const brief = prepareStoryBrief(
         source.dialogue,
         decision.handoff,
-        decision.waiting,
-        previousSpeech,
+        [],
         decision,
         source.child.name,
         { interest: memory.storyInterest ?? null },

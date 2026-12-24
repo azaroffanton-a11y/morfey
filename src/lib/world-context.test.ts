@@ -162,7 +162,7 @@ describe("story writing context", () => {
       { role: "assistant" as const, text: "Хочешь сказку про шарик?" },
       { role: "user" as const, text: "Да" },
     ];
-    const brief = briefFromDecision(lines, "Закрывай глаза.", ["Жил-был мальчик."], [], {
+    const brief = briefFromDecision(lines, "Закрывай глаза.", ["Жил-был мальчик."], {
       intent: "prepare",
       confirmation: "Да",
       offerTurns: [0],

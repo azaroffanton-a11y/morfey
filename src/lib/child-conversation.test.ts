@@ -6,7 +6,6 @@ import {
   OPENING_FROM_BRIEF,
   sphereOpening,
   interruptsReply,
-  conversationDirection,
   curiosityVectors,
   contrastVector,
   contrastInterestDomains,
@@ -24,13 +23,6 @@ import {
 } from "./child-conversation";
 
 describe("conversation diversity and story bridge", () => {
-  it("names tonight's way, the leading interest and spare themes, and leaves judging repeats to the voice model", () => {
-    const direction = conversationDirection("seed", { name: "Антон", age: 7 });
-    expect(direction).toContain("storyInterest");
-    expect(direction).toContain("recentDialogue");
-    for (const world of curiosityVectors("seed", { name: "Антон", age: 7 }))
-      expect(direction).toContain(world.theme);
-  });
   it("suggests neighbouring worlds suited to the child's own age", () => {
     const seeds = Array.from({ length: 40 }, (_, i) => `call-${i}`);
     const worlds = (age: number, name = "Антон") =>
@@ -309,8 +301,7 @@ describe("what the Sphere opens a conversation with", () => {
 
   it("opens straight with the hook into his interest when the parent wrote nothing fresh", () => {
     const old = { date: "2026-11-20T10:00:00Z", statement: "Был у врача." };
-    const child = { name: "Антон", age: 7 };
-    const opening = open({ parentNotes: [old], voiceNotes: [railway], child });
+    const opening = open({ parentNotes: [old], voiceNotes: [railway] });
     expect(opening.kind).toBe("default");
     expect(opening.brief).toContain("storyInterest");
     expect(opening.brief).not.toContain("Был у врача");
@@ -322,7 +313,7 @@ describe("what the Sphere opens a conversation with", () => {
     expect(opening.command).toBe(OPENING_FROM_BRIEF);
     expect(opening.brief).toContain("Космос");
     expect(opening.brief).toContain(
-      "поделись достоверным удивительным фактом и дай выбор из двух направлений: первое открывает действие приключения по теме этого факта, второе — действие приключения в мире ледоколов, полярных льдов и северного сияния.",
+      "поделись неожиданным реальным фактом и дай выбор из двух коротких действий приключения: первое — по теме этого факта, второе — в мире ледоколов, полярных льдов и северного сияния.",
     );
     expect(new TextEncoder().encode(opening.command).length).toBeLessThanOrEqual(OPENING_COMMAND_BYTES);
   });
@@ -330,38 +321,6 @@ describe("what the Sphere opens a conversation with", () => {
     const opening = open({ voiceNotes: [{ ...railway, date: "2026-11-23T20:00:00Z" }] });
     expect(opening.kind).toBe("default");
     expect(opening.brief).not.toContain("железную дорогу");
-  });
-
-  it("shows earlier greetings so an opening is not repeated", () => {
-    const opening = open({
-      parentNotes: [illness],
-      recentDialogue: [
-        {
-          id: "c1",
-          date: "2026-11-28T19:50:00Z",
-          source: "dialogue_only",
-          lines: [
-            { role: "assistant", text: "Привет, Антон. " },
-            { role: "assistant", text: "Рад, что ты поправился!" },
-            { role: "user", text: "Да" },
-          ],
-        },
-      ],
-    });
-    expect(opening.brief).toContain("«Привет, Антон. Рад, что ты поправился!»");
-  });
-
-  it("keeps the last 15 greetings in the opening brief and drops older ones", () => {
-    const calls = Array.from({ length: 16 }, (_, index) => ({
-      id: `call-${index + 1}`,
-      date: new Date(now - (16 - index) * 86_400_000).toISOString(),
-      source: "dialogue_only" as const,
-      lines: [{ role: "assistant" as const, text: `Приветствие номер ${index + 1}` }],
-    }));
-    const opening = open({ recentDialogue: calls, interest: "Роботы" });
-    expect(opening.brief).not.toContain("«Приветствие номер 1»");
-    expect(opening.brief).toContain("«Приветствие номер 2»");
-    expect(opening.brief).toContain("«Приветствие номер 16»");
   });
 
   it("keeps every command within the provider limit, however long the news is", () => {

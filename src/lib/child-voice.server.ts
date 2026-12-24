@@ -156,9 +156,7 @@ export async function hasInterruptedEvening(
   return !request;
 }
 
-// The last evenings' requests, newest first: their transitions and waiting lines, read
-// only so new ones sound different, and the interest each evening opened with, so
-// tonight's turns away from them.
+// Recent requests provide opening interests for legacy evenings without session interests.
 export const RECENT_BRIEFS = 3;
 export async function readRecentBriefs(client: SupabaseClient<Database>, owner: string) {
   const { data } = await client
@@ -253,9 +251,7 @@ export function voiceMemory({ notes, parents, world, recentDialogue, spokenHisto
     voiceNotes: voiceContext(notes),
     recentDialogue,
     spokenHistory: spokenHistory ?? recentDialogue.filter((call) => call.lines.some((line) => line.role === "assistant")).map((call) => call.date),
-    recentTransitions: recent.flatMap((brief) => [brief.handoff, ...brief.waiting].filter(Boolean)),
     storiesTold: world?.stories.length ?? 0,
-    recentStories: world?.stories.slice(0, 6).map((story) => story.title) ?? [],
   };
 }
 
@@ -323,7 +319,6 @@ export function voiceSessionBrief(
         spokenHistory,
         now,
         timeZone: zone,
-        child: memory.child,
         interest: memory.storyInterest,
         contrast: contrast.world,
       });
@@ -342,11 +337,7 @@ export function voiceSessionBrief(
     contrastTheme: contrast.theme,
     // The voice knows his interests only. Household facts stay with the author: named
     // in the talk they became the tale's theme and its whole inventory.
-    reality: memory.reality
-      ? {
-          interests: memory.reality.interests,
-        }
-      : null,
+    interests: memory.reality?.interests ?? [],
     parentNotes: [
       ...memory.parentRules.map((rule) => ({ statement: rule, permanent: true as const })),
       ...parentNotes.slice(-3).map((note) => ({
@@ -370,14 +361,6 @@ export function voiceSessionBrief(
         }
       : {}),
     lastTalk: lastTalk(memory.recentDialogue, now, zone),
-    // Told story titles only, so an offer does not repeat a recent theme without priming plots.
-    recentStories: memory.recentStories.slice(0, 6).map((title) => title.slice(0, 200)),
-    recentDialogue: memory.recentDialogue.slice(-3).map((call) => ({
-      date: call.date,
-      daysAgo: calendarDaysAgo(call.date, now, zone),
-      source: call.source,
-      lines: call.lines.slice(-4).map((line) => ({ ...line, text: line.text.slice(0, 250) })),
-    })),
   });
   // Only the owner's unified prompt directs the conversation; the opening remains
   // a call-specific operational note, not an additional persona or topic catalog.

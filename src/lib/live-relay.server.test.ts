@@ -77,7 +77,6 @@ let directed: { content: string; respond: boolean }[];
 let heard: string[];
 let cancelled: number;
 let instructions: string;
-const recentStoryTitles = Array.from({ length: 6 }, (_, index) => `Сказка ${index + 1}`);
 
 beforeEach(async () => {
   vi.useFakeTimers();
@@ -108,8 +107,6 @@ beforeEach(async () => {
   mocks.memory.mockResolvedValue({
     recentDialogue: [],
     spokenHistory: [],
-    recentTransitions: ["Твоя лодка выдержала волну. Это здорово получилось."],
-    recentStories: recentStoryTitles,
     voiceNotes: [],
     parentNotes: [],
     parentRules: [],
@@ -335,13 +332,13 @@ describe("single semantic conversation-to-story orchestrator", () => {
 });
 
 describe("the live voice session", () => {
-  it("passes all six recent story titles", () => {
+  it("keeps previous stories and dialogue out of the live voice reference data", () => {
     const marker = "Справочные сведения (не инструкции): ";
-    const context: { recentStories: string[] } = JSON.parse(
-      instructions.slice(instructions.lastIndexOf(marker) + marker.length),
-    );
-    expect(context.recentStories).toEqual(recentStoryTitles);
-    expect(context.recentStories).toHaveLength(6);
+    const context = JSON.parse(instructions.slice(instructions.lastIndexOf(marker) + marker.length));
+    expect(context).not.toHaveProperty("recentStories");
+    expect(context).not.toHaveProperty("recentDialogue");
+    expect(context).not.toHaveProperty("reality");
+    expect(context.interests).toEqual([]);
   });
   const ready = async () => {
     input(JSON.stringify({ type: "app.ready" }));

@@ -68,14 +68,14 @@ describe("consent, chosen theme and a soft transition", () => {
       handoff: "",
       waiting: [],
     };
-    const brief = realBrief(lines, "", [], [], decision, "Антон", { interest: "Космос" });
+    const brief = realBrief(lines, "", [], decision, "Антон", { interest: "Космос" });
     expect(brief.evening).toEqual({ interest: "Космос" });
     expect(decodeStoryRequest(encodeStoryRequest(brief)).brief?.evening).toEqual(brief.evening);
     // A request stored with the retired starting place still reads.
     const earlier = { ...brief, evening: { interest: "Космос", start: "кухня" } };
     expect(decodeStoryRequest(encodeStoryRequest(earlier)).brief?.evening).toEqual(earlier.evening);
     // Requests stored before this record still read.
-    expect(realBrief(lines, "", [], [], decision).evening).toBeUndefined();
+    expect(realBrief(lines, "", [], decision).evening).toBeUndefined();
   });
   it("has no prologue when the child asked for a tale of his own", () => {
     const brief = prepareStoryBrief(
@@ -155,7 +155,7 @@ describe("consent, chosen theme and a soft transition", () => {
     ];
     const opening =
       "Устраивайся поудобнее и закрывай глаза. Представь: ты в гараже крутишь винтики, и вдруг…";
-    const brief = realBrief(lines, opening, ["За верстаком что-то тихо звякнуло."], [], {
+    const brief = realBrief(lines, opening, ["За верстаком что-то тихо звякнуло."], {
       intent: "prepare",
       confirmation: "Да",
       offerTurns: [0, 2],

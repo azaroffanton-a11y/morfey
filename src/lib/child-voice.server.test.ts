@@ -136,13 +136,29 @@ describe("authenticated question history", () => {
     const now = Date.parse("2026-12-09T18:00:00Z");
     const tonight = voiceSessionBrief(memory, "tonight", now, "Europe/Moscow");
     const data = reference(tonight);
-    expect(Object.keys(data.reality).sort()).toEqual(["interests"]);
-    expect(data.reality).not.toHaveProperty("removed");
+    expect(data.interests).toEqual(memory.reality?.interests);
+    expect(data).not.toHaveProperty("reality");
     expect(typeof data.contrastTheme).toBe("string");
     expect(data.contrastTheme.length).toBeGreaterThan(10);
-    expect(tonight.opening.brief).toContain("второе — действие приключения в мире ");
+    expect(tonight.opening.brief).toContain("второе — в мире ");
     const tomorrow = reference(voiceSessionBrief(memory, "tomorrow", now + 86_400_000, "Europe/Moscow"));
     expect(tomorrow.contrastTheme).not.toBe(data.contrastTheme);
+  });
+  it("passes only the child's last words, not earlier assistant openings or story titles", () => {
+    const world = createSeed();
+    const memory = voiceMemory({ notes: [], parents: [], world, briefs: [], talks: [],
+      recentDialogue: [{ id: "earlier", date: "2026-12-08T18:00:00Z", source: "dialogue_only", lines: [
+        { role: "assistant", text: "Робот-пылесос строит карту. Идём к маяку?" },
+        { role: "user", text: "Я видел морскую черепаху" },
+      ] }],
+    });
+    const brief = voiceSessionBrief(memory, "clean", Date.parse("2026-12-09T18:00:00Z"));
+    const data = reference(brief);
+    expect(data.lastTalk).toEqual({ daysAgo: 1, childSaid: "Я видел морскую черепаху" });
+    expect(data).not.toHaveProperty("recentDialogue");
+    expect(data).not.toHaveProperty("recentStories");
+    expect(brief.instructions).not.toContain("Робот-пылесос строит карту");
+    for (const story of world.stories) expect(brief.instructions).not.toContain(story.title);
   });
   it("turns to another interest after a talk that never reached a tale", () => {
     const world = createSeed();
@@ -173,7 +189,7 @@ describe("authenticated question history", () => {
     expect(reference.clock.today).toBe("2026-12-07");
     expect(reference.clock.timeZone).toBe("Europe/Moscow");
   });
-  it("passes active Cloud interests and recent plots despite empty old profile fields, excluding deleted interests", async () => {
+  it("passes active Cloud interests without recent plots despite empty old profile fields, excluding deleted interests", async () => {
     const world = createSeed();
     world.child = { name: "Антоша", age: 7, hobbies: "", favorites: "", character: "" };
     world.knowledge = [
@@ -201,10 +217,8 @@ describe("authenticated question history", () => {
     expect(context.child?.hobbies).toBe("");
     expect(context.reality?.interests).toEqual(["Роботы", "Космос"]);
     expect(context.reality?.removed).toEqual(["Машинки"]);
-    expect(context.recentStories).toHaveLength(world.stories.length);
-    const title = world.stories[0]?.title;
-    if (!title) throw new Error("Fixture missing a story");
-    expect(context.recentStories[0]).toBe(title);
+    expect(context).not.toHaveProperty("recentStories");
+    expect(context).not.toHaveProperty("recentTransitions");
   });
   it("loads only the owner's recent provider dialogue, preserving both roles without promoting Sphere words to facts", async () => {
     const fetcher = vi.fn(

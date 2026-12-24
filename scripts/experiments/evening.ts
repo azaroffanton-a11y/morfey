@@ -151,13 +151,6 @@ async function playEvening(owner: string): Promise<Run> {
     judges: {},
     notes: [],
   };
-  const previousSpeech = [
-    ...memory.recentDialogue.flatMap((call) =>
-      call.lines.filter((line) => line.role === "assistant").map((line) => line.text),
-    ),
-    ...memory.recentTransitions,
-  ];
-
   let socket: RealtimeSocket | undefined;
   const session = await connectYandexRealtime({ instructions }, async (address, secret) => {
     socket = await openSocket(address, secret);
@@ -324,8 +317,7 @@ async function playEvening(owner: string): Promise<Run> {
   const brief = prepareStoryBrief(
     run.dialogue,
     run.decision.handoff,
-    run.decision.waiting,
-    previousSpeech,
+    [],
     run.decision,
     child.name,
     { interest: memory.storyInterest ?? null },

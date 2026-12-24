@@ -6,11 +6,11 @@ export function confirmedBrief(
   lines: DialogueLine[],
   candidate: string,
   waiting: string[] = [],
-  previous: string[] = [],
+  _previous: string[] = [],
   offerTurns: number[] = [],
   intent: StoryIntent["intent"] = "prepare",
 ) {
-  return prepareStoryBrief(lines, candidate, waiting, previous, {
+  return prepareStoryBrief(lines, candidate, waiting, {
     intent,
     ripe: false,
     confirmation: latestCallerRequest(lines).text,

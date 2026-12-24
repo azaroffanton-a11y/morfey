@@ -67,8 +67,6 @@ export function prepareStoryBrief(
   lines: DialogueLine[],
   candidate: string,
   waiting: string[] = [],
-  // Retained caller contract; variation is handled by the intent model, not text filters.
-  previousSpeech: string[] = [],
   decision: StoryIntentInput,
   listener?: string,
   evening?: { interest: string | null },
@@ -118,8 +116,8 @@ export function prepareStoryBrief(
       .filter((line) => line.role === "user")
       .slice(-32)
       .map((line) => line.text),
-    handoff: storyHandoff(candidate, previousSpeech),
-    waiting: storyWaitingLines(waiting, previousSpeech),
+    handoff: storyHandoff(candidate),
+    waiting: storyWaitingLines(waiting),
     ...(wonder.thing ? { wonder } : {}),
     ...(listener?.trim() ? { listener: listener.trim().slice(0, 120) } : {}),
     ...(evening

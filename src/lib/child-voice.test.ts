@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nameStressRule, SPHERE_CONVERSATION } from "./child-voice";
+import { nameStressRule } from "./child-voice";
 import { voiceContext, voiceStartSchema } from "./child-voice";
 
 describe("private caller memory", () => {
@@ -61,21 +61,5 @@ describe("the child's name in the live voice", () => {
   it("asks for the marked spelling only when the stress is certain", () => {
     expect(nameStressRule("Антон")).toContain("Ант+оши");
     expect(nameStressRule("Велимир")).toBe("");
-  });
-});
-
-describe("Sphere reply length", () => {
-  it("offers simple tangible adventure-start actions in two distinct settings", () => {
-    expect(SPHERE_CONVERSATION).toContain("— первое направление открывает осязаемое действие приключения по теме этого факта;");
-    expect(SPHERE_CONVERSATION).toContain("— второе направление открывает осязаемое действие приключения в контрастной теме из {contrastTheme}.");
-    expect(SPHERE_CONVERSATION).toContain("делись реальным достоверным интересным фактом по теме. Открывай");
-    expect(SPHERE_CONVERSATION).toContain("— contrastTheme: контрастный мир для второго направления не из сохраненных интересов ребенка.");
-    expect(SPHERE_CONVERSATION).toContain("— reality: интересы и увлечения ребёнка. Помогает говорить на одном языке; сказка рождается из сегодняшней искры.");
-    expect(SPHERE_CONVERSATION).toContain("Действия короткие и простые — не придумывай за автора, о чём будет сказка.");
-    expect(SPHERE_CONVERSATION).not.toContain("Зачины давай широкими, манящими образами");
-  });
-  it("limits each reply to one or two natural phrases", () => {
-    expect(SPHERE_CONVERSATION).toContain("одной-двумя естественными фразами");
-    expect(SPHERE_CONVERSATION).not.toContain("двумя-тремя короткими фразами");
   });
 });

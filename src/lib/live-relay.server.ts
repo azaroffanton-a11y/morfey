@@ -365,15 +365,6 @@ export function bindLiveConnection(
       // cut a sentence short. The reply is let through the moment the streamed
       // decision says the talk goes on, without waiting for the rest of the answer.
       speech.hold();
-      const memory = callMemory;
-      const previousSpeech = memory
-        ? [
-            ...memory.recentDialogue.flatMap((call) =>
-              call.lines.filter((line) => line.role === "assistant").map((line) => line.text),
-            ),
-            ...memory.recentTransitions,
-          ]
-        : [];
       const decision = await assessStoryIntent(
         lines,
         controller.signal,
@@ -404,8 +395,7 @@ export function bindLiveConnection(
       const brief = prepareStoryBrief(
         lines,
         decision.handoff,
-        decision.waiting,
-        previousSpeech,
+        [],
         decision,
         callMemory?.child?.name,
         callMemory
