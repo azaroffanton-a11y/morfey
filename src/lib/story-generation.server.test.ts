@@ -76,7 +76,7 @@ beforeEach(() => {
   } as never);
   mocks.rpc.mockImplementation(async (name: string) => ({
     data:
-      name === "claim_sphere_story"
+      name === "claim_sphere_story" || name === "begin_story"
         ? "job"
         : name === "read_universe"
           ? { ...createSeed(), stories: [], lastGeneratedAt: null, job: null }
@@ -111,6 +111,44 @@ describe("what the author hears from parents", () => {
   });
 });
 describe("fast story preparation", () => {
+  it.each(["finish_sphere_story_with_narration", "finish_story"])(
+    "logs a safe database error for %s without replaying paid work",
+    async (operation) => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      const originalRpc = mocks.rpc.getMockImplementation();
+      mocks.rpc.mockImplementation(async (name: string, ...args: unknown[]) =>
+        name === operation
+          ? { data: null, error: {
+              code: "57014",
+              message: 'canceling statement due to statement timeout: "private prose"',
+              details: "private story and account details",
+              hint: "private hint",
+            } }
+          : originalRpc?.(name, ...args),
+      );
+      vi.spyOn(owner.supabase, "from").mockReturnValue({
+        select: () => ({ eq: () => ({ eq: () => ({
+          maybeSingle: async () => ({ data: { status: "running", story_id: null }, error: null }),
+        }) }) }),
+      } as never);
+      await expect(generateOwnedStory(owner,
+        operation === "finish_story" ? {} : { requestId: "request" },
+      )).rejects.toThrow("Не удалось завершить сказку");
+      const diagnostic = log.mock.calls.find(([label]) => label === "Story save failed");
+      expect(JSON.parse(String(diagnostic?.[1]))).toEqual({
+        jobId: "job",
+        operation,
+        code: "57014",
+        message: "canceling statement due to statement timeout: [redacted]",
+      });
+      expect(JSON.stringify(log.mock.calls)).not.toContain("private");
+      expect(mocks.prose).toHaveBeenCalledTimes(1);
+      expect(mocks.metadata).toHaveBeenCalledTimes(1);
+      expect(mocks.rpc.mock.calls.filter(([name]) => name === operation)).toHaveLength(1);
+      expect(mocks.rpc).toHaveBeenCalledWith("fail_story", expect.objectContaining({ p_job: "job" }));
+      log.mockRestore();
+    },
+  );
   it("saves what the child said in the conversation before the story is written", async () => {
     const fresh = childRealityContext(createSeed()).interests[0];
     expect(fresh).toBeTruthy();

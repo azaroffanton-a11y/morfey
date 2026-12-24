@@ -312,7 +312,17 @@ export async function generateOwnedStory(
             .then((result) => result)
         : db.rpc("finish_story", args).then((result) => result),
     );
-    if (saveError) throw new Error("Не удалось сохранить сказку");
+    if (saveError) {
+      // Do not log the RPC arguments, details or hint: they can contain private prose.
+      // PostgreSQL can quote offending values in its message; redact those as well.
+      console.error("Story save failed", JSON.stringify({
+        jobId,
+        operation: options.requestId ? "finish_sphere_story_with_narration" : "finish_story",
+        code: saveError.code,
+        message: saveError.message.replace(/"[^"]*"|'[^']*'/gu, "[redacted]"),
+      }));
+      throw new Error("Не удалось сохранить сказку");
+    }
     return { storyId };
   } catch (error) {
     await audioTask;
