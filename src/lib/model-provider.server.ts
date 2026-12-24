@@ -3,7 +3,7 @@ import { z } from "zod";
 
 // Native surfaces are preserved: no prompt rewrites or model substitutions.
 export const PROXYAPI_MODELS = [
-  "anthropic/claude-opus-5-5",
+  "anthropic/claude-sonnet-5-5",
   "openai/gpt-5.6-terra",
   "openai/gpt-6-astra",
   "google/gemini-3.8-flash",
@@ -142,7 +142,7 @@ export async function streamResponse(payload: IntentRequest | ParentRequest, opt
   })();
 }
 
-type StoryRequest = Parameters<typeof gateway.streamMessage<"anthropic/claude-opus-5-5">>[0];
+type StoryRequest = Parameters<typeof gateway.streamMessage<"anthropic/claude-sonnet-5-5">>[0];
 export async function streamMessage(payload: StoryRequest, options: gateway.CallOptions = {}) {
   if (!usesProxyAPI()) return gateway.streamMessage(payload, options);
   const response = await proxyRequest("messages", { ...payload, stream: true }, options.signal);

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { STORY_MODEL } from "./story-generation.server";
 import { assertTestModel, EVENING_LIMITS, reserveRun, testAuthor } from "../../scripts/experiments/policy";
 
 describe("owner's economical experiment policy", () => {
-  it("keeps Opus as the default and permits the requested Sonnet comparator", () => {
-    expect(testAuthor()).toBe("anthropic/claude-opus-5-5");
-    expect(testAuthor("anthropic/claude-sonnet-5-5")).toBe("anthropic/claude-sonnet-5-5");
+  it("writes with the production author by default and permits Opus as a comparator", () => {
+    expect(testAuthor()).toBe("anthropic/claude-sonnet-5-5");
+    expect(testAuthor()).toBe(STORY_MODEL);
+    expect(testAuthor("anthropic/claude-opus-5-5")).toBe("anthropic/claude-opus-5-5");
   });
   it("rejects any other experimental author before inference", () => {
     expect(() => testAuthor("anthropic/claude-haiku-5-5")).toThrow("allowed Sonnet or Opus");

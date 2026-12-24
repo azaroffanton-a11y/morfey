@@ -55,7 +55,9 @@ export const storyPrompt = (canonical: string) =>
 // nothing from prompt changes or from reasoning of its own. The owner accepted the cost:
 // the first scene is ready about 40 s after consent (18–66 s measured) instead of 18 s.
 // The model reasons only adaptively; "low" is its shortest setting.
-export const STORY_MODEL = "anthropic/claude-opus-5-5" as const;
+// Owner's decision of 24 Dec 2026: the test evenings he read and approved were written by
+// this author on the production brief, with the first scene ready in about 5 s.
+export const STORY_MODEL = "anthropic/claude-sonnet-5-5" as const;
 export const STORY_THINKING = { type: "adaptive" } as const;
 export const STORY_EFFORT = { effort: "low" } as const;
 

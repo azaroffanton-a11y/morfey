@@ -4,9 +4,9 @@ export const TEST_MODELS = {
   authors: ["anthropic/claude-sonnet-5-5", "anthropic/claude-opus-5-5"],
 } as const;
 
-// Experimental selection never changes the production author.
+// Experimental selection never changes the production author; the default is that author.
 export function testAuthor(option?: string): (typeof TEST_MODELS.authors)[number] {
-  if (option === undefined) return "anthropic/claude-opus-5-5";
+  if (option === undefined) return "anthropic/claude-sonnet-5-5";
   const model = TEST_MODELS.authors.find((candidate) => candidate === option);
   if (!model) throw new Error("The author must be an allowed Sonnet or Opus model");
   return model;

@@ -54,7 +54,7 @@ describe("model provider selection and native surfaces", () => {
   it("preserves native story events, model, reasoning and output budget", async () => {
     useProxy(); const frames = [{ type: "content_block_delta", delta: { type: "text_delta", text: "# Сказка" } }, { type: "message_delta", delta: { stop_reason: "end_turn" } }];
     const fetcher = vi.fn().mockResolvedValue(sse(frames)); vi.stubGlobal("fetch", fetcher);
-    const payload = { model: "anthropic/claude-opus-5-5" as const, max_tokens: 24000, thinking: { type: "adaptive" as const }, messages: [{ role: "user" as const, content: "Текст" }] };
+    const payload = { model: "anthropic/claude-sonnet-5-5" as const, max_tokens: 24000, thinking: { type: "adaptive" as const }, messages: [{ role: "user" as const, content: "Текст" }] };
     expect(await collect(await streamMessage(payload))).toEqual(frames);
     expect(fetcher.mock.calls[0]?.[0]).toBe("https://api.proxyapi.ru/v1/messages");
     expect(JSON.parse(fetcher.mock.calls[0]?.[1].body)).toEqual({ ...payload, stream: true });
@@ -94,6 +94,6 @@ describe("model provider selection and native surfaces", () => {
   });
   it("stops deployment on missing models, without substitution", async () => {
     useProxy(); vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ data: [{ id: "other/model" }] })));
-    await expect(checkProxyAPIModels()).rejects.toThrow("anthropic/claude-opus-5-5");
+    await expect(checkProxyAPIModels()).rejects.toThrow("anthropic/claude-sonnet-5-5");
   });
 });
