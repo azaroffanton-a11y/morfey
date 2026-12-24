@@ -298,7 +298,7 @@ export async function generateOwnedStory(
     const args = {
       p_user: context.userId,
       p_job: jobId,
-      p_world: toJson(storagePayload(next)),
+      p_world: toJson(storagePayload(next, storyId)),
       p_story: storyId,
     };
     const { error: saveError } = await measured("save", async () =>

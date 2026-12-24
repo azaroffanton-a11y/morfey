@@ -204,9 +204,9 @@ describe("fast story preparation", () => {
     const save = mocks.rpc.mock.calls.find(
       ([name]) => name === "finish_sphere_story_with_narration",
     );
-    expect(save?.[1].p_world.characters).toEqual([]);
-    expect(save?.[1].p_world.locations).toEqual([]);
-    expect(save?.[1].p_world.artifacts).toEqual([]);
+    expect(Object.keys(save?.[1].p_world)).toEqual(["stories"]);
+    expect(save?.[1].p_world.stories).toHaveLength(1);
+    expect(save?.[1].p_world.stories[0].id).toBe(save?.[1].p_story);
     expect(mocks.audio).toHaveBeenCalledWith(
       expect.anything(),
       "account/job/0.mp3",

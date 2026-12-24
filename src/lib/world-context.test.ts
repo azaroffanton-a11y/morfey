@@ -267,17 +267,16 @@ describe("story writing context", () => {
   it("temporarily passes zero hours to the server lock", () => {
     expect(COOLDOWN_MS).toBe(0);
   });
-  it("saves a new story without creating any fictional-world records", () => {
-    const world = createSeed();
-    const { next, storyId } = mergeStory(world, generated);
+  it("saves only the new story, without earlier stories or fictional-world records", () => {
+    const first = mergeStory(createSeed(), generated);
+    const { next, storyId } = mergeStory(first.next, generated);
     expect(next.stories[0]?.id).toBe(storyId);
-    expect(next.stories).toHaveLength(world.stories.length + 1);
-    const payload = storagePayload(next);
-    expect(payload.characters).toEqual([]);
-    expect(payload.locations).toEqual([]);
-    expect(payload.artifacts).toEqual([]);
-    expect(payload.memory).toEqual([]);
+    expect(next.stories.length).toBeGreaterThan(1);
+    const payload = storagePayload(next, storyId);
+    expect(Object.keys(payload)).toEqual(["stories"]);
+    expect(payload.stories.map((story) => story.id)).toEqual([storyId]);
     expect(payload.stories[0]?.characterIds).toEqual([]);
+    expect(() => storagePayload(next, "missing")).toThrow();
   });
 });
 

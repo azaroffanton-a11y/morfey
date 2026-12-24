@@ -148,6 +148,13 @@
       "when": 1797596518047,
       "tag": "0020_owner_scoped_story_and_voice_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798141459008,
+      "tag": "0021_save_only_new_story",
+      "breakpoints": true
     }
   ]
 }

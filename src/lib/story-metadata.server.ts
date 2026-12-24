@@ -17,7 +17,6 @@ export async function extractStoryMetadata(
       model: PRODUCTION_MODELS.metadata,
       max_tokens: 16000,
       temperature: 0.1,
-      reasoning_effort: "low",
       response_format: { type: "json_object" },
       messages: [
         {

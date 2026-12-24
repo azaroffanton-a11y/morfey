@@ -128,20 +128,10 @@ export function mergeStory(
   };
 }
 
-// The account save routine still expects the retired entity keys; send them empty
-// so stories are stored without any fictional-world records.
-export function storagePayload(world: UniverseState) {
-  return {
-    ...world,
-    stories: world.stories.map((story) => ({
-      ...story,
-      characterIds: [],
-      locationId: "",
-      artifactIds: [],
-    })),
-    characters: [],
-    locations: [],
-    artifacts: [],
-    memory: [],
-  };
+// Only the new story is sent to the save routine, so a save stays the same size however
+// many stories the account holds. Its retired entity keys go empty: no fictional-world records.
+export function storagePayload(world: UniverseState, storyId: string) {
+  const story = world.stories.find((item) => item.id === storyId);
+  if (!story) throw new Error("Story to save is missing");
+  return { stories: [{ ...story, characterIds: [], locationId: "", artifactIds: [] }] };
 }
