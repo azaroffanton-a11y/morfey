@@ -307,6 +307,8 @@ export function bindLiveConnection(
     finalized = connectedAt !== undefined;
     const seconds =
       connectedAt === undefined ? undefined : Math.round((Date.now() - connectedAt) / 1000);
+    // Billing evidence: the Realtime voice is charged for the whole connected time.
+    if (seconds !== undefined) console.info("Voice usage", JSON.stringify({ purpose: "realtime", seconds }));
     execution.waitUntil(
       persist(finalized && (ended || requestedStory) ? "closed" : "interrupted")
         .then(async () => {

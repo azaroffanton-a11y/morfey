@@ -190,6 +190,7 @@ export async function generateOwnedStory(
         const response = await streamMessage(
           storyRequest(system, prompt),
           {
+            purpose: "story",
             ...(options.signal ? { signal: options.signal } : {}),
             ...(options.runId ? { runId: options.runId } : {}),
           },

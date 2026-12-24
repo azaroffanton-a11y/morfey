@@ -142,7 +142,7 @@ evidence — точная непрерывная цитата до 300 знак�
         },
       ],
     },
-    signal ? { signal } : {},
+    { purpose: "memory", ...(signal ? { signal } : {}) },
   );
   const choice = response.choices[0];
   const text = choice?.message.content;

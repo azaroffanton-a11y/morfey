@@ -95,7 +95,7 @@ describe("story fact selector", () => {
     expect(payload.text.format).toMatchObject({ type: "json_schema", strict: true });
     expect(payload.text.format.schema.properties.decisions.items.required).toEqual(["fact", "role", "text"]);
     expect(JSON.parse(payload.input[0].content)).toEqual({ currentStory, facts });
-    expect(opts).toEqual({ runId: "run-1" });
+    expect(opts).toEqual({ runId: "run-1", purpose: "facts" });
     expect(result).toEqual({
       guards: ["Дедушка"], optional: ["даче"], input: facts,
       dropped: ["Есть калькулятор"], status: "selected",

@@ -88,7 +88,7 @@ export async function assessStoryIntent(
         },
       },
     },
-    { signal, runId, metadata: { purpose: "sphere_story_intent" } },
+    { signal, runId, metadata: { purpose: "sphere_story_intent" }, purpose: "intent" },
   );
   let result: string | undefined;
   let partial = "";

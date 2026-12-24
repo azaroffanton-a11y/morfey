@@ -40,7 +40,7 @@ ambience — такое окружение места, в котором сце�
         },
       ],
     },
-    options,
+    { ...options, purpose: "metadata" },
   );
   const choice = response.choices[0];
   if (choice?.finish_reason !== "stop" || !choice.message.content)

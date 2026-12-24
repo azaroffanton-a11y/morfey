@@ -122,30 +122,80 @@ function checkError(event: unknown) {
   return parsed.success ? parsed.data.type : null;
 }
 
+// Billing evidence for unit economics: one line per paid call with the provider's own
+// token counts and the wait. Numbers only, never prompts, answers or account data.
+const usageFields = z.record(z.string(), z.unknown());
+const usageHolder = z.object({
+  usage: z.unknown().optional(),
+  response: z.object({ usage: z.unknown().optional() }).optional(),
+  message: z.object({ usage: z.unknown().optional() }).optional(),
+});
+function usageMeter(purpose: string, model: string) {
+  const started = Date.now();
+  const tokens: Record<string, number> = {};
+  const add = (usage: unknown, prefix = "") => {
+    const fields = usageFields.safeParse(usage);
+    if (!fields.success) return;
+    for (const [key, value] of Object.entries(fields.data)) {
+      if (typeof value === "number") tokens[prefix + key] = value;
+      else if (!prefix) add(value, `${key}.`);
+    }
+  };
+  return {
+    // Later frames carry the running totals, so they replace earlier counts.
+    read(event: unknown) {
+      const holder = usageHolder.safeParse(event);
+      if (!holder.success) return;
+      add(holder.data.message?.usage);
+      add(holder.data.response?.usage);
+      add(holder.data.usage);
+    },
+    report(outcome: "complete" | "interrupted") {
+      console.info("Model usage", JSON.stringify({ purpose, model, outcome, ms: Date.now() - started, ...tokens }));
+    },
+  };
+}
+type Meter = ReturnType<typeof usageMeter>;
+async function* metered<T>(source: AsyncIterable<T>, meter: Meter): AsyncGenerator<T> {
+  let outcome: "complete" | "interrupted" = "interrupted";
+  try {
+    for await (const event of source) { meter.read(event); yield event; }
+    outcome = "complete";
+  } finally { meter.report(outcome); }
+}
+// `purpose` names the step in the usage line; it is not sent to the provider.
+type ProviderOptions = gateway.CallOptions & { purpose?: string };
+function metering(payload: { model: string }, options: ProviderOptions) {
+  const { purpose = "unnamed", ...call } = options;
+  return { call, meter: usageMeter(purpose, payload.model) };
+}
+
 type IntentRequest = Parameters<typeof gateway.streamResponse<typeof PRODUCTION_MODELS.intent>>[0];
 type FactsRequest = Parameters<typeof gateway.streamResponse<typeof PRODUCTION_MODELS.facts>>[0];
-type ParentRequest = Parameters<typeof gateway.streamResponse<typeof PRODUCTION_MODELS.parent>>[0];
-export async function streamResponse(payload: IntentRequest | FactsRequest | ParentRequest, options: gateway.CallOptions = {}) {
-  if (!usesProxyAPI()) return gateway.streamResponse(payload, options);
-  const response = await proxyRequest("responses", { ...payload, stream: true }, options.signal);
-  return (async function* () {
+export async function streamResponse(payload: IntentRequest | FactsRequest, options: ProviderOptions = {}) {
+  const { call, meter } = metering(payload, options);
+  if (!usesProxyAPI()) return metered(await gateway.streamResponse(payload, call), meter);
+  const response = await proxyRequest("responses", { ...payload, stream: true }, call.signal);
+  return metered((async function* () {
     for await (const raw of proxyEvents(response)) {
       const kind = checkError(raw);
+      meter.read(raw);
       if (!kind || !["response.output_text.delta", "response.refusal.delta", "response.completed", "response.incomplete"].includes(kind)) continue;
       const parsed = responseEvent.safeParse(raw);
       if (!parsed.success) throw new ProxyAPIError("Некорректный ответ сервиса моделей.");
       yield parsed.data;
     }
-  })();
+  })(), meter);
 }
 
 type StoryRequest = Parameters<typeof gateway.streamMessage<typeof PRODUCTION_MODELS.story>>[0];
-export async function streamMessage(payload: StoryRequest, options: gateway.CallOptions = {}) {
-  if (!usesProxyAPI()) return gateway.streamMessage(payload, options);
-  const response = await proxyRequest("messages", { ...payload, stream: true }, options.signal);
-  return (async function* () {
+export async function streamMessage(payload: StoryRequest, options: ProviderOptions = {}) {
+  const { call, meter } = metering(payload, options);
+  if (!usesProxyAPI()) return metered(await gateway.streamMessage(payload, call), meter);
+  const response = await proxyRequest("messages", { ...payload, stream: true }, call.signal);
+  return metered((async function* () {
     for await (const event of proxyEvents(response)) { checkError(event); yield event; }
-  })();
+  })(), meter);
 }
 
 const chatResponse = z.object({ choices: z.array(z.object({
@@ -154,11 +204,46 @@ const chatResponse = z.object({ choices: z.array(z.object({
 })) });
 type MemoryRequest = Parameters<typeof gateway.generateChatCompletion<typeof PRODUCTION_MODELS.memory>>[0];
 type MetadataRequest = Parameters<typeof gateway.generateChatCompletion<typeof PRODUCTION_MODELS.metadata>>[0];
-export async function generateChatCompletion(payload: MemoryRequest | MetadataRequest, options: gateway.CallOptions = {}) {
-  if (!usesProxyAPI()) return gateway.generateChatCompletion(payload, options);
-  const response = await proxyRequest("chat/completions", { ...payload, stream: false }, options.signal);
-  try { return chatResponse.parse(await response.json()); }
-  catch { throw new ProxyAPIError("Сервис моделей вернул некорректный ответ."); }
+export async function generateChatCompletion(payload: MemoryRequest | MetadataRequest, options: ProviderOptions = {}) {
+  const { call, meter } = metering(payload, options);
+  let outcome: "complete" | "interrupted" = "interrupted";
+  try {
+    if (!usesProxyAPI()) {
+      const result = await gateway.generateChatCompletion(payload, call);
+      meter.read(result); outcome = "complete";
+      return result;
+    }
+    const response = await proxyRequest("chat/completions", { ...payload, stream: false }, call.signal);
+    let body: unknown;
+    try { body = await response.json(); }
+    catch { throw new ProxyAPIError("Сервис моделей вернул некорректный ответ."); }
+    meter.read(body);
+    const parsed = chatResponse.safeParse(body);
+    if (!parsed.success) throw new ProxyAPIError("Сервис моделей вернул некорректный ответ.");
+    outcome = "complete";
+    return parsed.data;
+  } finally { meter.report(outcome); }
+}
+
+const chatChunk = z.object({ choices: z.array(z.object({
+  delta: z.object({ content: z.string().nullish() }),
+  finish_reason: z.string().nullish(),
+})) });
+const chatFailure = z.object({ error: z.record(z.string(), z.unknown()) });
+type ParentRequest = Parameters<typeof gateway.streamChatCompletion<typeof PRODUCTION_MODELS.parent>>[0];
+export async function streamChatCompletion(payload: ParentRequest, options: ProviderOptions = {}) {
+  const { call, meter } = metering(payload, options);
+  if (!usesProxyAPI()) return metered(await gateway.streamChatCompletion(payload, call), meter);
+  const response = await proxyRequest("chat/completions", { ...payload, stream: true }, call.signal);
+  return metered((async function* () {
+    for await (const raw of proxyEvents(response)) {
+      if (chatFailure.safeParse(raw).success) throw new ProxyAPIError("Модель не завершила ответ. Запрос не повторён.");
+      meter.read(raw);
+      const parsed = chatChunk.safeParse(raw);
+      if (!parsed.success) throw new ProxyAPIError("Некорректный ответ сервиса моделей.");
+      yield parsed.data;
+    }
+  })(), meter);
 }
 
 // Read-only deployment preflight; no inference, paid probes or automatic replacements.

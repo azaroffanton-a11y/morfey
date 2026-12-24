@@ -9,7 +9,7 @@ export const PRODUCTION_MODELS = {
   // Which real-life facts the author is given.
   facts: "openai/gpt-5.6-terra",
   // The parent chat.
-  parent: "openai/gpt-6-astra",
+  parent: "google/gemini-3.1-flash-lite",
   // What is remembered from a talk.
   memory: "google/gemini-3.8-flash",
   // The tale's description and sound score.

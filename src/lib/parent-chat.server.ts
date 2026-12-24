@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { voiceTranscriptSchema } from "./journal";
 import {
   messageText,
   textPartsSchema,
@@ -32,6 +33,57 @@ export async function authenticateParentRequest(request: Request) {
   return { client, userId: data.user.id };
 }
 
+// What one parent-chat answer is given of the past: the cost of a message must not grow
+// with the age of the account. Lasting knowledge reaches the answer as rules, facts and
+// voice notes, which are not windowed.
+export const PARENT_CHAT_WINDOW = 20;
+export const PARENT_VOICE_SESSIONS = 3;
+
+type MessageRow = Pick<
+  Database["public"]["Tables"]["parent_chat_messages"]["Row"],
+  "client_id" | "role" | "parts" | "created_at"
+>;
+function storedMessage(row: MessageRow): StoredParentMessage[] {
+  if (row.role !== "user" && row.role !== "assistant") return [];
+  return [
+    {
+      id: row.client_id,
+      role: row.role,
+      parts: textPartsSchema.parse(row.parts),
+      metadata: { createdAt: row.created_at },
+    },
+  ];
+}
+
+// The newest messages of the conversation, oldest first.
+export async function readRecentParentMessages(
+  client: SupabaseClient<Database>,
+  userId: string,
+): Promise<StoredParentMessage[]> {
+  const { data, error } = await client
+    .from("parent_chat_messages")
+    .select("client_id, role, parts, created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(PARENT_CHAT_WINDOW);
+  if (error) throw new Error("Не удалось загрузить переписку. Ваши сообщения сохранены.");
+  return (data ?? []).reverse().flatMap(storedMessage);
+}
+
+// The turns of the newest calls with the child, oldest first.
+export async function readRecentVoiceDialogue(client: SupabaseClient<Database>, userId: string) {
+  const { data, error } = await client
+    .from("child_voice_sessions")
+    .select("created_at,transcript")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(PARENT_VOICE_SESSIONS);
+  if (error) throw new Error("Не удалось прочитать разговор с Морфеем.");
+  return (data ?? []).reverse().flatMap((row) => voiceTranscriptSchema.parse(row.transcript));
+}
+
 export async function readParentMessages(
   client: SupabaseClient<Database>,
   userId: string,
@@ -47,26 +99,17 @@ export async function readParentMessages(
       .order("id")
       .range(start, start + 499);
     if (error) throw new Error("Не удалось загрузить переписку. Ваши сообщения сохранены.");
-    for (const row of data ?? []) {
-      if (row.role !== "user" && row.role !== "assistant") continue;
-      messages.push({
-        id: row.client_id,
-        role: row.role,
-        parts: textPartsSchema.parse(row.parts),
-        metadata: { createdAt: row.created_at },
-      });
-    }
+    for (const row of data ?? []) messages.push(...storedMessage(row));
     if (!data || data.length < 500) return messages;
   }
 }
 
 export function parentConversationInput(messages: ParentMessage[]) {
-  return messages.map((message) =>
+  // A window can open in the middle of an exchange: the conversation starts with the parent.
+  const first = messages.findIndex((message) => message.role === "user");
+  return (first < 0 ? [] : messages.slice(first)).map((message) =>
     message.role === "assistant"
-      ? {
-          role: "assistant" as const,
-          content: [{ type: "output_text" as const, text: messageText(message), annotations: [] }],
-        }
+      ? { role: "assistant" as const, content: messageText(message) }
       : { role: "user" as const, content: messageText(message) },
   );
 }

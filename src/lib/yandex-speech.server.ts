@@ -97,6 +97,13 @@ export async function synthesizeSphereSpeechTimed(
   if (!key || !folder) throw new SpeechKitError("not_started");
   // One scene or one conversational sentence; provider segmentation supports up to 5,000 characters.
   if (!text.trim() || text.length > 5000) throw new SpeechKitError("not_started");
+  const body = speechKitRequest(
+    text,
+    options.narration === true,
+    options.position,
+    options.beats,
+    options.childName,
+  );
   let response: Response;
   try {
     response = await fetch("https://tts.api.cloud.yandex.net/tts/v3/utteranceSynthesis", {
@@ -106,15 +113,7 @@ export async function synthesizeSphereSpeechTimed(
         "x-folder-id": folder,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(
-        speechKitRequest(
-          text,
-          options.narration === true,
-          options.position,
-          options.beats,
-          options.childName,
-        ),
-      ),
+      body: JSON.stringify(body),
       ...(options.signal ? { signal: options.signal } : {}),
       redirect: "manual",
     });
@@ -126,6 +125,14 @@ export async function synthesizeSphereSpeechTimed(
     console.error("SpeechKit rejected synthesis", { status: response.status });
     throw new SpeechKitError(response.status < 500 ? "not_started" : "unknown", response.status);
   }
+  // Billing evidence: SpeechKit charges by the characters of the text it was sent.
+  console.info(
+    "Speech usage",
+    JSON.stringify({
+      purpose: options.narration === true ? "narration" : "speech",
+      characters: body.text.length,
+    }),
+  );
   try {
     const chunks: Uint8Array<ArrayBuffer>[] = [];
     const words: SpokenWord[] = [];

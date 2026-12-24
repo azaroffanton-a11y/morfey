@@ -136,7 +136,7 @@ export async function selectStoryFacts(
           },
         },
       },
-      options,
+      { ...options, purpose: "facts" },
     );
     let result: string | undefined;
     for await (const event of stream) {

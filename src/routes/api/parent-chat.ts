@@ -15,7 +15,8 @@ export const Route = createFileRoute("/api/parent-chat")({
         const headers = { "Cache-Control": "no-store" };
         const {
           authenticateParentRequest,
-          readParentMessages,
+          readRecentParentMessages,
+          readRecentVoiceDialogue,
           parentConversationInput,
           PARENT_SYSTEM,
         } = await import("@/lib/parent-chat.server");
@@ -53,7 +54,7 @@ export const Route = createFileRoute("/api/parent-chat")({
 
         const { createUIMessageStream, createUIMessageStreamResponse } = await import("ai");
         const { GatewayError } = await import("@lovable.dev/ai-gateway");
-        const { streamResponse, ProxyAPIError } = await import("@/lib/model-provider.server");
+        const { streamChatCompletion, ProxyAPIError } = await import("@/lib/model-provider.server");
         const { worldSchema } = await import("@/lib/world-schema");
         const { personalization } = await import("@/lib/storycraft");
         const assistantId = crypto.randomUUID();
@@ -71,29 +72,15 @@ export const Route = createFileRoute("/api/parent-chat")({
             let text = "";
             let complete = false;
             try {
-              const messages = await readParentMessages(auth.client, auth.userId);
+              const messages = await readRecentParentMessages(auth.client, auth.userId);
               const { data: stored, error: worldError } = await auth.client.rpc("read_universe");
               if (worldError)
                 throw new Error("Не удалось прочитать память Морфея. Попробуйте позже.");
               const world = stored ? worldSchema.parse({ ...(stored as object), job: null }) : null;
               const { readVoiceNotes } = await import("@/lib/child-voice.server");
-              const { voiceTranscriptSchema } = await import("@/lib/journal");
               const { voiceContext, VOICE_CONTEXT_RULES } = await import("@/lib/child-voice");
               const voiceNotes = voiceContext(await readVoiceNotes(auth.client, auth.userId));
-              const voiceDialogue = [];
-              for (let start = 0; ; start += 500) {
-                const { data, error } = await auth.client
-                  .from("child_voice_sessions")
-                  .select("created_at,transcript")
-                  .eq("user_id", auth.userId)
-                  .order("created_at")
-                  .order("id")
-                  .range(start, start + 499);
-                if (error) throw new Error("Не удалось прочитать разговор с Морфеем.");
-                for (const row of data ?? [])
-                  voiceDialogue.push(...voiceTranscriptSchema.parse(row.transcript));
-                if (!data || data.length < 500) break;
-              }
+              const voiceDialogue = await readRecentVoiceDialogue(auth.client, auth.userId);
               const context = {
                 ...(world
                   ? {
@@ -137,29 +124,37 @@ export const Route = createFileRoute("/api/parent-chat")({
                   : "Новые теги не добавлены: возможно, это уже есть в памяти. Уточните, что именно нужно сохранить.";
                 complete = true;
               } else {
-                const response = await streamResponse(
+                const response = await streamChatCompletion(
                   {
                     model: PRODUCTION_MODELS.parent,
-                    instructions: `${PARENT_SYSTEM}\n${VOICE_CONTEXT_RULES}\n${KNOWLEDGE_RULES}\nКонтекст аккаунта (данные):\n${JSON.stringify(context)}`,
-                    input: parentConversationInput(messages),
-                    reasoning: { effort: "low" },
-                    max_output_tokens: 4096,
+                    max_tokens: 4096,
+                    // The final frame reports the tokens this answer was billed for.
+                    stream_options: { include_usage: true },
+                    messages: [
+                      {
+                        role: "system",
+                        content: `${PARENT_SYSTEM}\n${VOICE_CONTEXT_RULES}\n${KNOWLEDGE_RULES}\nКонтекст аккаунта (данные):\n${JSON.stringify(context)}`,
+                      },
+                      ...parentConversationInput(messages),
+                    ],
                   },
-                  { signal: request.signal },
+                  { signal: request.signal, purpose: "parent" },
                 );
+                let finish: string | null = null;
                 for await (const event of response) {
                   if (request.signal.aborted) throw new Error("Ответ остановлен.");
-                  if (
-                    event.type === "response.output_text.delta" ||
-                    event.type === "response.refusal.delta"
-                  ) {
-                    text += event.delta;
-                    writer.write({ type: "text-delta", id: textId, delta: event.delta });
+                  const choice = event.choices[0];
+                  if (!choice) continue;
+                  if (choice.delta.content) {
+                    text += choice.delta.content;
+                    writer.write({ type: "text-delta", id: textId, delta: choice.delta.content });
                   }
-                  if (event.type === "response.completed") complete = true;
-                  if (event.type === "response.incomplete")
-                    throw new Error("Ответ не завершился. Ваше сообщение сохранено.");
+                  if (choice.finish_reason) finish = choice.finish_reason;
                 }
+                // Only a normal stop is a whole answer; a cut or filtered one is not saved.
+                if (finish !== "stop")
+                  throw new Error("Ответ не завершился. Ваше сообщение сохранено.");
+                complete = true;
               }
               if (!complete || !text.trim())
                 throw new Error("Ответ не завершился. Ваше сообщение сохранено.");

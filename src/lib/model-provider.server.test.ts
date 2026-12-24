@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ response: vi.fn(), message: vi.fn(), chat: vi.fn() }));
+const mocks = vi.hoisted(() => ({ response: vi.fn(), message: vi.fn(), chat: vi.fn(), chatStream: vi.fn() }));
 vi.mock("@lovable.dev/ai-gateway", () => ({
-  streamResponse: mocks.response, streamMessage: mocks.message, generateChatCompletion: mocks.chat,
+  streamResponse: mocks.response, streamMessage: mocks.message, generateChatCompletion: mocks.chat, streamChatCompletion: mocks.chatStream,
 }));
 import { PRODUCTION_MODELS } from "./production-models";
-import { checkProxyAPIModels, PROXYAPI_MODELS, ProxyAPIError, streamResponse, streamMessage, generateChatCompletion } from "./model-provider.server";
+import { checkProxyAPIModels, PROXYAPI_MODELS, ProxyAPIError, streamResponse, streamMessage, generateChatCompletion, streamChatCompletion } from "./model-provider.server";
 const request = { model: "openai/gpt-5.6-terra" as const, input: "Проверка" };
 const useProxy = () => { vi.stubEnv("AI_PROVIDER", "proxyapi"); vi.stubEnv("PROXYAPI_KEY", "test-only-credential"); };
 const collect = async (stream: AsyncIterable<unknown>) => { const result: unknown[] = []; for await (const item of stream) result.push(item); return result; };
@@ -21,9 +21,41 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.clearAllMocks();
 describe("model provider selection and native surfaces", () => {
   it("keeps Lovable as the default and preserves the payload", async () => {
     vi.stubEnv("AI_PROVIDER", ""); const signal = new AbortController().signal;
-    mocks.response.mockResolvedValue("preview");
-    expect(await streamResponse(request, { signal, runId: "correlation" })).toBe("preview");
+    const preview = [{ type: "response.output_text.delta", delta: "Да" }];
+    mocks.response.mockResolvedValue((async function* () { yield* preview; })());
+    expect(await collect(await streamResponse(request, { signal, runId: "correlation", purpose: "intent" }))).toEqual(preview);
     expect(mocks.response).toHaveBeenCalledWith(request, { signal, runId: "correlation" });
+  });
+  it("reports each call's billed tokens as numbers only", async () => {
+    useProxy(); const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(sse([
+      { type: "message_start", message: { usage: { input_tokens: 900, output_tokens: 1, cache_read_input_tokens: 300 } } },
+      { type: "content_block_delta", delta: { type: "text_delta", text: "Личный текст" } },
+      { type: "message_delta", usage: { output_tokens: 1500 } },
+    ])));
+    await collect(await streamMessage({ model: "anthropic/claude-sonnet-5-5", max_tokens: 100, messages: [{ role: "user", content: "Личный запрос" }] }, { purpose: "story" }));
+    expect(log).toHaveBeenCalledTimes(1); expect(log.mock.calls[0]?.[0]).toBe("Model usage");
+    const line = String(log.mock.calls[0]?.[1]);
+    expect(JSON.parse(line)).toMatchObject({ purpose: "story", model: "anthropic/claude-sonnet-5-5", outcome: "complete", input_tokens: 900, cache_read_input_tokens: 300, output_tokens: 1500 });
+    expect(line).not.toContain("Личный"); log.mockRestore();
+  });
+  it("streams the parent chat answer and its usage from chat completions", async () => {
+    useProxy(); const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    const fetcher = vi.fn().mockResolvedValue(sse([
+      { choices: [{ delta: { content: "Здрав" }, finish_reason: null }] },
+      { choices: [{ delta: { content: "ствуйте" }, finish_reason: "stop" }] },
+      { choices: [], usage: { prompt_tokens: 9000, completion_tokens: 120, completion_tokens_details: { reasoning_tokens: 0 } } },
+    ])); vi.stubGlobal("fetch", fetcher);
+    const payload = { model: PRODUCTION_MODELS.parent, max_tokens: 4096, stream_options: { include_usage: true }, messages: [{ role: "user" as const, content: "Проверка" }] };
+    const events = await collect(await streamChatCompletion(payload, { purpose: "parent" }));
+    expect(events.slice(0, 2)).toEqual([
+      { choices: [{ delta: { content: "Здрав" }, finish_reason: null }] },
+      { choices: [{ delta: { content: "ствуйте" }, finish_reason: "stop" }] },
+    ]);
+    expect(fetcher.mock.calls[0]?.[0]).toBe("https://api.proxyapi.ru/v1/chat/completions");
+    expect(JSON.parse(fetcher.mock.calls[0]?.[1].body)).toEqual({ ...payload, stream: true });
+    expect(JSON.parse(String(log.mock.calls[0]?.[1]))).toMatchObject({ purpose: "parent", prompt_tokens: 9000, completion_tokens: 120, "completion_tokens_details.reasoning_tokens": 0 });
+    log.mockRestore();
   });
   it("requires an explicit supported provider", async () => {
     vi.stubEnv("AI_PROVIDER", "invalid");

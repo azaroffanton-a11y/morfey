@@ -76,3 +76,5 @@
 
 - Contrast-world filtering uses curated concept domains and whole-token synonym/forms plus per-world tags in `child-conversation.ts`, never truncated substrings or model calls; unknown concepts stay unclassified, small fresh pools stay fresh, and complete coverage explicitly falls back to age eligibility. Why: semantic equivalents such as fish/ocean and train/express must share exclusions without claiming unrestricted language understanding.
 - Production model IDs live once in `src/lib/production-models.ts`; callers and the VM catalog check (`PROXYAPI_MODELS`) both read it. Why: a changed model must not pass the deploy check unverified.
+- Every paid call logs one numbers-only line (`Model usage` from `model-provider.server.ts` with the caller's `purpose`, `Speech usage`, `Voice usage`); never prompts, answers or account data. Why: unit economics need the providers' own counts per step.
+- A parent-chat answer reads a fixed window (`PARENT_CHAT_WINDOW`, `PARENT_VOICE_SESSIONS` in `parent-chat.server.ts`) on the low-cost chat-completions model; rules, facts and voice notes stay whole. Why: a message's cost must not grow with the account's age.
