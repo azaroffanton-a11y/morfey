@@ -59,7 +59,8 @@ describe("private caller memory", () => {
 
 describe("the child's name in the live voice", () => {
   it("asks for the marked spelling only when the stress is certain", () => {
-    expect(nameStressRule("Антон")).toContain("Ант+оши");
+    expect(nameStressRule("Антон")).toContain("Ант+она");
+    expect(nameStressRule("Антон")).not.toContain("Ант+оши");
     expect(nameStressRule("Велимир")).toBe("");
   });
 });

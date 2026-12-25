@@ -50,9 +50,19 @@ describe("how a child's name is stressed in every case", () => {
   });
   it("tells a voice model how to spell the name, capitalised", () => {
     const note = namePronunciation("Антон") ?? "";
-    expect(note).toContain("Ант+оши");
+    expect(note).not.toContain("Ант+оши");
     expect(note).toContain("Ант+она");
     expect(namePronunciation("Ольга")).toContain("+Ольги");
+  });
+  it.each([
+    ["Миша", "М+иша", "М+иши", "Миха"],
+    ["Саша", "С+аша", "С+аши", "Алекс"],
+    ["Лёша", "Лёша", "Лёши", "Алекс"],
+  ])("keeps the live voice on the profile form %s", (name, own, declined, alias) => {
+    const note = namePronunciation(name);
+    expect(note?.split(", ")[0]).toBe(own);
+    expect(note).toContain(declined);
+    expect(note).not.toContain(alias);
   });
   it("never leaves a mark in stored text", () => {
     expect(withoutStressMarks("У Ант+оши новая находка.")).toBe("У Антоши новая находка.");

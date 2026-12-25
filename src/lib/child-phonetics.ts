@@ -318,11 +318,22 @@ const capital = (word: string) => {
   return word.slice(0, at) + word.slice(at, at + 1).toLocaleUpperCase("ru") + word.slice(at + 1);
 };
 
-// For a voice model that writes its own speech: how to spell this child's name so the
-// synthesizer stresses it correctly. Null when nothing is certain.
+// The live voice sees only the profile's name and its cases, never family aliases.
+// SpeechKit's nameStressForms deliberately retains the whole family for existing prose.
 export function namePronunciation(name: string) {
-  const forms = [...nameStressForms(name).values()].filter((form) => form.includes("+"));
-  return forms.length ? forms.map(capital).join(", ") : null;
+  const wanted = key(givenName(name));
+  const matched = familiesOf(name);
+  const forms = new Set<string>();
+  for (const family of matched)
+    for (const entry of family.names)
+      if (key(entry.word) === wanted)
+        for (const form of formsOf(entry, family.gender).values()) forms.add(form);
+  if (!matched.length) {
+    const own = parseName(givenName(name));
+    if (own)
+      for (const form of formsOf(own, resolveChildGender(name)).values()) forms.add(form);
+  }
+  return forms.size ? [...forms].map(capital).join(", ") : null;
 }
 
 // Stress marks belong to the synthesizer only: what is stored and shown stays plain.
