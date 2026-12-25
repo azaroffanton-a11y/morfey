@@ -8,7 +8,12 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 export default defineConfig(({ mode }) => ({
   root,
-  resolve: { alias: { "@": `${root}src` }, dedupe: ["react", "react-dom"] },
+  resolve: { alias: [
+    { find: "@", replacement: `${root}src` },
+    { find: "entities/lib/decode.js", replacement: `${root}node_modules/entities/lib/decode.js` },
+    { find: "entities/lib/encode.js", replacement: `${root}node_modules/entities/lib/encode.js` },
+    { find: /^entities$/, replacement: `${root}node_modules/entities` },
+  ], dedupe: ["react", "react-dom"] },
   define: Object.fromEntries(Object.entries(loadEnv(mode, root, "VITE_")).map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)])),
   plugins: [
     tanstackStart({ server: { entry: "server-node" } }),
