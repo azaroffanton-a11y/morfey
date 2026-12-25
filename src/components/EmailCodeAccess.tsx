@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { useAccount } from "@/components/AccountSession";
@@ -14,7 +14,7 @@ import {
   type AccessFailure,
 } from "@/lib/access-messages";
 
-type Step = "email" | "code" | "password";
+type Step = "email" | "code";
 
 function failureOf(error: unknown): AccessFailure {
   if (typeof error !== "object" || error === null) return {};
@@ -34,8 +34,6 @@ export function EmailCodeAccess({ intent }: { intent: "signin" | "signup" }) {
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [wait, setWait] = useState(0);
@@ -62,7 +60,7 @@ export function EmailCodeAccess({ intent }: { intent: "signin" | "signup" }) {
     if (failed) throw failed;
     setWait(RESEND_SECONDS);
   }
-  async function run(action: () => Promise<void>, failedStep: "send" | "code" | "password") {
+  async function run(action: () => Promise<void>, failedStep: "send" | "code") {
     setBusy(true);
     setError("");
     setResent(false);
@@ -94,17 +92,6 @@ export function EmailCodeAccess({ intent }: { intent: "signin" | "signup" }) {
       await navigate({ to: "/dashboard", replace: true });
     }, "code");
   }
-  function submitPassword(event: FormEvent) {
-    event.preventDefault();
-    void run(async () => {
-      const { error: failed } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (failed) throw failed;
-      await navigate({ to: "/dashboard", replace: true });
-    }, "password");
-  }
   function resend() {
     void run(async () => {
       await sendCode();
@@ -120,9 +107,7 @@ export function EmailCodeAccess({ intent }: { intent: "signin" | "signup" }) {
   const title =
     step === "code"
       ? "Проверьте почту"
-      : step === "password"
-        ? "Вход с паролем"
-        : intent === "signup"
+      : intent === "signup"
           ? "Создать аккаунт"
           : "С возвращением";
   return (
@@ -162,9 +147,7 @@ export function EmailCodeAccess({ intent }: { intent: "signin" | "signup" }) {
               </p>
             ) : (
               <p className="journal-section-note">
-                {step === "password"
-                  ? "Для аккаунтов, созданных раньше с паролем."
-                  : intent === "signup"
+                {intent === "signup"
                     ? "Укажите почту — пришлём код. Пароль придумывать не нужно."
                     : "Укажите почту аккаунта — пришлём код для входа."}
               </p>
@@ -212,42 +195,6 @@ export function EmailCodeAccess({ intent }: { intent: "signin" | "signup" }) {
                 </button>
               </form>
             )}
-            {step === "password" && (
-              <form onSubmit={submitPassword} className="auth-form">
-                <Input
-                  type="email"
-                  inputMode="email"
-                  placeholder="Электронная почта"
-                  aria-label="Электронная почта"
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-                <div className="password-field">
-                  <Input
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Пароль"
-                    aria-label="Пароль"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                  />
-                  <button
-                    type="button"
-                    aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-                <button disabled={busy} className="auth-submit" type="submit">
-                  {busy ? "Подождите…" : "Войти"}
-                </button>
-              </form>
-            )}
             {error && (
               <p role="alert" className="form-error">
                 {error}
@@ -274,18 +221,8 @@ export function EmailCodeAccess({ intent }: { intent: "signin" | "signup" }) {
                 (intent === "signup" ? (
                   <Link to="/auth">Уже есть аккаунт? Войти</Link>
                 ) : (
-                  <>
-                    <Link to="/signup">Создать аккаунт</Link>
-                    <button type="button" onClick={() => show("password")}>
-                      Войти с паролем
-                    </button>
-                  </>
+                  <Link to="/signup">Создать аккаунт</Link>
                 ))}
-              {step === "password" && (
-                <button type="button" onClick={() => show("email")}>
-                  Войти по коду из письма
-                </button>
-              )}
             </div>
           </motion.div>
         </AnimatePresence>
