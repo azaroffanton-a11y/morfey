@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useAccount } from "@/components/AccountSession";
-import { SphereExperience } from "@/components/SphereExperience";
+import { Welcome } from "@/components/Welcome";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Морфей — разговоры и сказки для ребёнка" },
       {
         property: "og:description",
-        content: "Одно прикосновение — начало вашего сказочного вечера.",
+        content: "Живой разговор перед сном и сказка, в которой ваш ребёнок — главный герой.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -21,11 +21,13 @@ export const Route = createFileRoute("/")({
   }),
   component: Entry,
 });
+// A signed-in family goes straight to Морфей; the loading splash stays over the page until
+// the account is known, so they never glimpse the guest screen.
 function Entry() {
   const { user, ready } = useAccount();
   const navigate = useNavigate();
   useEffect(() => {
     if (ready && user) void navigate({ to: "/dashboard", replace: true });
   }, [ready, user, navigate]);
-  return <SphereExperience />;
+  return <Welcome pending={!ready || !!user} />;
 }
