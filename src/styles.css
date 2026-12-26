@@ -2201,20 +2201,17 @@ body:has(.auth-screen) {
 .auth-links button:hover {
   color: var(--chat-text);
 }
-/* The slides start well above the artwork: a sideways-scrolling track clips vertically
-   too, so its glow and floating motion need room inside the track. */
+/* A translated carousel clips only sideways; artwork can glow above and below it. */
 .auth-features {
-  margin: -52px -24px 28px;
+  margin: 0;
+}
+.auth-features-viewport {
+  overflow-x: clip;
+  overflow-y: visible;
 }
 .auth-features-track {
   display: flex;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-.auth-features-track::-webkit-scrollbar {
-  display: none;
+  touch-action: pan-y pinch-zoom;
 }
 .auth-feature {
   flex: 0 0 100%;
@@ -2222,9 +2219,7 @@ body:has(.auth-screen) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 56px 24px 0;
-  scroll-snap-align: center;
-  scroll-snap-stop: always;
+  padding: 0 24px;
 }
 .auth-features-dots {
   display: flex;
@@ -2517,7 +2512,8 @@ body:has(.welcome-screen[data-pending="true"]) .app-splash {
 .welcome-screen .auth-inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto auto;
+  align-content: center;
   min-height: 100svh;
   gap: 24px;
   padding: max(32px, env(safe-area-inset-top)) 0 max(32px, env(safe-area-inset-bottom));
@@ -2559,9 +2555,6 @@ body:has(.welcome-screen[data-pending="true"]) .app-splash {
 .welcome-screen .auth-features {
   width: 100%;
   margin: 0;
-}
-.welcome-screen .auth-feature {
-  padding-top: 24px;
 }
 .welcome-screen .auth-art {
   flex-shrink: 0;

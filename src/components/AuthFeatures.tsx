@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import useEmblaCarousel from "embla-carousel-react";
 import { useReducedMotion } from "motion/react";
 import storiesArt from "@/assets/auth-feature-stories.webp";
 import dialogueArt from "@/assets/auth-feature-dialogue.webp";
@@ -30,52 +31,54 @@ const sparks = [0, 1, 2, 3, 4];
 /** Swipeable feature slides with dots; the visitor turns them, nothing advances on a timer. */
 export function AuthFeatures() {
   const reduced = useReducedMotion();
-  const track = useRef<HTMLDivElement>(null);
+  const [viewport, carousel] = useEmblaCarousel({ align: "center", watchDrag: true });
   const [active, setActive] = useState(0);
+  useEffect(() => {
+    if (!carousel) return;
+    const select = () => setActive(carousel.selectedScrollSnap());
+    select();
+    carousel.on("select", select);
+    carousel.on("reInit", select);
+    return () => {
+      carousel.off("select", select);
+      carousel.off("reInit", select);
+    };
+  }, [carousel]);
   function show(index: number) {
-    const node = track.current;
-    if (!node) return;
-    node.scrollTo({ left: index * node.clientWidth, behavior: reduced ? "auto" : "smooth" });
+    carousel?.scrollTo(index, Boolean(reduced));
   }
   return (
     <section className="auth-features" aria-label="Возможности" aria-roledescription="карусель">
-      <div
-        ref={track}
-        className="auth-features-track"
-        onScroll={(event) => {
-          const node = event.currentTarget;
-          if (!node.clientWidth) return;
-          const index = Math.round(node.scrollLeft / node.clientWidth);
-          setActive(Math.max(0, Math.min(features.length - 1, index)));
-        }}
-      >
-        {features.map((feature, index) => (
-          <article
-            key={feature.id}
-            className="auth-feature"
-            aria-roledescription="слайд"
-            aria-label={`${index + 1} из ${features.length}`}
-          >
-            <div className={`auth-art auth-art-${feature.id}`} aria-hidden="true">
-              <span className="auth-art-halo" />
-              <img
-                src={feature.art}
-                alt=""
-                width={640}
-                height={640}
-                loading={index === 0 ? "eager" : "lazy"}
-                fetchPriority={index === 0 ? "high" : "auto"}
-                draggable={false}
-              />
-              {feature.id === "dialogue" && <span className="auth-art-orb" />}
-              {sparks.map((spark) => (
-                <span key={spark} className="auth-art-spark" />
-              ))}
-            </div>
-            <h2 className="journal-section-title">{feature.title}</h2>
-            <p className="journal-section-note">{feature.text}</p>
-          </article>
-        ))}
+      <div ref={viewport} className="auth-features-viewport">
+        <div className="auth-features-track">
+          {features.map((feature, index) => (
+            <article
+              key={feature.id}
+              className="auth-feature"
+              aria-roledescription="слайд"
+              aria-label={`${index + 1} из ${features.length}`}
+            >
+              <div className={`auth-art auth-art-${feature.id}`} aria-hidden="true">
+                <span className="auth-art-halo" />
+                <img
+                  src={feature.art}
+                  alt=""
+                  width={640}
+                  height={640}
+                  loading={index === 0 ? "eager" : "lazy"}
+                  fetchPriority={index === 0 ? "high" : "low"}
+                  draggable={false}
+                />
+                {feature.id === "dialogue" && <span className="auth-art-orb" />}
+                {sparks.map((spark) => (
+                  <span key={spark} className="auth-art-spark" />
+                ))}
+              </div>
+              <h2 className="journal-section-title">{feature.title}</h2>
+              <p className="journal-section-note">{feature.text}</p>
+            </article>
+          ))}
+        </div>
       </div>
       <div className="auth-features-dots">
         {features.map((feature, index) => (
