@@ -2515,15 +2515,22 @@ body:has(.welcome-screen[data-pending="true"]) .app-splash {
   visibility: visible;
 }
 .welcome-screen .auth-inner {
-  justify-content: space-between;
-  gap: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  min-height: 100svh;
+  gap: 24px;
+  padding: max(32px, env(safe-area-inset-top)) 0 max(32px, env(safe-area-inset-bottom));
+}
+.welcome-screen {
+  min-height: 100svh;
 }
 .welcome-brand {
   display: flex;
   flex-direction: column;
   align-items: center;
   flex-shrink: 0;
-  padding-top: clamp(12px, 5dvh, 48px);
+  padding-inline: 24px;
   text-align: center;
 }
 .welcome-name {
@@ -2544,20 +2551,27 @@ body:has(.welcome-screen[data-pending="true"]) .app-splash {
   color: transparent;
 }
 .welcome-gallery {
-  flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
   min-height: 0;
 }
 .welcome-screen .auth-features {
-  margin: 0 -24px;
+  width: 100%;
+  margin: 0;
+}
+.welcome-screen .auth-feature {
+  padding-top: 24px;
+}
+.welcome-screen .auth-art {
+  flex-shrink: 0;
 }
 .welcome-actions {
   display: flex;
   flex-direction: column;
   gap: 10px;
   flex-shrink: 0;
+  margin-inline: 24px;
 }
 a.auth-submit {
   display: flex;
@@ -2574,29 +2588,16 @@ a.auth-submit {
   background: var(--journal-surface-hover);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .welcome-screen[data-pending="false"] :is(.welcome-brand > *, .welcome-gallery, .welcome-actions) {
-    animation: welcome-rise 1.1s var(--sphere-ease) backwards;
-  }
-  .welcome-screen .welcome-name {
-    animation-delay: 0.12s;
-  }
-  .welcome-screen .welcome-gallery {
-    animation-delay: 0.38s;
-  }
-  .welcome-screen .welcome-actions {
-    animation-delay: 0.54s;
+  .welcome-screen[data-pending="false"] .auth-inner {
+    animation: welcome-appear 0.9s ease-out backwards;
   }
 }
-@keyframes welcome-rise {
+@keyframes welcome-appear {
   from {
     opacity: 0;
-    transform: translateY(14px);
   }
 }
 @media (max-height: 700px) {
-  .welcome-brand {
-    padding-top: 12px;
-  }
   .welcome-name {
     font-size: 52px;
   }
