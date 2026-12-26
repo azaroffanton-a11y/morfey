@@ -118,6 +118,7 @@ export async function synthesizeSphereSpeechTimed(
       redirect: "manual",
     });
   } catch {
+    console.error("SpeechKit transport failure", { stage: "request" });
     throw new SpeechKitError("unknown");
   }
   if (!response.ok) {
@@ -133,23 +134,29 @@ export async function synthesizeSphereSpeechTimed(
       characters: body.text.length,
     }),
   );
+  let stage = "response_body";
   try {
     const chunks: Uint8Array<ArrayBuffer>[] = [];
     const words: SpokenWord[] = [];
     for (const line of (await response.text()).split(/\r?\n/u)) {
       if (!line.trim()) continue;
+      stage = "response_frame";
       const frame = frameSchema.parse(JSON.parse(line));
+      stage = "provider_frame";
       if (frame.error) throw new SpeechKitError("unknown");
       const encoded = frame.result?.audioChunk?.data;
+      stage = "audio_decode";
       if (encoded) chunks.push(Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0)));
       for (const timing of frame.result?.wordTimings ?? [])
         if (Number.isFinite(timing.startMs) && Number.isFinite(timing.lengthMs))
           words.push([timing.word, timing.startMs, timing.startMs + timing.lengthMs]);
     }
+    stage = "empty_audio";
     const audio = new Blob(chunks, { type: "audio/mpeg" });
     if (!audio.size) throw new SpeechKitError("unknown");
     return { audio, words };
   } catch {
+    console.error("SpeechKit response failure", { stage, status: response.status });
     throw new SpeechKitError("unknown");
   }
 }

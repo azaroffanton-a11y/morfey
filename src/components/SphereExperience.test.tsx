@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   toggleNarration: vi.fn(),
   pauseNarration: vi.fn(),
   resumeNarration: vi.fn(),
+  retryNarration: vi.fn(),
   pauseVoice: vi.fn(),
   unlock: vi.fn(),
   prepareNarration: vi.fn(async () => {}),
@@ -24,7 +25,7 @@ const mocks = vi.hoisted(() => ({
   onEvent: null as ((event: LiveEvent) => void) | null,
   voicePhase: "listening" as "speaking" | "listening" | "thinking",
   soundOptions: null as { preparing: boolean } | null,
-  narrationStatus: "playing" as "playing" | "paused" | "ended" | "idle",
+  narrationStatus: "playing" as "playing" | "paused" | "ended" | "idle" | "error",
   thinkingFor: null as string | null,
   finishThinking: vi.fn(async () => {}),
   position: { current: { elapsed: 100, duration: 0 } },
@@ -83,6 +84,7 @@ vi.mock("@/hooks/use-story-narration", () => ({
     toggle: mocks.toggleNarration,
     pause: mocks.pauseNarration,
     resume: mocks.resumeNarration,
+    retry: mocks.retryNarration,
     unlock: mocks.unlock,
     prepare: mocks.prepareNarration,
     seedOpening: mocks.seedOpening,
@@ -494,4 +496,20 @@ it("shows the pause screen on re-entry to an interrupted talk", () => {
   expect(mocks.startVoice).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
   expect(mocks.startVoice).toHaveBeenCalledTimes(1);
+});
+
+it("offers explicit recovery on the pause screen after narration failure", async () => {
+  mocks.narrationStatus = "error";
+  render(<SphereExperience interruptedTalk />);
+  expect(await screen.findByRole("dialog", {name:"Связь приостановлена"})).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", {name:"Попробовать озвучить снова"}));
+  expect(mocks.retryNarration).toHaveBeenCalledTimes(1);
+});
+
+it("finishes a restored tale durably from its saved position before dismissing the pause", async () => {
+  mocks.narrationStatus="idle";
+  render(<SphereExperience restored={restored} />);
+  fireEvent.click(await screen.findByRole("button",{name:"Завершить сказку"}));
+  await waitFor(()=>expect(mocks.save).toHaveBeenCalledWith({data:{storyId:story.id,scene:1,elapsed:80,finished:true,playbackOutcome:"stopped"}}));
+  await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
 });

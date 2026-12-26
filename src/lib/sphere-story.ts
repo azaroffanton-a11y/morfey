@@ -9,7 +9,7 @@ export const waitingSpeechSchema = z
   .object({ requestId: z.string().uuid(), index: z.number().int().min(0).max(7) })
   .strict();
 export const narrationSchema = z
-  .object({ storyId: z.string().min(1).max(100), scene: z.number().int().min(0).max(7) })
+  .object({ storyId: z.string().min(1).max(100), scene: z.number().int().min(0).max(7), retry: z.boolean().optional() })
   .strict();
 export const playbackSchema = narrationSchema.extend({
   elapsed: z.number().finite().min(0),

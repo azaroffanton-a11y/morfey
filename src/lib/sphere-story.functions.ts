@@ -33,7 +33,7 @@ export const getNarrationSegment = createServerFn({ method: "POST" })
   .inputValidator(narrationSchema)
   .handler(async ({ context, data }) => {
     const { narrationSegment } = await import("./sphere-story.server");
-    return narrationSegment(context, data.storyId, data.scene);
+    return narrationSegment(context, data.storyId, data.scene, data.retry);
   });
 export const saveSpherePlayback = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -50,7 +50,8 @@ export const saveSpherePlayback = createServerFn({ method: "POST" })
           : {}),
       })
       .eq("user_id", context.userId)
-      .eq("story_id", data.storyId);
+      .eq("story_id", data.storyId)
+      .eq("finished", false);
     if (error) throw new Error("Не удалось сохранить место прослушивания.");
     return { ok: true };
   });

@@ -99,3 +99,17 @@ describe("Saved narration playback", () => {
     expect(result.current.status).not.toBe("ended");
   });
 });
+
+it("reopens only the failed scene on an explicit paid retry, without automatic replay", async () => {
+ getSegment.mockClear();
+ getSegment.mockRejectedValueOnce(new Error("failed narration"));
+ const single = {...story,scenes:[{text:"Начало."}]} as Story;
+ const {result}=setup();
+ act(()=>result.current.start(single));
+ await waitFor(()=>expect(result.current.status).toBe("error"));
+ expect(getSegment).toHaveBeenCalledTimes(1);
+ act(()=>result.current.retry());
+ await waitFor(()=>expect(result.current.status).toBe("playing"));
+ expect(getSegment).toHaveBeenCalledTimes(2);
+ expect(getSegment).toHaveBeenLastCalledWith({data:{storyId:single.id,scene:0,retry:true}});
+});

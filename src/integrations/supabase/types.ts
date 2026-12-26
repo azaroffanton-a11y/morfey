@@ -397,6 +397,7 @@ export type Database = {
       story_narration: {
         Row: {
           created_at: string
+          manual_retries: number
           path: string | null
           scene: number
           status: string
@@ -406,6 +407,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          manual_retries?: number
           path?: string | null
           scene: number
           status: string
@@ -414,6 +416,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          manual_retries?: number
           path?: string | null
           scene?: number
           status?: string
@@ -599,6 +602,10 @@ export type Database = {
         Returns: string
       }
       reset_universe: { Args: Record<PropertyKey, never>; Returns: undefined }
+      retry_story_narration: {
+        Args: { p_scene: number; p_story: string }
+        Returns: boolean
+      }
       save_voice_knowledge: {
         Args: { p_run: string; p_tags: Json }
         Returns: undefined

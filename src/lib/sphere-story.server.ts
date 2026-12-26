@@ -131,7 +131,7 @@ async function awaitClaimedAudio(owner: Owner, storyId: string, scene: number) {
   throw new Error("Голос ещё не готов. Повторная платная озвучка не запускается.");
 }
 
-export async function narrationSegment(owner: Owner, storyId: string, scene: number) {
+export async function narrationSegment(owner: Owner, storyId: string, scene: number, retry = false) {
   const { data: raw, error: readError } = await owner.supabase.rpc("read_universe");
   if (readError || !raw) throw new Error("Сказка не найдена.");
   const world = worldSchema.parse({ ...(raw as object), job: null });
@@ -148,19 +148,28 @@ export async function narrationSegment(owner: Owner, storyId: string, scene: num
   if (error) throw new Error("Не удалось проверить озвучку.");
   if (existing?.status === "ready" && existing.path) return signedAudio(owner, existing.path);
   if (existing?.status === "generating") return awaitClaimedAudio(owner, storyId, scene);
-  if (existing)
-    throw new Error(
-      existing.status === "generating"
-        ? "Голос ещё готовится. Повторная озвучка не запускается."
-        : "Озвучка этой части не завершилась. Текст сказки сохранён в чате для родителей; повторная платная попытка не запускается автоматически.",
-    );
-  // The durable claim: false means another tab already owns this scene's only paid attempt.
-  const { data: claimed, error: claimError } = await owner.supabase.rpc("claim_story_narration", {
-    p_story: storyId,
-    p_scene: scene,
-  });
+  if (existing) {
+    // A settled failure may still have its exact recording. Never synthesize to check it.
+    const path = `${owner.userId}/${storyId}/${scene}.mp3`;
+    const { data: recording } = await owner.supabase.storage.from(SPHERE_NARRATION_BUCKET).download(path);
+    if (recording?.size) {
+      const { error: recoveredError } = await owner.supabase.rpc("finish_story_narration", {
+        p_story: storyId, p_scene: scene, p_status: "ready",
+      });
+      if (recoveredError) throw new Error("Не удалось восстановить сохранённый голос.");
+      return signedAudio(owner, path);
+    }
+    if (!retry) throw new Error("Озвучка этой части не завершилась. Текст сказки сохранён в чате для родителей; повторная платная попытка не запускается автоматически.");
+  }
+  const { data: claimed, error: claimError } = await owner.supabase.rpc(
+    existing && retry ? "retry_story_narration" : "claim_story_narration", {
+      p_story: storyId, p_scene: scene,
+    });
   if (claimError) throw new Error("Не удалось начать озвучку этой части.");
-  if (!claimed) return awaitClaimedAudio(owner, storyId, scene);
+  if (!claimed) {
+    if (existing && retry) throw new Error("Ручная попытка уже использована или ещё выполняется. Можно завершить сказку; её текст сохранён.");
+    return awaitClaimedAudio(owner, storyId, scene);
+  }
   const path = `${owner.userId}/${storyId}/${scene}.mp3`;
   const status = await prepareNarrationAudio(
     owner.supabase,

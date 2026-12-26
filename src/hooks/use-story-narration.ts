@@ -418,6 +418,17 @@ export function useStoryNarration() {
     unlock();
     void open.current(entry.story, entry.scene, positionRef.current.elapsed, true);
   }, [unlock]);
+  const retry = useCallback(() => {
+    const entry = current.current;
+    if (!entry || wantsPlay.current || entry.story.id.startsWith("early:")) return;
+    const key = `${entry.story.id}:${entry.scene}`;
+    cache.current.set(key, loader.current({ data: { storyId: entry.story.id, scene: entry.scene, retry: true } }));
+    downloads.current.delete(key);
+    decoded.current.delete(key);
+    preparations.current.clear();
+    unlock();
+    void open.current(entry.story, entry.scene, positionRef.current.elapsed, true);
+  }, [unlock]);
   const toggle = useCallback(() => {
     if (wantsPlay.current) pause();
     else resume();
@@ -561,6 +572,7 @@ export function useStoryNarration() {
     toggle,
     pause,
     resume,
+    retry,
     seek,
     unlock,
     prepare,

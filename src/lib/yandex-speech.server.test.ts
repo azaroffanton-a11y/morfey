@@ -71,3 +71,15 @@ describe("one Russian Yandex signature voice", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 });
+
+it("distinguishes an OK response with malformed audio from a successful recording", async () => {
+ configure();
+ const log=vi.spyOn(console,"error").mockImplementation(() => {});
+ const fetcher=vi.fn(async()=>new Response("INVALID_PRIVATE_RESPONSE"));
+ vi.stubGlobal("fetch",fetcher);
+ await expect(synthesizeSphereSpeech("Сказка.")).rejects.toHaveProperty("outcome","unknown");
+ expect(log).toHaveBeenCalledWith("SpeechKit response failure",{stage:"response_frame",status:200});
+ expect(JSON.stringify(log.mock.calls)).not.toContain("INVALID_PRIVATE_RESPONSE");
+ expect(fetcher).toHaveBeenCalledTimes(1);
+ log.mockRestore();
+});

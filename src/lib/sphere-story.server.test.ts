@@ -26,7 +26,7 @@ const owner = {
   supabase: {
     // Reads the world; claims and settles narration as the signed-in owner.
     rpc: vi.fn(async (name: string, args?: unknown) =>
-      name === "claim_story_narration"
+      (name === "claim_story_narration" || name === "retry_story_narration")
         ? mocks.claim(args)
         : name === "finish_story_narration"
           ? mocks.update(args)
@@ -165,16 +165,17 @@ describe("shared durable narration preparation", () => {
     expect(mocks.speech).not.toHaveBeenCalled();
     expect(mocks.claim).not.toHaveBeenCalled();
   });
-  it("never changes a settled unknown recording even when a file may exist", async () => {
+  it("recovers a settled unknown recording from its exact file without paid synthesis", async () => {
     const story = world.stories[0];
     if (!story) throw new Error("missing test story");
     mocks.read.mockResolvedValue({
       data: { status: "unknown", created_at: "2026-01-01T00:00:00Z" },
       error: null,
     });
-    await expect(narrationSegment(owner, story.id, 0)).rejects.toThrow("повторная платная попытка");
-    expect(mocks.download).not.toHaveBeenCalled();
-    expect(mocks.update).not.toHaveBeenCalled();
+    mocks.download.mockResolvedValue({ data: { size: 512 }, error: null });
+    await expect(narrationSegment(owner, story.id, 0)).resolves.toEqual({ url: "https://test.invalid/private.mp3" });
+    expect(mocks.download).toHaveBeenCalledWith(`caller/${story.id}/0.mp3`);
+    expect(mocks.update).toHaveBeenCalled();
     expect(mocks.speech).not.toHaveBeenCalled();
   });
   it("refuses stories outside the authenticated world before signing or creating speech", async () => {
@@ -184,4 +185,17 @@ describe("shared durable narration preparation", () => {
     expect(mocks.signed).not.toHaveBeenCalled();
     expect(mocks.speech).not.toHaveBeenCalled();
   });
+});
+
+it("allows a claimed explicit retry only and refuses an exhausted retry", async () => {
+  const story = world.stories[0]!;
+  mocks.read.mockResolvedValue({data:{status:"unknown"},error:null});
+  mocks.claim.mockResolvedValue({data:true,error:null});
+  mocks.speech.mockResolvedValue("ready");
+  await narrationSegment(owner,story.id,0,true);
+  expect(owner.supabase.rpc).toHaveBeenCalledWith("retry_story_narration",{p_story:story.id,p_scene:0});
+  expect(mocks.speech).toHaveBeenCalledTimes(1);
+  mocks.claim.mockResolvedValue({data:false,error:null});
+  await expect(narrationSegment(owner,story.id,0,true)).rejects.toThrow("уже использована");
+  expect(mocks.speech).toHaveBeenCalledTimes(1);
 });

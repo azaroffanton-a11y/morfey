@@ -16,6 +16,8 @@ export async function prepareNarrationAudio(
   beats?: SpeechBeat[],
   childName?: string,
 ): Promise<"ready" | "error" | "unknown"> {
+  let stage = "synthesis";
+  let uploadStatus: string | undefined;
   try {
     const { audio: blob, words } = await synthesizeSphereSpeechTimed(text, {
       narration: true,
@@ -23,6 +25,7 @@ export async function prepareNarrationAudio(
       ...(beats?.length ? { beats } : {}),
       ...(childName ? { childName } : {}),
     });
+    stage = "recording";
     if (!blob.size) throw new Error("Empty narration");
     // Word timings travel inside the recording as metadata; without them it is stored as is.
     const recording = words.length
@@ -30,17 +33,19 @@ export async function prepareNarrationAudio(
           type: "audio/mpeg",
         })
       : blob;
+    stage = "upload";
     const { error } = await client.storage
       .from(SPHERE_NARRATION_BUCKET)
       .upload(path, recording, { contentType: "audio/mpeg", upsert: false });
-    if (error) throw new Error("Narration upload failed");
+    if (error) { uploadStatus = error.name; throw new Error("Narration upload failed"); }
     return "ready";
   } catch (failure) {
-    if (failure instanceof SpeechKitError)
-      console.error("Sphere narration failure", {
-        outcome: failure.outcome,
-        status: failure.status,
-      });
+    console.error("Sphere narration failure", {
+      stage,
+      ...(position ? { scene: position.scene } : {}),
+      ...(uploadStatus ? { uploadStatus } : {}),
+      ...(failure instanceof SpeechKitError ? { outcome: failure.outcome, status: failure.status } : {}),
+    });
     // Read back an uncertain upload, never replay an uncertain speech request.
     const slash = path.lastIndexOf("/");
     const name = path.slice(slash + 1);

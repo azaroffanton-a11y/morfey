@@ -51,3 +51,13 @@ describe("signature narration", () => {
     expect(speech).toHaveBeenCalledTimes(1);
   });
 });
+
+it("logs upload-stage failure without private text and never resynthesizes", async () => {
+ const log = vi.spyOn(console,"error").mockImplementation(() => {});
+ upload.mockResolvedValue({error:{name:"StorageError"}});
+ expect(await prepareNarrationAudio(client,"owner/story/2.mp3","PRIVATE TEXT","run",{scene:2,sceneCount:5})).toBe("unknown");
+ expect(log).toHaveBeenCalledWith("Sphere narration failure",{stage:"upload",scene:2,uploadStatus:"StorageError"});
+ expect(JSON.stringify(log.mock.calls)).not.toContain("PRIVATE TEXT");
+ expect(speech).toHaveBeenCalledTimes(1);
+ log.mockRestore();
+});

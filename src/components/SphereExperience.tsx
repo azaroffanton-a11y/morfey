@@ -481,6 +481,12 @@ export function SphereExperience({ restored = null, interruptedTalk = false }: {
     };
   }, [story, mode]);
   useEffect(() => {
+    if (narration.status === "error") {
+      pausedRef.current = true;
+      setPaused(true);
+      persistPosition();
+      soundscape.stop();
+    }
     if (narration.status === "paused") persistPosition();
     if (narration.status === "ended") {
       playbackOutcome.current = "completed";
@@ -734,14 +740,26 @@ export function SphereExperience({ restored = null, interruptedTalk = false }: {
               Связь приостановлена
             </h2>
             <p id="sphere-pause-note" className="sphere-pause-note">
-              Нажмите «Продолжить», чтобы вернуться к вечеру.
+              {narration.status === "error"
+                ? "Озвучка прервалась. Можно один раз попробовать озвучить эту часть снова — это дополнительная платная попытка. Текст сказки сохранён."
+                : "Нажмите «Продолжить», чтобы вернуться к вечеру."}
             </p>
-            <Button variant="sphere" className="sphere-pause-button" autoFocus
-              onKeyDown={(event) => {
-                if (event.key === "Tab") event.preventDefault();
-              }} onClick={resume}>
-              Продолжить
+            <Button variant="sphere" className="sphere-pause-button" autoFocus onClick={() => {
+                if (narration.status !== "error") { resume(); return; }
+                pausedRef.current = false;
+                setPaused(false);
+                resetAudio();
+                narration.retry();
+              }}>
+              {narration.status === "error" ? "Попробовать озвучить снова" : "Продолжить"}
             </Button>
+            {story && !story.id.startsWith("early:") && <Button variant="sphere" className="sphere-pause-button" onClick={async () => {
+              try {
+                await save({ data: { storyId: story.id, scene: mode === "resume" ? savedPosition.current.scene : narration.scene, elapsed: mode === "resume" ? savedPosition.current.elapsed : narration.positionRef.current.elapsed, finished: true, playbackOutcome: "stopped" } });
+                leave.current();
+              } catch { setNotice("Не удалось завершить сказку. Проверьте связь и попробуйте снова."); }
+            }}>Завершить сказку</Button>}
+            {notice && <p role="alert" className="sphere-pause-note">{notice}</p>}
           </motion.div>
         )}
       </AnimatePresence>
