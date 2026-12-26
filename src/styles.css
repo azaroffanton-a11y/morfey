@@ -2522,43 +2522,26 @@ body:has(.welcome-screen[data-pending="true"]) .app-splash {
   display: flex;
   flex-direction: column;
   align-items: center;
+  flex-shrink: 0;
   padding-top: clamp(12px, 5dvh, 48px);
   text-align: center;
 }
-.welcome-orb {
-  width: 38px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 32% 28%, color-mix(in oklab, var(--sphere-core) 90%, transparent) 0 6%, transparent 24%),
-    radial-gradient(circle at 50% 50%, transparent 52%, color-mix(in oklab, var(--sphere-cyan) 70%, transparent) 69%, transparent 72%),
-    conic-gradient(
-      from 40deg,
-      var(--sphere-cyan),
-      var(--sphere-indigo),
-      var(--sphere-violet),
-      var(--sphere-rose),
-      var(--sphere-cyan)
-    );
-  box-shadow:
-    0 0 18px color-mix(in oklab, var(--sphere-cyan) 45%, transparent),
-    0 0 46px color-mix(in oklab, var(--sphere-violet) 38%, transparent);
-}
 .welcome-name {
-  margin-top: 18px;
-  font-family: var(--font-display);
-  font-size: 46px;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(52px, 16vw, 72px);
   font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  color: var(--chat-text);
-}
-.welcome-tagline {
-  margin-top: 10px;
-  color: var(--journal-muted);
-  font-size: var(--journal-font-secondary);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+  background: linear-gradient(
+    110deg,
+    var(--sphere-cyan) 0%,
+    var(--sphere-indigo) 35%,
+    var(--sphere-violet) 65%,
+    var(--sphere-rose) 100%
+  );
+  background-clip: text;
+  color: transparent;
 }
 .welcome-gallery {
   flex: 1;
@@ -2568,7 +2551,7 @@ body:has(.welcome-screen[data-pending="true"]) .app-splash {
   min-height: 0;
 }
 .welcome-screen .auth-features {
-  margin: -40px -24px 0;
+  margin: 0 -24px;
 }
 .welcome-actions {
   display: flex;
@@ -2597,17 +2580,11 @@ a.auth-submit {
   .welcome-screen .welcome-name {
     animation-delay: 0.12s;
   }
-  .welcome-screen .welcome-tagline {
-    animation-delay: 0.24s;
-  }
   .welcome-screen .welcome-gallery {
     animation-delay: 0.38s;
   }
   .welcome-screen .welcome-actions {
     animation-delay: 0.54s;
-  }
-  .welcome-orb {
-    animation: welcome-orb 9s ease-in-out infinite;
   }
 }
 @keyframes welcome-rise {
@@ -2616,19 +2593,12 @@ a.auth-submit {
     transform: translateY(14px);
   }
 }
-@keyframes welcome-orb {
-  50% {
-    filter: hue-rotate(28deg) brightness(1.12);
-    scale: 1.06;
-  }
-}
 @media (max-height: 700px) {
-  .welcome-name {
-    font-size: 36px;
-    margin-top: 12px;
+  .welcome-brand {
+    padding-top: 12px;
   }
-  .welcome-orb {
-    width: 30px;
+  .welcome-name {
+    font-size: 52px;
   }
 }
 

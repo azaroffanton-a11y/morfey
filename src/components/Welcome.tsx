@@ -7,9 +7,7 @@ export function Welcome({ pending }: { pending: boolean }) {
     <main className="auth-screen welcome-screen" data-pending={pending}>
       <div className="auth-inner">
         <header className="welcome-brand">
-          <span className="welcome-orb" aria-hidden="true" />
           <h1 className="welcome-name">Морфей</h1>
-          <p className="welcome-tagline">Разговоры и сказки перед сном</p>
         </header>
         <div className="welcome-gallery">
           <AuthFeatures />
