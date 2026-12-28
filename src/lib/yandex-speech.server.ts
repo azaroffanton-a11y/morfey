@@ -87,6 +87,9 @@ export async function synthesizeSphereSpeech(text: string, options: SpeechOption
   return (await synthesizeSphereSpeechTimed(text, options)).audio;
 }
 
+// A scene is voiced in seconds; past this the request is given up, never replayed.
+export const SPEECH_LIMIT_MS = 60_000;
+
 // One paid request returns the recording and, when the provider reports them, its word timings.
 export async function synthesizeSphereSpeechTimed(
   text: string,
@@ -104,6 +107,8 @@ export async function synthesizeSphereSpeechTimed(
     options.beats,
     options.childName,
   );
+  // Covers the answer's body too: a synthesis that goes silent ends as an unknown outcome.
+  const limit = AbortSignal.timeout(SPEECH_LIMIT_MS);
   let response: Response;
   try {
     response = await fetch("https://tts.api.cloud.yandex.net/tts/v3/utteranceSynthesis", {
@@ -114,7 +119,7 @@ export async function synthesizeSphereSpeechTimed(
         "Content-Type": "application/json",
       },
       body: JSON.stringify(body),
-      ...(options.signal ? { signal: options.signal } : {}),
+      signal: options.signal ? AbortSignal.any([options.signal, limit]) : limit,
       redirect: "manual",
     });
   } catch {

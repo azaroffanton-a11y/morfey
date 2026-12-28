@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { createDemoWorld as createSeed } from "@/test/demo-world";
-import { captureVoiceKnowledge, extractKnowledge, extractMemory } from "./knowledge.server";
+import {
+  captureVoiceKnowledge,
+  extractKnowledge,
+  extractMemory,
+  settleVoiceKnowledge,
+} from "./knowledge.server";
 const mocks = vi.hoisted(() => ({ generate: vi.fn(), claim: vi.fn() }));
 vi.mock("@lovable.dev/ai-gateway", () => ({ generateChatCompletion: mocks.generate }));
 function result(tags: { kind: string; text: string; evidence?: string }[]) {
@@ -210,6 +215,17 @@ describe("knowledge extraction", () => {
       p_before_story: false,
     });
     expect(mocks.generate).not.toHaveBeenCalled();
+  });
+  it("lets the story go on when saving the talk's memory never answers", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const client = createClient<Database>("https://test.invalid", "public-test-key", {
+      auth: { persistSession: false },
+    });
+    // The backend accepts the claim and stays silent.
+    vi.spyOn(client, "rpc").mockImplementation((() => new Promise(() => {})) as never);
+    await expect(settleVoiceKnowledge(client, "owner", "call", 30)).resolves.toEqual([]);
+    expect(log).toHaveBeenCalledWith("Story knowledge wait exceeded", { limitMs: 30 });
+    log.mockRestore();
   });
   it("extracts memory tags with the low-cost model instead of the flagship", async () => {
     mocks.generate.mockResolvedValue(result([]));

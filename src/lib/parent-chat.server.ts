@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { boundedFetch } from "./bounded-fetch.server";
 import type { Database } from "@/integrations/supabase/types";
 import { voiceTranscriptSchema } from "./journal";
 import {
@@ -15,6 +16,7 @@ export async function authenticateParentRequest(request: Request) {
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key) throw new Error("Сейчас не удалось открыть аккаунт. Попробуйте позже.");
+  const send = boundedFetch();
   const client = createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
     global: {
@@ -24,7 +26,7 @@ export async function authenticateParentRequest(request: Request) {
         if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`)
           headers.delete("Authorization");
         headers.set("apikey", key);
-        return fetch(input, { ...init, headers });
+        return send(input, { ...init, headers });
       },
     },
   });

@@ -25,16 +25,21 @@ function usesProxyAPI() {
   return provider === "proxyapi";
 }
 
+// The longest measured story takes about a minute; nothing is replayed after the limit.
+export const MODEL_LIMIT_MS = 180_000;
+
 async function proxyRequest(path: string, payload?: object, signal?: AbortSignal) {
   const key = process.env["PROXYAPI_KEY"]?.trim();
   if (!key) throw new ProxyAPIError("Ключ сервиса моделей не настроен.", "not_started");
+  // Covers the whole answer, streamed or not: a silent provider must not hold its caller.
+  const limit = AbortSignal.timeout(MODEL_LIMIT_MS);
   let response: Response;
   try {
     response = await fetch(`https://api.proxyapi.ru/v1/${path}`, {
       method: payload ? "POST" : "GET",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       ...(payload ? { body: JSON.stringify(payload) } : {}),
-      ...(signal ? { signal } : {}),
+      signal: signal ? AbortSignal.any([signal, limit]) : limit,
       redirect: "error",
     });
   } catch {

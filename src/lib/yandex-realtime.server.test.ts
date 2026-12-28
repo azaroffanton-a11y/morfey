@@ -94,6 +94,25 @@ describe("the live dialogue voice", () => {
       { type: "reply.done", id: "r1", status: "failed" },
     ]);
   });
+  it("logs a provider error by its machine labels only, never its text", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { events, settle } = await session();
+    deliver({
+      type: "error",
+      error: { type: "invalid_request_error", code: "response_cancel_not_active", message: "я нашёл жука" },
+    });
+    deliver({ type: "error", error: { type: "я нашёл жука", message: "private" } });
+    await settle();
+    expect(log.mock.calls).toEqual([
+      [
+        "Yandex Realtime reported an error",
+        JSON.stringify({ type: "invalid_request_error", code: "response_cancel_not_active" }),
+      ],
+      ["Yandex Realtime reported an error", "{}"],
+    ]);
+    expect(events.filter((event) => event.type === "error")).toHaveLength(2);
+    log.mockRestore();
+  });
   it("treats ordinary Russian speech as speakable", () => {
     expect(speakable("Красный — самый быстрый цвет! А он с пропеллером, да?")).toBe(true);
     expect(speakable("forbidden_patterns = [")).toBe(false);

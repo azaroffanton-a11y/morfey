@@ -273,8 +273,29 @@ export async function captureVoiceKnowledge(
 export const KNOWLEDGE_SETTLE_MS = 10_000;
 // Before a story is written, what the child said in this very conversation is saved
 // first, so a newly named interest can shape tonight's story. Returns those interests.
-// Never throws: a story must not fail because memory extraction did.
+// Never throws and never outlasts KNOWLEDGE_LIMIT_MS: a story must neither fail nor wait
+// because memory extraction did. Work left behind finishes on its own.
+export const KNOWLEDGE_LIMIT_MS = 15_000;
 export async function settleVoiceKnowledge(
+  client: SupabaseClient<Database>,
+  userId: string,
+  runId: string,
+  limitMs = KNOWLEDGE_LIMIT_MS,
+): Promise<string[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const overdue = new Promise<string[]>((resolve) => {
+    timer = setTimeout(() => {
+      console.error("Story knowledge wait exceeded", { limitMs });
+      resolve([]);
+    }, limitMs);
+  });
+  try {
+    return await Promise.race([settledInterests(client, userId, runId), overdue]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function settledInterests(
   client: SupabaseClient<Database>,
   userId: string,
   runId: string,

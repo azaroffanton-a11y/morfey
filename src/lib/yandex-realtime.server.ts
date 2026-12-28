@@ -54,6 +54,10 @@ type KeyedSocket = new (url: string, options: { headers: Record<string, string>;
 
 type UpgradedSocket = RealtimeSocket & { accept(): void };
 
+// A provider's error type or code is a short identifier; anything else is not logged.
+const errorLabel = (value: unknown) =>
+  typeof value === "string" && /^[\w.-]{1,60}$/.test(value) ? value : undefined;
+
 export async function openSocket(url: string, key: string, direct?: KeyedSocket): Promise<RealtimeSocket> {
   if (direct) {
     const socket = new direct(url, { headers: { Authorization: `Api-Key ${key}` }, handshakeTimeout: 10_000 });
@@ -165,7 +169,7 @@ export async function connectYandexRealtime(
       delta?: string;
       transcript?: string;
       response?: { id?: string; status?: string };
-      error?: { message?: string };
+      error?: { message?: string; type?: unknown; code?: unknown };
     };
     try {
       event = JSON.parse(data);
@@ -220,8 +224,11 @@ export async function connectYandexRealtime(
         break;
       }
       case "error":
-        // Provider text may echo private input: only the fact is logged.
-        console.error("Yandex Realtime reported an error");
+        // Provider text may echo private input: only its short machine labels are logged.
+        console.error(
+          "Yandex Realtime reported an error",
+          JSON.stringify({ type: errorLabel(event.error?.type), code: errorLabel(event.error?.code) }),
+        );
         push({ type: "error", message: "Realtime provider error" });
         break;
     }
