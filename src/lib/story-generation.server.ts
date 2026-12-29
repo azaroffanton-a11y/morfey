@@ -149,6 +149,7 @@ export async function generateOwnedStory(
   let firstText: string | undefined;
   let firstDelivery: Promise<void> | undefined;
   async function measured<T>(stage: string, work: () => Promise<T>): Promise<T> {
+    console.info("Story stage started", JSON.stringify({ jobId, stage }));
     const begin = Date.now();
     try {
       return await work();

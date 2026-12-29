@@ -9,10 +9,7 @@ import {
   type StoredParentMessage,
 } from "./parent-chat";
 
-export async function authenticateParentRequest(request: Request) {
-  const authorization = request.headers.get("authorization");
-  const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : null;
-  if (!token || token.split(".").length !== 3) return null;
+export function createBoundedOwnerClient(authorization: string) {
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key) throw new Error("Сейчас не удалось открыть аккаунт. Попробуйте позже.");
@@ -30,6 +27,14 @@ export async function authenticateParentRequest(request: Request) {
       },
     },
   });
+  return client;
+}
+
+export async function authenticateParentRequest(request: Request) {
+  const authorization = request.headers.get("authorization");
+  const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : null;
+  if (!authorization || !token || token.split(".").length !== 3) return null;
+  const client = createBoundedOwnerClient(authorization);
   const { data, error } = await client.auth.getUser(token);
   if (error || !data.user) return null;
   return { client, userId: data.user.id };

@@ -1,5 +1,5 @@
 // A request to the account's backend that never answers must fail, not hold its caller:
-// a silent connection once left a story job waiting until the database abandoned it.
+// a silent connection must not leave a story job waiting for database abandonment.
 export const BACKEND_LIMIT_MS = 20_000;
 // Recordings travel as whole files and may take longer than a query.
 export const BACKEND_FILE_LIMIT_MS = 60_000;

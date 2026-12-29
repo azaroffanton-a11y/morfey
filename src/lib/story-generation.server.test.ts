@@ -111,6 +111,28 @@ describe("what the author hears from parents", () => {
   });
 });
 describe("fast story preparation", () => {
+  it("saves the tale once even when the memory claim stays silent", async () => {
+    const actual = await vi.importActual<typeof import("./knowledge.server")>("./knowledge.server");
+    mocks.settle.mockImplementation((client, user, run) =>
+      actual.settleVoiceKnowledge(client, user, run, 30),
+    );
+    const originalRpc = mocks.rpc.getMockImplementation();
+    mocks.rpc.mockImplementation((name: string, ...args: unknown[]) =>
+      name === "claim_voice_knowledge"
+        ? new Promise(() => {})
+        : originalRpc?.(name, ...args),
+    );
+    await expect(generateOwnedStory(owner, { requestId: "request" })).resolves.toEqual({
+      storyId: expect.any(String),
+    });
+    expect(mocks.prose).toHaveBeenCalledTimes(1);
+    expect(mocks.audio).toHaveBeenCalledTimes(1);
+    expect(mocks.metadata).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "finish_sphere_story_with_narration",
+      expect.objectContaining({ p_audio_status: "ready", p_request: "request" }),
+    );
+  });
   it.each(["finish_sphere_story_with_narration", "finish_story"])(
     "logs a safe database error for %s without replaying paid work",
     async (operation) => {

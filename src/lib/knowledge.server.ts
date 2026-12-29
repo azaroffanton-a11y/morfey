@@ -1,5 +1,6 @@
 import { generateChatCompletion } from "./model-provider.server";
 import { PRODUCTION_MODELS } from "./production-models";
+import { keepAlive } from "./execution-context.server";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -229,6 +230,8 @@ export async function captureVoiceKnowledge(
   options: { beforeStory?: boolean } = {},
 ) {
   // One atomic claim per conversation; nothing comes back when it is already taken.
+  const step = (stage: string) => console.info("Voice knowledge step", JSON.stringify({ stage }));
+  step("claim");
   const { data: transcript, error } = await client.rpc("claim_voice_knowledge", {
     p_run: runId,
     p_before_story: Boolean(options.beforeStory),
@@ -239,10 +242,12 @@ export async function captureVoiceKnowledge(
     const { voiceTranscriptSchema } = await import("./journal");
     const lines = voiceTranscriptSchema.parse(transcript);
     if (lines.some((l) => l.role === "user" && l.text.trim())) {
+      step("read_profile");
       const { data: raw, error: readError } = await client.rpc("read_universe");
       if (readError || !raw) throw new Error("Account data is no longer available");
       const world = raw ? worldSchema.parse({ ...(raw as object), job: null }) : null;
       // Best effort: without it extraction still works, it only cannot spot a retelling.
+      step("read_context");
       const known = await (async () => {
         try {
           const { readVoiceNotes } = await import("./child-voice.server");
@@ -255,7 +260,9 @@ export async function captureVoiceKnowledge(
           return [];
         }
       })();
+      step("extract");
       const memory = await extractVoiceMemory(lines, world, known);
+      step("save_memory");
       const { error: saveError } = await client.rpc("save_voice_memory", {
         p_run: runId,
         p_tags: memory.tags,
@@ -263,7 +270,9 @@ export async function captureVoiceKnowledge(
       });
       if (saveError) throw saveError;
     }
+    step("finish");
     await client.rpc("finish_voice_knowledge", { p_run: runId, p_status: "done" });
+    step("done");
   } catch {
     await client.rpc("finish_voice_knowledge", { p_run: runId, p_status: "error" });
     throw new Error("Разговор сохранён, но новые теги пока не добавлены.");
@@ -290,7 +299,9 @@ export async function settleVoiceKnowledge(
     }, limitMs);
   });
   try {
-    return await Promise.race([settledInterests(client, userId, runId), overdue]);
+    const work = settledInterests(client, userId, runId);
+    keepAlive(work);
+    return await Promise.race([work, overdue]);
   } finally {
     clearTimeout(timer);
   }
