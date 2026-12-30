@@ -67,7 +67,13 @@ describe("storing a finished recording", () => {
   it("gives up after three upload attempts, logs without private text and never resynthesizes", async () => {
     vi.useFakeTimers();
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    upload.mockResolvedValue({ error: { name: "StorageError" } });
+    const lost = Object.assign(new TypeError("fetch failed for owner/story/2.mp3"), {
+      cause: { name: "Error", code: "ECONNRESET" },
+    });
+    upload
+      .mockResolvedValueOnce({ error: { name: "StorageUnknownError", originalError: lost } })
+      .mockResolvedValueOnce({ error: { name: "StorageApiError", status: 413, code: "EntityTooLarge" } })
+      .mockRejectedValueOnce(new DOMException("timed out", "TimeoutError"));
     const result = prepareNarrationAudio(client, "owner/story/2.mp3", "PRIVATE TEXT", "run", {
       scene: 2,
       sceneCount: 5,
@@ -78,8 +84,15 @@ describe("storing a finished recording", () => {
     expect(log).toHaveBeenCalledWith("Sphere narration failure", {
       stage: "upload",
       scene: 2,
-      uploadStatus: "StorageError",
+      uploadStatus: "TimeoutError",
+      bytes: 5,
+      attempts: [
+        { ms: 0, name: "StorageUnknownError", cause: "TypeError>ECONNRESET" },
+        { ms: 0, name: "StorageApiError", status: 413, code: "EntityTooLarge" },
+        { ms: 0, name: "TimeoutError" },
+      ],
     });
+    expect(JSON.stringify(log.mock.calls)).not.toContain("owner/story");
     expect(JSON.stringify(log.mock.calls)).not.toContain("PRIVATE TEXT");
     expect(speech).toHaveBeenCalledTimes(1);
     log.mockRestore();
