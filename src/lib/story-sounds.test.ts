@@ -35,6 +35,10 @@ describe("grounded cinematic events", () => {
     expect(recordings).toBeGreaterThanOrEqual(300);
     expect(STORY_AMBIENCES.length).toBeGreaterThanOrEqual(15);
   });
+  it("uses a real bell recording instead of the retired musical chime excerpt", () => {
+    expect(SOUND_ASSETS.chime).toContain("/sounds/sfx-bell-02.mp3");
+    expect(SOUND_ASSETS.chime).not.toContain("/sounds/sphere-chime.mp3");
+  });
   it("retains new kinds only on actual scene anchors and carries scene-specific musical mood", () => {
     const score = extractedSoundsSchema.parse([
       {

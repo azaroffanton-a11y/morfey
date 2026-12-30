@@ -1,7 +1,7 @@
 # Sphere audio sources
 
 - Bed music: original Google Lyria generated instrumental, normalized to -20 LUFS; not an imitation or third-party recording.
-- Chime: short instrumental excerpt from the same original track.
+- Chime: the short `sfx-bell-02.mp3` bell recording; the former instrumental excerpt is no longer used for ringing events.
 - Water: Breviceps, "Stream of water", https://freesound.org/people/Breviceps/sounds/515294/ — CC0-1.0.
 - Wind: Borgory, "Soft Wind in the Trees - Leaves rustle", https://freesound.org/people/Borgory/sounds/751473/ — CC0-1.0.
 - Click: Breviceps, "Lock the door", https://freesound.org/people/Breviceps/sounds/458400/ — CC0-1.0.

@@ -25,6 +25,9 @@ describe("quiet text-grounded scene effects", () => {
   it("does not sound a mentioned object or a negated event", () => {
     expect(sceneSoundCues("В кармане лежал ключ. Замок не щёлкнул. Вдали было озеро.")).toEqual([]);
   });
+  it("keeps a standalone ringing word on the replaced chime effect", () => {
+    expect(sceneSoundCues("Внутри зазвенело.").map((cue) => cue.kind)).toEqual(["chime"]);
+  });
   it("caps effects at two per scene and deduplicates repeated sounds", () => {
     const text =
       "Ветерок подул в листве. Потом они долго молча рассматривали тропинку у дома и шли рядом. Зажурчал ручей. Ребята долго смотрели на прозрачную воду. Он повернул ключ. Щёлкнул замок.";

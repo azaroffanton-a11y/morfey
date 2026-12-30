@@ -1,7 +1,6 @@
 // Recording pointers for the story sound library. Browser-only consumers: AudioDirector.
 // New recordings are added as pointer files in src/assets/sounds, named
 // sfx-<kind>-<nn>.asset.json or amb-<ambience>-<loop period in tenths of a second>.asset.json.
-import chimeAsset from "@/assets/sphere-chime.asset.json";
 import clickAsset from "@/assets/sphere-click.asset.json";
 import windAsset from "@/assets/sphere-wind.asset.json";
 import waterAsset from "@/assets/sphere-water.asset.json";
@@ -31,7 +30,8 @@ const pointers = import.meta.glob<string>("../assets/sounds/*.asset.json", {
 });
 
 const original: Partial<Record<StorySound, string>> = {
-  chime: localSound(chimeAsset),
+  // A ringing event needs a bell recording, not an excerpt of the music bed.
+  chime: localSound({ original_filename: "sfx-bell-02.mp3" }),
   click: localSound(clickAsset),
   wind: localSound(windAsset),
   water: localSound(waterAsset),
