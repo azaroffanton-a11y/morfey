@@ -513,3 +513,15 @@ it("finishes a restored tale durably from its saved position before dismissing t
   await waitFor(()=>expect(mocks.save).toHaveBeenCalledWith({data:{storyId:story.id,scene:1,elapsed:80,finished:true,playbackOutcome:"stopped"}}));
   await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
 });
+
+it("opens a saved tale whose first recording failed so the pause screen can rescue it", async () => {
+  mocks.narrationStatus = "idle";
+  mocks.generate.mockResolvedValue({ storyId: story.id });
+  mocks.prepareNarration.mockRejectedValueOnce(new Error("Озвучка этой части не завершилась."));
+  render(<SphereExperience />);
+  await act(async () =>
+    mocks.onEvent?.({ type: "app.story.requested", requestId: "lost-opening", hasHandoff: false }),
+  );
+  expect(mocks.startNarration).toHaveBeenCalledWith(story, 0, 0, true);
+  expect(screen.queryByRole("alert")).toBeNull();
+});

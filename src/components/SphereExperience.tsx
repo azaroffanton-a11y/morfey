@@ -341,8 +341,11 @@ export function SphereExperience({ restored = null, interruptedTalk = false }: {
       savedPosition.current = { scene: 0, elapsed: 0 };
       // Prepare/download all scenes during thinking, not midway through the story.
       // Remaining durable recordings download while the opening is sounding.
-      if (earlyStarted.current) await narration.prepare(created, 1);
-      else await narration.prepare(created);
+      // A recording that failed is no reason to drop the saved tale: it opens anyway, and
+      // the scene that cannot sound brings up the pause screen with its rescue.
+      await (earlyStarted.current ? narration.prepare(created, 1) : narration.prepare(created)).catch(
+        () => {},
+      );
       if (!live.current || my !== version.current) return;
       if (earlyStarted.current && narration.promote(created)) {
         setStory(created);

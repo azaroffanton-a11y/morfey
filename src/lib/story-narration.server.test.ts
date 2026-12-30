@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { prepareNarrationAudio } from "./story-narration.server";
+import { NARRATION_UPLOAD_RETRY_MS, prepareNarrationAudio } from "./story-narration.server";
 
 const { speech, upload } = vi.hoisted(() => ({
   speech: vi.fn(),
@@ -52,12 +52,36 @@ describe("signature narration", () => {
   });
 });
 
-it("logs upload-stage failure without private text and never resynthesizes", async () => {
- const log = vi.spyOn(console,"error").mockImplementation(() => {});
- upload.mockResolvedValue({error:{name:"StorageError"}});
- expect(await prepareNarrationAudio(client,"owner/story/2.mp3","PRIVATE TEXT","run",{scene:2,sceneCount:5})).toBe("unknown");
- expect(log).toHaveBeenCalledWith("Sphere narration failure",{stage:"upload",scene:2,uploadStatus:"StorageError"});
- expect(JSON.stringify(log.mock.calls)).not.toContain("PRIVATE TEXT");
- expect(speech).toHaveBeenCalledTimes(1);
- log.mockRestore();
+describe("storing a finished recording", () => {
+  afterEach(() => vi.useRealTimers());
+  it("repeats a failed upload of the same recording without a second synthesis", async () => {
+    vi.useFakeTimers();
+    upload.mockResolvedValueOnce({ error: { name: "StorageUnknownError" } });
+    const result = prepareNarrationAudio(client, "owner/story/0.mp3", "Начало.", "run");
+    await vi.advanceTimersByTimeAsync(NARRATION_UPLOAD_RETRY_MS[0] ?? 0);
+    expect(await result).toBe("ready");
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(upload.mock.calls[1]?.[1]).toBe(upload.mock.calls[0]?.[1]);
+    expect(speech).toHaveBeenCalledTimes(1);
+  });
+  it("gives up after three upload attempts, logs without private text and never resynthesizes", async () => {
+    vi.useFakeTimers();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    upload.mockResolvedValue({ error: { name: "StorageError" } });
+    const result = prepareNarrationAudio(client, "owner/story/2.mp3", "PRIVATE TEXT", "run", {
+      scene: 2,
+      sceneCount: 5,
+    });
+    await vi.advanceTimersByTimeAsync(NARRATION_UPLOAD_RETRY_MS.reduce((sum, ms) => sum + ms, 0));
+    expect(await result).toBe("unknown");
+    expect(upload).toHaveBeenCalledTimes(3);
+    expect(log).toHaveBeenCalledWith("Sphere narration failure", {
+      stage: "upload",
+      scene: 2,
+      uploadStatus: "StorageError",
+    });
+    expect(JSON.stringify(log.mock.calls)).not.toContain("PRIVATE TEXT");
+    expect(speech).toHaveBeenCalledTimes(1);
+    log.mockRestore();
+  });
 });
