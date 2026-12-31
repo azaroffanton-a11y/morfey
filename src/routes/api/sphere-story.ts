@@ -27,6 +27,12 @@ export const Route = createFileRoute("/api/sphere-story")({
         }
         const { runSphereStory } = await import("@/lib/sphere-story.server");
         const { keepAlive } = await import("@/lib/execution-context.server");
+        const { eveningLog, shortId } = await import("@/lib/evening-log.server");
+        // The tale's milestones as the listener's connection sees them.
+        const began = Date.now();
+        const tale = (phase: string) =>
+          eveningLog("tale", { request: shortId(requestId), phase, ms: Date.now() - began });
+        tale("asked");
         const encoder = new TextEncoder();
         const abandoned = new AbortController();
         let grace: ReturnType<typeof setTimeout> | undefined;
@@ -44,7 +50,10 @@ export const Route = createFileRoute("/api/sphere-story")({
             const work = runSphereStory(
               { supabase: auth.client, userId: auth.userId },
               requestId,
-              (scene) => write(`${JSON.stringify(scene)}\n`),
+              (scene) => {
+                tale("opening_sent");
+                write(`${JSON.stringify(scene)}\n`);
+              },
               abandoned.signal,
             )
               .then(
@@ -56,6 +65,7 @@ export const Route = createFileRoute("/api/sphere-story")({
               .then((result) => {
                 clearInterval(beat);
                 clearTimeout(grace);
+                tale("error" in result ? "failed" : "running" in result ? "already_running" : "saved");
                 write(`${JSON.stringify(result)}\n`);
                 try {
                   controller.close();
@@ -68,6 +78,7 @@ export const Route = createFileRoute("/api/sphere-story")({
           cancel() {
             // The listener left: a nearly finished story is still saved, any other is
             // stopped while there is time left to record that it failed.
+            tale("listener_left");
             grace = setTimeout(() => abandoned.abort(), DISCONNECT_GRACE_MS);
           },
         });

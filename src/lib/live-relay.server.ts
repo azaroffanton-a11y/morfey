@@ -1,5 +1,6 @@
 import { createQuietInstructions } from "./quiet-instructions";
 import { authenticateParentRequest } from "./parent-chat.server";
+import { eveningLog, shortId } from "./evening-log.server";
 import {
   readInterruptedTalk,
   readVoiceContext,
@@ -130,6 +131,12 @@ export function bindLiveConnection(
   let persistence: Promise<void> = Promise.resolve();
   let lastPersist = Date.now();
   let connectedAt: number | undefined;
+  // Journal timings of this call: its steps, and how long each caller turn waited for
+  // the first sound of an answer.
+  const call = (phase: string, since: number, more: Record<string, string | number> = {}) =>
+    eveningLog("call", { run: shortId(runID), phase, ms: Date.now() - since, ...more });
+  let startedAt: number | undefined;
+  let turnAt: number | undefined;
   let finalized = false;
   // The caller asked to end the talk. Any other ending is an interruption, and the next
   // call within the resume window continues the talk.
@@ -262,6 +269,11 @@ export function bindLiveConnection(
   }
 
   function emit(event: object) {
+    const type = (event as { type?: unknown }).type;
+    if (turnAt !== undefined && (type === "app.speech.audio" || type === "app.story.requested")) {
+      call(type === "app.speech.audio" ? "answer_heard" : "tale_requested", turnAt);
+      turnAt = undefined;
+    }
     if (browser.readyState !== 1) return;
     try {
       browser.send(JSON.stringify(event));
@@ -309,6 +321,11 @@ export function bindLiveConnection(
       connectedAt === undefined ? undefined : Math.round((Date.now() - connectedAt) / 1000);
     // Billing evidence: the Realtime voice is charged for the whole connected time.
     if (seconds !== undefined) console.info("Voice usage", JSON.stringify({ purpose: "realtime", seconds }));
+    eveningLog("call_end", {
+      run: shortId(runID),
+      reason: reason ?? (ended ? "caller" : requestedStory ? "tale" : "closed"),
+      seconds,
+    });
     execution.waitUntil(
       persist(finalized && (ended || requestedStory) ? "closed" : "interrupted")
         .then(async () => {
@@ -477,6 +494,7 @@ export function bindLiveConnection(
     if (event.type === "ready") {
       sessionReady = true;
       connectedAt = Date.now();
+      if (startedAt !== undefined) call("voice_ready", startedAt);
       emit({ type: "app.session.ready" });
       return requestGreeting();
     }
@@ -508,6 +526,7 @@ export function bindLiveConnection(
     if (event.type === "reply.text") {
       if (!greetingHeard) {
         greetingHeard = true;
+        if (connectedAt !== undefined) call("greeting", connectedAt);
         clearTimeout(greetingTimer);
         emit({ type: "app.greeting.accepted" });
       }
@@ -544,6 +563,7 @@ export function bindLiveConnection(
     transcripts.push({ role: "user", text: `${said} ` });
     saveSoon();
     watchUnansweredTurn();
+    turnAt = Date.now();
     revision++;
     quietContinuations = 0;
     // The reply to this turn stays silent from its first word until the story
@@ -555,9 +575,11 @@ export function bindLiveConnection(
   async function startSession(token: string, timeZone?: string) {
     if (closing || browser.readyState !== 1) return;
     clearTimeout(startTimer);
+    const began = (startedAt = Date.now());
     const owner = await authenticateParentRequest(
       new Request("https://local.invalid", { headers: { Authorization: `Bearer ${token}` } }),
     );
+    call("identity", began, { outcome: owner ? "ok" : "refused" });
     if (!owner) throw new Error("VOICE_SIGN_IN_REQUIRED");
     if (closing || setupAbort.signal.aborted) return;
     // The provider connection opens while the call is registered and its memory read:
@@ -572,6 +594,7 @@ export function bindLiveConnection(
           throw new Error("VOICE_ALREADY_RUNNING");
         await new Promise((resolve) => setTimeout(resolve, CALL_SLOT_WAIT_MS));
       }
+      call("registered", began);
       auth = owner;
       // Continuing is optional: a failed read starts an ordinary talk.
       const resumed = await readInterruptedTalk(owner.client, owner.userId, runID).catch(
@@ -581,6 +604,7 @@ export function bindLiveConnection(
         ? { ...(await reading), storyInterest: resumed.interest }
         : await reading;
       callMemory = memory;
+      call("memory_read", began);
       earlier = (resumed?.lines ?? []).map((line) => ({ ...line, text: `${line.text.trim()} ` }));
       if (closing || setupAbort.signal.aborted) {
         await persist("interrupted");
@@ -591,6 +615,7 @@ export function bindLiveConnection(
       return brief.instructions;
     })();
     const accepted = await connect({ instructions: prepared, signal: setupAbort.signal });
+    call("voice_connected", began);
     if (closing || browser.readyState !== 1) return accepted.close();
     session = accepted;
     execution.waitUntil(

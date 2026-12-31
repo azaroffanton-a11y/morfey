@@ -8,6 +8,7 @@ import {
 } from "./voice-delivery";
 import type { SpokenWord } from "./spoken-words";
 import { nameStressForms } from "./child-phonetics";
+import { eveningLog } from "./evening-log.server";
 
 // Credentials are resolved only in authenticated request execution, never at import time.
 export const YANDEX_SPHERE_VOICE = "alexander";
@@ -109,6 +110,17 @@ export async function synthesizeSphereSpeechTimed(
   );
   // Covers the answer's body too: a synthesis that goes silent ends as an unknown outcome.
   const limit = AbortSignal.timeout(SPEECH_LIMIT_MS);
+  const started = Date.now();
+  const purpose = options.narration === true ? "narration" : "speech";
+  // How long the voice took to answer and to arrive, whatever the outcome.
+  const timing = (outcome: string, answeredMs?: number) =>
+    eveningLog("speech", {
+      purpose,
+      outcome,
+      characters: body.text.length,
+      answeredMs,
+      ms: Date.now() - started,
+    });
   let response: Response;
   try {
     response = await fetch("https://tts.api.cloud.yandex.net/tts/v3/utteranceSynthesis", {
@@ -124,21 +136,24 @@ export async function synthesizeSphereSpeechTimed(
     });
   } catch {
     console.error("SpeechKit transport failure", { stage: "request" });
+    timing(limit.aborted ? "timeout" : "no_answer");
     throw new SpeechKitError("unknown");
   }
   if (!response.ok) {
     // Never log provider text: it can reflect credentials or private input.
     console.error("SpeechKit rejected synthesis", { status: response.status });
+    timing(`refused_${response.status}`);
     throw new SpeechKitError(response.status < 500 ? "not_started" : "unknown", response.status);
   }
   // Billing evidence: SpeechKit charges by the characters of the text it was sent.
   console.info(
     "Speech usage",
     JSON.stringify({
-      purpose: options.narration === true ? "narration" : "speech",
+      purpose,
       characters: body.text.length,
     }),
   );
+  const answeredMs = Date.now() - started;
   let stage = "response_body";
   try {
     const chunks: Uint8Array<ArrayBuffer>[] = [];
@@ -159,9 +174,11 @@ export async function synthesizeSphereSpeechTimed(
     stage = "empty_audio";
     const audio = new Blob(chunks, { type: "audio/mpeg" });
     if (!audio.size) throw new SpeechKitError("unknown");
+    timing("ready", answeredMs);
     return { audio, words };
   } catch {
     console.error("SpeechKit response failure", { stage, status: response.status });
+    timing(limit.aborted ? "timeout" : `broken_${stage}`, answeredMs);
     throw new SpeechKitError("unknown");
   }
 }

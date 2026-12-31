@@ -7,6 +7,7 @@ import { prepareNarrationAudio } from "./story-narration.server";
 import { effectBeats } from "./voice-delivery";
 import { decodeStoryRequest } from "./story-brief";
 import type { EarlyScene } from "./story-stream";
+import { eveningLog, shortId } from "./evening-log.server";
 
 type Owner = { supabase: SupabaseClient<Database>; userId: string };
 
@@ -131,7 +132,20 @@ async function awaitClaimedAudio(owner: Owner, storyId: string, scene: number) {
   throw new Error("Голос ещё не готов. Повторная платная озвучка не запускается.");
 }
 
+// What the listener waits for before a scene can sound: found, awaited or voiced now.
 export async function narrationSegment(owner: Owner, storyId: string, scene: number, retry = false) {
+  const started = Date.now();
+  let outcome = "failed";
+  try {
+    const result = await findNarrationSegment(owner, storyId, scene, retry);
+    outcome = "ready";
+    return result;
+  } finally {
+    eveningLog("scene", { story: shortId(storyId), scene, outcome, retry, ms: Date.now() - started });
+  }
+}
+
+async function findNarrationSegment(owner: Owner, storyId: string, scene: number, retry: boolean) {
   const { data: raw, error: readError } = await owner.supabase.rpc("read_universe");
   if (readError || !raw) throw new Error("Сказка не найдена.");
   const world = worldSchema.parse({ ...(raw as object), job: null });

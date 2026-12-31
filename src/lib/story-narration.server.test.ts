@@ -56,10 +56,19 @@ describe("storing a finished recording", () => {
   afterEach(() => vi.useRealTimers());
   it("repeats a failed upload of the same recording without a second synthesis", async () => {
     vi.useFakeTimers();
+    const journal = vi.spyOn(console, "info").mockImplementation(() => {});
     upload.mockResolvedValueOnce({ error: { name: "StorageUnknownError" } });
     const result = prepareNarrationAudio(client, "owner/story/0.mp3", "Начало.", "run");
     await vi.advanceTimersByTimeAsync(NARRATION_UPLOAD_RETRY_MS[0] ?? 0);
     expect(await result).toBe("ready");
+    // The rescued attempt is still in the journal, with no path or prose.
+    const lines = journal.mock.calls.map((call) => JSON.parse(String(call[1])));
+    expect(lines).toEqual([
+      expect.objectContaining({ step: "upload_failed", scene: 0, attempt: 1, name: "StorageUnknownError" }),
+      expect.objectContaining({ step: "narration", scene: 0, outcome: "ready", failedUploads: 1, characters: 7 }),
+    ]);
+    expect(JSON.stringify(journal.mock.calls)).not.toMatch(/owner|Начало/u);
+    journal.mockRestore();
     expect(upload).toHaveBeenCalledTimes(2);
     expect(upload.mock.calls[1]?.[1]).toBe(upload.mock.calls[0]?.[1]);
     expect(speech).toHaveBeenCalledTimes(1);
