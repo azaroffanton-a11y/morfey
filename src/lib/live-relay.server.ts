@@ -25,6 +25,7 @@ import { assessStoryIntent, intentEvening } from "./story-intent.server";
 import { encodeStoryRequest, prepareStoryBrief } from "./story-brief";
 import { createLiveSpeechQueue } from "./live-speech.server";
 import { withoutStressMarks } from "./child-phonetics";
+import { withoutEmoji } from "./plain-text";
 import { callerAudioFrame, orderedCallerAudio } from "./caller-audio";
 import {
   connectYandexRealtime,
@@ -524,6 +525,9 @@ export function bindLiveConnection(
     if (event.type === "reply.audio") return speech.audio(event.data);
     const date = new Date().toISOString();
     if (event.type === "reply.text") {
+      // Keep spaces in deltas, but an emoji-only fragment is not spoken text.
+      const delta = withoutEmoji(withoutStressMarks(event.delta));
+      if (!delta) return;
       if (!greetingHeard) {
         greetingHeard = true;
         if (connectedAt !== undefined) call("greeting", connectedAt);
@@ -532,7 +536,6 @@ export function bindLiveConnection(
       }
       // The live voice writes the child's name with a stress mark for its synthesizer;
       // the journal, the memory and every later model see plain words.
-      const delta = withoutStressMarks(event.delta);
       appendVoiceLine(journalLines, "assistant", delta, date, !replyHasText);
       // Separate replies stay separate words when turns are joined.
       transcripts.push({

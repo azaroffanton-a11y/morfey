@@ -2,6 +2,7 @@ import { z } from "zod";
 import { knowledgeItems } from "./knowledge";
 import { dayKey, messageText, type ParentMessage } from "./parent-chat";
 import type { UniverseState } from "./types";
+import { plainMorfeyText } from "./plain-text";
 
 export const voiceTranscriptSchema = z.array(
   z.object({
@@ -148,7 +149,9 @@ export function buildJournal(
             : "Добавлен интерес в память.",
       kind: "event",
     });
-  return entries.sort(
+  return entries.map((entry) => entry.author === "sphere"
+    ? { ...entry, text: plainMorfeyText(entry.text) }
+    : entry).sort(
     (a, b) => Date.parse(a.date) - Date.parse(b.date) || a.id.localeCompare(b.id),
   );
 }

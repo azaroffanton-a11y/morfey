@@ -2,6 +2,7 @@ import type { ChildProfile } from "./types";
 import { z } from "zod";
 import { extractedSoundsSchema } from "./story-sounds";
 import { resolveChildGender } from "./child-phonetics";
+import { plainMorfeyText } from "./plain-text";
 
 export function countWords(text: string): number {
   return text.match(/[\p{L}\p{N}]+(?:[-’'][\p{L}\p{N}]+)*/gu)?.length ?? 0;
@@ -9,6 +10,7 @@ export function countWords(text: string): number {
 
 // The author drafts a short plan before the story; listeners never receive it.
 export function storyText(raw: string): string {
+  raw = plainMorfeyText(raw);
   // The tale opens with its title; a heading inside the working plan is not a scene.
   const title = raw.search(/^#[ \t]+\S/m);
   if (title >= 0) return raw.slice(title);
@@ -151,7 +153,7 @@ export const STORYCRAFT_SYSTEM = `Ты — выдающийся сказочни
 
 Сказку читает тёплый синтезированный голос: веди историю плавными, полными фразами — живая интонация рождается в развёрнутом предложении, избегай рубленых обрывочных фраз и междометий. Числа пиши словами, звуки называй действием.
 
-Формат: строка # Название, затем сцены, каждая начинается со строки ## Короткое название.`;
+Формат: строка # Название, затем сцены, каждая начинается со строки ## Короткое название. Без эмодзи.`;
 
 // Descriptive extras of a finished story. Every field degrades to a neutral value on its
 // own: an unexpected label must never cost the listener the story itself.

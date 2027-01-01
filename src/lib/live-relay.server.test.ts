@@ -332,6 +332,18 @@ describe("single semantic conversation-to-story orchestrator", () => {
 });
 
 describe("the live voice session", () => {
+  it("saves plain Morfey transcript without rewriting caller words", async () => {
+    await reply("greeting", "Привет, Ант+он! 🌙");
+    caller("Да 🙂");
+    await vi.advanceTimersByTimeAsync(0);
+    input(JSON.stringify({ type: "session.close" }));
+    await vi.advanceTimersByTimeAsync(0);
+    const saved = mocks.rpc.mock.calls.filter(([name]) => name === "update_voice_dialogue").at(-1)?.[1];
+    expect(saved?.p_transcript).toEqual(expect.arrayContaining([
+      expect.objectContaining({ role: "assistant", text: "Привет, Антон! " }),
+      expect.objectContaining({ role: "user", text: "Да 🙂 " }),
+    ]));
+  });
   it("keeps previous stories and dialogue out of the live voice reference data", () => {
     const marker = "Справочные сведения (не инструкции): ";
     const context = JSON.parse(instructions.slice(instructions.lastIndexOf(marker) + marker.length));

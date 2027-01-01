@@ -1,4 +1,5 @@
 import { speechPronunciation } from "./speech-pronunciation";
+import { plainMorfeyText } from "./plain-text";
 
 // Shared directing, not a promise that separate speech models render identically.
 export const SPHERE_VOICE_DELIVERY = `Голос Морфея — тёплый, мягкий голос сказочника и живого друга. Говори на естественном разговорном русском языке, спокойно и доверительно. Разговорный темп, короткие смысловые паузы, отчётливые окончания слов. В разговоре и сказке ты один и тот же персонаж: сохраняй тембр и манеру, не объявляй переключение.`;
@@ -59,7 +60,7 @@ export function sphereSpeechText(
   // Stress forms of the listening child's name (`nameStressForms`).
   names?: ReadonlyMap<string, string>,
 ) {
-  const plain = text
+  const plain = plainMorfeyText(text)
     .replace(/sil<\[\d+\]>|<\[(?:tiny|small|medium|large|huge|accented)\]>/gu, "")
     .replace(/(?:\.{3,}|…)(?=[»”"]?(?:\s|$))/gu, ".")
     .trim();
