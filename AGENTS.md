@@ -70,3 +70,5 @@ use the editor.
 - Voice upgrade: `X-Forwarded-Proto` only from loopback (VM Nginx TLS).
 
 - Route text inference through `model-provider.server.ts`: Lovable SDK in preview, explicit ProxyAPI on the VM, with native payloads, unchanged models and no automatic fallback or replay; check the authenticated catalog before deployment. Why: self-hosting must not depend on a managed Lovable credential or repurchase unknown outcomes.
+
+- The service's own PostgreSQL data path is `src/lib/db.server.ts`: a gateway that mirrors the call shape the service uses (`from().select/update/eq/neq/gte/not/order/limit/range/maybeSingle`, `rpc()`) and sets `request.account` to the verified owner for each transaction. Why: the service runs on its own PostgreSQL and must keep the same owner-scoped routines and row security without a managed cloud client.
