@@ -103,3 +103,16 @@ sudo morfey-deploy
 После обновления проверить вход, первую реплику, разговор без согласия (сказка не запускается), согласие, плавный переход, сохранение текста и озвучку; затем паузу и продолжение. Нельзя обещать идентичное качество без проверки настоящего вечера на шлюзе. TLS и ВМ не пересоздавать.
 
 Документация протоколов: https://proxyapi.ru/docs/api-overview, https://proxyapi.ru/docs/messages, https://proxyapi.ru/docs/responses.
+
+## Записи сказок в Object Storage
+
+Сервер хранит озвучку в приватном бакете рядом с ВМ, когда в `/etc/morfey/app.env` заданы `MEDIA_ENDPOINT`, `MEDIA_REGION`, `MEDIA_BUCKET`, `MEDIA_ACCESS_KEY_ID`, `MEDIA_SECRET_ACCESS_KEY`. Без `MEDIA_BUCKET` записи остаются в прежнем облаке. Записи, сохранённые до включения, в бакет не переносятся: старые сказки остаются текстом.
+
+Бакету нужно правило CORS: источник `https://morfey.kids`, методы `GET` и `HEAD`, любые заголовки — телефон скачивает запись по временной подписанной ссылке.
+
+Ввод ключа на ВМ (секрет не отображается и не попадает в историю команд):
+
+```bash
+sudo bash -c 'read -rp "Key ID: " id; read -rsp "Secret: " secret; echo; sed -i "/^MEDIA_/d" /etc/morfey/app.env; printf "MEDIA_ENDPOINT=https://storage.yandexcloud.net\nMEDIA_REGION=ru-central1\nMEDIA_BUCKET=morfey-media-b1gmkumt\nMEDIA_ACCESS_KEY_ID=%s\nMEDIA_SECRET_ACCESS_KEY=%s\n" "$id" "$secret" >> /etc/morfey/app.env; chmod 600 /etc/morfey/app.env; echo saved'
+sudo morfey-deploy
+```
