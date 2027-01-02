@@ -162,6 +162,20 @@
       "when": 1798268168953,
       "tag": "0022_manual_narration_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798893116083,
+      "tag": "0023_retire_world",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798893215901,
+      "tag": "0024_account_cleanup_order",
+      "breakpoints": true
     }
   ]
 }

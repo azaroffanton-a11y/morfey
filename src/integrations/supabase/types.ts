@@ -14,50 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      artifacts: {
-        Row: {
-          data: NonNullable<Json>
-          id: string
-          position: number
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          data: NonNullable<Json>
-          id: string
-          position: number
-          user_id: string
-        }
-        Update: {
-          data?: NonNullable<Json>
-          id?: string
-          position?: number
-          user_id?: string
-        }
-        Relationships: []
-      }
-      characters: {
-        Row: {
-          data: NonNullable<Json>
-          id: string
-          position: number
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          data: NonNullable<Json>
-          id: string
-          position: number
-          user_id: string
-        }
-        Update: {
-          data?: NonNullable<Json>
-          id?: string
-          position?: number
-          user_id?: string
-        }
-        Relationships: []
-      }
       child_profiles: {
         Row: {
           data: NonNullable<Json>
@@ -207,28 +163,6 @@ export type Database = {
         }
         Relationships: []
       }
-      locations: {
-        Row: {
-          data: NonNullable<Json>
-          id: string
-          position: number
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          data: NonNullable<Json>
-          id: string
-          position: number
-          user_id: string
-        }
-        Update: {
-          data?: NonNullable<Json>
-          id?: string
-          position?: number
-          user_id?: string
-        }
-        Relationships: []
-      }
       parent_chat_messages: {
         Row: {
           client_id: string
@@ -364,36 +298,6 @@ export type Database = {
         }
         Relationships: []
       }
-      story_entities: {
-        Row: {
-          entity_id: string
-          kind: string
-          story_id: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          entity_id: string
-          kind: string
-          story_id: string
-          user_id: string
-        }
-        Update: {
-          entity_id?: string
-          kind?: string
-          story_id?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "story_entities_user_id_story_id_fkey"
-            columns: ["user_id", "story_id"]
-            isOneToOne: false
-            referencedRelation: "stories"
-            referencedColumns: ["user_id", "id"]
-          },
-        ]
-      }
       story_narration: {
         Row: {
           created_at: string
@@ -433,36 +337,6 @@ export type Database = {
           },
         ]
       }
-      story_scenes: {
-        Row: {
-          data: NonNullable<Json>
-          position: number
-          story_id: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          data: NonNullable<Json>
-          position: number
-          story_id: string
-          user_id: string
-        }
-        Update: {
-          data?: NonNullable<Json>
-          position?: number
-          story_id?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "story_scenes_user_id_story_id_fkey"
-            columns: ["user_id", "story_id"]
-            isOneToOne: false
-            referencedRelation: "stories"
-            referencedColumns: ["user_id", "id"]
-          },
-        ]
-      }
       voice_profiles: {
         Row: {
           data: NonNullable<Json>
@@ -475,25 +349,6 @@ export type Database = {
         }
         Update: {
           data?: NonNullable<Json>
-          user_id?: string
-        }
-        Relationships: []
-      }
-      world_memory: {
-        Row: {
-          data: NonNullable<Json>
-          position: number
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          data: NonNullable<Json>
-          position: number
-          user_id: string
-        }
-        Update: {
-          data?: NonNullable<Json>
-          position?: number
           user_id?: string
         }
         Relationships: []
@@ -624,10 +479,6 @@ export type Database = {
           p_text: string
           p_transcript?: Json
         }
-        Returns: undefined
-      }
-      write_universe: {
-        Args: { p_import?: boolean; p_user: string; p_world: Json }
         Returns: undefined
       }
     }

@@ -20,7 +20,7 @@ const read = (name: string) => {
 // The password travels in the environment of pg_dump, never on its command line.
 function dump(url: URL): Promise<Uint8Array<ArrayBuffer>> {
   return new Promise((resolve, reject) => {
-    const child = spawn("pg_dump", ["--format=custom", "--no-owner", "--no-privileges"], {
+    const child = spawn("pg_dump", ["--format=custom", "--no-owner"], {
       env: {
         PATH: process.env["PATH"] ?? "/usr/bin:/bin",
         PGHOST: url.hostname,

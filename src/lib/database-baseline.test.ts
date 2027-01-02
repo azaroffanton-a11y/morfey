@@ -38,7 +38,7 @@ describe.skipIf(!admin)("own database baseline", () => {
     await root.unsafe(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF; END $$`);
     await root.unsafe(`CREATE ROLE ${role} LOGIN IN ROLE authenticated`);
     await root.end();
-    expect(await migrate(target())).toEqual(["0001_baseline.sql", "0002_access.sql", "0003_retire_world.sql"]);
+    expect(await migrate(target())).toEqual(["0001_baseline.sql", "0002_access.sql", "0003_retire_world.sql", "0004_account_cleanup_order.sql"]);
     owner = postgres(target(), { max: 1, onnotice: () => {} });
     app = postgres(target(role), { max: 2, onnotice: () => {} });
   });
@@ -115,6 +115,12 @@ describe.skipIf(!admin)("own database baseline", () => {
     const narration = await as(teller, (sql) => sql<{ path: string }[]>`SELECT path FROM public.story_narration`);
     expect(narration[0]?.path).toBe(`${teller}/${job}/0.mp3`);
     expect(await as(other, (sql) => sql`SELECT 1 FROM public.stories`)).toHaveLength(0);
+    await as(teller, (sql) => sql`SELECT public.update_voice_dialogue(${run}, '', 'closed')`);
+    await as(teller, (sql) => sql`SELECT public.clear_account_data('account')`);
+    expect(await as(teller, (sql) => sql`SELECT 1 FROM public.stories`)).toHaveLength(0);
+    expect(await as(teller, (sql) => sql`SELECT 1 FROM public.child_voice_sessions`)).toHaveLength(0);
+    await as(teller, (sql) => sql`SELECT public.delete_own_account()`);
+    expect(await owner`SELECT 1 FROM auth.users WHERE id = ${teller}`).toHaveLength(0);
   });
 
   it("removes an account only after its data is cleared", async () => {
