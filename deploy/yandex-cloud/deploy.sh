@@ -20,9 +20,7 @@ done
 database_url=$(sed -n 's/^DATABASE_URL=//p' /etc/morfey/db.env)
 migration_url=$(sed -n 's/^DATABASE_MIGRATION_URL=//p' /etc/morfey/db.env)
 [[ -n $database_url && -n $migration_url ]] || { echo 'Missing database connection strings in /etc/morfey/db.env'; exit 1; }
-[[ ${AI_PROVIDER:-} == proxyapi ]] || { echo 'Set AI_PROVIDER=proxyapi for the VM; no fallback to Lovable'; exit 1; }
-systemctl disable --now morfey-update.timer 2>/dev/null || true
-if systemctl is-active --quiet morfey-update.service; then echo "Old update still running; deploy later"; exit 1; fi
+[[ ${AI_PROVIDER:-} == proxyapi ]] || { echo 'Set AI_PROVIDER=proxyapi for the VM; no fallback'; exit 1; }
 # Leave the currently serving process and its working tree untouched.
 git -C "$repo" fetch origin main
 rev=$(git -C "$repo" rev-parse origin/main)
@@ -39,7 +37,7 @@ bun run build:vm
 # Read-only authenticated catalog check before starting or switching any instance.
 bun deploy/yandex-cloud/check-models.ts
 # Bring the schema up to date as its owner, then prove the application's own role can reach it.
-# Changes are additive: the instance still serving keeps working against them.
+# Routines keep their names and arguments: the instance still serving keeps working against them.
 DATABASE_MIGRATION_URL="$migration_url" bun db/apply.ts
 DATABASE_URL="$database_url" bun deploy/yandex-cloud/check-db.ts
 getent passwd morfey >/dev/null || useradd --system --home /nonexistent --shell /usr/sbin/nologin morfey
@@ -103,8 +101,6 @@ systemctl enable "morfey@$new"
 if systemctl is-active --quiet "morfey@$old"; then
   systemctl disable "morfey@$old"
   systemctl stop --no-block "morfey@$old"
-else
-  echo 'First transition: stop legacy morfey.service only after the owner finishes all evenings.'
 fi
 echo "Production candidate activated on port $new. Preserve the previous release for rollback."
 # Cleanup must never invalidate either service slot or fail the activated deploy.
@@ -117,5 +113,7 @@ chmod 755 /usr/local/sbin/morfey-backup
 install -m 644 "$release/deploy/yandex-cloud/morfey-backup.service" "$release/deploy/yandex-cloud/morfey-backup.timer" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now morfey-backup.timer || echo 'Backup timer was not enabled; run sudo morfey-backup by hand'
+# The read-only retrospective: health, journal and evenings of the last hours.
+install -m 755 "$release/deploy/yandex-cloud/report.sh" /usr/local/sbin/morfey-report
 # Keep the manual entry point current for subsequent deployments.
 install -m 755 "$release/deploy/yandex-cloud/deploy.sh" /usr/local/sbin/morfey-deploy

@@ -38,7 +38,7 @@ describe.skipIf(!admin)("own database baseline", () => {
     await root.unsafe(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF; END $$`);
     await root.unsafe(`CREATE ROLE ${role} LOGIN IN ROLE authenticated`);
     await root.end();
-    expect(await migrate(target())).toEqual(["0001_baseline.sql", "0002_access.sql"]);
+    expect(await migrate(target())).toEqual(["0001_baseline.sql", "0002_access.sql", "0003_retire_world.sql"]);
     owner = postgres(target(), { max: 1, onnotice: () => {} });
     app = postgres(target(role), { max: 2, onnotice: () => {} });
   });
@@ -84,7 +84,16 @@ describe.skipIf(!admin)("own database baseline", () => {
     const id = await account("third@example.com");
     await expect(as(id, (sql) => sql`INSERT INTO public.stories VALUES (${id}, 's', 0, '{}'::jsonb)`)).rejects.toThrow("permission denied");
     await expect(as(id, (sql) => sql`SELECT email FROM auth.users`)).rejects.toThrow("permission denied");
-    await expect(as(id, (sql) => sql`SELECT public.write_universe(${id}, '{}'::jsonb, false)`)).rejects.toThrow("permission denied");
+  });
+
+  it("holds nothing of the retired fairy-tale universe", async () => {
+    const rows = await owner<{ name: string }[]>`
+      SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public'
+      UNION ALL SELECT proname FROM pg_proc WHERE pronamespace = 'public'::regnamespace`;
+    const names = rows.map((row) => row.name);
+    for (const retired of ["characters", "locations", "artifacts", "world_memory", "story_entities", "story_scenes", "write_universe"])
+      expect(names).not.toContain(retired);
+    expect(names).toContain("stories");
   });
 
   it("saves a tale for its owner and refuses another account's request", async () => {

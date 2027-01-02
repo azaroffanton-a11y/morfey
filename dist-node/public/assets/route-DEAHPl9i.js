@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-NZYk81nU.js";var t=e(),n=()=>(0,t.jsx)(`main`,{className:`p-8 text-center text-foreground`,role:`alert`,children:`Не удалось загрузить Морфея. Обновите страницу — ваши сказки сохранены.`});export{n as errorComponent};
