@@ -8,7 +8,7 @@ const save = vi.hoisted(() => vi.fn(async () => ({ ok: true })));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => save }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 vi.mock("@/lib/knowledge.functions", () => ({ clearAccountData: {}, saveKnowledge: {} }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { signOut: vi.fn() } } }));
+vi.mock("@/lib/account", () => ({ signOut: vi.fn() }));
 
 afterEach(cleanup);
 

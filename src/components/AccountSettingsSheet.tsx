@@ -21,7 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAccount } from "@/components/AccountSession";
-import { supabase } from "@/integrations/supabase/client";
+import { signOut as endSession } from "@/lib/account";
 import { clearAccountData, saveKnowledge } from "@/lib/knowledge.functions";
 import { ageLabel, parentRules, type KnowledgeTag } from "@/lib/knowledge";
 import { identityChange, type IdentityField } from "@/lib/profile-settings";
@@ -117,8 +117,7 @@ export function AccountSettingsSheet({
     setBusy(true);
     setError("");
     try {
-      const { error: signOutError } = await supabase.auth.signOut();
-      if (signOutError) throw signOutError;
+      await endSession();
       await query.cancelQueries();
       query.clear();
       await navigate({ to: "/auth", replace: true });

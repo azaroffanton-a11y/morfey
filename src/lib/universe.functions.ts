@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireOwner } from "./owner.middleware";
 import { childSchema, voiceSchema, worldSchema } from "./world-schema";
 import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
@@ -7,7 +7,7 @@ import type { Json } from "@/integrations/supabase/types";
 export const toJson = (value: unknown): NonNullable<Json> => JSON.parse(JSON.stringify(value));
 
 export const resetCloudUniverse = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOwner])
   .handler(async ({ context }) => {
     const { error } = await context.supabase.rpc("reset_universe");
     if (error)
@@ -20,7 +20,7 @@ export const resetCloudUniverse = createServerFn({ method: "POST" })
   });
 
 export const loadUniverse = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOwner])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase.rpc("read_universe");
     if (error) throw new Error("Не удалось загрузить данные Морфея");
@@ -35,7 +35,7 @@ export const loadUniverse = createServerFn({ method: "POST" })
   });
 
 export const savePreferences = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOwner])
   .inputValidator((data: unknown) =>
     z.object({ child: childSchema.optional(), voice: voiceSchema.optional() }).parse(data),
   )

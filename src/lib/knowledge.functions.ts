@@ -1,10 +1,10 @@
 import { clearedScopes } from "./profile-settings";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireOwner } from "./owner.middleware";
 import { knowledgeTagSchema } from "./knowledge";
 export const completeIntroduction = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOwner])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -25,7 +25,7 @@ export const completeIntroduction = createServerFn({ method: "POST" })
     return { ok: true };
   });
 export const saveKnowledge = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOwner])
   .inputValidator((input: unknown) =>
     knowledgeTagSchema.omit({ source: true, addedAt: true }).strict().parse(input),
   )
@@ -45,7 +45,7 @@ export const saveKnowledge = createServerFn({ method: "POST" })
     return { ok: true };
   });
 export const clearAccountData = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOwner])
   .inputValidator((input: unknown) =>
     z
       .object({

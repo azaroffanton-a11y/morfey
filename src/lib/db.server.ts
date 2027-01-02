@@ -14,13 +14,22 @@ const DATE_OID: Record<string, PostgresType<string>> = {
   "1082": { from: [1082], parse: (x: string) => x }, // date
 };
 
+export const STATEMENT_LIMIT_MS = 20_000;
+
 let pool: postgres.Sql | undefined;
 
 function db(): postgres.Sql {
   if (!pool) {
     const url = process.env["DATABASE_URL"];
     if (!url) throw new Error("DATABASE_URL is not set");
-    pool = postgres(url, { max: 10, onnotice: () => {}, types: DATE_OID });
+    pool = postgres(url, {
+      max: 10,
+      onnotice: () => {},
+      types: DATE_OID,
+      connect_timeout: 5,
+      // The database is on the same machine: a statement that runs this long is a fault.
+      connection: { statement_timeout: STATEMENT_LIMIT_MS },
+    });
   }
   return pool;
 }
@@ -193,6 +202,41 @@ class Query {
   }
 }
 
+// Calls one routine with named arguments and returns its single value. With an account the
+// call runs as that account; without one it runs as nobody, which only sign-in needs.
+async function invoke(
+  owner: string | null,
+  schema: "public" | "auth",
+  name: string,
+  args: Record<string, Value>,
+): Promise<Result<unknown>> {
+  if (!IDENT.test(name)) return { data: null, error: new Error(`Invalid function: ${name}`) };
+  const parts: string[] = [];
+  const params: unknown[] = [];
+  let index = 0;
+  for (const [key, value] of Object.entries(args)) {
+    if (value === undefined) continue;
+    if (!IDENT.test(key)) return { data: null, error: new Error(`Invalid argument: ${key}`) };
+    parts.push(`"${key}" => $${++index}`);
+    params.push(bindValue(value));
+  }
+  const statement = `SELECT ${schema}.${name}(${parts.join(", ")})`;
+  try {
+    const rows = owner
+      ? await as(owner, (tx) => tx.unsafe(statement, params as never[]))
+      : await db().unsafe(statement, params as never[]);
+    const row = rows[0] as Record<string, unknown> | undefined;
+    let data: unknown = null;
+    if (row) {
+      const key = Object.keys(row)[0];
+      if (key !== undefined) data = row[key];
+    }
+    return { data, error: null };
+  } catch (failure) {
+    return { data: null, error: failure instanceof Error ? failure : new Error(String(failure)) };
+  }
+}
+
 // A client bound to one verified account. `from` reads and writes tables under row security;
 // `rpc` calls the routines that own every privileged write.
 export function createDb(owner: string) {
@@ -200,32 +244,23 @@ export function createDb(owner: string) {
     from(source: string): Query {
       return new Query(owner, source);
     },
-    async rpc(name: string, args: Record<string, Value> = {}): Promise<Result<unknown>> {
-      if (!IDENT.test(name)) return { data: null, error: new Error(`Invalid function: ${name}`) };
-      const parts: string[] = [];
-      const params: unknown[] = [];
-      let index = 0;
-      for (const [key, value] of Object.entries(args)) {
-        if (value === undefined) continue;
-        if (!IDENT.test(key)) return { data: null, error: new Error(`Invalid argument: ${key}`) };
-        parts.push(`"${key}" => $${++index}`);
-        params.push(bindValue(value));
-      }
-      const statement = `SELECT public.${name}(${parts.join(", ")})`;
-      try {
-        const rows = await as(owner, (tx) => tx.unsafe(statement, params as never[]));
-        const row = rows[0] as Record<string, unknown> | undefined;
-        let data: unknown = null;
-        if (row) {
-          const key = Object.keys(row)[0];
-          if (key !== undefined) data = row[key];
-        }
-        return { data, error: null };
-      } catch (failure) {
-        return { data: null, error: failure instanceof Error ? failure : new Error(String(failure)) };
-      }
+    rpc(name: string, args: Record<string, Value> = {}): Promise<Result<unknown>> {
+      return invoke(owner, "public", name, args);
     },
   };
 }
 
 export type Db = ReturnType<typeof createDb>;
+
+// Sign-in happens before any account is known. Only the access routines are reachable this
+// way, and they decide everything themselves from the hashes they are handed.
+export type AccessRoutine =
+  | "issue_code"
+  | "withdraw_code"
+  | "redeem_code"
+  | "session_account"
+  | "end_session";
+
+export function accessRoutine(name: AccessRoutine, args: Record<string, Value>) {
+  return invoke(null, "auth", name, args);
+}

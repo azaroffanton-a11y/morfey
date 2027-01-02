@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+vi.mock("./account", () => ({ accountToken: vi.fn() }));
 import { StoryFailed, waitForStory } from "./story-wait";
 
 const never = () => new Promise<never>(() => {});

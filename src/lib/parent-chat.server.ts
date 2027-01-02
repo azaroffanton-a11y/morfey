@@ -1,5 +1,5 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { boundedFetch } from "./bounded-fetch.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { verifiedOwner } from "./owner.server";
 import type { Database } from "@/integrations/supabase/types";
 import { voiceTranscriptSchema } from "./journal";
 import {
@@ -9,35 +9,9 @@ import {
   type StoredParentMessage,
 } from "./parent-chat";
 
-export function createBoundedOwnerClient(authorization: string) {
-  const url = process.env["SUPABASE_URL"];
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-  if (!url || !key) throw new Error("Сейчас не удалось открыть аккаунт. Попробуйте позже.");
-  const send = boundedFetch();
-  const client = createClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
-    global: {
-      headers: { Authorization: authorization ?? "" },
-      fetch: (input, init) => {
-        const headers = new Headers(init?.headers);
-        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`)
-          headers.delete("Authorization");
-        headers.set("apikey", key);
-        return send(input, { ...init, headers });
-      },
-    },
-  });
-  return client;
-}
-
+// The raw routes verify the caller the same way the server functions do.
 export async function authenticateParentRequest(request: Request) {
-  const authorization = request.headers.get("authorization");
-  const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : null;
-  if (!authorization || !token || token.split(".").length !== 3) return null;
-  const client = createBoundedOwnerClient(authorization);
-  const { data, error } = await client.auth.getUser(token);
-  if (error || !data.user) return null;
-  return { client, userId: data.user.id };
+  return verifiedOwner(request.headers.get("authorization"));
 }
 
 // What one parent-chat answer is given of the past: the cost of a message must not grow

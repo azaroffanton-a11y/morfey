@@ -43,7 +43,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MemoryText, highlightChildren } from "@/components/MemoryText";
 import { buildJournal, journalDays, journalWindow, memoryTerms } from "@/lib/journal";
 import { useKeyboardArea } from "@/hooks/use-keyboard-area";
-import { supabase } from "@/integrations/supabase/client";
+import { accountToken } from "@/lib/account";
 import { cancelParentResponse, loadParentChat } from "@/lib/parent-chat.functions";
 import { dayLabel, messageText, parentMetadataSchema, type ParentMessage } from "@/lib/parent-chat";
 
@@ -226,9 +226,9 @@ export function ParentChat({ owner, history }: { owner: string; history: History
       new DefaultChatTransport<ParentMessage>({
         api: "/api/parent-chat",
         headers: async () => {
-          const { data } = await supabase.auth.getSession();
-          if (!data.session) throw new Error("Войдите в аккаунт, чтобы продолжить переписку.");
-          return { Authorization: `Bearer ${data.session.access_token}` };
+          const token = await accountToken();
+          if (!token) throw new Error("Войдите в аккаунт, чтобы продолжить переписку.");
+          return { Authorization: `Bearer ${token}` };
         },
         prepareSendMessagesRequest: ({ messages, body }) => {
           const last = messages.filter((message) => message.role === "user").at(-1);

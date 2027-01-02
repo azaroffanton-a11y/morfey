@@ -11,9 +11,15 @@ command -v bun >/dev/null || { echo 'Install Bun before deploying'; exit 1; }
 [[ -s /etc/morfey/app.env ]] || { echo 'Create /etc/morfey/app.env from the existing VM environment first'; exit 1; }
 # Do not print credentials. Public browser settings must be present at build time too.
 set -a; source /etc/morfey/app.env; set +a
-for name in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY YANDEX_API_KEY YANDEX_FOLDER_ID PROXYAPI_KEY; do
+for name in YANDEX_API_KEY YANDEX_FOLDER_ID PROXYAPI_KEY MEDIA_ENDPOINT MEDIA_BUCKET MEDIA_ACCESS_KEY_ID MEDIA_SECRET_ACCESS_KEY; do
   [[ -n ${!name:-} ]] || { echo "Missing setting: $name"; exit 1; }
 done
+# The database strings are read, never exported: the build and its tools do not see them, and
+# the serving process receives only the application role's.
+[[ -s /etc/morfey/db.env ]] || { echo 'Create /etc/morfey/db.env with the database connection strings first'; exit 1; }
+database_url=$(sed -n 's/^DATABASE_URL=//p' /etc/morfey/db.env)
+migration_url=$(sed -n 's/^DATABASE_MIGRATION_URL=//p' /etc/morfey/db.env)
+[[ -n $database_url && -n $migration_url ]] || { echo 'Missing database connection strings in /etc/morfey/db.env'; exit 1; }
 [[ ${AI_PROVIDER:-} == proxyapi ]] || { echo 'Set AI_PROVIDER=proxyapi for the VM; no fallback to Lovable'; exit 1; }
 systemctl disable --now morfey-update.timer 2>/dev/null || true
 if systemctl is-active --quiet morfey-update.service; then echo "Old update still running; deploy later"; exit 1; fi
@@ -32,6 +38,10 @@ bun run build:vm
 [[ $(find dist-node/public/sounds -type f | wc -l) -eq $(find public/sounds -type f | wc -l) ]] || { echo 'Built release is missing sound files; old instance kept'; exit 1; }
 # Read-only authenticated catalog check before starting or switching any instance.
 bun deploy/yandex-cloud/check-models.ts
+# Bring the schema up to date as its owner, then prove the application's own role can reach it.
+# Changes are additive: the instance still serving keeps working against them.
+DATABASE_MIGRATION_URL="$migration_url" bun db/apply.ts
+DATABASE_URL="$database_url" bun deploy/yandex-cloud/check-db.ts
 getent passwd morfey >/dev/null || useradd --system --home /nonexistent --shell /usr/sbin/nologin morfey
 install -m 644 deploy/yandex-cloud/morfey@.service /etc/systemd/system/morfey@.service
 systemctl daemon-reload
@@ -41,7 +51,7 @@ if [[ $old == 3000 ]]; then new=3001; else new=3000; fi
 if systemctl is-active --quiet "morfey@$new" || [[ $(systemctl show "morfey@$new" -p ActiveState --value) == deactivating ]]; then
   echo 'Previous instance is still finishing an evening; deploy later'; exit 1
 fi
-printf 'RELEASE=%s\n' "$release" > "/etc/morfey/$new.env"
+printf 'RELEASE=%s\nDATABASE_URL=%s\n' "$release" "$database_url" > "/etc/morfey/$new.env"
 chmod 600 "/etc/morfey/$new.env"
 systemctl start "morfey@$new"
 ready=false

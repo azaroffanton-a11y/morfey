@@ -9,7 +9,7 @@ import { useLiveVoice } from "@/hooks/use-live-voice";
 import { useStoryNarration } from "@/hooks/use-story-narration";
 import { useThinkingSpeech } from "@/hooks/use-thinking-speech";
 import { useStorySoundscape } from "@/hooks/use-story-soundscape";
-import { supabase } from "@/integrations/supabase/client";
+import { accountToken } from "@/lib/account";
 import { SPHERE_LABELS, createHoldGate } from "@/lib/sphere-state";
 import {
   loadSphereStory,
@@ -84,9 +84,9 @@ export function SphereExperience({ restored = null, interruptedTalk = false }: {
   );
   const voice = useLiveVoice({
     startData: async () => {
-      const { data } = await supabase.auth.getSession();
-      if (!data.session) throw new Error("Войдите в аккаунт через замочек.");
-      return { token: data.session.access_token };
+      const token = await accountToken();
+      if (!token) throw new Error("Войдите в аккаунт через замочек.");
+      return { token };
     },
     onEvent: (event) => {
       if (event.type === "app.memory.error")

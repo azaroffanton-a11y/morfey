@@ -14,7 +14,11 @@ export default defineConfig(({ mode }) => ({
     { find: "entities/lib/encode.js", replacement: `${root}node_modules/entities/lib/encode.js` },
     { find: /^entities$/, replacement: `${root}node_modules/entities` },
   ], dedupe: ["react", "react-dom"] },
-  define: Object.fromEntries(Object.entries(loadEnv(mode, root, "VITE_")).map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)])),
+  define: {
+    ...Object.fromEntries(Object.entries(loadEnv(mode, root, "VITE_")).map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)])),
+    // This build signs in against the service's own backend, never the preview's.
+    "import.meta.env.VITE_ACCOUNT": JSON.stringify("own"),
+  },
   plugins: [
     tanstackStart({ server: { entry: "server-node" } }),
     react(), tailwindcss(),

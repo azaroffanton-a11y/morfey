@@ -116,3 +116,12 @@ sudo morfey-deploy
 sudo bash -c 'read -rp "Key ID: " id; read -rsp "Secret: " secret; echo; sed -i "/^MEDIA_/d" /etc/morfey/app.env; printf "MEDIA_ENDPOINT=https://storage.yandexcloud.net\nMEDIA_REGION=ru-central1\nMEDIA_BUCKET=morfey-media-b1gmkumt\nMEDIA_ACCESS_KEY_ID=%s\nMEDIA_SECRET_ACCESS_KEY=%s\n" "$id" "$secret" >> /etc/morfey/app.env; chmod 600 /etc/morfey/app.env; echo saved'
 sudo morfey-deploy
 ```
+
+## Своя база и вход по коду
+
+Сборка для ВМ работает только со своим окружением: PostgreSQL на этой же машине, вход по коду из письма через Postbox, свои сессии. Прежнее облако в ней не участвует.
+
+- `/etc/morfey/db.env` (права 600) хранит `DATABASE_MIGRATION_URL` (владелец схемы) и `DATABASE_URL` (роль приложения). `morfey-deploy` читает их сам: применяет новые файлы из `db/migrations`, проверяет подключение роли приложения и передаёт запущенной версии только `DATABASE_URL`.
+- Письма с кодом уходят через Postbox от `noreply@morfey.kids` тем же ключом сервисного аккаунта `morfey-app`, что и записи (`MEDIA_ACCESS_KEY_ID`, `MEDIA_SECRET_ACCESS_KEY`); отдельных настроек не нужно.
+- Код из шести цифр действует 10 минут и один раз; повторное письмо — не чаще раза в минуту. Сессия живёт 180 дней с последнего использования. База хранит только хеши кода и ключа сессии.
+- В журнале строка `Evening {"step":"mail",...}` показывает исход отправки письма без адреса.

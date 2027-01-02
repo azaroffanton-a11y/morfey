@@ -35,7 +35,7 @@ describe.skipIf(!admin)("application data gateway", () => {
     );
     await root.unsafe(`CREATE ROLE ${role} LOGIN IN ROLE authenticated`);
     await root.end();
-    expect(await migrate(target())).toEqual(["0001_baseline.sql"]);
+    expect(await migrate(target())).toEqual(["0001_baseline.sql", "0002_access.sql"]);
     owner = postgres(target(), { max: 1, onnotice: () => {} });
     process.env["DATABASE_URL"] = target(role);
   });

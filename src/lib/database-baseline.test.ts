@@ -38,7 +38,7 @@ describe.skipIf(!admin)("own database baseline", () => {
     await root.unsafe(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF; END $$`);
     await root.unsafe(`CREATE ROLE ${role} LOGIN IN ROLE authenticated`);
     await root.end();
-    expect(await migrate(target())).toEqual(["0001_baseline.sql"]);
+    expect(await migrate(target())).toEqual(["0001_baseline.sql", "0002_access.sql"]);
     owner = postgres(target(), { max: 1, onnotice: () => {} });
     app = postgres(target(role), { max: 2, onnotice: () => {} });
   });

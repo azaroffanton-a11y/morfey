@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowLeft } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { confirmAccess, sendAccessCode } from "@/lib/account";
 import { Input } from "@/components/ui/input";
 import { useAccount } from "@/components/AccountSession";
 import {
@@ -53,11 +53,7 @@ export function EmailCodeAccess({ intent }: { intent: "signin" | "signup" }) {
   }, [step]);
 
   async function sendCode() {
-    const { error: failed } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
-    });
-    if (failed) throw failed;
+    await sendAccessCode(email.trim());
     setWait(RESEND_SECONDS);
   }
   async function run(action: () => Promise<void>, failedStep: "send" | "code") {
@@ -83,12 +79,7 @@ export function EmailCodeAccess({ intent }: { intent: "signin" | "signup" }) {
   function submitCode(event: FormEvent) {
     event.preventDefault();
     void run(async () => {
-      const { error: failed } = await supabase.auth.verifyOtp({
-        email: email.trim(),
-        token: code,
-        type: "email",
-      });
-      if (failed) throw failed;
+      await confirmAccess(email.trim(), code);
       await navigate({ to: "/dashboard", replace: true });
     }, "code");
   }
@@ -143,7 +134,7 @@ export function EmailCodeAccess({ intent }: { intent: "signin" | "signup" }) {
             {step === "code" ? (
               <p className="journal-section-note">
                 Письмо отправлено на <span className="auth-address">{email.trim()}</span>. Введите
-                код из него или откройте ссылку в письме.
+                код из него.
               </p>
             ) : (
               <p className="journal-section-note">

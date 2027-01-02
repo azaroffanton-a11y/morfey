@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { accountToken } from "./account";
 import { earlySceneSchema, type EarlyScene } from "./story-stream";
 
 // A definite answer that this story will not arrive; anything else is uncertainty.
@@ -81,8 +81,8 @@ export async function openStory(
   requestId: string,
   onFirstScene?: (scene: EarlyScene) => void,
 ): Promise<Opened> {
-  const { data } = await supabase.auth.getSession();
-  if (!data.session) throw new StoryFailed("Войдите в аккаунт через замочек.");
+  const token = await accountToken();
+  if (!token) throw new StoryFailed("Войдите в аккаунт через замочек.");
   // A connection that never answers is given up, so the request can be sent again.
   const connect = new AbortController();
   const stalled = setTimeout(() => connect.abort(), STORY_CONNECT_MS);
@@ -90,7 +90,7 @@ export async function openStory(
     method: "POST",
     signal: connect.signal,
     headers: {
-      Authorization: `Bearer ${data.session.access_token}`,
+      Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ requestId }),

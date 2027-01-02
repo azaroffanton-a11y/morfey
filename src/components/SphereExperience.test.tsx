@@ -45,7 +45,7 @@ vi.mock("@/components/AccountSession", () => ({
   useAccount: () => ({ user: { id: "owner" }, ready: true }),
 }));
 vi.mock("@/components/ParentLock", () => ({ ParentLock: () => null }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+vi.mock("@/lib/account", () => ({ accountToken: vi.fn() }));
 vi.mock("@/lib/sphere-story.functions", () => ({
   loadSphereStory: vi.fn(),
   saveSpherePlayback: mocks.save,

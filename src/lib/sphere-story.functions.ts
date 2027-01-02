@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireBoundedOwner } from "./bounded-owner.middleware";
+import { requireOwner } from "./owner.middleware";
 import {
   earlyPlaybackSchema,
   narrationSchema,
@@ -8,35 +8,35 @@ import {
 } from "./sphere-story";
 
 export const loadSphereStory = createServerFn({ method: "POST" })
-  .middleware([requireBoundedOwner])
+  .middleware([requireOwner])
   .handler(async ({ context }) => {
     const { readSphereRequest } = await import("./sphere-story.server");
     return readSphereRequest(context);
   });
 // Only the presence of an unfinished talk reaches the screen, never its private text.
 export const loadInterruptedEvening = createServerFn({ method: "POST" })
-  .middleware([requireBoundedOwner])
+  .middleware([requireOwner])
   .handler(async ({ context }) => {
     const { hasInterruptedEvening } = await import("./child-voice.server");
     return hasInterruptedEvening(context.supabase, context.userId);
   });
 
 export const getWaitingSpeech = createServerFn({ method: "POST" })
-  .middleware([requireBoundedOwner])
+  .middleware([requireOwner])
   .inputValidator(waitingSpeechSchema)
   .handler(async ({ context, data }) => {
     const { waitingSpeech } = await import("./sphere-story.server");
     return waitingSpeech(context, data.requestId, data.index);
   });
 export const getNarrationSegment = createServerFn({ method: "POST" })
-  .middleware([requireBoundedOwner])
+  .middleware([requireOwner])
   .inputValidator(narrationSchema)
   .handler(async ({ context, data }) => {
     const { narrationSegment } = await import("./sphere-story.server");
     return narrationSegment(context, data.storyId, data.scene, data.retry);
   });
 export const saveSpherePlayback = createServerFn({ method: "POST" })
-  .middleware([requireBoundedOwner])
+  .middleware([requireOwner])
   .inputValidator(playbackSchema)
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
@@ -58,7 +58,7 @@ export const saveSpherePlayback = createServerFn({ method: "POST" })
 // The opening sounds before the story is saved. Only the first scene of the caller's own
 // unfinished request is touched, so a late call cannot move a later place back.
 export const saveEarlyPlayback = createServerFn({ method: "POST" })
-  .middleware([requireBoundedOwner])
+  .middleware([requireOwner])
   .inputValidator(earlyPlaybackSchema)
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase

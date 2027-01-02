@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { supabase } from "@/integrations/supabase/client";
+import { accountUser, watchAccount } from "@/lib/account";
 import { cloudWorldQuery } from "@/lib/cloud-world";
 import { setCloudOwner } from "@/lib/store";
 // A check made moments ago is reused so moving between private screens does not wait on the
@@ -13,19 +13,19 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async () => {
     if (!watching) {
       watching = true;
-      supabase.auth.onAuthStateChange((_event, session) => {
-        if (session?.user.id !== verified?.id) verified = null;
+      watchAccount((user) => {
+        if (user?.id !== verified?.id) verified = null;
       });
     }
     if (verified && Date.now() - verified.at < RECHECK_MS) return { userId: verified.id };
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) {
+    const user = await accountUser();
+    if (!user) {
       verified = null;
       throw redirect({ to: "/auth" });
     }
-    verified = { id: data.user.id, at: Date.now() };
-    setCloudOwner(data.user.id);
-    return { userId: data.user.id };
+    verified = { id: user.id, at: Date.now() };
+    setCloudOwner(user.id);
+    return { userId: user.id };
   },
   loader: async ({ context }) => {
     await context.queryClient.fetchQuery(cloudWorldQuery(context.userId));

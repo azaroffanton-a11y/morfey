@@ -1,9 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireOwner } from "./owner.middleware";
 import { z } from "zod";
 
 export const loadParentChat = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOwner])
   .handler(async ({ context }) => {
     const { readParentMessages } = await import("./parent-chat.server");
     const { voiceTranscriptSchema } = await import("./journal");
@@ -66,7 +66,7 @@ export const loadParentChat = createServerFn({ method: "POST" })
   });
 
 export const cancelParentResponse = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireOwner])
   .inputValidator((input: unknown) =>
     z.object({ requestId: z.string().uuid() }).strict().parse(input),
   )

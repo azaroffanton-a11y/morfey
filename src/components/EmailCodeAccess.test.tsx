@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EmailCodeAccess } from "./EmailCodeAccess";
 
 const auth = vi.hoisted(() => ({
-  signInWithOtp: vi.fn(),
-  verifyOtp: vi.fn(),
-  signInWithPassword: vi.fn(),
+  sendAccessCode: vi.fn(),
+  confirmAccess: vi.fn(),
   navigate: vi.fn(),
 }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth } }));
+vi.mock("@/lib/account", () => ({
+  sendAccessCode: auth.sendAccessCode,
+  confirmAccess: auth.confirmAccess,
+}));
 vi.mock("./AccountSession", () => ({ useAccount: () => ({ user: null }) }));
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => auth.navigate,
@@ -20,8 +22,8 @@ vi.mock("@tanstack/react-router", () => ({
 describe("email-only access", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    auth.signInWithOtp.mockResolvedValue({ error: null });
-    auth.verifyOtp.mockResolvedValue({ error: null });
+    auth.sendAccessCode.mockResolvedValue(undefined);
+    auth.confirmAccess.mockResolvedValue(undefined);
   });
 
   it.each(["signin", "signup"] as const)("uses only the emailed code for %s", async (intent) => {
@@ -33,15 +35,25 @@ describe("email-only access", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Получить код" }));
     const field = await screen.findByLabelText("Код из письма");
-    expect(auth.signInWithOtp).toHaveBeenCalledWith({
-      email: "parent@example.com",
-      options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
-    });
+    expect(auth.sendAccessCode).toHaveBeenCalledWith("parent@example.com");
     fireEvent.change(field, { target: { value: "123 456" } });
     fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
-    await waitFor(() => expect(auth.verifyOtp).toHaveBeenCalledWith({
-      email: "parent@example.com", token: "123456", type: "email",
-    }));
-    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(auth.confirmAccess).toHaveBeenCalledWith("parent@example.com", "123456"),
+    );
+    await waitFor(() => expect(auth.navigate).toHaveBeenCalledWith({ to: "/dashboard", replace: true }));
+  });
+
+  it("names a refused code without leaving the code step", async () => {
+    auth.confirmAccess.mockRejectedValue({ code: "otp_expired" });
+    render(<EmailCodeAccess intent="signin" />);
+    fireEvent.change(screen.getByLabelText("Электронная почта"), {
+      target: { value: "parent@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Получить код" }));
+    fireEvent.change(await screen.findByLabelText("Код из письма"), { target: { value: "000000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Продолжить" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Код не подошёл");
+    expect(auth.navigate).not.toHaveBeenCalled();
   });
 });
