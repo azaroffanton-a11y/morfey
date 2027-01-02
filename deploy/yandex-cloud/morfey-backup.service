@@ -1,0 +1,12 @@
+[Unit]
+Description=Morfey database copy into Object Storage
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/morfey/app.env
+EnvironmentFile=/etc/morfey/db.env
+ExecStart=/usr/local/sbin/morfey-backup
+UMask=0077
+PrivateTmp=true

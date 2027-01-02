@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Morfey database copy
+
+[Timer]
+# 03:30 Moscow time, when no evening is running; a missed night is made up after a restart.
+OnCalendar=*-*-* 00:30:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

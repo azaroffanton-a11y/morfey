@@ -110,5 +110,12 @@ echo "Production candidate activated on port $new. Preserve the previous release
 # Cleanup must never invalidate either service slot or fail the activated deploy.
 source "$release/deploy/yandex-cloud/prune-releases.sh"
 prune_morfey_releases /opt/morfey-releases /etc/morfey "$release" || echo 'Release cleanup failed; active version kept'
+# The nightly database copy runs the active release's code; bun is named by its full path
+# because the timer's environment has no login PATH.
+sed "s#__BUN__#$(command -v bun)#" "$release/deploy/yandex-cloud/backup.sh" > /usr/local/sbin/morfey-backup
+chmod 755 /usr/local/sbin/morfey-backup
+install -m 644 "$release/deploy/yandex-cloud/morfey-backup.service" "$release/deploy/yandex-cloud/morfey-backup.timer" /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now morfey-backup.timer || echo 'Backup timer was not enabled; run sudo morfey-backup by hand'
 # Keep the manual entry point current for subsequent deployments.
 install -m 755 "$release/deploy/yandex-cloud/deploy.sh" /usr/local/sbin/morfey-deploy
