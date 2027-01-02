@@ -67,7 +67,8 @@ export const clearAccountData = createServerFn({ method: "POST" })
     }
     {
       const { removeOwnedNarration } = await import("./account-storage.server");
-      await removeOwnedNarration(context.supabase, context.userId);
+      const { narrationMedia } = await import("./media.server");
+      await removeOwnedNarration(narrationMedia(context.supabase, context.userId));
       if (data.scope === "account") {
         // The account removes only itself, and only once its data is gone.
         const { error: authError } = await context.supabase.rpc("delete_own_account");

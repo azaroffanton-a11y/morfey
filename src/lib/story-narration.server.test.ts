@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { NARRATION_UPLOAD_RETRY_MS, prepareNarrationAudio } from "./story-narration.server";
+import { narrationMedia } from "./media.server";
 
 const { speech, upload } = vi.hoisted(() => ({
   speech: vi.fn(),
@@ -11,9 +12,10 @@ vi.mock("./yandex-speech.server", () => ({
   synthesizeSphereSpeechTimed: speech,
   SpeechKitError: class extends Error {},
 }));
-const client = {
+const cloud = {
   storage: { from: () => ({ upload, list: vi.fn(async () => ({ data: [] })) }) },
 } as unknown as SupabaseClient<Database>;
+const client = narrationMedia(cloud, "owner");
 
 beforeEach(() => {
   vi.clearAllMocks();

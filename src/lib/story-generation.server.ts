@@ -24,7 +24,8 @@ import { parentRules } from "./knowledge";
 import { extractStoryMetadata } from "./story-metadata.server";
 import { selectStoryFacts } from "./story-facts.server";
 import { prepareNarrationAudio } from "./story-narration.server";
-import { narrationText, SPHERE_NARRATION_BUCKET } from "./sphere-story";
+import { narrationText } from "./sphere-story";
+import { narrationMedia } from "./media.server";
 import { groundedSoundAnchors } from "./story-sounds";
 import type { StoryBrief } from "./story-brief";
 import { firstClosedScene, type EarlyScene } from "./story-stream";
@@ -126,6 +127,7 @@ export async function generateOwnedStory(
 ) {
   // Every write runs as the signed-in owner; the database checks the account itself.
   const db = context.supabase;
+  const media = narrationMedia(db, context.userId);
   const { data: jobId, error: lockError } = options.requestId
     ? await db.rpc("claim_sphere_story", {
         p_user: context.userId,
@@ -209,7 +211,7 @@ export async function generateOwnedStory(
               firstText = first.text;
               audioTask = measured("first_audio", () =>
                 prepareNarrationAudio(
-                  db,
+                  media,
                   audioPath,
                   first.text,
                   speechRunId,
@@ -223,15 +225,13 @@ export async function generateOwnedStory(
               firstDelivery = audioTask
                 .then(async (status) => {
                   if (status !== "ready" || !options.onFirstScene || !options.requestId) return;
-                  const { data } = await context.supabase.storage
-                    .from(SPHERE_NARRATION_BUCKET)
-                    .createSignedUrl(audioPath, 3600);
-                  if (data)
+                  const url = await media.url(audioPath, 3600).catch(() => null);
+                  if (url)
                     options.onFirstScene({
                       type: "first_scene",
                       requestId: options.requestId,
                       ...first,
-                      url: data.signedUrl,
+                      url,
                     });
                 })
                 .catch(() => {});
@@ -267,7 +267,7 @@ export async function generateOwnedStory(
     if (options.requestId && !audioTask)
       audioTask = measured("first_audio", () =>
         prepareNarrationAudio(
-          db,
+          media,
           audioPath,
           narrationText(draft, 0),
           options.runId ?? jobId,
@@ -338,7 +338,7 @@ export async function generateOwnedStory(
       .maybeSingle();
     if (saved?.status === "done" && saved.story_id) return { storyId: saved.story_id };
     if (saved?.status === "running" && audioTask)
-      await db.storage.from(SPHERE_NARRATION_BUCKET).remove([audioPath]);
+      await media.remove([audioPath]).catch(() => {});
     await db.rpc("fail_story", {
       p_job: jobId,
       ...(options.requestId ? { p_request: options.requestId } : {}),

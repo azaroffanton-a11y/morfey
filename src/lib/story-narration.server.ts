@@ -1,6 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
-import { SPHERE_NARRATION_BUCKET } from "./sphere-story";
+import type { Media } from "./media.server";
 import { SpeechKitError, synthesizeSphereSpeechTimed } from "./yandex-speech.server";
 import type { NarrationPosition, SpeechBeat } from "./voice-delivery";
 import { withSpokenWords } from "./spoken-words";
@@ -9,18 +7,7 @@ import { eveningLog } from "./evening-log.server";
 // Pauses between attempts to store a finished recording.
 export const NARRATION_UPLOAD_RETRY_MS = [500, 1500];
 
-async function isStored(client: SupabaseClient<Database>, path: string) {
-  const slash = path.lastIndexOf("/");
-  const name = path.slice(slash + 1);
-  try {
-    const { data } = await client.storage
-      .from(SPHERE_NARRATION_BUCKET)
-      .list(path.slice(0, slash), { search: name });
-    return data?.some((file) => file.name === name) ?? false;
-  } catch {
-    return false;
-  }
-}
+const isStored = (media: Media, path: string) => media.exists(path).catch(() => false);
 
 type UploadAttempt = { ms: number; name: string; status?: number; code?: string; cause?: string };
 
@@ -52,7 +39,7 @@ function uploadAttempt(failure: unknown, ms: number): UploadAttempt {
 // the paid synthesis behind it is not. Returns every failed attempt, or nothing once stored.
 // Each failed attempt is written to the journal at once, also when a later one succeeds.
 async function storeRecording(
-  client: SupabaseClient<Database>,
+  media: Media,
   path: string,
   recording: Blob,
   scene: number,
@@ -66,16 +53,13 @@ async function storeRecording(
   for (let attempt = 0; ; attempt++) {
     const started = Date.now();
     try {
-      const { error } = await client.storage
-        .from(SPHERE_NARRATION_BUCKET)
-        .upload(path, recording, { contentType: "audio/mpeg", upsert: false });
-      if (!error) return { stored: true, attempts };
-      failed(error, started);
+      await media.put(path, recording, "audio/mpeg");
+      return { stored: true, attempts };
     } catch (failure) {
       failed(failure, started);
     }
     // A request that failed on the way back may have stored the file all the same.
-    if (await isStored(client, path)) return { stored: true, attempts };
+    if (await isStored(media, path)) return { stored: true, attempts };
     const wait = NARRATION_UPLOAD_RETRY_MS[attempt];
     if (wait === undefined) return { stored: false, attempts };
     await new Promise((resolve) => setTimeout(resolve, wait));
@@ -84,8 +68,8 @@ async function storeRecording(
 
 // Only called after authenticated ownership checks and a durable job/scene claim.
 export async function prepareNarrationAudio(
-  // The signed-in owner's client: storage accepts only that account's own prefix.
-  client: SupabaseClient<Database>,
+  // The signed-in owner's storage: it accepts only that account's own prefix.
+  media: Media,
   path: string,
   text: string,
   _runId: string,
@@ -129,7 +113,7 @@ export async function prepareNarrationAudio(
       : blob;
     stage = "upload";
     bytes = recording.size;
-    const { stored, attempts } = await storeRecording(client, path, recording, scene);
+    const { stored, attempts } = await storeRecording(media, path, recording, scene);
     retries = attempts.length;
     if (!stored) {
       upload = { bytes: recording.size, attempts };
@@ -147,7 +131,7 @@ export async function prepareNarrationAudio(
       ...(failure instanceof SpeechKitError ? { outcome: failure.outcome, status: failure.status } : {}),
     });
     // Read back an uncertain upload, never replay an uncertain speech request.
-    const outcome = (await isStored(client, path))
+    const outcome = (await isStored(media, path))
       ? "ready"
       : failure instanceof SpeechKitError && failure.outcome === "not_started"
         ? "error"

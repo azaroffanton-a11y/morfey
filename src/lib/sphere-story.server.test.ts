@@ -33,12 +33,12 @@ const owner = {
           : { data: world, error: null },
     ),
     from: () => chain,
-    storage: { from: () => ({ createSignedUrl: mocks.signed, download: mocks.download }) },
+    storage: { from: () => ({ createSignedUrl: mocks.signed, list: mocks.download }) },
   } as unknown as SupabaseClient<Database>,
 };
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.download.mockResolvedValue({ data: null, error: null });
+  mocks.download.mockResolvedValue({ data: [], error: null });
   mocks.update.mockResolvedValue({ data: null, error: null });
   mocks.signed.mockResolvedValue({
     data: { signedUrl: "https://test.invalid/private.mp3" },
@@ -152,11 +152,11 @@ describe("shared durable narration preparation", () => {
       },
       error: null,
     });
-    mocks.download.mockResolvedValue({ data: { size: 512 }, error: null });
+    mocks.download.mockResolvedValue({ data: [{ name: "0.mp3", metadata: { size: 512 } }], error: null });
     expect(await narrationSegment(owner, story.id, 0)).toEqual({
       url: "https://test.invalid/private.mp3",
     });
-    expect(mocks.download).toHaveBeenCalledWith(`caller/${story.id}/0.mp3`);
+    expect(mocks.download).toHaveBeenCalledWith(`caller/${story.id}`, { search: "0.mp3" });
     expect(mocks.update).toHaveBeenCalledWith({
       p_story: story.id,
       p_scene: 0,
@@ -172,9 +172,9 @@ describe("shared durable narration preparation", () => {
       data: { status: "unknown", created_at: "2026-01-01T00:00:00Z" },
       error: null,
     });
-    mocks.download.mockResolvedValue({ data: { size: 512 }, error: null });
+    mocks.download.mockResolvedValue({ data: [{ name: "0.mp3", metadata: { size: 512 } }], error: null });
     await expect(narrationSegment(owner, story.id, 0)).resolves.toEqual({ url: "https://test.invalid/private.mp3" });
-    expect(mocks.download).toHaveBeenCalledWith(`caller/${story.id}/0.mp3`);
+    expect(mocks.download).toHaveBeenCalledWith(`caller/${story.id}`, { search: "0.mp3" });
     expect(mocks.update).toHaveBeenCalled();
     expect(mocks.speech).not.toHaveBeenCalled();
   });

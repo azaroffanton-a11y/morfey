@@ -2,7 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { worldSchema } from "./world-schema";
 import { generateOwnedStory } from "./story-generation.server";
-import { narrationText, SPHERE_NARRATION_BUCKET } from "./sphere-story";
+import { narrationText } from "./sphere-story";
+import { narrationMedia } from "./media.server";
 import { prepareNarrationAudio } from "./story-narration.server";
 import { effectBeats } from "./voice-delivery";
 import { decodeStoryRequest } from "./story-brief";
@@ -87,12 +88,18 @@ export async function runSphereStory(
   });
 }
 
+// An unanswered check reads as "not there": recovery never replaces a paid attempt.
+const stored = (owner: Owner, path: string) =>
+  narrationMedia(owner.supabase, owner.userId)
+    .exists(path)
+    .catch(() => false);
+
 async function signedAudio(owner: Owner, path: string) {
-  const { data, error } = await owner.supabase.storage
-    .from(SPHERE_NARRATION_BUCKET)
-    .createSignedUrl(path, 3600);
-  if (error || !data) throw new Error("Не удалось открыть сохранённый голос.");
-  return { url: data.signedUrl };
+  try {
+    return { url: await narrationMedia(owner.supabase, owner.userId).url(path, 3600) };
+  } catch {
+    throw new Error("Не удалось открыть сохранённый голос.");
+  }
 }
 
 async function awaitClaimedAudio(owner: Owner, storyId: string, scene: number) {
@@ -115,10 +122,7 @@ async function awaitClaimedAudio(owner: Owner, storyId: string, scene: number) {
     if (Date.now() >= nextStorageCheck && Date.now() - Date.parse(data.created_at) > 30_000) {
       nextStorageCheck = Date.now() + 5000;
       const path = `${owner.userId}/${storyId}/${scene}.mp3`;
-      const { data: recording } = await owner.supabase.storage
-        .from(SPHERE_NARRATION_BUCKET)
-        .download(path);
-      if (recording?.size) {
+      if (await stored(owner, path)) {
         await owner.supabase.rpc("finish_story_narration", {
           p_story: storyId,
           p_scene: scene,
@@ -165,8 +169,7 @@ async function findNarrationSegment(owner: Owner, storyId: string, scene: number
   if (existing) {
     // A settled failure may still have its exact recording. Never synthesize to check it.
     const path = `${owner.userId}/${storyId}/${scene}.mp3`;
-    const { data: recording } = await owner.supabase.storage.from(SPHERE_NARRATION_BUCKET).download(path);
-    if (recording?.size) {
+    if (await stored(owner, path)) {
       const { error: recoveredError } = await owner.supabase.rpc("finish_story_narration", {
         p_story: storyId, p_scene: scene, p_status: "ready",
       });
@@ -186,7 +189,7 @@ async function findNarrationSegment(owner: Owner, storyId: string, scene: number
   }
   const path = `${owner.userId}/${storyId}/${scene}.mp3`;
   const status = await prepareNarrationAudio(
-    owner.supabase,
+    narrationMedia(owner.supabase, owner.userId),
     path,
     text,
     crypto.randomUUID(),
